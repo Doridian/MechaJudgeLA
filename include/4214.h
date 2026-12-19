@@ -26,6 +26,9 @@ SIZE_CHECK(UnkStruct_80017994, 0x94);
 
 extern UnkStruct_80017994 *D_8009F9E4;
 
+/* The identity matrix. */
+extern UnkStruct_800188D0 D_8009AA38;
+
 
 /* A pool of `count` blocks of `size` bytes (rounded up to 4), after this
    header in one block of func_80017EBC's (its second argument `arg2`):
