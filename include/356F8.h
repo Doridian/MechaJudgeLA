@@ -28,7 +28,7 @@ typedef struct UnkStruct_800AACC8 {
     s8 unk7;
     s32 unk8; /* the lists' order: the higher, the later */
     s8 unkC; /* the list it is in: 0 D_8009F74C, 2 D_8009F754, else D_8009F744 */
-    u8 unkD; /* its index in D_800AACC8 */
+    s8 unkD; /* its index in D_800AACC8 */
     u8 unkE[2];
     s32 unk10; /* a serial (D_8009F33C), never 0 while it plays; 0 when free */
     UnkStruct_80024358 *unk14; /* the entry of its bank's unk0 it plays */
@@ -61,7 +61,7 @@ SIZE_CHECK(UnkStruct_800A7938, 0x1C);
 typedef struct UnkStruct_800458E8 {
     s8 unk0; /* the volume, 0 to 0x7F */
     s8 unk1; /* the side: 0 to 0x7F, 0x40 the middle */
-    u8 unk2; /* 1: unk1 is set (func_800460D4 does nothing) */
+    s8 unk2; /* 1: unk1 is set (func_800460D4 does nothing) */
     u8 unk3;
     s32 unk4[2]; /* where the sound is from the first listener (x, z) */
     s32 unkC[2]; /* from the second */
@@ -162,15 +162,26 @@ typedef struct UnkStruct_80047344 {
 SIZE_CHECK(UnkStruct_80047344, 0xC);
 
 extern s32 D_8009F32C;
-extern s32 D_8009F330;
+extern u32 D_8009F330;
 extern s32 D_8009F334;
 extern s32 D_8009F338;
 extern s32 D_8009F33C;
 extern u8 D_8009F340;
 extern s32 D_8009F344;
 
-/* 119FC uses it too. */
+/* In the .bss (only 356F8 uses them, but D_800A7938: 119FC too). */
+extern UnkStruct_8004749C D_800A10C0[4];
+extern UnkStruct_800A10E0 D_800A10E0[2][3];
+extern UnkStruct_800A1160 D_800A1160[30];
+extern UnkStruct_800A1160 *D_800A1780[30];
+extern UnkStruct_800A1800 D_800A1800;
+extern UnkStruct_800A1810 D_800A1810[2];
+extern u8 D_800A1830[0x46]; /* ids below 0x46: their banks */
+extern u8 D_800A1880[0x46];
+extern u8 D_800A18D0[0x3C]; /* ids 0x46 to 0x81 */
+extern UnkStruct_800A1920 D_800A1920[2];
 extern UnkStruct_800A7938 D_800A7938[0x6E];
+extern UnkStruct_800AACC8 D_800AACC8[24];
 
 void func_80044EF8(void);
 void func_80044F8C(void);
@@ -223,7 +234,7 @@ void func_80047088(s32 arg0, UnkStruct_80047088 *obj);
 void func_800471C4(s32 arg0, UnkStruct_80047088 *obj);
 void func_80047284(s32 id, s32 x, s32 z);
 s32 func_800472E8(s32 key);
-u8 func_80047344(UnkStruct_80047344 *arg0, u8 key);
+s32 func_80047344(UnkStruct_80047344 *arg0, s32 key);
 void func_8004749C(UnkStruct_8004749C *arg0, UnkStruct_800AACC8 *voice);
 u8 func_800474C4(UnkStruct_8004749C *arg0);
 u8 func_800474F0(UnkStruct_8004749C *arg0);

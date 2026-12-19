@@ -7,7 +7,7 @@
 
 void func_80021B90(void);
 void func_80021BD0(s32 arg0);
-void func_80023D78(s32 arg0);
+void func_80023D78(void);
 void func_80023E84(void);
 u8 func_80024170(void);
 UnkStruct_800AACC8 *func_80024188(void);

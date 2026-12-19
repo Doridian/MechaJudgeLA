@@ -5,16 +5,29 @@
 #include "4214.h"
 #include "A874.h"
 
+/* x, between lo and hi (each argument evaluated more than once, which
+   func_800460D4's code repeats) */
+#define CLAMP(x, lo, hi) ((x) < (lo) ? (lo) : (x) > (hi) ? (hi) : (x))
+
+/* The larger of a and b, without a branch (each argument evaluated more
+   than once, which func_800458E8's code repeats). */
+#define MAX(a, b) ((a) - ((((a) - (b)) >> 31) & ((a) - (b))))
+
+/* D_8009F330 at distance d from a listener: all of it at 0, none from
+   0x20000 on (func_800458E8). */
+#define VOLUME(d) CLAMP((s32) D_8009F330 - ((CLAMP(d, 0, 0x20000) * (s32) D_8009F330) >> 17), 0, (s32) D_8009F330)
+
 /* .sdata */
 s32 D_8009F32C = 0; /* how many of D_800A10C0 are held */
-s32 D_8009F330 = 0; /* func_800451F8: 0 to 0x7F */
+u32 D_8009F330 = 0; /* func_800451F8: 0 to 0x7F; unsigned, func_800458E8 casts it for its arithmetic */
 s32 D_8009F334 = 0; /* func_80045238: 0 to 0x7F */
 s32 D_8009F338 = 0; /* func_80045294: 0 to 0x7F */
 s32 D_8009F33C = 1; /* the next voice's serial */
 u8 D_8009F340 = 0; /* 0: no sound starts (func_80044FEC) */
 s32 D_8009F344 = 0; /* D_8009FA2C when func_800462D0 last ran */
 
-/* .sbss and .bss (commons: the asm's .sbss and .bss pieces place them) */
+/* .sbss, as commons: the asm's .sbss piece places them (the .bss is
+   extern, include/356F8.h) */
 s32 D_8009F720; /* how many of D_800A1160 are in use */
 UnkStruct_800A1160 *D_8009F724; /* the free ones */
 UnkStruct_800A1160 *D_8009F728; /* the first in use */
@@ -32,18 +45,6 @@ s32 D_8009F750;
 UnkStruct_800AACC8 *D_8009F754; /* of kind 2 */
 s32 D_8009F758;
 u8 D_8009F75C; /* how many of D_800A7938 func_80047344 filled */
-UnkStruct_8004749C D_800A10C0[4];
-UnkStruct_800A10E0 D_800A10E0[2][3];
-UnkStruct_800A1160 D_800A1160[30];
-UnkStruct_800A1160 *D_800A1780[30];
-UnkStruct_800A1800 D_800A1800;
-UnkStruct_800A1810 D_800A1810[2];
-u8 D_800A1830[0x46]; /* ids below 0x46: banks */
-u8 D_800A1880[0x46];
-u8 D_800A18D0[0x3C]; /* ids 0x46 to 0x81 */
-UnkStruct_800A1920 D_800A1920[2];
-UnkStruct_800A7938 D_800A7938[0x6E];
-UnkStruct_800AACC8 D_800AACC8[24];
 
 void func_80044EF8(void) {
     s32 i;
@@ -449,11 +450,200 @@ void func_80045884(s32 *pos, s32 arg1, s32 angle, s32 index) {
     D_800A1920[index].unkC = angle;
 }
 
-INCLUDE_ASM("asm/nonmatchings/356F8", func_800458E8);
+s32 func_800458E8(s32 x, s32 z, UnkStruct_800458E8 *arg2, UnkStruct_80047088 *obj) {
+    s32 ret;
+    s32 d1;
+    s32 d2;
+    s32 dx;
+    s32 dz;
+    UnkStruct_800A1920 *l;
 
-INCLUDE_ASM("asm/nonmatchings/356F8", func_800460D4);
+    ret = 1;
+    if (x == 0 && z == 0) {
+        arg2->unk0 = D_8009F330;
+        if (D_8009F734 == 2 && D_8009F730 != 0 && obj != NULL) {
+            switch (obj->unkAC->unkC1) {
+                case 0:
+                    arg2->unk1 = 0;
+                    break;
+                case 1:
+                    arg2->unk1 = 0x7F;
+                    break;
+                default:
+                    arg2->unk1 = 0x40;
+                    break;
+            }
+        } else {
+            arg2->unk1 = 0x40;
+        }
+        arg2->unk2 = 1;
+    } else {
+        switch (D_8009F734) {
+            default:
+                arg2->unk0 = D_8009F330;
+                arg2->unk1 = 0x40;
+                arg2->unk2 = 1;
+                break;
+            case 1:
+                l = D_800A1920;
+                dx = x - l->unk0[0];
+                dz = z - l->unk0[2];
+                arg2->unk4[0] = dx;
+                arg2->unk4[1] = dz;
+                d1 = func_8001A074(arg2->unk4);
+                if (d1 > 0x1FFFF) {
+                    ret = 0;
+                    arg2->unk0 = 0;
+                    arg2->unk1 = 0x40;
+                    arg2->unk2 = 1;
+                } else {
+                    arg2->unk0 = CLAMP((s32) D_8009F330 - ((d1 * (s32) D_8009F330) >> 17), 0, (s32) D_8009F330);
+                    if (D_8009F730 != 0) {
+                        arg2->unk2 = 0;
+                    } else {
+                        arg2->unk1 = 0x40;
+                        arg2->unk2 = 1;
+                    }
+                }
+                break;
+            case 2:
+                l = D_800A1920;
+                dx = x - l->unk0[0];
+                dz = z - l->unk0[2];
+                arg2->unk4[0] = dx;
+                arg2->unk4[1] = dz;
+                d1 = func_8001A074(arg2->unk4);
+                l++;
+                dx = x - l->unk0[0];
+                dz = z - l->unk0[2];
+                arg2->unkC[0] = dx;
+                arg2->unkC[1] = dz;
+                d2 = func_8001A074(arg2->unkC);
+                if (d1 > 0x1FFFF && d2 > 0x1FFFF) {
+                    ret = 0;
+                    arg2->unk0 = 0;
+                    arg2->unk1 = 0x40;
+                    arg2->unk2 = 1;
+                } else {
+                    arg2->unk0 = MAX(VOLUME(d2), VOLUME(d1));
+                    if (D_8009F730 != 0) {
+                        arg2->unk2 = 0;
+                    } else {
+                        arg2->unk1 = 0x40;
+                        arg2->unk2 = 1;
+                    }
+                }
+                break;
+        }
+    }
+    return ret;
+}
 
-INCLUDE_ASM("asm/nonmatchings/356F8", func_800462D0);
+void func_800460D4(UnkStruct_800458E8 *arg0) {
+    if (arg0->unk2 != 0) {
+        return;
+    }
+    func_8001A578(D_800A1920[0].unkC, arg0->unk4);
+    if (D_8009F734 == 2) {
+        func_8001A578(D_800A1920[1].unkC, arg0->unkC);
+        arg0->unk1 = CLAMP(CLAMP((arg0->unk4[0] >> 11) + 0x20, 0, 0x40) + CLAMP((arg0->unkC[0] >> 11) + 0x20, 0, 0x40), 0, 0x7F);
+    } else {
+        arg0->unk1 = CLAMP((arg0->unk4[0] >> 10) + 0x40, 0, 0x7F);
+    }
+    arg0->unk2 = 1;
+}
+
+void func_800462D0(void) {
+    s32 elapsed;
+    u32 i;
+    s32 n;
+    s32 j;
+    s32 count;
+    UnkStruct_800A10E0 *e;
+    UnkStruct_800AACC8 *voice;
+    UnkStruct_800A1160 *p;
+    UnkStruct_800A1160 **list;
+    UnkStruct_800A7938 *b;
+
+    if (D_8009F340 == 0) {
+        return;
+    }
+    while (D_8009F32C != 0) {
+        func_800474F0(&D_800A10C0[--D_8009F32C]);
+    }
+    elapsed = D_8009FA2C - D_8009F344;
+    D_8009F344 = D_8009FA2C;
+    elapsed = elapsed < 0 ? 0 : elapsed > 300 ? 300 : elapsed;
+    func_80023D78();
+    func_8002A26C();
+    for (i = 0, e = D_800A10E0[0]; i < 6; i++, e++) {
+        if (e->unk0 != 0) {
+            if (e->unk4 != 0) {
+                e->unk4--;
+            } else if ((e->unk0 -= elapsed) <= 0) {
+                e->unk0 = 0;
+                if (e->unkC.unk4 == e->unkC.unk0->unk10) {
+                    func_80046698(e->unkC.unk0);
+                }
+            }
+        }
+    }
+    func_8002441C();
+    for (voice = D_8009F744; voice != NULL; voice = voice->unk1C) {
+        if (voice->unk8 > 0) {
+            voice->unk8 -= elapsed;
+        }
+    }
+    if (D_8009F720 == 0 || D_8009F739 == 0) {
+        return;
+    }
+    for (p = D_8009F72C, list = D_800A1780; p != NULL; p = p->unk30, list++) {
+        *list = p;
+        if (func_800458E8(p->unkC, p->unk10, &p->unk14, NULL) != 0) {
+            p->unk4 = p->unk14.unk0 + D_800A7938[p->unk8].unk13 * 16;
+        } else {
+            p->unk4 = 0;
+        }
+    }
+    list = D_800A1780;
+    n = D_8009F720;
+    D_8009F728 = NULL;
+    D_8009F72C = NULL;
+    D_8009F720 = 0;
+    for (j = 0; j < n; j++) {
+        func_800455DC(*list++);
+    }
+    count = 0;
+    for (p = D_8009F728; p != NULL; p = p->unk2C) {
+        if (count < 8 && p->unk4 != 0) {
+            if (p->unk28 != NULL) {
+                func_800460D4(&p->unk14);
+                func_80047800(p->unk28, p->unk14.unk1, p->unk14.unk0, -1);
+                count++;
+                if (p->unk28->unk8 != p->unk4) {
+                    p->unk28->unk8 = p->unk4;
+                    func_80046804(p->unk28);
+                    func_800469A0(p->unk28);
+                }
+            } else {
+                b = &D_800A7938[p->unk8];
+                voice = func_80046B04(p->unk14.unk0, b->unk13, 0, p->unk8);
+                if (voice != NULL) {
+                    voice->unk18 = p;
+                    p->unk28 = voice;
+                    func_800460D4(&p->unk14);
+                    if (func_8004772C(b, voice, p->unk14.unk1, p->unk14.unk0, -1)) {
+                        count++;
+                    } else {
+                        func_80046698(voice);
+                    }
+                }
+            }
+        } else if (p->unk28 != NULL) {
+            func_80046698(p->unk28);
+        }
+    }
+}
 
 UnkStruct_800AACC8 *func_8004665C(void) {
     UnkStruct_800AACC8 *voice;
@@ -684,7 +874,51 @@ UnkStruct_800AACC8 *func_80046C84(s32 id, UnkStruct_80047088 *obj) {
     return voice;
 }
 
-INCLUDE_ASM("asm/nonmatchings/356F8", func_80046CF0);
+void func_80046CF0(UnkStruct_80047088 *obj, s32 id) {
+    s32 player;
+    s32 bank;
+    u32 i;
+    u32 free;
+    UnkStruct_800A10E0 *e;
+    UnkStruct_800AACC8 *voice;
+
+    player = obj->unkAC->unkC1;
+    if (player >= 2) {
+        return;
+    }
+    bank = func_80045494(id, D_800A1830, 0x47);
+    if (bank == 0xFF) {
+        return;
+    }
+    free = -1;
+    e = D_800A10E0[player];
+    for (i = 0; i < 3; i++, e++) {
+        if (e->unk0 != 0 && e->unk8 == bank) {
+            if (e->unkC.unk4 == e->unkC.unk0->unk10) {
+                e->unk0 = 30;
+                e->unk4 = 1;
+                break;
+            }
+            e->unk0 = 0;
+        }
+        if (e->unk0 == 0 && free == -1) {
+            free = i;
+        }
+    }
+    if (i == 3 && free != -1) {
+        e = &D_800A10E0[player][free];
+        voice = func_80046F9C(0, 0, bank, obj, 0);
+        if (voice != NULL) {
+            e->unk0 = 30;
+            e->unk4 = 1;
+            e->unk8 = bank;
+            e->unkC.unk4 = voice->unk10;
+            e->unkC.unk0 = voice;
+        } else {
+            e->unk0 = 0;
+        }
+    }
+}
 
 UnkStruct_800AACC8 *func_80046E88(s32 id, s32 x, s32 z, s32 arg3, UnkStruct_800AACC8 *voice, UnkStruct_80047088 *obj) {
     UnkStruct_800AACC8 *new;
@@ -818,7 +1052,56 @@ s32 func_800472E8(s32 key) {
     return i;
 }
 
+#ifdef NON_MATCHING
+/* 33 differing words (us 33, eu 33, de 33): the registers of index and i */
+s32 func_80047344(UnkStruct_80047344 *arg0, s32 key) {
+    s32 index;
+    s32 i;
+    s32 id;
+    u8 *p;
+    UnkStruct_800A7938 *b;
+
+    index = func_800472E8((u8) key);
+    if (index != -1 || D_8009F75C >= 0x6E) {
+        return index;
+    }
+    index = D_8009F75C;
+    D_8009F75C = index + 1;
+    b = &D_800A7938[index];
+    arg0->unk0 = index;
+    if (arg0->unk4 == 0) {
+        arg0->unk4 = 1;
+    } else if (arg0->unk4 > 10) {
+        arg0->unk4 = 10;
+    }
+    b->unk13 = arg0->unk4;
+    if (arg0->unk5 > 4) {
+        arg0->unk5 = 4;
+    }
+    b->unk14 = arg0->unk5;
+    b->unk16 = key;
+    b->unk15 = arg0->unk6;
+    for (i = 0; i < 4; i++) {
+        id = arg0->unk8[i];
+        if (id > 0) {
+            if (id >= 0x46) {
+                if (id < 0x82) {
+                    D_800A18D0[id - 0x46] = index;
+                }
+            } else {
+                p = &D_800A1880[id];
+                if (arg0->unk7 == 1) {
+                    p = &D_800A1830[id];
+                }
+                *p = index;
+            }
+        }
+    }
+    return index;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/356F8", func_80047344);
+#endif
 
 void func_8004749C(UnkStruct_8004749C *arg0, UnkStruct_800AACC8 *voice) {
     if (voice != NULL && arg0 != NULL) {
@@ -849,7 +1132,45 @@ u8 func_800474F0(UnkStruct_8004749C *arg0) {
     return ret;
 }
 
+#ifdef NON_MATCHING
+/* 2 differing words (us 2, eu 2, de 2): D_8009FA58's address built in $v0, not $s0 */
+void func_80047554(UnkStruct_800AACC8 *voice) {
+    s32 i;
+    UnkStruct_80047088 **p;
+    UnkStruct_800AACC8 *v;
+    UnkStruct_800AACC8 *next;
+
+    D_8009F739 = 0;
+    if (voice == NULL) {
+        func_80023E84();
+    }
+    func_80024630(0);
+    for (i = 0, p = D_8009FA58; i < 2; i++, p++) {
+        if (*p != NULL) {
+            func_80047088(0x27, *p);
+        }
+    }
+    while (D_8009F32C != 0) {
+        func_800474F0(&D_800A10C0[--D_8009F32C]);
+    }
+    while (D_8009F744 != NULL) {
+        func_80046698(D_8009F744);
+    }
+    for (v = D_8009F74C; v != NULL; v = next) {
+        next = v->unk1C;
+        if (v != voice) {
+            func_80046698(v);
+        }
+    }
+    if (voice != NULL) {
+        func_80021BD0(voice->unkD);
+    } else {
+        func_80021B90();
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/356F8", func_80047554);
+#endif
 
 void func_80047690(u8 arg0) {
     if (arg0) {

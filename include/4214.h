@@ -12,7 +12,7 @@ void func_800181D4(void *block);
 s32 func_80019668(void);
 
 /* In the .sbss after 4214's (its owner not known yet). */
-extern s32 D_8009FA2C; /* a count of frames (356F8's func_800462D0) */
+extern volatile s32 D_8009FA2C; /* a count of frames, read twice in a row (356F8's func_800462D0) */
 extern struct UnkStruct_80047088 *D_8009FA58[2]; /* one per player (356F8's func_80047554) */
 
 #endif /* OBJ_4214_H */
