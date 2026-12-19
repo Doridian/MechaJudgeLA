@@ -13,26 +13,28 @@ UnkStruct_800194DC *D_8009F9D0;
 UnkStruct_800194DC *D_8009FA4C;
 UnkStruct_800194DC *D_8009FAAC;
 
-/* A rotation copied a word at a time, then the translation (func_80013BD8,
-   func_80017994: a struct copy is a loop here). */
+/* A matrix copied a word at a time from an array of words (func_80013BD8,
+   func_80017994; a struct copy is a loop here, and reading the source as
+   words, not fields, keeps its first word in a register for the next
+   copy as the original does). */
 #define COPY_ROTATION(dst, src)                                                \
     {                                                                          \
-        (dst)[0].unk0 = (src)[0].unk0;                                         \
-        (dst)[0].unk4 = (src)[0].unk4;                                         \
-        (dst)[0].unk8 = (src)[0].unk8;                                         \
-        (dst)[1].unk0 = (src)[1].unk0;                                         \
-        (dst)[1].unk4 = (src)[1].unk4;                                         \
-        (dst)[1].unk8 = (src)[1].unk8;                                         \
-        (dst)[2].unk0 = (src)[2].unk0;                                         \
-        (dst)[2].unk4 = (src)[2].unk4;                                         \
-        (dst)[2].unk8 = (src)[2].unk8;                                         \
+        (dst)[0].unk0 = (src)[0];                                              \
+        (dst)[0].unk4 = (src)[1];                                              \
+        (dst)[0].unk8 = (src)[2];                                              \
+        (dst)[1].unk0 = (src)[3];                                              \
+        (dst)[1].unk4 = (src)[4];                                              \
+        (dst)[1].unk8 = (src)[5];                                              \
+        (dst)[2].unk0 = (src)[6];                                              \
+        (dst)[2].unk4 = (src)[7];                                              \
+        (dst)[2].unk8 = (src)[8];                                              \
     }
 #define COPY_MATRIX(dst, src)                                                  \
     {                                                                          \
-        COPY_ROTATION((dst)->unk0, (src)->unk0);                               \
-        (dst)->unk24.unk0 = (src)->unk24.unk0;                                 \
-        (dst)->unk24.unk4 = (src)->unk24.unk4;                                 \
-        (dst)->unk24.unk8 = (src)->unk24.unk8;                                 \
+        COPY_ROTATION((dst)->unk0, (src));                                     \
+        (dst)->unk24.unk0 = (src)[9];                                          \
+        (dst)->unk24.unk4 = (src)[10];                                         \
+        (dst)->unk24.unk8 = (src)[11];                                         \
     }
 
 /* The list of func_80017994's (its first) and the next one's number. */
@@ -188,20 +190,18 @@ void func_800178DC(UnkStruct_800188D0 *m, UnkStruct_800188D0 *out) {
     m->unk24 = saved;
 }
 
-#ifdef NON_MATCHING
-/* TODO */
 s32 func_80017994(void) {
     UnkStruct_80017994 *node;
     UnkStruct_80017994 *tail;
 
     node = func_80017EBC(sizeof(UnkStruct_80017994), 2);
-    COPY_MATRIX(&node->unk28, &D_8009AA38);
-    COPY_MATRIX(&node->unk58, &D_8009AA38);
+    COPY_MATRIX(&node->unk28, (s32 *) &D_8009AA38);
+    COPY_MATRIX(&node->unk58, (s32 *) &D_8009AA38);
     node->unk88 = D_8009F58C++;
     node->unk8C = NULL;
     node->unk90 = NULL;
-    if (D_8009F588 != NULL) {
-        tail = D_8009F588;
+    tail = D_8009F588;
+    if (tail != NULL) {
         while (tail->unk8C != NULL) {
             tail = tail->unk8C;
         }
@@ -212,9 +212,6 @@ s32 func_80017994(void) {
     }
     return node->unk88;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/4214", func_80017994);
-#endif
 
 UnkStruct_80017994 *func_80017B28(s32 id) {
     UnkStruct_80017994 *node;
