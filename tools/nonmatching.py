@@ -34,7 +34,7 @@ import layout  # noqa: E402
 ROOT = layout.ROOT
 BLOCK = re.compile(r"^#ifdef NON_MATCHING\s*\n\s*/\*(.*?)\*/\s*\n(.*?)^#else\s*\n\s*INCLUDE_ASM\(\"[^\"]*\",\s*(\w+)\);\s*\n#endif",
                    re.M | re.S)
-COUNT = re.compile(r"\b(us|eu)\s+(\d+)")
+COUNT = re.compile(r"\b(us|eu|de)\s+(\d+)")
 
 
 def blocks(path):
