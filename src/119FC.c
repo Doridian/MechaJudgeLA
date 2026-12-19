@@ -22,6 +22,25 @@ void func_800216D8(void);
 s32 func_80021740(UnkStruct_80021740 *list, s32 key, s32 *value, s32 *index);
 void func_800217A8(void);
 void func_80021DAC(s32 index);
+void func_80021888(s32 arg0);
+s32 func_80021554(UnkStruct_80021740 *args);
+UnkStruct_800219EC *func_80021800(UnkStruct_80021CB0 *bank, s32 index);
+void func_80021824(void);
+void func_800212F8(UnkStruct_800A8EA8 *transfer);
+void func_80021508(void);
+void func_80021998(s32 index);
+void func_800219EC(UnkStruct_80021CB0 *bank, u32 addr);
+void func_80021A70(u32 voices);
+void func_80021A8C(u32 voices);
+void func_80021AB4(u32 voices);
+void func_80021AD0(UnkStruct_800A07B4 *voice, s32 pitch, s32 left, s32 right);
+void func_80021C80(void);
+void func_80021E1C(void);
+void func_80021F3C(void);
+void func_8002238C(s32 index);
+void func_800223B0(UnkStruct_80021AD0 *inst, s32 volume, s32 pan, s32 *left, s32 *right);
+void func_80022CA8(void);
+void func_80097A28(void);
 void func_80098E28(u8 *addr, s32 size);
 void func_80098E88(u8 *addr, s32 size);
 
@@ -247,51 +266,383 @@ void func_80021888(s32 arg0) {
     D_8009F628 = 1;
 }
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80021898);
+/* Sends a bank's samples to the SPU's memory: where, or -1 if there is no
+   room, or 0 if the transfer took too long (with no callback, it is waited
+   for). */
+s32 func_80021898(UnkStruct_80021CB0 *bank, u8 *data, void (*callback)(s32), s32 arg) {
+    UnkStruct_800A8EA8 transfer;
+    s32 result;
+    s32 size;
+    s32 addr;
+    s32 timeout;
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80021998);
+    result = 0;
+    size = bank->unkC;
+    timeout = 0xFFFFF;
+    addr = SpuMalloc(((size + 0x3F) >> 6) << 6);
+    if (addr < 0) {
+        result = -1;
+    } else {
+        transfer.unk0 = addr;
+        transfer.unk4 = size;
+        transfer.unk8 = data;
+        transfer.unk14 = 1;
+        if (callback != NULL) {
+            transfer.unkC = callback;
+            transfer.unk10 = arg;
+        } else {
+            transfer.unkC = func_80021888;
+            D_8009F628 = 0;
+        }
+        func_800212F8(&transfer);
+        if (callback == NULL) {
+            while (D_8009F628 == 0) {
+                if (timeout-- <= 0) {
+                    goto end;
+                }
+            }
+        }
+        result = addr;
+    }
+end:
+    return result;
+}
 
+void func_80021998(s32 index) {
+    UnkStruct_80021CB0 *bank = D_800A07A8.unk4[index];
+
+    if (bank != NULL) {
+        SpuFree(bank->unk8);
+        bank->unk8 = -1;
+    }
+}
+
+#ifdef NON_MATCHING
+/* 25 differing words (us 25, eu 25, de 25): the original keeps the bank in two registers and steps pointers */
+void func_800219EC(UnkStruct_80021CB0 *bank, u32 addr) {
+    s32 i;
+    s32 j;
+    s32 *offset;
+    UnkStruct_800219EC *group;
+    UnkStruct_80021AD0 *in;
+    UnkStruct_80021CB0 *b = bank;
+
+    offset = b->unk10;
+    for (i = 0; i < b->unk4; i++, offset++) {
+        if (*offset != 0) {
+            group = (UnkStruct_800219EC *) ((u8 *) bank + *offset);
+            in = group->unk4;
+            for (j = 0; j < group->unk0; j++, in++) {
+                in->unk10 += addr;
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/119FC", func_800219EC);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80021A70);
+void func_80021A70(u32 voices) {
+    D_800A07A8.unk14 |= voices;
+}
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80021A8C);
+void func_80021A8C(u32 voices) {
+    D_800A07A8.unk14 &= ~voices;
+    D_800A07A8.unk18 |= voices;
+}
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80021AB4);
+void func_80021AB4(u32 voices) {
+    D_800A07A8.unk18 |= voices;
+}
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80021AD0);
+void func_80021AD0(UnkStruct_800A07B4 *voice, s32 pitch, s32 left, s32 right) {
+    SpuVoiceAttr attr;
+    UnkStruct_80021AD0 *inst = voice->unk0;
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80021B50);
+    attr.voice = 1 << voice->unkC;
+    attr.mask = 0x70093;
+    attr.volume.left = left;
+    attr.volume.right = right;
+    attr.pitch = pitch;
+    attr.addr = inst->unk10;
+    attr.adsr1 = inst->unkA;
+    attr.adsr2 = inst->unkC;
+    attr.loop_addr = inst->unk10;
+    SpuNSetVoiceAttr(voice->unkC, &attr);
+}
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80021B90);
+void func_80021B50(void) {
+    func_80097A28();
+    SpuStart();
+    SpuInitMalloc(0x20, D_800A085C);
+    func_80021824();
+}
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80021BD0);
+void func_80021B90(void) {
+    SpuVoiceAttr attr;
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80021C20);
+    attr.voice = 0xFFFFFF;
+    attr.mask = 0x13;
+    attr.pitch = 0;
+    attr.volume.left = 0;
+    attr.volume.right = 0;
+    SpuSetVoiceAttr(&attr);
+}
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80021C80);
+void func_80021BD0(s32 arg0) {
+    SpuVoiceAttr attr;
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80021CB0);
+    attr.voice = ~(1 << arg0) & 0xFFFFFF;
+    attr.mask = 0x13;
+    attr.pitch = 0;
+    attr.volume.left = 0;
+    attr.volume.right = 0;
+    SpuSetVoiceAttr(&attr);
+}
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80021DAC);
+/* Its arguments are a list of keys and values (UnkStruct_80021740). */
+s32 func_80021C20(s32 first, ...) {
+    s32 result;
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80021E1C);
+    func_80021508();
+    func_80022CA8();
+    result = func_80021554((UnkStruct_80021740 *) &first);
+    if (result != 0) {
+        func_80021C80();
+    }
+    return result;
+}
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80021F3C);
+void func_80021C80(void) {
+    func_80021F3C();
+    SpuQuit();
+    func_800216D8();
+}
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80021F98);
+s32 func_80021CB0(UnkStruct_80021CB0 *bank, u8 *data, s32 index, void (*callback)(s32), s32 arg) {
+    UnkStruct_80021CB0 **p = D_800A07A8.unk4;
+    s32 i = 0;
+    s32 result;
+    s32 addr;
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_800220C4);
+    if (index < 0) {
+        while (*p++ != NULL) {
+            i++;
+            if (i > D_800A07A8.unk0) {
+                result = -1;
+                goto end;
+            }
+        }
+    } else {
+        i = index;
+    }
+    result = -2;
+    if (D_800A07A8.unk4[i] == NULL) {
+        addr = func_80021898(bank, data, callback, arg);
+        if (addr <= 0) {
+            result = -3;
+        } else {
+            bank->unk8 = addr;
+            func_800219EC(bank, addr);
+            result = i;
+            D_800A07A8.unk4[i] = bank;
+        }
+    }
+end:
+    return result;
+}
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_800221E4);
+void func_80021DAC(s32 index) {
+    if (index <= D_800A07A8.unk0 && index >= 0 && D_800A07A8.unk4 != NULL) {
+        func_80021998(index);
+        D_800A07A8.unk4[index] = NULL;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80022240);
+/* Keys off, then sets and keys on, the voices asked for. */
+void func_80021E1C(void) {
+    UnkStruct_800A07B4 *voice;
+    s32 n;
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_800222CC);
+    if (D_800A07A8.unk10 == 0) {
+        D_800A07A8.unk10 = 1;
+        if (D_800A07A8.unk18 != 0) {
+            SpuSetKey(0, D_800A07A8.unk18);
+            D_800A07A8.unk18 = 0;
+        }
+        if (D_800A07A8.unk14 != 0) {
+            voice = D_800A07A8.unkC;
+            n = D_800A07A8.unk8;
+            while (--n != -1) {
+                if ((1 << voice->unkC) & D_800A07A8.unk14) {
+                    func_80021AD0(voice, voice->unk10, voice->unk14, voice->unk18);
+                }
+                voice->unk8 = 2;
+                voice++;
+            }
+            if (D_800A07A8.unk14 != 0) {
+                SpuSetKey(1, D_800A07A8.unk14);
+            }
+        }
+        D_800A07A8.unk14 = 0;
+        D_800A07A8.unk10 = 0;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_8002238C);
+void func_80021F3C(void) {
+    s32 n = D_800A07A8.unk8;
+    UnkStruct_800A07B4 *voice = D_800A07A8.unkC;
+    u32 voices = 0;
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_800223B0);
+    while (n != 0) {
+        voices |= 1 << voice->unkC;
+        voice++;
+        n--;
+    }
+    func_80021AB4(voices);
+    func_80021E1C();
+}
+
+s32 func_80021F98(s32 bank, s32 group, s32 inst, s32 arg3, s32 index, UnkStruct_80021F98 *req) {
+    s32 left;
+    s32 right;
+    s32 result;
+    UnkStruct_800219EC *g;
+    UnkStruct_80021AD0 *in;
+    UnkStruct_800A07B4 *voice;
+
+    result = 0;
+    left = 0;
+    right = 0;
+    if (bank <= D_800A07A8.unk0 && bank >= 0 && D_800A07A8.unk4[bank] != NULL) {
+        g = func_80021800(D_800A07A8.unk4[bank], group);
+        if (g != NULL) {
+            in = &g->unk4[inst];
+            func_800223B0(in, req->unk4, req->unk8, &left, &right);
+            voice = &D_800A07A8.unkC[index];
+            voice->unk0 = in;
+            if (req->unk0 == -1) {
+                voice->unk10 = in->unkE;
+            } else {
+                voice->unk10 = req->unk0;
+            }
+            voice->unk14 = left;
+            voice->unk18 = right;
+            func_80021A70(1 << index);
+            result = 1;
+        }
+    }
+    return result;
+}
+
+/* Sets voice `index` to play the sample at `addr` in the SPU's memory: -1
+   if the three such instruments are taken. */
+s32 func_800220C4(s32 arg0, s32 index, UnkStruct_80021F98 *req, u32 addr) {
+    s32 left;
+    s32 right;
+    s32 i;
+    s32 result;
+    UnkStruct_800A07B4 *voice;
+
+    result = -1;
+    left = 0;
+    right = 0;
+    func_800223B0(NULL, req->unk4, req->unk8, &left, &right);
+    voice = &D_800A07A8.unkC[index];
+    voice->unk0 = NULL;
+    for (i = 0; i < 3; i++) {
+        if (D_800A07A8.unk1C[i].unk0 == 0) {
+            D_800A07A8.unk1C[i].unk0 = 1;
+            D_800A07A8.unk1C[i].unk18 = index;
+            D_800A07A8.unk1C[i].unk4.unk1 = 0x7F;
+            D_800A07A8.unk1C[i].unk4.unk2 = 0x7F;
+            D_800A07A8.unk1C[i].unk4.unk10 = addr;
+            D_800A07A8.unk1C[i].unk4.unkA = 0x80FF;
+            D_800A07A8.unk1C[i].unk4.unkC = 0x5FCE;
+            voice->unk0 = &D_800A07A8.unk1C[i].unk4;
+            break;
+        }
+    }
+    if (voice->unk0 != NULL) {
+        voice->unk10 = req->unk0;
+        voice->unk14 = left;
+        voice->unk18 = right;
+        result = index;
+    }
+    return result;
+}
+
+void func_800221E4(s32 count, s32 *voices) {
+    s32 i;
+    u32 bits = 0;
+
+    for (i = 0; i < count; i++) {
+        if (voices[i] != -1) {
+            bits |= 1 << voices[i];
+        }
+    }
+    func_80021A70(bits);
+}
+
+void func_80022240(s32 index) {
+    s32 i;
+
+    for (i = 0; i < 3; i++) {
+        if (D_800A07A8.unk1C[i].unk0 != 0 && D_800A07A8.unk1C[i].unk18 == index) {
+            func_8002238C(index);
+            D_800A07A8.unk1C[i].unk0 = 0;
+            D_800A07A8.unk1C[i].unk18 = -1;
+        }
+    }
+}
+
+void func_800222CC(s32 index, UnkStruct_80021F98 *req) {
+    s32 vol[2];
+    SpuVoiceAttr attr;
+    s32 pitch;
+    s32 left;
+    s32 right;
+    UnkStruct_800A07B4 *voice = &D_800A07A8.unkC[index];
+
+    func_800223B0(voice->unk0, req->unk4, req->unk8, &vol[0], &vol[1]);
+    pitch = req->unk0;
+    left = vol[0];
+    right = vol[1];
+    attr.voice = 1 << voice->unkC;
+    attr.mask = 0;
+    if (pitch >= 0) {
+        attr.mask = 0x10;
+        attr.pitch = pitch;
+    }
+    if (left >= 0 || right >= 0) {
+        attr.volume.left = left;
+        attr.volume.right = right;
+        attr.mask |= 3;
+    }
+    SpuNSetVoiceAttr(voice->unkC, &attr);
+}
+
+void func_8002238C(s32 index) {
+    func_80021A8C(1 << index);
+}
+
+/* The left and right volumes of `volume` at side `pan`. */
+void func_800223B0(UnkStruct_80021AD0 *inst, s32 volume, s32 pan, s32 *left, s32 *right) {
+    s32 vol[2];
+    s32 d = (((pan & 0x7F) - 0x40) * volume) >> 6;
+
+    vol[0] = volume - (d & (-d >> 31)); /* less the side's excess, if right */
+    vol[1] = volume + (d & (d >> 31)); /* if left */
+    if (pan & 0x80) {
+        vol[0] = -vol[0];
+    }
+    if (inst != NULL) {
+        vol[0] = (vol[0] * inst->unk1) >> 7;
+        vol[1] = (vol[1] * inst->unk2) >> 7;
+    }
+    *left = vol[0] * D_800A07A8.unk70;
+    *right = vol[1] * D_800A07A8.unk70;
+}
 
 INCLUDE_ASM("asm/nonmatchings/119FC", func_80022484);
 

@@ -41,7 +41,8 @@ typedef struct UnkStruct_800219EC {
    samples, unkC bytes sent to the SPU (func_80021CB0). */
 typedef struct UnkStruct_80021CB0 {
     s32 unk0;
-    s32 unk4; /* how many groups */
+    u8 unk4; /* how many groups */
+    u8 unk5[3];
     u32 unk8; /* where the samples are in the SPU's memory, -1 once freed */
     s32 unkC; /* the samples' size */
     s32 unk10[1]; /* the groups' offsets from the bank, 0 for none */
