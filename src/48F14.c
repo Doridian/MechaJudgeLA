@@ -16,6 +16,7 @@
 #include "5A31C.h"
 #include "5F2F0.h"
 #include "A16C.h"
+#include "A7CC.h"
 #include "A874.h"
 #include "CA7C.h"
 #include "EB18.h"
@@ -353,7 +354,33 @@ INCLUDE_ASM("asm/nonmatchings/48F14", func_8005B088);
 
 INCLUDE_ASM("asm/nonmatchings/48F14", func_8005B3D4);
 
-INCLUDE_ASM("asm/nonmatchings/48F14", func_8005B5A0);
+void func_8005B5A0(UnkStruct_8005B934 *elem, UnkStruct_8002AD58 *actor, UnkStruct_8005B5A0 *node) {
+    VECTOR d;
+    UnkStruct_8003C9FC ev;
+    s32 dist;
+    s32 r;
+
+    if (actor == NULL) {
+        return;
+    }
+    d.vx = node->unk4.unk0 - actor->unk28.unk34.unk0;
+    d.vy = node->unk4.unk4 - actor->unk28.unk34.unk4;
+    d.vz = node->unk4.unk8 - actor->unk28.unk34.unk8;
+    dist = func_80019FCC(&d);
+    r = node->unk10 + (s16) actor->unk28.unk46;
+    r = (r * r) >> 8;
+    if (dist < r) {
+        ev.unk6 = 2;
+        ev.unk4 = elem->unk1C;
+        ev.unk0 = elem->unk8->unk14;
+        ev.unk8 = elem->unk8;
+        actor->unk4(0xE, actor, (uintptr_t) &ev, 0);
+        node->unk12 = 10;
+        if (elem->unk2A & 4) {
+            elem->unk2A |= 8;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/48F14", func_8005B6A8);
 

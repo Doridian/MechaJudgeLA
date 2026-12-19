@@ -71,7 +71,7 @@ typedef struct UnkStruct_8003C9FC {
     u16 unk4; /* the record's unk2E */
     s8 unk6;
     u8 unk7;
-    s32 unk8;
+    struct UnkStruct_8002AD58 *unk8; /* (48F14's func_8005B5A0: the actor it is from) */
 } UnkStruct_8003C9FC;
 SIZE_CHECK(UnkStruct_8003C9FC, 0xC);
 

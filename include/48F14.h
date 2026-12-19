@@ -121,6 +121,18 @@ typedef struct UnkStruct_8005B934 {
 } UnkStruct_8005B934;
 SIZE_CHECK(UnkStruct_8005B934, 0x38);
 
+/* A list func_8005B6A8 runs through (its first argument's unk68): the
+   part known. */
+typedef struct UnkStruct_8005B5A0 {
+    struct UnkStruct_8005B5A0 *unk0; /* the next */
+    UnkStruct_80044610 unk4; /* where */
+    s16 unk10; /* how far (func_8005B5A0) */
+    s8 unk12; /* func_8005B5A0 sets 10; above 0, func_8005B6A8 skips it */
+    u8 unk13[5];
+    u16 unk18; /* flags: 1 (func_8005B6A8) */
+} UnkStruct_8005B5A0;
+SIZE_CHECK(UnkStruct_8005B5A0, 0x1C); /* (the part known) */
+
 /* An element of D_800A22B0's pool (0x60 bytes; func_8005CBCC makes it,
    its handler is func_8005CA04): the part known. */
 typedef struct UnkStruct_8005CA04 {
@@ -264,6 +276,7 @@ void func_8005AB8C(UnkStruct_80047088 *obj, u8 *arg1, UnkStruct_80044610 *arg2);
    unk23.) */
 void func_8005B088(UnkStruct_80044610 *pos, s32 colour, s32 arg2, s32 arg3);
 void func_8005B3D4(void);
+void func_8005B5A0(UnkStruct_8005B934 *elem, UnkStruct_8002AD58 *actor, UnkStruct_8005B5A0 *node);
 UnkStruct_8005B934 *func_8005BCD4(UnkStruct_8003BE2C *pool, UnkStruct_8002AD58 *actor);
 void func_8005BD20(UnkStruct_8003BE2C *pool, s32 dt);
 void func_8005C0C0(UnkStruct_8003BE2C *pool, s32 dt);
