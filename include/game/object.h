@@ -46,8 +46,11 @@ typedef struct UnkStruct_8003C980 {
     u8 unk0[0x28];
     UnkStruct_80044610 unk28;
     struct UnkStruct_8003C14C *unk34;
+    u8 unk38;
+    u8 unk39; /* flags (3B290's func_8004AAD4 sets 1) */
+    u16 unk3A; /* how many of 3B290's pieces point to it (func_8004AAD4) */
 } UnkStruct_8003C980;
-SIZE_CHECK(UnkStruct_8003C980, 0x38); /* (the part known) */
+SIZE_CHECK(UnkStruct_8003C980, 0x3C); /* (the part known) */
 
 /* Every object's first 0x64 bytes: func_8003C14C (2B10C) sets them from
    the object's record, and the kinds allocate 0x68 bytes and more. */
