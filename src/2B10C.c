@@ -87,7 +87,7 @@ s32 func_8003AA94(s32 msg, UnkStruct_8003BA50 *arg1, UnkStruct_8003AA94 *arg2) {
     s16 unused;
     s32 fall;
     UnkStruct_8003AAC8 *src;
-    UnkStruct_8003BA50 *from;
+    UnkStruct_8002AD58 *from;
     UnkStruct_8003CDAC *mesh;
     UnkStruct_8003A90C *g;
     UnkStruct_8003B144 *p;
@@ -111,28 +111,28 @@ s32 func_8003AA94(s32 msg, UnkStruct_8003BA50 *arg1, UnkStruct_8003AA94 *arg2) {
     src = arg2->unk8;
     from = src->unk0;
     arg1->unkC8.unk0 = func_80017EBC(sizeof(UnkStruct_8003B144) * 12, 3);
-    arg1->unk28 = from->unk28;
-    arg1->unk22 = -1;
-    arg1->unk20 = 0;
-    arg1->unk21 = 0;
-    arg1->unk23 = 0;
+    arg1->unk0.unk28 = from->unk28;
+    arg1->unk0.unk22 = -1;
+    arg1->unk0.unk20 = 0;
+    arg1->unk0.unk21 = 0;
+    arg1->unk0.unk23 = 0;
     arg1->unkA0 = src->unkC;
-    arg1->unk28.unk4A &= ~0x10;
-    arg1->unk24 = from->unk24;
-    arg1->unk16 = 4;
-    arg1->unk14 = from->unk14 | 0x800;
-    arg1->unk92 = from->unk92;
-    arg1->unk94 = 0;
-    arg1->unk98 = 0;
-    arg1->unk9C = 0;
-    arg1->unk84 = 0;
-    arg1->unk24 = (arg1->unk24 | 0x120001D) & ~0x402000;
-    arg1->unk93 = from->unk93;
+    arg1->unk0.unk28.unk4A &= ~0x10;
+    arg1->unk0.unk24 = from->unk24;
+    arg1->unk0.unk16 = 4;
+    arg1->unk0.unk14 = from->unk14 | 0x800;
+    arg1->unk0.unk92 = from->unk92;
+    arg1->unk0.unk94 = 0;
+    arg1->unk0.unk98 = 0;
+    arg1->unk0.unk9C = 0;
+    arg1->unk0.unk84 = 0;
+    arg1->unk0.unk24 = (arg1->unk0.unk24 | 0x120001D) & ~0x402000;
+    arg1->unk0.unk93 = from->unk93;
     for (i = 3; i >= 0; i--) {
-        arg1->unkC[i].unk0 = 0;
+        arg1->unk0.unkC[i].unk0 = 0;
     }
     count = 0;
-    mesh = arg1->unk28.unk0;
+    mesh = arg1->unk0.unk28.unk0;
     p = arg1->unkC8.unk0;
     g = mesh->unk14;
     if (src->unk4 != NULL) {
@@ -149,7 +149,7 @@ s32 func_8003AA94(s32 msg, UnkStruct_8003BA50 *arg1, UnkStruct_8003AA94 *arg2) {
         mats[0].unk24.unk4 = D_8009AA38.unk24.unk4;
         mats[0].unk24.unk8 = D_8009AA38.unk24.unk8;
         values = mesh->unk18;
-        frame = arg1->unk28.unk48;
+        frame = arg1->unk0.unk28.unk48;
         pushed = func_8004B244(src->unk4, src->unk8, &push);
         while (1) {
             p->unk0 = 0;
@@ -233,9 +233,9 @@ s32 func_8003AA94(s32 msg, UnkStruct_8003BA50 *arg1, UnkStruct_8003AA94 *arg2) {
             p++;
         }
     }
-    i = func_80066F78(&arg1->unk28.unk34, 0, 0, 0);
+    i = func_80066F78(&arg1->unk0.unk28.unk34, 0, 0, 0);
     arg1->unkA2 = count;
-    arg1->unkA4 = (i - arg1->unk28.unk34.unk4) >> 3;
+    arg1->unkA4 = (i - arg1->unk0.unk28.unk34.unk4) >> 3;
     arg1->unkA1 = count;
     for (i = 7; i >= 0; i--) {
         arg1->unkA8.unk0[i] = 0;
@@ -268,7 +268,7 @@ void func_8003B144(s32 arg0, UnkStruct_8003BA50 *arg1, s32 dt) {
             if (p->unk2 < arg1->unkA4) {
                 p->unk10 = 0;
                 arg1->unkA1--;
-                func_8003A960(arg1, arg1->unk28.unk0, i);
+                func_8003A960(arg1, arg1->unk0.unk28.unk0, i);
             } else {
                 p->unk8 += (p->unk10 * dt) >> 8;
                 p->unk0 += (p->unk6 * dt) >> 8;
@@ -295,11 +295,11 @@ s32 func_8003B2D0(s32 msg, UnkStruct_8003BA50 *arg1, uintptr_t arg2, s32 arg3) {
             func_8003B144(msg, arg1, arg2);
             return 0;
         case 3:
-            if (arg1->unk92 != 0 || arg1->unk93 != 0) {
-                func_80013AA0(arg1->unk92, arg1->unk93);
+            if (arg1->unk0.unk92 != 0 || arg1->unk0.unk93 != 0) {
+                func_80013AA0(arg1->unk0.unk92, arg1->unk0.unk93);
             }
-            func_800175A0(&arg1->unk28, arg1->unkA0, arg1->unkC8.unk0, arg1->unkA8.unk0);
-            if (arg1->unk92 != 0 || arg1->unk93 != 0) {
+            func_800175A0(&arg1->unk0.unk28, arg1->unkA0, arg1->unkC8.unk0, arg1->unkA8.unk0);
+            if (arg1->unk0.unk92 != 0 || arg1->unk0.unk93 != 0) {
                 func_80013AA0(0, 0);
             }
             return 0;
@@ -395,7 +395,7 @@ s32 func_8003B65C(s32 value, s32 max) {
 
 #ifdef NON_MATCHING
 /* 11 differing words (us 11, eu 11, de 11): arg0 and prev in each other's registers */
-void func_8003B6A4(UnkStruct_8003BA50 *arg0) {
+void func_8003B6A4(UnkStruct_8002AD58 *arg0) {
     UnkStruct_8003FD74 *next;
     UnkStruct_8003FD74 *p;
     UnkStruct_8003FD74 *prev;
@@ -436,21 +436,21 @@ void func_8003B6A4(UnkStruct_8003BA50 *arg0) {
 INCLUDE_ASM("asm/nonmatchings/2B10C", func_8003B6A4);
 #endif
 
-u8 func_8003B7D8(UnkStruct_8003BA50 *arg0) {
+u8 func_8003B7D8(UnkStruct_8002AD58 *arg0) {
     if (arg0->unk20 != 0 && !(arg0->unk24 & 0x40000) && D_800A0C70[arg0->unk20] != NULL) {
         return D_800A0C70[arg0->unk20]->unk1;
     }
     return 0;
 }
 
-u8 func_8003B838(UnkStruct_8003BA50 *arg0) {
+u8 func_8003B838(UnkStruct_8002AD58 *arg0) {
     if (arg0->unk20 != 0 && !(arg0->unk24 & 0x40000) && D_800A0C70[arg0->unk20] != NULL) {
         return D_800A0C70[arg0->unk20]->unk0;
     }
     return 0;
 }
 
-void func_8003B898(u8 index, UnkStruct_8003BA50 *arg1, UnkStruct_8003D680 *arg2, u16 mask, s32 arg4) {
+void func_8003B898(u8 index, UnkStruct_8002AD58 *arg1, UnkStruct_8003D680 *arg2, u16 mask, s32 arg4) {
     u8 i;
     u8 kind;
     u8 found;
@@ -489,7 +489,7 @@ void func_8003B898(u8 index, UnkStruct_8003BA50 *arg1, UnkStruct_8003D680 *arg2,
     }
 }
 
-void func_8003BA50(UnkStruct_8003BA50 *arg0, s32 old) {
+void func_8003BA50(UnkStruct_8002AD58 *arg0, s32 old) {
     s32 before;
     s32 now;
 
@@ -502,7 +502,7 @@ void func_8003BA50(UnkStruct_8003BA50 *arg0, s32 old) {
     }
 }
 
-void func_8003BAE4(UnkStruct_8003BA50 *arg0, u16 mask) {
+void func_8003BAE4(UnkStruct_8002AD58 *arg0, u16 mask) {
     u8 i;
     u8 kind;
     u8 found;
@@ -534,7 +534,7 @@ void func_8003BAE4(UnkStruct_8003BA50 *arg0, u16 mask) {
     D_8009F31C = 0;
 }
 
-void func_8003BC0C(UnkStruct_8003BA50 *arg0) {
+void func_8003BC0C(UnkStruct_8002AD58 *arg0) {
     u8 kind;
 
     if (arg0->unk20 != 0) {
@@ -619,7 +619,7 @@ void func_8003BF1C(UnkStruct_8003BE2C *pool, UnkStruct_8003BEF0 *prev, UnkStruct
 
 /* Whether the actor is of kind 1 or 0x12, or (kinds 2, 7 and 0xF) the one
    it points to is of kind 0x12. */
-s32 func_8003BF50(UnkStruct_8003BA50 *arg0) {
+s32 func_8003BF50(UnkStruct_8002AD58 *arg0) {
     s32 ret = 0;
 
     if (arg0 != NULL) {
@@ -629,7 +629,7 @@ s32 func_8003BF50(UnkStruct_8003BA50 *arg0) {
                 ret = 1;
                 break;
             case 7:
-                arg0 = arg0->unkA8.unk1.unk18;
+                arg0 = ((UnkStruct_8003BA50 *) arg0)->unkA8.unk1.unk18;
                 ret = 0;
                 if (arg0 != NULL) {
                     ret = arg0->unk16 == 0x12;
@@ -637,7 +637,7 @@ s32 func_8003BF50(UnkStruct_8003BA50 *arg0) {
                 break;
             case 2:
             case 0xF:
-                arg0 = arg0->unkC8.unk1;
+                arg0 = ((UnkStruct_8003BA50 *) arg0)->unkC8.unk1;
                 ret = 0;
                 if (arg0 != NULL) {
                     ret = arg0->unk16 == 0x12;
@@ -894,7 +894,7 @@ s32 func_8003C7B8(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3) {
 
 /* The default handler: what every kind's handler passes on. */
 s32 func_8003C980(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3) {
-    UnkStruct_8003BA50 *p;
+    UnkStruct_8002AD58 *p;
     UnkStruct_8003C9FC ev;
 
     switch ((u32) msg) {
@@ -1206,7 +1206,7 @@ INCLUDE_ASM("asm/nonmatchings/2B10C", func_8003D240);
 
 #ifdef NON_MATCHING
 /* 9 differing words (us 9, eu 9, de 9): size's register, and where its store goes */
-UnkStruct_8003C980 *func_8003D680(UnkStruct_8003BA50 *arg0, u8 index, s32 table, UnkStruct_8003D680 *arg3,
+UnkStruct_8003C980 *func_8003D680(UnkStruct_8002AD58 *arg0, u8 index, s32 table, UnkStruct_8003D680 *arg3,
                                   UnkStruct_8003F428 *arg4, u8 arg5) {
     UnkStruct_8003C980 *g;
     UnkStruct_8003C2A4 *record;

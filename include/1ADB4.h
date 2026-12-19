@@ -3,9 +3,8 @@
 #define OBJ_1ADB4_H
 
 #include "common.h"
+#include "game/object.h"
 
-struct UnkStruct_800449F8;
-
-void func_8002A5B4(struct UnkStruct_800449F8 *arg0, s32 index);
+void func_8002A5B4(UnkStruct_8002AD58 *arg0, s32 index);
 
 #endif /* OBJ_1ADB4_H */

@@ -190,23 +190,30 @@ typedef struct UnkStruct_8003B144 {
 } UnkStruct_8003B144;
 SIZE_CHECK(UnkStruct_8003B144, 0x14);
 
-/* Something with a handler of its own, a value and its maximum (unk1C,
-   unk1E: 2B10C's func_8003B65C tells the quarter it is in) and an entry
-   of 2B10C's D_800A0C70 (unk20); an UnkStruct_8003C980 can be attached to
-   one (func_8003D680, func_8003C980, func_8003B6A4): the part known. */
-typedef struct UnkStruct_8003BA50 {
+/* The actors' base, 0xA0 bytes: 1ADB4's func_8002AD58, the handler every
+   actor kind passes what it doesn't handle to, answers message 1 (what a
+   kind's handler answers with its size: 0xA0, 0xA4, 0xCC, 0xD0, 0x120)
+   with 0xA0, and sets it up with message 2 (func_8002A5F4).  Each kind is
+   a struct that starts with it (UnkStruct_8003BA50, 30BD0's kinds).  It
+   has a handler of its own, a value and its maximum (unk1C, unk1E: 2B10C's
+   func_8003B65C tells the quarter it is in) and an entry of 2B10C's
+   D_800A0C70 (unk20); an UnkStruct_8003C980 can be attached to one
+   (func_8003D680, func_8003C980, func_8003B6A4): the part known. */
+typedef struct UnkStruct_8002AD58 {
     s32 unk0;
-    /* its handler (2B10C's func_8003B2D0 for one kind): a message, itself,
-       what goes with the message (a number or a pointer: 0xE, an
-       UnkStruct_8003C9FC), an argument */
-    s32 (*unk4)(s32, struct UnkStruct_8003BA50 *, uintptr_t, s32);
+    /* its kind's handler (2B10C's func_8003B2D0 for one kind): a message,
+       itself, what goes with the message (a number or a pointer: 0xE, an
+       UnkStruct_8003C9FC; 2, its definition), an argument */
+    s32 (*unk4)(s32, struct UnkStruct_8002AD58 *, uintptr_t, s32);
     s32 unk8;
+    /* commands (34DB0's func_800449F8: 0x32 to 0x34; 30BD0's
+       func_80041728: 0x52, 0x53) and their values, unk0 0: the end */
     struct {
         u8 unk0; /* func_8003AA94 clears it */
         u8 unk1;
     } unkC[4];
     s16 unk14; /* flags: 0x800 (func_8003AA94) */
-    u8 unk16; /* a kind, 1 to 0x12 (func_8003BF50; func_8003AA94 makes kind 4) */
+    u8 unk16; /* a kind, 1 to 0x22 (func_8003BF50; func_8003AA94 makes kind 4; 30BD0's func_80041DC4: 0x22) */
     u8 unk17[5];
     s16 unk1C;
     s16 unk1E;
@@ -224,6 +231,13 @@ typedef struct UnkStruct_8003BA50 {
     s32 unk94;
     s32 unk98;
     s32 unk9C;
+} UnkStruct_8002AD58;
+SIZE_CHECK(UnkStruct_8002AD58, 0xA0);
+
+/* The actor kinds 2B10C knows (kind 4 is func_8003B2D0's, 0xCC bytes;
+   kinds 2, 7 and 0xF point to another actor): the part known. */
+typedef struct UnkStruct_8003BA50 {
+    UnkStruct_8002AD58 unk0;
     u8 unkA0; /* kind 4: what func_800175A0 draws it with */
     s8 unkA1; /* how many of unkC8 are left (func_8003B144) */
     s8 unkA2; /* how many unkC8 has */
@@ -236,13 +250,13 @@ typedef struct UnkStruct_8003BA50 {
         u32 unk0[8];
         struct {
             u8 unk0[0x18];
-            struct UnkStruct_8003BA50 *unk18; /* kind 7: another, of kind 0x12 or not (func_8003BF50) */
+            UnkStruct_8002AD58 *unk18; /* kind 7: another, of kind 0x12 or not (func_8003BF50) */
             u8 unk1C[4];
         } unk1;
     } unkA8;
     union {
         UnkStruct_8003B144 *unk0; /* kind 4 (func_8003B2D0's): its pieces, one per group of its mesh (func_8003AA94, func_8003B144) */
-        struct UnkStruct_8003BA50 *unk1; /* kinds 2 and 0xF: as unkC0 (func_8003BF50) */
+        UnkStruct_8002AD58 *unk1; /* kinds 2 and 0xF: as unkC0 (func_8003BF50) */
     } unkC8;
 } UnkStruct_8003BA50;
 SIZE_CHECK(UnkStruct_8003BA50, 0xCC); /* (the part known) */
@@ -258,7 +272,7 @@ typedef struct UnkStruct_8003C980 {
     union {
         UnkStruct_8009AA38 unk0;
         struct {
-            UnkStruct_8003BA50 *unk0;
+            UnkStruct_8002AD58 *unk0;
             s32 unk4; /* its unk8, or -1 */
         } unk1;
     } unk4;

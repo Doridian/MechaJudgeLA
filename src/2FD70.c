@@ -161,7 +161,7 @@ void func_8003F854(s32 table) {
     func_8005E22C();
 }
 
-void func_8003FA34(UnkStruct_8003BA50 *arg0) {
+void func_8003FA34(UnkStruct_8002AD58 *arg0) {
     UnkStruct_8003FA34 *e;
 
     if (D_8009F70C == NULL || D_8009FA00 == 4 || D_8009FA00 == 0xD) {
@@ -210,7 +210,7 @@ void func_8003FAD4(void) {
 
 /* Stops the objects of record `index` attached to arg0 (or to nothing),
    and forgets what was to be made for them (D_8009F30C). */
-void func_8003FB90(UnkStruct_8003BA50 *arg0, s32 index) {
+void func_8003FB90(UnkStruct_8002AD58 *arg0, s32 index) {
     s32 i;
     UnkStruct_8003C14C *obj;
     UnkStruct_8003FD74 *p;
@@ -256,7 +256,7 @@ void func_8003FB90(UnkStruct_8003BA50 *arg0, s32 index) {
     }
 }
 
-void func_8003FD10(s32 msg, UnkStruct_8003BA50 *arg1, s32 index) {
+void func_8003FD10(s32 msg, UnkStruct_8002AD58 *arg1, s32 index) {
     switch (msg) {
         case 0x64:
             func_800402DC(arg1, index, NULL, 0, NULL);
@@ -270,7 +270,7 @@ void func_8003FD10(s32 msg, UnkStruct_8003BA50 *arg1, s32 index) {
 void func_8003FD6C(void) {
 }
 
-UnkStruct_8003FD74 *func_8003FD74(u8 index, s32 table, UnkStruct_8003BA50 *arg2, UnkStruct_8003D680 *arg3) {
+UnkStruct_8003FD74 *func_8003FD74(u8 index, s32 table, UnkStruct_8002AD58 *arg2, UnkStruct_8003D680 *arg3) {
     UnkStruct_8003FD74 *p;
 
     p = func_80017EBC(sizeof(UnkStruct_8003FD74), 1);
@@ -409,7 +409,7 @@ void func_8003FF7C(void) {
     }
 }
 
-UnkStruct_8003C14C *func_800402DC(UnkStruct_8003BA50 *arg0, u8 index, UnkStruct_8003D680 *arg2, s32 table, UnkStruct_8003F428 *arg4) {
+UnkStruct_8003C14C *func_800402DC(UnkStruct_8002AD58 *arg0, u8 index, UnkStruct_8003D680 *arg2, s32 table, UnkStruct_8003F428 *arg4) {
     if (D_800A7040[table][index] == NULL) {
         return NULL;
     }
