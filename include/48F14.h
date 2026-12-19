@@ -27,6 +27,6 @@ void func_8005E1BC(void);
 /* Frees them (2FD70's func_8003F854). */
 void func_8005E22C(void);
 /* (3D084's func_8004D598, for an actor with 0x10000000 in its unk24.) */
-void func_80061020(UnkStruct_8003BA50 *actor);
+void func_80061020(UnkStruct_8002AD58 *actor);
 
 #endif /* OBJ_48F14_H */

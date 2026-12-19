@@ -80,16 +80,6 @@ typedef struct UnkStruct_800448D8 {
 } UnkStruct_800448D8;
 SIZE_CHECK(UnkStruct_800448D8, 0x14);
 
-/* What func_800449F8 runs on a track: the part known. */
-typedef struct UnkStruct_800449F8 {
-    u8 unk0[0xC];
-    struct {
-        u8 unk0; /* 0: the end; 0x32, 0x33, 0x34 */
-        u8 unk1;
-    } unkC[4];
-} UnkStruct_800449F8;
-SIZE_CHECK(UnkStruct_800449F8, 0x14); /* (the part known) */
-
 /* (A place: 2FD70's func_8003F6E4, a player's.) */
 void func_800445B0(UnkStruct_8003C14C *list, UnkStruct_80044610 *pos);
 s32 func_80044610(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3); /* (an UnkStruct_80043430) */
@@ -98,8 +88,9 @@ UnkStruct_80043430 *func_800447F0(UnkStruct_8003C2A4 *record);
 void func_8004488C(UnkStruct_80019C38 *arg0);
 UnkStruct_80044B34 *func_800448D8(UnkStruct_800448D8 *track, s32 index, s32 dir, u8 flags);
 void func_80044988(UnkStruct_80044988 *table, UnkStruct_800448D8 *track, u8 forward, s32 index);
-void func_800449F8(UnkStruct_800449F8 *arg0, UnkStruct_800448D8 *track);
+/* (An actor: its commands 0x32 to 0x34, then 1ADB4's func_8002A5B4.) */
+void func_800449F8(UnkStruct_8002AD58 *arg0, UnkStruct_800448D8 *track);
 void func_80044AE8(u32 arg0, u32 arg1, s32 *arg2, u32 *arg3);
-s32 func_80044B34(UnkStruct_800449F8 *arg0, UnkStruct_800448D8 *track, s32 arg2, s32 arg3);
+s32 func_80044B34(UnkStruct_8002AD58 *arg0, UnkStruct_800448D8 *track, s32 arg2, s32 arg3);
 
 #endif /* OBJ_34DB0_H */

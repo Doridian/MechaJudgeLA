@@ -599,7 +599,7 @@ void func_8001B448(void) {
 }
 
 #ifdef NON_MATCHING
-/* 385 differing words (us 385, eu N, de N): the registers allocated otherwise (top spilled, the frame 8 bytes larger) and the second sort loop laid out otherwise. */
+/* 379 differing words (us 379, eu N, de N): the registers allocated otherwise (top spilled, the frame 8 bytes larger) and the second sort loop laid out otherwise. */
 /* The frame's end (arg0 not 0) or a view's (two players: func_8001BBAC):
    the primitives built since the last are sorted into the frame's
    ordering table by the depths they hold in their tags, the queued images

@@ -108,6 +108,8 @@ SIZE_CHECK(UnkStruct_8003C590, 0x4C); /* (the part known) */
 
 /* The objects in seven lists, by their record's unk4 (func_8003B44C). */
 extern UnkStruct_8003C14C *D_800A1070[7];
+/* The matrix func_8003D9F8 makes. */
+extern UnkStruct_8009AA38 D_800A1090;
 extern UnkStruct_800A6578 D_800A6578[][0x100];
 /* Each record by its index (unk14), a table per D_8009F310. */
 extern UnkStruct_8003C2A4 *D_800A7040[][0x100];
@@ -116,18 +118,12 @@ UnkStruct_8003A90C *func_8003A90C(UnkStruct_8003A90C *entry, s32 key);
 /* What func_8003AA94 makes a kind 4 actor from (func_8003B2D0's message
    2 brings a pointer to it at +8): the part known. */
 typedef struct UnkStruct_8003AAC8 {
-    UnkStruct_8003BA50 *unk0; /* the actor it copies */
+    UnkStruct_8002AD58 *unk0; /* the actor it copies */
     struct UnkStruct_8004B310 *unk4; /* NULL: its pieces fly at random */
     struct UnkStruct_8004B244 *unk8; /* a push (3B290's func_8004B244) */
     u8 unkC; /* its unkA0 */
 } UnkStruct_8003AAC8;
 SIZE_CHECK(UnkStruct_8003AAC8, 0x10); /* (the part known) */
-
-typedef struct UnkStruct_8003AA94 {
-    u8 unk0[8];
-    UnkStruct_8003AAC8 *unk8;
-} UnkStruct_8003AA94;
-SIZE_CHECK(UnkStruct_8003AA94, 0xC); /* (the part known) */
 
 void func_8003A960(UnkStruct_8003BA50 *arg0, UnkStruct_8003CDAC *mesh, s32 index);
 s32 func_8003AA94(s32 msg, UnkStruct_8003BA50 *arg1, UnkStruct_8003AA94 *arg2);
@@ -135,24 +131,24 @@ void func_8003B144(s32 arg0, UnkStruct_8003BA50 *arg1, s32 dt);
 s32 func_8003B2D0(s32 msg, UnkStruct_8003BA50 *arg1, uintptr_t arg2, s32 arg3);
 UnkStruct_800A6578 *func_8003B3D8(u8 index, s32 table);
 void func_8003B3F8(UnkStruct_8003C14C *obj, u8 index, s32 table);
-void func_8003B44C(UnkStruct_8003C14C *arg0, s32 i);
+void func_8003B44C(UnkStruct_8003C14C *arg0);
 u8 func_8003B4E0(u8 index, u8 slot, u8 arg2);
 u8 func_8003B5AC(u8 index, u8 slot, s32 which);
 s32 func_8003B65C(s32 value, s32 max);
-void func_8003B6A4(UnkStruct_8003BA50 *arg0);
-u8 func_8003B7D8(UnkStruct_8003BA50 *arg0);
-u8 func_8003B838(UnkStruct_8003BA50 *arg0);
-void func_8003B898(u8 index, UnkStruct_8003BA50 *arg1, UnkStruct_8003D680 *arg2, u16 mask, s32 arg4);
-void func_8003BA50(UnkStruct_8003BA50 *arg0, s32 old);
-void func_8003BAE4(UnkStruct_8003BA50 *arg0, u16 mask);
-void func_8003BC0C(UnkStruct_8003BA50 *arg0);
+void func_8003B6A4(UnkStruct_8002AD58 *arg0);
+u8 func_8003B7D8(UnkStruct_8002AD58 *arg0);
+u8 func_8003B838(UnkStruct_8002AD58 *arg0);
+void func_8003B898(u8 index, UnkStruct_8002AD58 *arg1, UnkStruct_8003D680 *arg2, u16 mask, s32 arg4);
+void func_8003BA50(UnkStruct_8002AD58 *arg0, s32 old);
+void func_8003BAE4(UnkStruct_8002AD58 *arg0, u16 mask);
+void func_8003BC0C(UnkStruct_8002AD58 *arg0);
 void func_8003BC7C(UnkStruct_8003BC7C *record);
 void func_8003BDA0(UnkStruct_80019C38 *arg0);
 void func_8003BDEC(UnkStruct_8003BE2C *pool);
 s32 func_8003BE2C(UnkStruct_8003BE2C *pool, s32 size, s32 count);
 UnkStruct_8003BEF0 *func_8003BEF0(UnkStruct_8003BE2C *pool);
 void func_8003BF1C(UnkStruct_8003BE2C *pool, UnkStruct_8003BEF0 *prev, UnkStruct_8003BEF0 *elem);
-s32 func_8003BF50(UnkStruct_8003BA50 *arg0);
+s32 func_8003BF50(UnkStruct_8002AD58 *arg0);
 s32 func_8003BFD0(s32 *chunk, s32 size);
 void func_8003C110(UnkStruct_80019C38 *arg0);
 void func_8003C14C(UnkStruct_8003C14C *obj, UnkStruct_8003C2A4 *record);
@@ -165,14 +161,14 @@ s32 func_8003C7B8(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3);
 s32 func_8003C980(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3);
 void func_8003CA80(UnkStruct_8003C14C *obj);
 s32 func_8003CAE4(UnkStruct_8003C14C *obj, s32 dt, u8 *out);
-s32 func_8003CDAC(UnkStruct_8003CF6C *arg0, s8 index);
+u8 func_8003CDAC(UnkStruct_8003CF6C *arg0, s8 index);
 void func_8003CE30(UnkStruct_8003CF6C *arg0, u32 index, UnkStruct_80044610 *out);
 void func_8003CF20(UnkStruct_8003C980 *arg0);
 void func_8003CF6C(UnkStruct_80044610 *pos);
 void func_8003D0AC(void);
 void func_8003D0F0(UnkStruct_8003CF6C *arg0, s8 index, u8 random, UnkStruct_80044610 *out);
 void func_8003D240(void);
-UnkStruct_8003C980 *func_8003D680(UnkStruct_8003BA50 *arg0, u8 index, s32 table, UnkStruct_8003D680 *arg3,
+UnkStruct_8003C980 *func_8003D680(UnkStruct_8002AD58 *arg0, u8 index, s32 table, UnkStruct_8003D680 *arg3,
                                   UnkStruct_8003F428 *arg4, u8 arg5);
 UnkStruct_8009AA38 *func_8003D9C4(UnkStruct_8003C14C *obj);
 /* The matrix an object is drawn with: its model's (with flags 0x100, its

@@ -99,5 +99,8 @@ void DisablePAD(void);
 void FlushCache(void);
 void SetMem(s32 size);
 void InitHeap(u32 *head, u32 size);
+/* the critical section, without the BIOS's call */
+void SwEnterCriticalSection(void);
+void SwExitCriticalSection(void);
 
 #endif /* PSYQ_LIBAPI_H */

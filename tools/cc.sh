@@ -2,8 +2,8 @@
 # The Makefile's C pipeline as one command, for the permuter and other
 # tools:  tools/cc.sh [-I.. -D.. -O.. --maspsx=FLAG ..] in.c -o out.o
 #
-# cpp | cc1 (Cygnus GCC 2.7.2-970404, -G4, -O2 unless an -O is given) | maspsx
-# (--aspsx-version=2.56 --expand-div -G4 --use-comm-section --macro-inc,
+# cpp | cc1 (Cygnus GCC 2.7.2-970404, -G8, -O2 unless an -O is given) | maspsx
+# (--aspsx-version=2.56 --expand-div -G8 --use-comm-section --macro-inc,
 # plus any --maspsx=FLAG) | as.  Keep in step with the Makefile's CPPFLAGS,
 # CFLAGS, MASPSX_FLAGS and ASFLAGS.
 set -euo pipefail
@@ -22,7 +22,7 @@ done
 [ -n "$in" ] && [ -n "$out" ] || { echo "usage: $0 [flags] in.c -o out.o" >&2; exit 2; }
 cd "$ROOT"
 cpp -P -undef -nostdinc -I include -I src "${cppflags[@]}" "$in" \
-    | .toolchain/gcc-2.7.2-cdk/cc1 -quiet -G4 "$opt" -o - \
-    | .venv/bin/python3 $(ls -d .toolchain/maspsx-*/maspsx.py | head -1) --aspsx-version=2.56 --expand-div -G4 \
+    | .toolchain/gcc-2.7.2-cdk/cc1 -quiet -G8 "$opt" -o - \
+    | .venv/bin/python3 $(ls -d .toolchain/maspsx-*/maspsx.py | head -1) --aspsx-version=2.56 --expand-div -G8 \
         --use-comm-section --macro-inc "${maspsx[@]}" \
     | mips-linux-gnu-as -EL -march=r3000 -mtune=r3000 -mabi=32 -no-pad-sections -G0 -I include -o "$out"

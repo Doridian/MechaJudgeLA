@@ -10,7 +10,11 @@
    func_80049F4C; 1ADB4, 228E4, 280BC, 3F8F0, 41EA0, 48F14, ... have it).
    The operands go through locals of the macro: A874's vector helpers
    (func_8001AB00, func_8001AB78, ...) match only so, their product in
-   another register than its operands. */
+   another register than its operands.
+   hi and lo aren't listed as clobbered: with them, GCC 2.7 can't compile
+   a function that has other products around ("lo was spilled": 30BD0's
+   func_800410BC), and it keeps nothing in them from one statement to the
+   next. */
 #if defined(TARGET_PC) || defined(M2CTX) || defined(PERMUTER)
 #define MUL_FIXED16(a, b) ((s32) (((s64) (s32) (a) * (s32) (b)) >> 16))
 #else
@@ -25,7 +29,7 @@
                 "or\t%0, $9, $8"                                                    \
                 : "=r"(__r)                                                         \
                 : "r"(__a), "r"(__b)                                                    \
-                : "$8", "$9", "hi", "lo");                                          \
+                : "$8", "$9");                                          \
         __r;                                                                        \
     })
 #endif
@@ -46,7 +50,7 @@
                 "or\t%0, $9, $8"                                                    \
                 : "=r"(__r)                                                         \
                 : "r"(__a), "r"(__b)                                                    \
-                : "$8", "$9", "hi", "lo");                                          \
+                : "$8", "$9");                                          \
         __r;                                                                        \
     })
 #endif

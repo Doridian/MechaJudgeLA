@@ -628,22 +628,22 @@ void func_80016E6C(UnkStruct_8003A9A0 *poly, UnkStruct_80015830 *ctx, SVECTOR *n
     p->ft.unk8 = ctx->unk0[0];
     p->ft.unk10 = ctx->unk0[1];
     p->ft.unk18 = ctx->unk0[2];
-    func_80016C88(&verts[poly->unk4[0]], &normals[poly->unk8[0]], &ctx->unk18, p->ft.unkC);
-    func_80016C88(&verts[poly->unk4[1]], &normals[poly->unk8[1]], &ctx->unk18, p->ft.unk14);
+    func_80016C88(&verts[poly->unk4[0]], &normals[poly->unk8[0]], &ctx->unk18, p->ft.unkC.unk0);
+    func_80016C88(&verts[poly->unk4[1]], &normals[poly->unk8[1]], &ctx->unk18, p->ft.unk14.unk0);
     p->ft.unkE = tex >> 16;
     p->ft.unk16 = tex;
     switch (((poly->unk0 >> 8) & 0xF)) {
     case 3:
         p->ft.len = 7;
         p->ft.unk4 = (ctx->unk15 << 24) | 0x24808080;
-        func_80016C88(&verts[poly->unk4[2]], &normals[poly->unk8[2]], &ctx->unk18, p->ft.unk1C);
+        func_80016C88(&verts[poly->unk4[2]], &normals[poly->unk8[2]], &ctx->unk18, p->ft.unk1C.unk0);
         break;
     case 4:
         p->ft.unk20 = ctx->unk0[3];
         p->ft.len = 9;
         p->ft.unk4 = (ctx->unk15 << 24) | 0x2C808080;
-        func_80016C88(&verts[poly->unk4[3]], &normals[poly->unk8[3]], &ctx->unk18, p->ft.unk1C);
-        func_80016C88(&verts[poly->unk4[2]], &normals[poly->unk8[2]], &ctx->unk18, p->ft.unk24);
+        func_80016C88(&verts[poly->unk4[3]], &normals[poly->unk8[3]], &ctx->unk18, p->ft.unk1C.unk0);
+        func_80016C88(&verts[poly->unk4[2]], &normals[poly->unk8[2]], &ctx->unk18, p->ft.unk24.unk0);
         break;
     }
 }

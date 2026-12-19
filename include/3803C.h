@@ -118,4 +118,8 @@ void func_800492A0(u8 *text, s32 *width, s32 *height);
 s32 func_80049340(u8 *text);
 void func_800493C0(u32 index, u8 blue, u8 green, u8 red);
 
+/* What 14FA8's func_80029748 gives (func_800486FC): 30BD0's func_80042128
+   draws only while it isn't 0. */
+extern s32 D_8009FAC8;
+
 #endif /* OBJ_3803C_H */

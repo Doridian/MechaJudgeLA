@@ -32,8 +32,9 @@ SIZE_CHECK(UnkStruct_80013F08, 0x18); /* (the part known: unk8 goes on) */
 /* What text0's func_8001047C makes of a vertex: where it is on the screen
    and how deep (the GTE's SXY2 and SZ3). */
 typedef struct UnkStruct_8001047C {
-    DVECTOR unk0;
-    s32 unk4;
+    s32 unk0; /* x and y, a half each (30BD0's func_80042004 copies it whole) */
+    s16 unk4; /* the depth (func_80042004 reads a half) */
+    s16 unk6;
 } UnkStruct_8001047C;
 SIZE_CHECK(UnkStruct_8001047C, 0x8);
 
@@ -51,6 +52,14 @@ typedef struct UnkStruct_80015830 {
 } UnkStruct_80015830;
 SIZE_CHECK(UnkStruct_80015830, 0x28);
 
+/* A corner's texture coordinates, u and v (4214's func_80016C88 writes
+   them), or the two as one (30BD0's func_80042004). */
+typedef union UnkStruct_80016C88 {
+    u8 unk0[2];
+    u16 unk1;
+} UnkStruct_80016C88;
+SIZE_CHECK(UnkStruct_80016C88, 2);
+
 /* A textured polygon as 4214 builds it, in a slot of D_8009F9F0 (4214.h):
    libgpu's POLY_FT3 or POLY_FT4 with each corner's x and y as one word
    (the GTE's SXY) and the colour with the code as one word. */
@@ -64,16 +73,16 @@ typedef struct UnkStruct_80016E6C {
 #endif
     u32 unk4; /* r0, g0, b0, code */
     s32 unk8; /* x0, y0 */
-    u8 unkC[2]; /* u0, v0 */
+    UnkStruct_80016C88 unkC; /* u0, v0 */
     u16 unkE;   /* clut */
     s32 unk10;
-    u8 unk14[2];
+    UnkStruct_80016C88 unk14;
     u16 unk16; /* tpage */
     s32 unk18;
-    u8 unk1C[2];
+    UnkStruct_80016C88 unk1C;
     u16 unk1E;
     s32 unk20;
-    u8 unk24[2];
+    UnkStruct_80016C88 unk24;
     u16 unk26;
 } UnkStruct_80016E6C;
 SIZE_CHECK(UnkStruct_80016E6C, 0x28);

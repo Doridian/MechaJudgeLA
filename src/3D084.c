@@ -21,8 +21,8 @@ static u8 D_8009F7AC;
 static UnkStruct_8004F09C *D_8009F7B0;
 
 /* Commons: the actors, the first and the last. */
-UnkStruct_8003BA50 *D_8009FA40;
-UnkStruct_8003BA50 *D_8009FA88;
+UnkStruct_8002AD58 *D_8009FA40;
+UnkStruct_8002AD58 *D_8009FA88;
 
 void func_8004C884(UnkStruct_8004C920 *record) {
     UnkStruct_8004C920 *copy;
@@ -156,7 +156,7 @@ void func_8004CC68(void) {
 }
 
 void func_8004CCDC(void) {
-    UnkStruct_8003BA50 *actor;
+    UnkStruct_8002AD58 *actor;
     struct UnkStruct_80047088 **p;
     s32 i;
 
@@ -174,8 +174,8 @@ void func_8004CCDC(void) {
 }
 
 void func_8004CD6C(s32 msg, uintptr_t arg2, s32 arg3) {
-    UnkStruct_8003BA50 **cursor;
-    UnkStruct_8003BA50 *actor;
+    UnkStruct_8002AD58 **cursor;
+    UnkStruct_8002AD58 *actor;
     s32 n;
 
     cursor = D_800A8F90.unk8;
@@ -188,7 +188,7 @@ void func_8004CD6C(s32 msg, uintptr_t arg2, s32 arg3) {
 }
 
 void func_8004CE04(void) {
-    UnkStruct_8003BA50 *actor;
+    UnkStruct_8002AD58 *actor;
     s32 i;
 
     for (i = 0; i < D_800A8F90.unk0; i++) {
@@ -207,7 +207,7 @@ void func_8004CE04(void) {
 
 INCLUDE_ASM("asm/nonmatchings/3D084", func_8004CECC);
 
-void func_8004D3D4(UnkStruct_8003BA50 *actor) {
+void func_8004D3D4(UnkStruct_8002AD58 *actor) {
     if (D_8009FA88 != NULL) {
         D_8009FA88->unk0 = actor;
     } else {
@@ -217,8 +217,8 @@ void func_8004D3D4(UnkStruct_8003BA50 *actor) {
     actor->unk0 = NULL;
 }
 
-UnkStruct_8003BA50 *func_8004D3FC(s32 size) {
-    UnkStruct_8003BA50 *actor;
+UnkStruct_8002AD58 *func_8004D3FC(s32 size) {
+    UnkStruct_8002AD58 *actor;
 
     actor = func_80017EBC(size, 3);
     actor->unk8 = ++D_8009F7A0;
@@ -226,9 +226,9 @@ UnkStruct_8003BA50 *func_8004D3FC(s32 size) {
     return actor;
 }
 
-UnkStruct_8003BA50 *func_8004D444(UnkStruct_8004D444 *def) {
-    UnkStruct_8003BA50 *actor;
-    s32 (*handler)(s32, UnkStruct_8003BA50 *, uintptr_t, s32);
+UnkStruct_8002AD58 *func_8004D444(UnkStruct_8004D444 *def) {
+    UnkStruct_8002AD58 *actor;
+    s32 (*handler)(s32, UnkStruct_8002AD58 *, uintptr_t, s32);
 
     actor = func_80017EBC(def->unk0(1, NULL, 0, 0), 3);
     handler = def->unk0;
@@ -244,8 +244,8 @@ s32 func_8004D4D4(UnkStruct_8004D444 *def) {
 }
 
 s32 func_8004D4F8(UnkStruct_8004D444 *def) {
-    UnkStruct_8003BA50 *actor;
-    s32 (*handler)(s32, UnkStruct_8003BA50 *, uintptr_t, s32);
+    UnkStruct_8002AD58 *actor;
+    s32 (*handler)(s32, UnkStruct_8002AD58 *, uintptr_t, s32);
 
     actor = func_80017EBC(def->unk0(1, NULL, 0, 0), 3);
     handler = def->unk0;
@@ -259,9 +259,9 @@ s32 func_8004D4F8(UnkStruct_8004D444 *def) {
 
 /* Frees the actors that went (unk8 0), each told so first (message 5). */
 void func_8004D598(void) {
-    UnkStruct_8003BA50 *actor;
-    UnkStruct_8003BA50 *next;
-    UnkStruct_8003BA50 *prev;
+    UnkStruct_8002AD58 *actor;
+    UnkStruct_8002AD58 *next;
+    UnkStruct_8002AD58 *prev;
 
     prev = NULL;
     next = D_8009FA40;
@@ -291,8 +291,8 @@ void func_8004D598(void) {
     }
 }
 
-UnkStruct_8003BA50 *func_8004D664(s32 id) {
-    UnkStruct_8003BA50 *actor;
+UnkStruct_8002AD58 *func_8004D664(s32 id) {
+    UnkStruct_8002AD58 *actor;
 
     for (actor = D_8009FA40; actor != NULL; actor = actor->unk0) {
         if (actor->unk8 == id) {
@@ -302,8 +302,8 @@ UnkStruct_8003BA50 *func_8004D664(s32 id) {
     return actor;
 }
 
-UnkStruct_8003BA50 *func_8004D69C(s32 key) {
-    UnkStruct_8003BA50 *actor;
+UnkStruct_8002AD58 *func_8004D69C(s32 key) {
+    UnkStruct_8002AD58 *actor;
 
     for (actor = D_8009FA40; actor != NULL; actor = actor->unk0) {
         if (actor->unk14 == key) {
@@ -322,7 +322,7 @@ void func_8004D924(UnkStruct_80019C38 *entry) {
 
 /* An actor goes: its text runs (unless 0x8000000), and 356F8's
    func_800457B8 is told (0x400000). */
-void func_8004D958(UnkStruct_8003BA50 *actor) {
+void func_8004D958(UnkStruct_8002AD58 *actor) {
     if (actor->unk8 == 0) {
         return;
     }
@@ -335,7 +335,7 @@ void func_8004D958(UnkStruct_8003BA50 *actor) {
     actor->unk8 = 0;
 }
 
-s32 func_8004D9EC(UnkStruct_8003BA50 *actor, s32 what, s32 arg) {
+s32 func_8004D9EC(UnkStruct_8002AD58 *actor, s32 what, s32 arg) {
     UnkStruct_8004D9EC *msg;
     s32 bit;
     s32 result;
@@ -402,7 +402,7 @@ void func_8004DB74(s32 elapsed) {
 }
 
 void func_8004DC64(s32 key, s32 what, s32 arg) {
-    UnkStruct_8003BA50 *actor;
+    UnkStruct_8002AD58 *actor;
 
     switch (what) {
         case 0x7C:
@@ -425,7 +425,7 @@ void func_8004DC64(s32 key, s32 what, s32 arg) {
 }
 
 void func_8004DD68(s32 key, s32 what, s32 arg) {
-    UnkStruct_8003BA50 *actor;
+    UnkStruct_8002AD58 *actor;
 
     for (actor = D_8009FA40; actor != NULL; actor = actor->unk0) {
         if (actor->unk17 == key && actor->unk8 != 0) {
@@ -435,7 +435,7 @@ void func_8004DD68(s32 key, s32 what, s32 arg) {
 }
 
 void func_8004DDF4(s32 key, s32 what, s32 arg) {
-    UnkStruct_8003BA50 *actor;
+    UnkStruct_8002AD58 *actor;
 
     for (actor = D_8009FA40; actor != NULL; actor = actor->unk0) {
         if (actor->unk18 == key && actor->unk8 != 0) {
@@ -445,7 +445,7 @@ void func_8004DDF4(s32 key, s32 what, s32 arg) {
 }
 
 s32 func_8004DE80(s32 key, uintptr_t arg) {
-    UnkStruct_8003BA50 *actor;
+    UnkStruct_8002AD58 *actor;
 
     for (actor = D_8009FA40; actor != NULL; actor = actor->unk0) {
         if (actor->unk14 == key) {
@@ -455,7 +455,7 @@ s32 func_8004DE80(s32 key, uintptr_t arg) {
     return 0;
 }
 
-void func_8004DEE0(UnkStruct_8003BA50 *actor) {
+void func_8004DEE0(UnkStruct_8002AD58 *actor) {
     if (actor->unk9C != NULL && actor->unk9C[0] != 0) {
         func_80069D68(actor->unk9C, actor->unk1C < 0, -1, actor);
     }
@@ -484,9 +484,9 @@ void func_8004DEE0(UnkStruct_8003BA50 *actor) {
 #ifdef NON_MATCHING
 /* 148 differing words (us 148, eu 148, de 148): the distance's abs and min scheduled apart, one word shorter, the rest one word off */
 void func_8004DF28(void) {
-    UnkStruct_8003BA50 *nearest;
-    UnkStruct_8003BA50 *actor;
-    UnkStruct_8003BA50 **cursor;
+    UnkStruct_8002AD58 *nearest;
+    UnkStruct_8002AD58 *actor;
+    UnkStruct_8002AD58 **cursor;
     s32 x;
     s32 z;
     s32 best;
@@ -498,8 +498,8 @@ void func_8004DF28(void) {
     s32 m;
 
     nearest = NULL;
-    x = ((UnkStruct_8003BA50 *) D_8009FA58[0])->unk28.unk4.unk24.unk0;
-    z = ((UnkStruct_8003BA50 *) D_8009FA58[0])->unk28.unk4.unk24.unk8;
+    x = ((UnkStruct_8002AD58 *) D_8009FA58[0])->unk28.unk4.unk24.unk0;
+    z = ((UnkStruct_8002AD58 *) D_8009FA58[0])->unk28.unk4.unk24.unk8;
     best = 0x40000000;
     if (D_8009F9A0 != NULL) {
         x = D_8009F9A0->unk28.unk4.unk24.unk0;
@@ -594,7 +594,7 @@ INCLUDE_ASM("asm/nonmatchings/3D084", func_8004E248);
    least cosmin; else -1. */
 #ifdef NON_MATCHING
 /* 5 differing words (us 5, eu 5, de 5): fz and the first product in each other's registers (a0, v1) */
-s32 func_8004E5F0(UnkStruct_8003BA50 *actor, UnkStruct_8003BA50 *other, s32 range, s32 cosmin) {
+s32 func_8004E5F0(UnkStruct_8002AD58 *actor, UnkStruct_8002AD58 *other, s32 range, s32 cosmin) {
     s32 dx;
     s32 dz;
     s32 dist;
@@ -665,8 +665,8 @@ INCLUDE_ASM("asm/nonmatchings/3D084", func_8004E5F0);
 INCLUDE_ASM("asm/nonmatchings/3D084", func_8004E80C);
 
 void func_8004EC74(void) {
-    UnkStruct_8003BA50 **cursor;
-    UnkStruct_8003BA50 *actor;
+    UnkStruct_8002AD58 **cursor;
+    UnkStruct_8002AD58 *actor;
     s32 n;
 
     cursor = D_800A8F90.unk8;
@@ -681,7 +681,7 @@ void func_8004EC74(void) {
 }
 
 void func_8004ED18(s32 arg1, s32 arg2, s32 arg3) {
-    UnkStruct_8003BA50 *actor;
+    UnkStruct_8002AD58 *actor;
 
     for (actor = D_8009FA40; actor != NULL; actor = actor->unk0) {
         if (actor->unk8 > 0 && actor->unk23 != 0 && !(actor->unk24 & 0x30) && actor->unk28.unk0 != NULL) {
@@ -694,9 +694,9 @@ void func_8004ED18(s32 arg1, s32 arg2, s32 arg3) {
 /* 7 differing words (us 7, eu 12, de 12): obj and D_800A6F60's address in each other's registers (s2, s3) */
 void func_8004EDC8(UnkStruct_80047088 *obj) {
     UnkStruct_80044610 pos;
-    UnkStruct_8003BA50 **cursor;
-    UnkStruct_8003BA50 *actor;
-    UnkStruct_8004EDC8 *marks;
+    UnkStruct_8002AD58 **cursor;
+    UnkStruct_8002AD58 *actor;
+    UnkStruct_800426A8 *marks;
     DR_TPAGE *p;
     s32 size;
     s32 blink;
@@ -736,9 +736,9 @@ void func_8004EDC8(UnkStruct_80047088 *obj) {
                 pos.unk4 = 0;
                 if (bits & 4) {
                     c = marks->unkA8[n];
-                    pos.unk0 = marks->unkB0[n].unk2 << 9;
+                    pos.unk0 = marks->unkB0[n].unk0.unk2 << 9;
                     k = c & 0x1F;
-                    pos.unk8 = marks->unkB0[n].unk0 << 9;
+                    pos.unk8 = marks->unkB0[n].unk0.unk0 << 9;
                     if (k < 0x17 || blink) {
                         func_8005B088(&pos, D_800A6F60[k], size, c >> 5);
                     }

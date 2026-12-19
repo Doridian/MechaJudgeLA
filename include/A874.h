@@ -67,6 +67,8 @@ void func_8001A578(s32 angle, s32 *vec);
 s32 func_8001A644(VECTOR *v);
 /* b moved a quarter of the way to a. */
 void func_8001A6F8(UnkStruct_80044610 *a, UnkStruct_80044610 *b);
+/* How far a is from b on the ground (x and z): the larger difference and
+   half the smaller (30BD0's func_800410BC). */
 s32 func_8001A750(UnkStruct_80044610 *a, UnkStruct_80044610 *b);
 s32 func_8001A7AC(s32 *vec);
 /* out = in turned by m's rotation (its transpose), 0x10000 = 1.0. */
