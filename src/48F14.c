@@ -1002,16 +1002,276 @@ void func_80060E50(void) {
     func_800181D4(D_8009F800);
 }
 
-INCLUDE_ASM("asm/nonmatchings/48F14", func_80060E74);
+void func_80060E74(UnkStruct_80019C38 *entry) {
+    UnkStruct_80060E74 *sac;
+    UnkStruct_80060F34 *list;
+    UnkStruct_80019CA0 *chunk;
+    u32 i;
 
+    func_80019A74(entry);
+    D_8009F800->unk4[D_8009F800->unk0++] = entry;
+    sac = (UnkStruct_80060E74 *) func_80019CA0(entry->unk0, entry->unk20, 0x74534143, entry->unk1C);
+    entry->unk4.unk1 = sac;
+    entry->unk8 = NULL;
+    sac->unk16 = 0;
+    sac->unkC *= 5;
+    if (sac->unkC < 0) {
+        sac->unk14 = sac->unkC = -sac->unkC;
+    } else {
+        sac->unk14 = (u32) func_80019668() % sac->unkC;
+    }
+    sac->unk18 = entry->unk38;
+    sac->unk1C = sac->unk18 + entry->unk30;
+    chunk = func_80019CA0(entry->unk0, entry->unk20, 0x6152534C, entry->unk1C);
+    sac->unk20.unk8 = (UnkStruct_8002A5F4 *) (func_80019C38(entry->unk0, entry->unk20, 0x74414354, entry->unk1C) - 4);
+    sac->unk20.unk4 = (UnkStruct_80060F34 *) &chunk->unk8;
+    list = sac->unk20.unk4;
+    list->unk0 = (u32) (chunk->unk4 - sizeof(UnkStruct_80019CA0)) / sizeof(UnkStruct_80060FAC);
+    for (i = 0; i < list->unk0; i++) {
+        if (list->unk4[i].unk4.unk0 != 0) {
+            list->unk4[i].unk4.unk1 = func_80019BF0(list->unk4[i].unk0, list->unk4[i].unk4.unk0);
+        }
+    }
+    sac->unk20.unk0 = func_8002AE54(sac->unk20.unk8->unk4);
+    sac->unk20.unkC = entry;
+}
+
+#ifdef NON_MATCHING
+/* us: 38 words, a1/a2 and v1/a0 swapped (D_8009F9EC and the record, the counts and the kind) */
+void func_80061020(UnkStruct_8002AD58 *actor) {
+    UnkStruct_80019C38 **p;
+    UnkStruct_80060E74 *sac;
+    UnkStruct_8002A5F4 *rec;
+    UnkStruct_800471C4 *counts;
+    s32 n;
+    s32 id;
+
+    id = actor->unk14;
+    p = D_8009F800->unk4;
+    for (n = D_8009F800->unk0; n > 0; n--) {
+        sac = (*p++)->unk4.unk1;
+        if (sac->unk20.unk8->unk0.unk1 != id) {
+            continue;
+        }
+        sac->unk16--;
+        if (D_8009FA94->unk5C != 1) {
+            continue;
+        }
+        rec = sac->unk20.unk8;
+        if (D_8009F9EC != NULL) {
+            counts = NULL;
+            if (D_8009F9EC->unk18 != rec->unk1C) {
+                counts = D_8009FA58[0]->unkAC;
+            }
+        } else if (rec->unk1C == D_8009FA58[0]->unk18) {
+            counts = D_8009FA58[0]->unkAC;
+        } else {
+            counts = D_8009FA58[1]->unkAC;
+        }
+        switch (rec->unk1D) {
+        case 1:
+            if (counts != NULL) {
+                counts->unk0[0][0]++;
+                goto clear;
+            }
+            if (D_8009F9EC != NULL) {
+                D_8009F9EC->unk134->unk28[0][0]++;
+            }
+            break;
+        case 2:
+            if (counts != NULL) {
+                counts->unk0[1][0]++;
+                goto clear;
+            }
+            if (D_8009F9EC != NULL) {
+                D_8009F9EC->unk134->unk28[1][0]++;
+            }
+            break;
+        case 3:
+            if (counts != NULL) {
+                counts->unk0[2][0]++;
+                goto clear;
+            }
+            if (D_8009F9EC != NULL) {
+                D_8009F9EC->unk134->unk28[2][0]++;
+            }
+            break;
+        case 4:
+            if (counts != NULL) {
+                counts->unk0[3][0]++;
+            clear:
+                if (D_8009F9EC != NULL) {
+                    D_8009F9EC->unk134->unk18 = 0;
+                }
+                break;
+            }
+            if (D_8009F9EC != NULL) {
+                D_8009F9EC->unk134->unk28[3][0]++;
+            }
+            break;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/48F14", func_80061020);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/48F14", func_8006125C);
+void func_8006125C(UnkStruct_80019C38 *entry, s32 arg1) {
+    UnkStruct_80060E74 *sac;
+    UnkStruct_8002A5F4 *rec;
+    UnkStruct_800471C4 *counts;
+    UnkStruct_80047088 *player;
 
+    sac = entry->unk4.unk1;
+    if (func_80069D68(sac->unk18, 0, -1, NULL) == 0) {
+        return;
+    }
+    if (sac->unk12 > 0) {
+        sac->unk12--;
+    }
+    sac->unk16++;
+    if (D_8009FA94->unk5C == 1) {
+        rec = sac->unk20.unk8;
+        if (D_8009F9EC != NULL && D_8009F9EC->unk18 == rec->unk1C) {
+            counts = NULL;
+        } else {
+            player = D_8009FA58[0];
+            if (player == NULL || rec->unk1C != player->unk18) {
+                player = D_8009FA58[1];
+                if (player == NULL || rec->unk1C != player->unk18) {
+                    goto done;
+                }
+            }
+            counts = player->unkAC;
+        }
+        switch (rec->unk1D) {
+        case 1:
+            if (counts != NULL) {
+                counts->unk0[0][1]++;
+            } else {
+                D_8009F9EC->unk134->unk28[0][1]++;
+            }
+            break;
+        case 2:
+            if (counts != NULL) {
+                counts->unk0[1][1]++;
+            } else {
+                D_8009F9EC->unk134->unk28[1][1]++;
+            }
+            break;
+        case 3:
+            if (counts != NULL) {
+                counts->unk0[2][1]++;
+            } else {
+                D_8009F9EC->unk134->unk28[2][1]++;
+            }
+            break;
+        case 4:
+            if (counts != NULL) {
+                counts->unk0[3][1]++;
+            } else {
+                D_8009F9EC->unk134->unk28[3][1]++;
+            }
+            break;
+        }
+    }
+done:
+    func_8004D4F8(&sac->unk20);
+    func_80069D68(sac->unk1C, 0, -1, NULL);
+}
+
+#ifdef NON_MATCHING
+/* us: 8 words, the registers of the two counts' updates */
+void func_800614BC(UnkStruct_80019C38 *entry, s32 msg, s32 arg) {
+    UnkStruct_80060E74 *sac = entry->unk4.unk1;
+    u16 flags;
+
+    switch (msg) {
+    case 0x46:
+        if (arg != 0) {
+            if (sac->unk10 & 1) {
+                sac->unk10 &= ~1;
+                sac->unk14 = 0;
+            }
+            return;
+        }
+        flags = sac->unk10 | 1;
+        break;
+    case 0x47:
+        if (sac->unk16 >= sac->unkE || sac->unk12 == 0) {
+            return;
+        }
+        if (arg != 0) {
+            flags = sac->unk10;
+            sac->unk10 = (flags & 0xF0FF) | ((((flags >> 8) & 0xF) + 1) << 8);
+            return;
+        }
+        flags = (sac->unk10 & 0xFFF) | ((sac->unk10 + 0x1000) & 0xF000);
+        break;
+    default:
+        return;
+    }
+    sac->unk10 = flags;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/48F14", func_800614BC);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/48F14", func_8006158C);
+void func_8006158C(s32 key, s32 msg, s32 arg) {
+    UnkStruct_80019C38 **p;
+    UnkStruct_80019C38 *entry;
+    s32 n;
 
-INCLUDE_ASM("asm/nonmatchings/48F14", func_80061600);
+    p = D_8009F800->unk4;
+    for (n = D_8009F800->unk0; n > 0; n--) {
+        entry = *p++;
+        if (entry->unk4.unk1->unk20.unk8->unk0.unk1 == key) {
+            func_800614BC(entry, msg, arg);
+            return;
+        }
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/48F14", func_800616A0);
+void func_80061600(s32 kind, s32 msg, s32 arg) {
+    UnkStruct_80019C38 **p;
+    UnkStruct_80019C38 *entry;
+    s32 n;
+
+    p = D_8009F800->unk4;
+    for (n = D_8009F800->unk0; n > 0; n--) {
+        entry = *p++;
+        if (entry->unk4.unk1->unk20.unk8->unk1D == kind) {
+            func_800614BC(entry, msg, arg);
+        }
+    }
+}
+
+void func_800616A0(s32 dt) {
+    UnkStruct_80019C38 **p;
+    UnkStruct_80019C38 *entry;
+    UnkStruct_80060E74 *sac;
+    s32 n;
+    s32 i;
+    u16 flags;
+
+    p = D_8009F800->unk4;
+    for (n = D_8009F800->unk0; n > 0; n--) {
+        entry = *p++;
+        sac = entry->unk4.unk1;
+        for (i = (sac->unk10 >> 8) & 0xF; i > 0; i--) {
+            func_8006125C(entry, 1);
+        }
+        for (i = sac->unk10 >> 12; i > 0; i--) {
+            func_8006125C(entry, 0);
+        }
+        flags = sac->unk10;
+        sac->unk10 = flags & 0xFF;
+        if (sac->unk16 < sac->unkE && sac->unk12 != 0 && !(flags & 1)) {
+            sac->unk14 -= dt;
+            if (sac->unk14 < 0) {
+                sac->unk14 += sac->unkC;
+                func_8006125C(entry, 1);
+            }
+        }
+    }
+}
