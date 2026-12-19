@@ -99,7 +99,7 @@ segments:
       - [0xA988, asm, A874]
       - [0xCBC8, asm, CA7C]
       - [0xEC64, c, EB18]
-      - [0x11B48, asm, 119FC]
+      - [0x11B48, c, 119FC]
       - [0x1510C, asm, 14FA8]
       - [0x1AF70, asm, 1ADB4]
       - [0x22AA0, asm, 228E4]
