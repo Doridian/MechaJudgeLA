@@ -21,26 +21,35 @@ s8 D_8009F224 = -1; /* the frame shown, D_800A06B0's index (func_8001BFE4) */
 u8 D_8009F225 = 0; /* how many drawing environments (func_8001BF78) */
 u8 D_8009F226 = 0xFF; /* the frame PutDispEnv was last given */
 
-/* .sbss, as commons for now (the asm's .sbss piece places them). */
-s32 D_8009F5C0; /* which view of two is drawn next: 0 or 1 (func_8001BBAC) */
+/* .sbss */
+static s32 D_8009F5C0; /* which view of two is drawn next: 0 or 1 (func_8001BBAC) */
 /* The two frames' buffers (func_8001B2C8): the primitives of 0x34 and 0x1C
    bytes and the ordering tables. */
-UnkStruct_8009F9F0 *D_8009F5C8[2];
-UnkStruct_8009FA90 *D_8009F5D0[2];
-OTTag *D_8009F5D8[2];
-UnkStruct_8009F9F0 *D_8009F5E0; /* the current frame's: D_8009F5C8[D_8009F600] */
-UnkStruct_8009FA90 *D_8009F5E4; /* D_8009F5D0[D_8009F600] */
-s32 D_8009F5E8; /* D_800A0660's: where the next goes (func_8001BBEC) */
-s32 D_8009F5EC; /* where the next to free is (func_8001B4A8) */
-s32 D_8009F5F0; /* where the next to run is (func_8001B4A8) */
-s32 D_8009F5F4; /* how many 0x34-byte primitives a frame has */
-s32 D_8009F5F8; /* how many 0x1C-byte ones: 0x400 */
-s32 D_8009F5FC; /* the ordering tables' length, less 2 */
-s32 D_8009F600; /* the frame being built: 0 or 1 */
-u8 D_8009F608; /* func_8001C088's second argument (func_8001BFA8) */
+static UnkStruct_8009F9F0 *D_8009F5C8[2];
+static UnkStruct_8009FA90 *D_8009F5D0[2];
+static OTTag *D_8009F5D8[2];
+static UnkStruct_8009F9F0 *D_8009F5E0; /* the frame being built's: D_8009F5C8[D_8009F600] */
+static UnkStruct_8009FA90 *D_8009F5E4; /* D_8009F5D0[D_8009F600] */
+static s32 D_8009F5E8; /* D_800A0660's: where the next goes (func_8001BBEC) */
+static s32 D_8009F5EC; /* where the next to free is (func_8001B4A8) */
+static s32 D_8009F5F0; /* where the next to run is (func_8001B4A8) */
+static s32 D_8009F5F4; /* how many 0x34-byte primitives a frame has */
+static s32 D_8009F5F8; /* how many 0x1C-byte ones: 0x400 */
+static s32 D_8009F5FC; /* the ordering tables' length, less 2 */
+static s32 D_8009F600; /* the frame being built: 0 or 1 */
+/* Never used by the code: an unused variable of the original's, which the
+   layout has (eu's and de's too). */
+static s32 D_8009F604;
+static u8 D_8009F608; /* func_8001C088's second argument (func_8001BFA8) */
 
-/* Commons. */
+/* Commons, gp-relative here. */
 s32 D_8009F9D4; /* 0x100, or 0 when func_8001C034 is not 0 */
+/* 4214's: the frame being built's primitives, how far they are filled and
+   where they end. */
+UnkStruct_8009F9F0 *D_8009F9F0;
+UnkStruct_8009F9F0 *D_8009FA28;
+UnkStruct_8009FA90 *D_8009FA90;
+UnkStruct_8009FA90 *D_8009F9C0;
 
 /* The length of (vec[0], vec[1]), approximated without a square root. */
 s32 func_8001A074(s32 *vec) {
@@ -539,9 +548,45 @@ void func_8001B148(UnkStruct_8009AA38 *m, SVECTOR *in, SVECTOR *out, s32 n) {
     } while (n != 0);
 }
 
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001B2C8);
+/* The two frames' buffers: n primitives of 0x34 bytes, 0x400 of 0x1C and
+   ordering tables of otlen + 2 entries. */
+void func_8001B2C8(s32 n, s32 otlen) {
+    s32 offset;
 
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001B448);
+    D_8009F5F4 = n;
+    D_8009F5C0 = 0;
+    D_8009F5F8 = 0x400;
+    D_8009F5FC = otlen;
+    D_8009F5C8[0] = func_80017EBC(n * sizeof(UnkStruct_8009F9F0), 2);
+    D_8009F5C8[1] = func_80017EBC(D_8009F5F4 * sizeof(UnkStruct_8009F9F0), 2);
+    D_8009F5D0[0] = func_80017EBC(D_8009F5F8 * sizeof(UnkStruct_8009FA90), 2);
+    D_8009F5D0[1] = func_80017EBC(D_8009F5F8 * sizeof(UnkStruct_8009FA90), 2);
+    D_8009F5D8[0] = func_80017EBC((otlen + 2) * sizeof(OTTag), 2);
+    D_8009F5D8[1] = func_80017EBC((otlen + 2) * sizeof(OTTag), 2);
+    D_8009F600 = 0;
+    D_8009F5E0 = D_8009F9F0 = D_8009F5C8[0];
+    D_8009F5E4 = D_8009FA90 = D_8009F5D0[0];
+    ClearOTagR(D_8009F5D8[0], D_8009F5FC + 2);
+    D_8009FA28 = &D_8009F5E0[D_8009F5F4 - 1];
+    D_8009F9C0 = &D_8009F5E4[D_8009F5F8 - 1];
+    offset = func_8001C034();
+    if (offset != 0) {
+        offset = 0x100;
+    }
+    D_8009F9D4 = 0x100 - offset;
+    D_8009F5EC = 0;
+    D_8009F5E8 = 0;
+    D_8009F5F0 = 0;
+}
+
+void func_8001B448(void) {
+    func_800181D4(D_8009F5C8[0]);
+    func_800181D4(D_8009F5C8[1]);
+    func_800181D4(D_8009F5D0[0]);
+    func_800181D4(D_8009F5D0[1]);
+    func_800181D4(D_8009F5D8[0]);
+    func_800181D4(D_8009F5D8[1]);
+}
 
 INCLUDE_ASM("asm/nonmatchings/A874", func_8001B4A8);
 
@@ -729,6 +774,8 @@ void func_8001C088(s32 index, u8 isbg) {
     PutDrawEnv(&D_800A06E0[D_8009F224]);
 }
 
+#ifdef NON_MATCHING
+/* 51 differing words (us 51, eu 51, de 51): D_8009FA90 and D_8009F9C0 by lui, where the rest of A874 reaches them $gp-relative: these two are likely an object of their own (C948) */
 /* A rectangle of a colour, semi-transparent with arg4, after a texture
    page of 0. */
 void func_8001C148(u8 r, u8 g, u8 b, UnkStruct_8001C214 *rect, u8 arg4) {
@@ -751,6 +798,9 @@ void func_8001C148(u8 r, u8 g, u8 b, UnkStruct_8001C214 *rect, u8 arg4) {
     p->tile.unk8.unk0[0] = rect->unk0[0];
     p->tile.unk8.unk0[1] = rect->unk0[1];
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/A874", func_8001C148);
+#endif
 
 void func_8001C214(u32 colour, s32 x, s32 y, s32 w, s32 h, u8 arg5) {
     UnkStruct_8001C214 rect;
