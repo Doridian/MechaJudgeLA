@@ -122,7 +122,7 @@ void func_80044988(UnkStruct_80044988 *table, UnkStruct_800448D8 *track, u8 forw
     track->unk13 = 0;
 }
 
-void func_800449F8(UnkStruct_800449F8 *arg0, UnkStruct_800448D8 *track) {
+void func_800449F8(UnkStruct_8002AD58 *arg0, UnkStruct_800448D8 *track) {
     s32 i;
     s32 op;
     s32 arg;
@@ -167,7 +167,7 @@ void func_80044AE8(u32 arg0, u32 arg1, s32 *arg2, u32 *arg3) {
     }
 }
 
-s32 func_80044B34(UnkStruct_800449F8 *arg0, UnkStruct_800448D8 *track, s32 arg2, s32 arg3) {
+s32 func_80044B34(UnkStruct_8002AD58 *arg0, UnkStruct_800448D8 *track, s32 arg2, s32 arg3) {
     UnkStruct_80044B34 *entry;
     s32 sp10;
     u32 sp14;

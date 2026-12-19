@@ -194,48 +194,98 @@ typedef struct UnkStruct_8003B144 {
 } UnkStruct_8003B144;
 SIZE_CHECK(UnkStruct_8003B144, 0x14);
 
-/* Something with a handler of its own, a value and its maximum (unk1C,
-   unk1E: 2B10C's func_8003B65C tells the quarter it is in) and an entry
-   of 2B10C's D_800A0C70 (unk20); an UnkStruct_8003C980 can be attached to
-   one (func_8003D680, func_8003C980, func_8003B6A4): the part known. */
-typedef struct UnkStruct_8003BA50 {
-    struct UnkStruct_8003BA50 *unk0; /* the next in 3D084's list (D_8009FA40) */
-    /* its handler (2B10C's func_8003B2D0 for one kind): a message, itself,
-       what goes with the message (a number or a pointer: 0xE, an
-       UnkStruct_8003C9FC), an argument */
-    s32 (*unk4)(s32, struct UnkStruct_8003BA50 *, uintptr_t, s32);
+/* The actors' base, 0xA0 bytes: 1ADB4's func_8002AD58, the handler every
+   actor kind passes what it doesn't handle to, answers message 1 (what a
+   kind's handler answers with its size: 0xA0, 0xA4, 0xCC, 0xD0, 0x120)
+   with 0xA0, and sets it up with message 2 (func_8002A5F4).  Each kind is
+   a struct that starts with it (UnkStruct_8003BA50, 30BD0's kinds).  It
+   has a handler of its own, a value and its maximum (unk1C, unk1E: 2B10C's
+   func_8003B65C tells the quarter it is in) and an entry of 2B10C's
+   D_800A0C70 (unk20); an UnkStruct_8003C980 can be attached to one
+   (func_8003D680, func_8003C980, func_8003B6A4): the part known. */
+typedef struct UnkStruct_8002AD58 {
+    struct UnkStruct_8002AD58 *unk0; /* the next in 3D084's list (D_8009FA40) */
+    /* its kind's handler (2B10C's func_8003B2D0 for one kind): a message,
+       itself, what goes with the message (a number or a pointer: 0xE, an
+       UnkStruct_8003C9FC; 2, its definition), an argument */
+    s32 (*unk4)(s32, struct UnkStruct_8002AD58 *, uintptr_t, s32);
     s32 unk8;
+    /* commands (34DB0's func_800449F8: 0x32 to 0x34; 30BD0's
+       func_80041728: 0x52, 0x53) and their values, unk0 0: the end */
     struct {
         u8 unk0; /* func_8003AA94 clears it */
         u8 unk1;
     } unkC[4];
     u16 unk14; /* flags: 0x800 (func_8003AA94); what 3D084's func_8004D69C
                   and func_8004DC64 look it up by */
-    u8 unk16; /* a kind, 1 to 0x12 (func_8003BF50; func_8003AA94 makes kind 4) */
+    u8 unk16; /* a kind, 1 to 0x22 (func_8003BF50; func_8003AA94 makes kind 4; 30BD0's func_80041DC4: 0x22) */
     u8 unk17; /* 3D084's func_8004DD68 sends to the actors with the same */
     u8 unk18; /* 3D084's func_8004DDF4 sends to the actors with the same */
-    u8 unk19;
-    u8 unk1A[2];
+    u8 unk19; /* at most 0xF */
+    u16 unk1A;
     s16 unk1C;
     s16 unk1E;
     u8 unk20; /* its entry of D_800A0C70 */
     u8 unk21;
     s8 unk22; /* -1 (func_8003AA94) */
     u8 unk23;
-    s32 unk24; /* flags: 0x4000, 0x40000; func_8003AA94 sets 0x120001D, clears 0x402000 */
+    /* flags: 8, 0x4000, 0x40000, 0x400000 (unk22 to pass on: 30BD0's
+       func_80041880); func_8003AA94 sets 0x120001D, clears 0x402000 */
+    s32 unk24;
     UnkStruct_8003CF6C unk28; /* its model: an attached UnkStruct_8003C980's unk34 */
     s32 unk74;
     UnkStruct_80044610 unk78; /* where it faces (3D084's func_8004E5F0; a player's: its unkA0) */
     s32 unk84;
     s32 unk88; /* 3D084's func_8004EC74 sends 0xD while it isn't 0 */
     u8 unk8C[4];
-    s16 unk90;
+    s16 unk90; /* 0x7F00 (func_8002A5F4) */
     u8 unk92; /* both 0 or not (func_8003B2D0) */
     u8 unk93;
     s32 unk94;
     u8 *unk98; /* a text of the mission's tEXT chunk, run when it goes
                   (3D084's func_8004D958, 5A31C's func_80069D68) */
     u8 *unk9C; /* another (3D084's func_8004DEE0) */
+} UnkStruct_8002AD58;
+SIZE_CHECK(UnkStruct_8002AD58, 0xA0);
+
+/* What an actor is made from, as far as 1ADB4's func_8002A5F4 (message 2
+   of func_8002AD58) reads it into the base; each kind's goes on past it
+   (30BD0's kinds). */
+typedef struct UnkStruct_8002A5F4 {
+    u16 unk0; /* the actor's unk14 */
+    u8 unk2[2];
+    u8 unk4; /* its kind: the actor's unk16 */
+    u8 unk5[3];
+    UnkStruct_80044610 unk8; /* where it is: the model's place and unk34 */
+    s32 unk14; /* the actor's unk24 (0x80: 0x1000000 too, 0x400000 cleared) */
+    u8 unk18[2];
+    u16 unk1A; /* the actor's unk1A */
+    u8 unk1C; /* the actor's unk18 */
+    u8 unk1D; /* the actor's unk17 */
+    u8 unk1E; /* the actor's unk23 */
+    u8 unk1F; /* the actor's unk19 (at most 0xF) */
+    u8 unk20; /* the actor's unk20 */
+    u8 unk21; /* the actor's unk21 */
+    u8 unk22; /* the actor's unk92 */
+    u8 unk23; /* the actor's unk93 */
+} UnkStruct_8002A5F4;
+SIZE_CHECK(UnkStruct_8002A5F4, 0x24);
+
+/* What a kind's handler gets with message 2 (its third argument), which
+   it passes on to func_8002AD58: the part known. */
+typedef struct UnkStruct_8003AA94 {
+    u8 unk0[8];
+    union {
+        UnkStruct_8002A5F4 *unk0; /* what the actor is made from (func_8002A5F4) */
+        struct UnkStruct_8003AAC8 *unk1; /* kind 4 (2B10C's func_8003AA94) */
+    } unk8;
+} UnkStruct_8003AA94;
+SIZE_CHECK(UnkStruct_8003AA94, 0xC); /* (the part known) */
+
+/* The actor kinds 2B10C knows (kind 4 is func_8003B2D0's, 0xCC bytes;
+   kinds 2, 7 and 0xF point to another actor): the part known. */
+typedef struct UnkStruct_8003BA50 {
+    UnkStruct_8002AD58 unk0;
     u8 unkA0; /* kind 4: what func_800175A0 draws it with */
     s8 unkA1; /* how many of unkC8 are left (func_8003B144) */
     s8 unkA2; /* how many unkC8 has */
@@ -248,13 +298,13 @@ typedef struct UnkStruct_8003BA50 {
         u32 unk0[8];
         struct {
             u8 unk0[0x18];
-            struct UnkStruct_8003BA50 *unk18; /* kind 7: another, of kind 0x12 or not (func_8003BF50) */
+            UnkStruct_8002AD58 *unk18; /* kind 7: another, of kind 0x12 or not (func_8003BF50) */
             u8 unk1C[4];
         } unk1;
     } unkA8;
     union {
         UnkStruct_8003B144 *unk0; /* kind 4 (func_8003B2D0's): its pieces, one per group of its mesh (func_8003AA94, func_8003B144) */
-        struct UnkStruct_8003BA50 *unk1; /* kinds 2 and 0xF: as unkC0 (func_8003BF50) */
+        UnkStruct_8002AD58 *unk1; /* kinds 2 and 0xF: as unkC0 (func_8003BF50) */
     } unkC8;
 } UnkStruct_8003BA50;
 SIZE_CHECK(UnkStruct_8003BA50, 0xCC); /* (the part known) */
@@ -270,7 +320,7 @@ typedef struct UnkStruct_8003C980 {
     union {
         UnkStruct_8009AA38 unk0;
         struct {
-            UnkStruct_8003BA50 *unk0;
+            UnkStruct_8002AD58 *unk0;
             s32 unk4; /* its unk8, or -1 */
         } unk1;
     } unk4;
@@ -322,5 +372,37 @@ typedef struct UnkStruct_8003C14C {
     UnkStruct_8009AA38 unk34; /* its matrix (set from D_8009AA38) and ... */
 } UnkStruct_8003C14C;
 SIZE_CHECK(UnkStruct_8003C14C, 0x64);
+
+/* A place on 3D084's map (func_8004EDC8 shows it), a 0x200th of a
+   position's; 30BD0's func_80042504 copies it as a word. */
+typedef union UnkStruct_8004EDC8 {
+    struct {
+        s16 unk0; /* z / 0x200 */
+        s16 unk2; /* x / 0x200 */
+    } unk0;
+    s32 unk1;
+} UnkStruct_8004EDC8;
+SIZE_CHECK(UnkStruct_8004EDC8, 4);
+
+/* An actor kind of 30BD0's, 0xD0 bytes: its handler is func_800426A8,
+   which func_80042504 sets up from an UnkStruct_80042504; it puts itself
+   in a player's unk300 or both (func_800423F0), and commands 0x4B and
+   0x4C change unkA4 and unkA8 (func_800425BC).  3D084's func_8004EDC8
+   shows its eight places on the map. */
+typedef struct UnkStruct_800426A8 {
+    UnkStruct_8002AD58 unk0;
+    s8 unkA0; /* which player's unk300: 0, 1, else both (func_800423F0) */
+    u8 unkA1; /* 1: not in their unk300 yet */
+    u8 unkA2;
+    u8 unkA3;
+    /* eight fields of three bits, one per place (command 0x4B: the field,
+       the value; 4: shown) */
+    u32 unkA4;
+    /* as an actor's unk23: a colour of D_800A6F60 (the low five bits:
+       command 0x4C, the byte and the value), 3 bits more */
+    u8 unkA8[8];
+    UnkStruct_8004EDC8 unkB0[8];
+} UnkStruct_800426A8;
+SIZE_CHECK(UnkStruct_800426A8, 0xD0);
 
 #endif /* GAME_OBJECT_H */

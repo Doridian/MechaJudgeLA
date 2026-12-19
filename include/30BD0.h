@@ -7,6 +7,7 @@
 #include "39C00.h"
 #include "A16C.h"
 #include "psyq/libgte.h"
+#include "text0.h"
 
 /* The kind of object of the records of kind 0x5D (2B10C's func_8003BFD0
    passes them to func_80040DCC): its record, 0x58 bytes. */
@@ -144,6 +145,113 @@ typedef struct UnkStruct_80043430 {
 } UnkStruct_80043430;
 SIZE_CHECK(UnkStruct_80043430, 0xAC);
 
+/* An actor kind of 30BD0's (UnkStruct_8002AD58), 0xD0 bytes: its handler
+   is func_80041B6C, which sets it up from an UnkStruct_80041488 (message
+   2, func_80041488) and moves it (message 6, func_80041880): up and down
+   between unkC8 heights, its model's unk4.unk24.unk4 (unk0.unk28), waiting
+   at each; command 0x52 sends it to one, 0x53 stops or starts it
+   (func_80041728). */
+typedef struct UnkStruct_80041B6C {
+    UnkStruct_8002AD58 unk0;
+    s32 unkA0[3]; /* the heights (x 16, above the ground) */
+    s32 unkAC[3]; /* how long it waits at each */
+    s32 unkB8; /* how fast it goes up */
+    s32 unkBC; /* how fast it goes down */
+    s32 unkC0; /* how long it still waits; 0: until a player's unkC4 is it, -1: it moves */
+    s16 unkC4; /* message 0xB counts it up to 0x14, message 6 down: while above 0 it waits */
+    u8 unkC6; /* flags: 1 and 4 (it waits until a player's unkC4 is it, at each height), 2 (it stops) */
+    u8 unkC7; /* what 51FD8's func_8006314C takes with it */
+    s8 unkC8; /* how many heights */
+    s8 unkC9; /* the height it was last at */
+    s8 unkCA; /* the height it goes to */
+    s8 unkCB; /* 1: up, 2: down */
+    u8 unkCC; /* the base's unk21 while it moves */
+    u8 unkCD; /* a sound's id each time it reaches a height (356F8's func_80047284), 0: none */
+    u8 unkCE[2];
+} UnkStruct_80041B6C;
+SIZE_CHECK(UnkStruct_80041B6C, 0xD0);
+
+/* What an UnkStruct_80041B6C is made from (func_80041488). */
+typedef struct UnkStruct_80041488 {
+    UnkStruct_8002A5F4 unk0;
+    s8 unk24; /* its unkC8 */
+    s8 unk25; /* the height it starts at, from 1 */
+    s16 unk26[3]; /* its unkA0 (/ 16) */
+    s16 unk2C[3]; /* its unkAC (x 218 / 256) */
+    s16 unk32; /* its unkB8 (x 300 / 16) */
+    s16 unk34; /* its unkBC (x 300 / 16) */
+    s16 unk36; /* an angle for its matrix (4214's func_800188D0) */
+    u8 unk38; /* its unkC6 */
+    u8 unk39; /* its unkC7 */
+    u8 unk3A; /* its unkCD */
+    u8 unk3B;
+} UnkStruct_80041488;
+SIZE_CHECK(UnkStruct_80041488, 0x3C); /* (the part known) */
+
+/* An actor kind of 30BD0's (UnkStruct_8002AD58), 0xA4 bytes: its handler
+   is func_80041C6C, which sets it up from an UnkStruct_80041CC8. */
+typedef struct UnkStruct_80041C6C {
+    UnkStruct_8002AD58 unk0;
+    u8 unkA0; /* what 51FD8's func_8006314C takes with it */
+    u8 unkA1[3];
+} UnkStruct_80041C6C;
+SIZE_CHECK(UnkStruct_80041C6C, 0xA4);
+
+/* What an UnkStruct_80041C6C is made from (func_80041C6C's message 2, at
+   0x80041CC8). */
+typedef struct UnkStruct_80041CC8 {
+    UnkStruct_8002A5F4 unk0;
+    s16 unk24; /* two angles for its matrix (4214's func_800188D0) */
+    s16 unk26;
+    s16 unk28; /* how high above the ground (x 16) */
+    u8 unk2A; /* its unkA0 */
+    u8 unk2B;
+} UnkStruct_80041CC8;
+SIZE_CHECK(UnkStruct_80041CC8, 0x2C); /* (the part known) */
+
+/* An actor kind of 30BD0's (UnkStruct_8002AD58), 0x120 bytes, of kind
+   0x22 (its unk16, func_80041DC4): its handler is func_80042330, which sets
+   it up from an UnkStruct_80041E0C (func_80041E0C) and, while unkA0 has
+   1, draws it (func_80042128): a rectangle of 4 x 2 quadrilaterals
+   between 5 x 3 points (unkA8). */
+typedef struct UnkStruct_80042330 {
+    UnkStruct_8002AD58 unk0;
+    u8 unkA0; /* flags: 1, it is drawn (func_80041DC4 sets it); 2, while D_8009FAC8 isn't 0 */
+    u8 unkA1; /* flags: 1, drawn from behind too */
+    s16 unkA2; /* how far its corners are from its middle (x 16: what A16C's func_80019E70 takes) */
+    s16 unkA4; /* what func_80041DC4 sets it with, -10: none; it stops when 4214's D_8009F9B4 is another */
+    u8 unkA6[2];
+    SVECTOR unkA8[15]; /* its points, by rows of three from the top */
+} UnkStruct_80042330;
+SIZE_CHECK(UnkStruct_80042330, 0x120);
+
+/* What an UnkStruct_80042330 is made from (func_80041E0C). */
+typedef struct UnkStruct_80041E0C {
+    UnkStruct_8002A5F4 unk0;
+    u16 unk24; /* how wide (read as an s16) */
+    u16 unk26; /* how high (read as an s16) */
+    s16 unk28; /* three angles for its matrix (4214's func_800188D0) */
+    s16 unk2A;
+    s16 unk2C;
+    s16 unk2E; /* how high above the ground (x 16) */
+    u8 unk30; /* its unkA1 */
+    u8 unk31;
+} UnkStruct_80041E0C;
+SIZE_CHECK(UnkStruct_80041E0C, 0x34); /* (the part known) */
+
+/* What an UnkStruct_800426A8 is made from (func_80042504). */
+typedef struct UnkStruct_80042504 {
+    UnkStruct_8002A5F4 unk0;
+    u8 unk24; /* its unkA0 */
+    u8 unk25;
+    u8 unk26; /* its unkA2 */
+    u8 unk27; /* its unkA3 */
+    s32 unk28; /* its unkA4 */
+    u8 unk2C[8]; /* its unkA8 */
+    UnkStruct_8004EDC8 unk34[8]; /* its unkB0 */
+} UnkStruct_80042504;
+SIZE_CHECK(UnkStruct_80042504, 0x54);
+
 void func_800403D0(UnkStruct_80040E60 *obj);
 s32 func_80040550(UnkStruct_80040E60 *obj, s32 n);
 void func_80040600(UnkStruct_80040E60 *obj, s32 d0, s32 d1, s32 d2);
@@ -165,6 +273,37 @@ void func_80043250(UnkStruct_80043430 *obj);
 u8 func_80043430(UnkStruct_80043430 *obj, UnkStruct_8003C2A4 *arg1);
 s32 func_800437E8(UnkStruct_80043430 *obj, s32 dt);
 s32 func_80043CA8(UnkStruct_80043430 *obj, s32 dt);
+void func_80041488(UnkStruct_80041B6C *obj, UnkStruct_8003AA94 *arg, s32 arg3);
+void func_80041728(UnkStruct_80041B6C *obj);
+s32 func_80041880(UnkStruct_80041B6C *obj, s32 dt);
+s32 func_80041B6C(s32 msg, UnkStruct_80041B6C *obj, uintptr_t arg2, s32 arg3);
+s32 func_80041C6C(s32 msg, UnkStruct_80041C6C *obj, uintptr_t arg2, s32 arg3);
+void func_80041DC4(UnkStruct_8002AD58 *obj, s16 arg1);
+s32 func_80041E0C(s32 msg, UnkStruct_80042330 *obj, UnkStruct_8003AA94 *arg2, s32 arg3);
+void func_80042004(s32 uv, UnkStruct_8001047C *pts, u8 *flags);
+void func_80042128(UnkStruct_80042330 *obj);
+void func_8004228C(UnkStruct_80042330 *obj, s32 dt);
+s32 func_80042330(s32 msg, UnkStruct_80042330 *obj, uintptr_t arg2, s32 arg3);
+void func_800423F0(UnkStruct_800426A8 *obj);
+s32 func_80042470(s32 msg, UnkStruct_800426A8 *obj);
+s32 func_80042504(s32 msg, UnkStruct_800426A8 *obj, UnkStruct_8003AA94 *arg2, s32 arg3);
+void func_800425BC(UnkStruct_800426A8 *obj);
+s32 func_800426A8(s32 msg, UnkStruct_800426A8 *obj, uintptr_t arg2, s32 arg3);
 void func_800441DC(UnkStruct_8003C14C *list, s32 dt);
+
+/* What func_800410BC sends an actor it hits (message 9). */
+typedef struct UnkStruct_800410BC {
+    s32 unk0;                   /* the source's unk14, or 0 */
+    UnkStruct_80044610 *unk4;   /* where it went off */
+    UnkStruct_8002AD58 *unk8;   /* its source, or NULL */
+    s16 unkC;                   /* 1 when there is an inner radius (D_8009F324) */
+    s16 unkE;                   /* how much: power at the centre, 0 at the radius */
+} UnkStruct_800410BC;
+SIZE_CHECK(UnkStruct_800410BC, 0x10);
+
+void func_800410BC(UnkStruct_80044610 *pos, s32 power, s32 radius, UnkStruct_8002AD58 *src);
+void func_800413EC(UnkStruct_80044610 *pos, s32 power, s32 radius, s32 inner, UnkStruct_8002AD58 *src, s32 mode);
+void func_80041428(UnkStruct_80044610 *pos, s32 power, s32 radius, s32 inner, UnkStruct_80044610 *dir, s32 ahead,
+                   UnkStruct_8002AD58 *src);
 
 #endif /* OBJ_30BD0_H */

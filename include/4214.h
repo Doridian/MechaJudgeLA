@@ -64,7 +64,7 @@ extern s32 D_8009FA50;
 /* An actor whose place 2FD70's func_8003F6E4 takes before the player's;
    if set, 3D084's func_8004DF28 measures from it, not from the first
    player. */
-extern UnkStruct_8003BA50 *D_8009F9A0;
+extern UnkStruct_8002AD58 *D_8009F9A0;
 extern UnkStruct_8009FA90 *D_8009FA90;
 
 extern s32 D_8009F9B0; /* 0: 3803C's func_800485AC draws */

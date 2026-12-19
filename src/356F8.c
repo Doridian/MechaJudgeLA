@@ -1037,7 +1037,7 @@ void func_800471C4(s32 arg0, UnkStruct_80047088 *obj) {
     s->unk0 = 1;
 }
 
-void func_80047284(s32 id, s32 x, s32 z) {
+void func_80047284(s32 id, s32 x, s32 z, s32 arg3) {
     s32 bank;
 
     bank = func_80045494(id, D_800A1880, 0x45);

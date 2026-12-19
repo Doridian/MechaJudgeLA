@@ -219,7 +219,8 @@ UnkStruct_800AACC8 *func_80046E88(s32 id, s32 x, s32 z, s32 arg3, UnkStruct_800A
 UnkStruct_800AACC8 *func_80046F9C(s32 x, s32 z, u32 bank, UnkStruct_80047088 *obj, s8 arg4);
 void func_80047088(s32 arg0, UnkStruct_80047088 *obj);
 void func_800471C4(s32 arg0, UnkStruct_80047088 *obj);
-void func_80047284(s32 id, s32 x, s32 z);
+/* (arg3 unused: 30BD0's func_80041880 passes -1) */
+void func_80047284(s32 id, s32 x, s32 z, s32 arg3);
 s32 func_800472E8(s32 key);
 s32 func_80047344(UnkStruct_80047344 *arg0, s32 key);
 void func_8004749C(UnkStruct_8004749C *arg0, UnkStruct_800AACC8 *voice);

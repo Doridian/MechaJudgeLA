@@ -14,6 +14,8 @@ void func_80010030(s32 arg0, s32 arg1, s32 arg2);
    func_8003AA94 and 4214's: 4, a matrix's rows and its translation after
    them). */
 void func_8001006C(UnkStruct_80044610 *in, UnkStruct_80044610 *out, s32 n);
+/* n points through the GTE's rotation and translation into out, x 16, y
+   negated (30BD0's func_80041488: a model's point). */
 void func_80010234(SVECTOR *in, UnkStruct_80044610 *out, s32 n);
 /* out = a x b (the GTE's outer product, at a 16th of the precision). */
 void func_80010974(UnkStruct_80044610 *a, UnkStruct_80044610 *b, UnkStruct_80044610 *out);

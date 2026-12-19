@@ -17,7 +17,7 @@ typedef struct UnkStruct_8003FD74 {
     u8 unk5[3];
     s32 unk8; /* its table */
     u8 unkC[4];
-    UnkStruct_8003BA50 *unk10; /* what it is attached to */
+    UnkStruct_8002AD58 *unk10; /* what it is attached to */
     s32 unk14; /* unk10's unk8 */
     UnkStruct_8003D680 *unk18;
     u8 unk1C; /* flags: 1, made (func_8003FE0C) */
@@ -30,7 +30,7 @@ SIZE_CHECK(UnkStruct_8003FD74, 0x20);
    func_8003FAD4 passes to 2B10C's func_8003BC0C. */
 typedef struct UnkStruct_8003FA34 {
     struct UnkStruct_8003FA34 *unk0; /* the next */
-    UnkStruct_8003BA50 *unk4;
+    UnkStruct_8002AD58 *unk4;
 } UnkStruct_8003FA34;
 SIZE_CHECK(UnkStruct_8003FA34, 8);
 
@@ -38,14 +38,14 @@ void func_8003F570(s32 dt);
 void func_8003F6E4(s32 player);
 void func_8003F79C(void);
 void func_8003F854(s32 table);
-void func_8003FA34(UnkStruct_8003BA50 *arg0);
+void func_8003FA34(UnkStruct_8002AD58 *arg0);
 void func_8003FAD4(void);
-void func_8003FB90(UnkStruct_8003BA50 *arg0, s32 index);
-void func_8003FD10(s32 msg, UnkStruct_8003BA50 *arg1, s32 index);
-UnkStruct_8003FD74 *func_8003FD74(u8 index, s32 table, UnkStruct_8003BA50 *arg2, UnkStruct_8003D680 *arg3);
+void func_8003FB90(UnkStruct_8002AD58 *arg0, s32 index);
+void func_8003FD10(s32 msg, UnkStruct_8002AD58 *arg1, s32 index);
+UnkStruct_8003FD74 *func_8003FD74(u8 index, s32 table, UnkStruct_8002AD58 *arg2, UnkStruct_8003D680 *arg3);
 void func_8003FE0C(UnkStruct_8003FD74 *p);
 void func_8003FE90(UnkStruct_8003FD74 *p);
 void func_8003FF7C(void);
-UnkStruct_8003C14C *func_800402DC(UnkStruct_8003BA50 *arg0, u8 index, UnkStruct_8003D680 *arg2, s32 table, UnkStruct_8003F428 *arg4);
+UnkStruct_8003C14C *func_800402DC(UnkStruct_8002AD58 *arg0, u8 index, UnkStruct_8003D680 *arg2, s32 table, UnkStruct_8003F428 *arg4);
 
 #endif /* OBJ_2FD70_H */
