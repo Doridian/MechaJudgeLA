@@ -7,13 +7,16 @@
 /* (a * b) >> 16 from the 64-bit product: inline asm in the original, the
    same six instructions every time (mult; mflo $t0; mfhi $t1; the halves
    joined), with $t0 and $t1 whatever the code around uses (39C00's
-   func_80049F4C; 1ADB4, 228E4, 280BC, 3F8F0, 41EA0, 48F14, ... have it). */
+   func_80049F4C; 1ADB4, 228E4, 280BC, 3F8F0, 41EA0, 48F14, ... have it).
+   The operands go through locals of the macro: A874's vector helpers
+   (func_8001AB00, func_8001AB78, ...) match only so, their product in
+   another register than its operands. */
 #if defined(TARGET_PC) || defined(M2CTX) || defined(PERMUTER)
 #define MUL_FIXED16(a, b) ((s32) (((s64) (s32) (a) * (s32) (b)) >> 16))
 #else
 #define MUL_FIXED16(a, b)                                                           \
     ({                                                                              \
-        s32 __r;                                                                    \
+        s32 __r, __a = (a), __b = (b);                                              \
         __asm__("mult\t%1, %2\n\t"                                                  \
                 "mflo\t$8\n\t"                                                      \
                 "mfhi\t$9\n\t"                                                      \
@@ -21,7 +24,7 @@
                 "srl\t$8, $8, 16\n\t"                                               \
                 "or\t%0, $9, $8"                                                    \
                 : "=r"(__r)                                                         \
-                : "r"(a), "r"(b)                                                    \
+                : "r"(__a), "r"(__b)                                                    \
                 : "$8", "$9", "hi", "lo");                                          \
         __r;                                                                        \
     })
@@ -34,7 +37,7 @@
 #else
 #define MULU_FIXED16(a, b)                                                          \
     ({                                                                              \
-        u32 __r;                                                                    \
+        u32 __r, __a = (a), __b = (b);                                              \
         __asm__("multu\t%1, %2\n\t"                                                 \
                 "mflo\t$8\n\t"                                                      \
                 "mfhi\t$9\n\t"                                                      \
@@ -42,7 +45,7 @@
                 "srl\t$8, $8, 16\n\t"                                               \
                 "or\t%0, $9, $8"                                                    \
                 : "=r"(__r)                                                         \
-                : "r"(a), "r"(b)                                                    \
+                : "r"(__a), "r"(__b)                                                    \
                 : "$8", "$9", "hi", "lo");                                          \
         __r;                                                                        \
     })
