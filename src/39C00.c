@@ -329,7 +329,7 @@ UnkStruct_800498F0 *func_80049C38(UnkStruct_80049C38 *record, s32 arg1) {
         } else {
             n = -1;
         }
-        height = func_80067684(record->unk8, n);
+        height = func_80067684(&record->unk8, n);
     }
     obj->unk2 = -1;
     a = record->unk1C;
