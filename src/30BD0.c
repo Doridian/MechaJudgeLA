@@ -15,12 +15,26 @@
 #include "A16C.h"
 #include "A874.h"
 #include "text0.h"
+#include "3D084.h"
+#include "game/fixed.h"
 
 /* 30BD0's .sdata, still in the asm (14FA8's piece): declared as commons
    so that they are reached through $gp, as the original does. */
 s32 D_8009F318; /* how many UnkStruct_80040E60 there are */
 /* (4214's .sbss piece) */
 s32 D_8009FAB0; /* how many particles there are (UnkStruct_80042764) */
+
+/* func_800410BC's settings, set by func_800413EC and func_80041428 for
+   one call (commons too: D_8009F324 to D_8009F329 in 14FA8's .sdata
+   piece, the rest in 4214's .sbss piece). */
+s32 D_8009F324; /* the inner radius: nearer is not hit */
+u8 D_8009F328;  /* 1: only ahead (func_80041428) */
+u8 D_8009F329;  /* 1: only near in height; 2: not below either (func_800413EC) */
+s32 D_8009F700; /* power per distance, 16.16 */
+s32 D_8009F704; /* the radius */
+s16 D_8009F710; /* how far ahead, a 16th */
+s16 D_8009F718; /* the direction's x, a 16th */
+s16 D_8009F71C; /* and its z */
 
 void func_800403D0(UnkStruct_80040E60 *obj) {
     if (obj->unk66 & 0x100) {
@@ -343,11 +357,123 @@ void func_80041070(UnkStruct_80019C38 *arg0) {
     func_800181D4(arg0);
 }
 
+#ifdef NON_MATCHING
+/* 45 differing words (us 45, eu 45, de 45): D_8009F700 loaded before the distance's difference, and the first quotient's dividend in a1, not a0 */
+/* Hits the actors within radius of pos (message 9), each by power less
+   as much as it is farther (D_8009F700 a step of the distance). */
+void func_800410BC(UnkStruct_80044610 *pos, s32 power, s32 radius, UnkStruct_8002AD58 *src) {
+    UnkStruct_800410BC msg;
+    UnkStruct_8002AD58 **cursor;
+    UnkStruct_8002AD58 *actor;
+    s32 n;
+    s32 dist;
+    s32 hit;
+    s32 p;
+    s32 dx;
+    s32 dz;
+    s32 d;
+
+    p = power << 16;
+    if (p > 0) {
+        if (radius > 0) {
+            d = radius >> 1;
+            goto pos;
+        }
+        d = -radius;
+        d >>= 1;
+        goto neg;
+    }
+    if (radius > 0) {
+        d = radius >> 1;
+        p = -p;
+    neg:
+        D_8009F700 = -MULU_FIXED16(p, 0x80000000U / d);
+    } else {
+        p = -p;
+        d = -radius;
+        d >>= 1;
+    pos:
+        D_8009F700 = MULU_FIXED16(p, 0x80000000U / d);
+    }
+    D_8009F704 = radius;
+    if (D_8009F324 > 0) {
+        msg.unkC = 1;
+    } else {
+        msg.unkC = 0;
+    }
+    msg.unk4 = pos;
+    if (src != NULL) {
+        msg.unk0 = src->unk14;
+        msg.unk8 = src;
+    } else {
+        msg.unk0 = 0;
+        msg.unk8 = NULL;
+    }
+    cursor = D_800A8F90.unk8;
+    for (n = D_800A8F90.unk0; n > 0; n--) {
+        actor = *cursor++;
+        if (actor->unk8 <= 0 || (actor->unk24 & 0x200080)) {
+            continue;
+        }
+        hit = 0;
+        dist = func_8001A750(pos, &actor->unk28.unk4.unk24);
+        if (dist < D_8009F704 && dist >= D_8009F324) {
+            if (D_8009F329 & 1) {
+                if (actor->unk28.unk34.unk4 + actor->unk28.unk40 + 0x1000 < pos->unk4) {
+                    continue;
+                }
+                if (!(D_8009F329 & 2)
+                    && pos->unk4 < actor->unk28.unk34.unk4 - actor->unk28.unk40 - 0x1000) {
+                    continue;
+                }
+            }
+            if (D_8009F328) {
+                dx = ((actor->unk28.unk4.unk24.unk0 - pos->unk0) << 4) / (dist >> 8);
+                dz = ((actor->unk28.unk4.unk24.unk8 - pos->unk8) << 4) / (dist >> 8);
+                if ((D_8009F718 * dx >> 12) + (D_8009F71C * dz >> 12) < D_8009F710) {
+                    continue;
+                }
+            }
+            hit = D_8009F704 - dist;
+            hit = MUL_FIXED16(hit, D_8009F700) >> 16;
+        }
+        if (hit != 0) {
+            msg.unkE = hit;
+            actor->unk4(9, actor, (uintptr_t) &msg, 0);
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/30BD0", func_800410BC);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_800413EC);
+/* func_800410BC with an inner radius, and only near in height (mode 2:
+   not below either). */
+void func_800413EC(UnkStruct_80044610 *pos, s32 power, s32 radius, s32 inner, UnkStruct_8002AD58 *src, s32 mode) {
+    D_8009F324 = inner;
+    D_8009F329 = mode | 1;
+    func_800410BC(pos, power, radius, src);
+    D_8009F329 = 0;
+    D_8009F324 = 0;
+}
 
+#ifdef NON_MATCHING
+/* 12 differing words (us 12, eu 12, de 12): the settings stored ahead of the direction's loads */
+/* func_800410BC with an inner radius, and only ahead of dir. */
+void func_80041428(UnkStruct_80044610 *pos, s32 power, s32 radius, s32 inner, UnkStruct_80044610 *dir, s32 ahead,
+                   UnkStruct_8002AD58 *src) {
+    D_8009F710 = ahead >> 4;
+    D_8009F718 = dir->unk0 >> 4;
+    D_8009F328 = 1;
+    D_8009F324 = inner;
+    D_8009F71C = dir->unk8 >> 4;
+    func_800410BC(pos, power, radius, src);
+    D_8009F328 = 0;
+    D_8009F324 = 0;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/30BD0", func_80041428);
+#endif
 
 /* Message 2: sets the actor up from what it is made from, at its height. */
 void func_80041488(UnkStruct_80041B6C *obj, UnkStruct_8003AA94 *arg, s32 arg3) {

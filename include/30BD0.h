@@ -291,4 +291,19 @@ void func_800425BC(UnkStruct_800426A8 *obj);
 s32 func_800426A8(s32 msg, UnkStruct_800426A8 *obj, uintptr_t arg2, s32 arg3);
 void func_800441DC(UnkStruct_8003C14C *list, s32 dt);
 
+/* What func_800410BC sends an actor it hits (message 9). */
+typedef struct UnkStruct_800410BC {
+    s32 unk0;                   /* the source's unk14, or 0 */
+    UnkStruct_80044610 *unk4;   /* where it went off */
+    UnkStruct_8002AD58 *unk8;   /* its source, or NULL */
+    s16 unkC;                   /* 1 when there is an inner radius (D_8009F324) */
+    s16 unkE;                   /* how much: power at the centre, 0 at the radius */
+} UnkStruct_800410BC;
+SIZE_CHECK(UnkStruct_800410BC, 0x10);
+
+void func_800410BC(UnkStruct_80044610 *pos, s32 power, s32 radius, UnkStruct_8002AD58 *src);
+void func_800413EC(UnkStruct_80044610 *pos, s32 power, s32 radius, s32 inner, UnkStruct_8002AD58 *src, s32 mode);
+void func_80041428(UnkStruct_80044610 *pos, s32 power, s32 radius, s32 inner, UnkStruct_80044610 *dir, s32 ahead,
+                   UnkStruct_8002AD58 *src);
+
 #endif /* OBJ_30BD0_H */

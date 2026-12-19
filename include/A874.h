@@ -25,4 +25,8 @@ void func_8001C214(u16 colour, s32 x, s32 y, s32 w, s32 h, u8 arg5);
 /* n vertices turned by m, not moved (30BD0's func_80040874). */
 void func_8001B148(UnkStruct_8009AA38 *m, SVECTOR *in, SVECTOR *out, s32 n);
 
+/* How far a is from b on the ground (x and z): the larger difference and
+   half the smaller (30BD0's func_800410BC). */
+s32 func_8001A750(UnkStruct_80044610 *a, UnkStruct_80044610 *b);
+
 #endif /* OBJ_A874_H */
