@@ -1094,7 +1094,7 @@ void func_8005FFB8(UnkStruct_800600E8 *arg0, UnkStruct_8002AD58 *actor) {
     }
 }
 
-s32 func_800600E8(UnkStruct_800600E8 *arg0, s32 dt, UnkStruct_8002AD58 *actor) {
+u8 func_800600E8(UnkStruct_800600E8 *arg0, s32 dt, UnkStruct_8002AD58 *actor) {
     UnkStruct_8002AD58 *found;
     u8 *text;
 
@@ -1119,7 +1119,95 @@ s32 func_800600E8(UnkStruct_800600E8 *arg0, s32 dt, UnkStruct_8002AD58 *actor) {
     return 1;
 }
 
-INCLUDE_ASM("asm/nonmatchings/48F14", func_80060238);
+u8 func_80060238(UnkStruct_800600E8 *arg0, s32 dt, UnkStruct_8002AD58 *actor, UnkStruct_8002AD58 *other, u8 arg4) {
+    UnkStruct_800A2300 *e;
+    UnkStruct_8002AD58 *prev;
+    u8 *text;
+    s32 n;
+
+    if (D_800A8F90.unk4 - D_800A8F90.unk0 < 10) {
+        return 0;
+    }
+    if (arg0->unk0 == NULL) {
+        return 0;
+    }
+    if (other != NULL && other->unkC[0].unk0 != 0) {
+        func_8005FFB8(arg0, other);
+    }
+    if (actor->unkC[0].unk0 != 0) {
+        func_8005FFB8(arg0, actor);
+    }
+    e = arg0->unk0;
+    if (e->unk0.unk1 == 0 || (arg0->unk4 & 0x100) || arg0->unk20 == 0) {
+        return 0;
+    }
+    if (arg0->unk22 == 0) {
+        if (arg0->unk26 > 0) {
+            arg0->unk24 += dt;
+            if (arg0->unk24 >= e->unk0.unkA) {
+                if (arg0->unk4 & 0x20) {
+                    arg0->unk23 = 1 - arg0->unk23;
+                }
+                arg0->unk26--;
+                n = e->unk0.unkA;
+                if (n < 0) {
+                    n = -n;
+                    n = (n >> 1) + (u32) func_80019668() % n;
+                }
+                arg0->unk22 = 1;
+                arg0->unk24 -= n;
+            }
+        } else {
+            arg0->unk24 += dt;
+            if (arg0->unk24 >= e->unk0.unk8) {
+                n = e->unk0.unk8;
+                if (n < 0) {
+                    n = -n;
+                    n = (n >> 1) + (u32) func_80019668() % n;
+                }
+                arg0->unk24 -= n;
+                if (arg0->unk24 > e->unk0.unkA) {
+                    arg0->unk24 = e->unk0.unkA;
+                }
+                arg0->unk26 = e->unk0.unk6;
+            }
+        }
+        if (arg0->unk22 == 0) {
+            if (arg0->unk4 & 0x4000) {
+                arg0->unk16 -= dt;
+                if (arg0->unk16 < 0) {
+                    arg0->unk16 = 0;
+                }
+            }
+            return 0;
+        }
+    }
+    if (arg0->unk6 != 0) {
+        prev = arg0->unk18;
+        if (prev != NULL) {
+            if (prev->unk8 != arg0->unk1C) {
+                arg0->unk18 = NULL;
+            }
+            if (arg0->unk18 != NULL && func_8004E5F0(actor, arg0->unk18, arg0->unkA * 16, arg0->unk10) < 0) {
+                arg0->unk18 = NULL;
+            }
+            if (prev != NULL && arg0->unk18 == NULL && (arg0->unk4 & 0x8000)) {
+                text = actor->unk9C;
+                if (text != NULL && *text != 0 && !(actor->unk24 & 0x100000)) {
+                    func_80069D68(text, (u32) actor->unk1C >> 31, 0, actor);
+                }
+            }
+        }
+        if (arg0->unk18 == NULL || (arg0->unk4 & 0x4000)) {
+            if (!func_800600E8(arg0, dt, actor)) {
+                if (!(arg0->unk4 & 0x4000) || arg0->unk18 == NULL) {
+                    return 0;
+                }
+            }
+        }
+    }
+    return func_8005F6E8(arg0, actor, other, arg4);
+}
 
 s32 func_8006062C(u32 angle) {
     s32 sin;

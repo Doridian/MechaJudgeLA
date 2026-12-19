@@ -255,8 +255,9 @@ SIZE_CHECK(UnkStruct_80060668, 0x10);
    makes it, func_8005FFB8 takes an actor's commands for it). */
 typedef struct UnkStruct_800600E8 {
     UnkStruct_800A2300 *unk0;
-    /* flags: 0x40 (3D084's func_8004E80C takes it), 0x100 (command 0x1E),
-       0x4000 (the same actor again is nothing new) */
+    /* flags: 0x20 (func_80060238), 0x40 (3D084's func_8004E80C takes it),
+       0x100 (command 0x1E: nothing), 0x4000 (it keeps the actor it found),
+       0x8000 (func_80060238: the actor's unk9C text when it loses it) */
     u16 unk4;
     u8 unk6; /* (command 0x1F to 0x23: 1 to 5) */
     u8 unk7;
@@ -268,11 +269,11 @@ typedef struct UnkStruct_800600E8 {
     s16 unk16; /* frames left */
     UnkStruct_8002AD58 *unk18; /* the actor it found */
     s32 unk1C; /* its unk8 */
-    u16 unk20; /* unk0's unk0.unk2 */
-    u8 unk22;
-    u8 unk23;
-    u16 unk24; /* unk0's unk0.unkA */
-    u16 unk26; /* unk0's unk0.unk6 */
+    s16 unk20; /* unk0's unk0.unk2; 0: nothing */
+    s8 unk22; /* (func_80060238) */
+    u8 unk23; /* 0 or 1, in turn (func_80060238, with unk4 & 0x20) */
+    s16 unk24; /* a count of frames: unk0's unk0.unkA at first */
+    s16 unk26; /* a count: unk0's unk0.unk6 at first */
 } UnkStruct_800600E8;
 SIZE_CHECK(UnkStruct_800600E8, 0x28);
 
@@ -354,11 +355,13 @@ void func_8005E160(UnkStruct_80044610 *pos);
 void func_8005E1BC(void);
 /* Frees them (2FD70's func_8003F854). */
 void func_8005E22C(void);
+u8 func_8005F6E8(UnkStruct_800600E8 *arg0, UnkStruct_8002AD58 *actor, UnkStruct_8002AD58 *other, u8 arg3);
 /* (3D084's func_8004D598, for an actor with 0x10000000 in its unk24.) */
 s32 func_8005FF70(s32 key);
 void func_8005FFB8(UnkStruct_800600E8 *arg0, UnkStruct_8002AD58 *actor);
 /* 1 if it found an actor this time. */
-s32 func_800600E8(UnkStruct_800600E8 *arg0, s32 dt, UnkStruct_8002AD58 *actor);
+u8 func_800600E8(UnkStruct_800600E8 *arg0, s32 dt, UnkStruct_8002AD58 *actor);
+u8 func_80060238(UnkStruct_800600E8 *arg0, s32 dt, UnkStruct_8002AD58 *actor, UnkStruct_8002AD58 *other, u8 arg4);
 /* The cosine of a 0x800th of a turn, -0x10000 past it. */
 s32 func_8006062C(u32 angle);
 void func_80060668(UnkStruct_80060668 *rec, UnkStruct_800600E8 *arg1);
