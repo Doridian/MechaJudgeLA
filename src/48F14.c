@@ -1051,9 +1051,73 @@ s32 func_8005FF70(s32 key) {
     return -1;
 }
 
-INCLUDE_ASM("asm/nonmatchings/48F14", func_8005FFB8);
+void func_8005FFB8(UnkStruct_800600E8 *arg0, UnkStruct_8002AD58 *actor) {
+    s32 i;
+    s32 cmd;
+    s32 val;
+    s32 k;
 
-INCLUDE_ASM("asm/nonmatchings/48F14", func_800600E8);
+    for (i = 0; i < 4;) {
+        cmd = actor->unkC[i].unk0;
+        if (cmd == 0) {
+            break;
+        }
+        val = actor->unkC[i].unk1;
+        switch (cmd) {
+        case 0x1F:
+        case 0x20:
+        case 0x21:
+        case 0x22:
+        case 0x23:
+            arg0->unk6 = cmd - 0x1E;
+            arg0->unk8 = val;
+            break;
+        case 0x1E:
+            if (val == 0) {
+                arg0->unk4 |= 0x100;
+            } else {
+                arg0->unk4 &= ~0x100;
+            }
+            break;
+        case 0x26:
+            k = func_8005FF70(val);
+            if (k >= 0) {
+                arg0->unk0 = &D_800A2300[k];
+                arg0->unk20 = arg0->unk0->unk0.unk2;
+            }
+            break;
+        default:
+            i++;
+            continue;
+        }
+        func_8002A5B4(actor, i);
+    }
+}
+
+s32 func_800600E8(UnkStruct_800600E8 *arg0, s32 dt, UnkStruct_8002AD58 *actor) {
+    UnkStruct_8002AD58 *found;
+    u8 *text;
+
+    arg0->unk16 -= dt;
+    if (arg0->unk16 >= 0
+        || (arg0->unk16 = arg0->unk14,
+            found = func_8004E80C(actor, arg0->unk6, arg0->unk8, arg0->unk7, arg0->unkA * 16, arg0->unkC, (arg0->unk4 >> 6) & 1),
+            found == NULL)) {
+        if (!(arg0->unk4 & 0x4000)) {
+            arg0->unk18 = NULL;
+        }
+        return 0;
+    }
+    if (!(arg0->unk4 & 0x4000) || found != arg0->unk18 || found->unk8 != arg0->unk1C) {
+        text = actor->unk9C;
+        if (text != NULL && *text != 0 && !(actor->unk24 & 0x100000)) {
+            func_80069D68(text, (u32) actor->unk1C >> 31, found->unk14 & 0x3FFF, actor);
+        }
+        arg0->unk18 = found;
+        arg0->unk1C = found->unk8;
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/nonmatchings/48F14", func_80060238);
 
@@ -1068,7 +1132,29 @@ s32 func_8006062C(u32 angle) {
     return cos;
 }
 
-INCLUDE_ASM("asm/nonmatchings/48F14", func_80060668);
+void func_80060668(UnkStruct_80060668 *rec, UnkStruct_800600E8 *arg1) {
+    if (rec->unk0 < 0) {
+        arg1->unk0 = NULL;
+        return;
+    }
+    arg1->unk0 = &D_800A2300[func_8005FF70(rec->unk0)];
+    arg1->unk4 = rec->unk2;
+    arg1->unk6 = rec->unk5;
+    arg1->unk8 = rec->unk6;
+    arg1->unk7 = rec->unk4;
+    arg1->unkC = func_8006062C((s16) rec->unk8 / 2);
+    arg1->unk10 = func_8006062C((s16) rec->unkA / 2);
+    arg1->unkA = rec->unkC;
+    arg1->unk14 = (rec->unkE << 12) / 218;
+    arg1->unk16 = 0;
+    arg1->unk20 = arg1->unk0->unk0.unk2;
+    arg1->unk18 = NULL;
+    arg1->unk1C = 0;
+    arg1->unk22 = 0;
+    arg1->unk23 = 0;
+    arg1->unk24 = arg1->unk0->unk0.unkA;
+    arg1->unk26 = arg1->unk0->unk0.unk6;
+}
 
 void func_800607B8(UnkStruct_800607B8 *arg0) {
     arg0->unk6 = arg0->unk6 / 300;

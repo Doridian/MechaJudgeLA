@@ -112,6 +112,9 @@ s32 func_8004DE80(s32 key, uintptr_t arg);
 void func_8004DEE0(UnkStruct_8002AD58 *actor);
 void func_8004DF28(void);
 s32 func_8004E5F0(UnkStruct_8002AD58 *actor, UnkStruct_8002AD58 *other, s32 range, s32 cosmin);
+/* An actor, or NULL (48F14's func_800600E8 keeps it); arg3 6: the actor
+   itself. */
+UnkStruct_8002AD58 *func_8004E80C(UnkStruct_8002AD58 *actor, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, u8 arg6);
 void func_8004EC74(void);
 void func_8004ED18(s32 arg1, s32 arg2, s32 arg3);
 void func_8004EDC8(UnkStruct_80047088 *obj);

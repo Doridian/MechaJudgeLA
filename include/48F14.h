@@ -236,6 +236,46 @@ typedef struct UnkStruct_800A2300 {
 } UnkStruct_800A2300;
 SIZE_CHECK(UnkStruct_800A2300, 0x30);
 
+/* What an UnkStruct_800600E8 is made from (func_80060668): the part
+   known. */
+typedef struct UnkStruct_80060668 {
+    s16 unk0; /* an entry of D_800A2300's unk0 (func_8005FF70); negative: none */
+    u16 unk2;
+    u8 unk4;
+    u8 unk5;
+    u16 unk6;
+    u16 unk8; /* an angle x 2 (func_8006062C) */
+    u16 unkA; /* another */
+    u16 unkC;
+    s16 unkE; /* frames x 218 / 0x1000 */
+} UnkStruct_80060668;
+SIZE_CHECK(UnkStruct_80060668, 0x10);
+
+/* What looks for an actor every unk14 frames (func_800600E8; func_80060668
+   makes it, func_8005FFB8 takes an actor's commands for it). */
+typedef struct UnkStruct_800600E8 {
+    UnkStruct_800A2300 *unk0;
+    /* flags: 0x40 (3D084's func_8004E80C takes it), 0x100 (command 0x1E),
+       0x4000 (the same actor again is nothing new) */
+    u16 unk4;
+    u8 unk6; /* (command 0x1F to 0x23: 1 to 5) */
+    u8 unk7;
+    s16 unk8; /* (those commands' value) */
+    s16 unkA;
+    s32 unkC;
+    s32 unk10;
+    s16 unk14; /* frames */
+    s16 unk16; /* frames left */
+    UnkStruct_8002AD58 *unk18; /* the actor it found */
+    s32 unk1C; /* its unk8 */
+    u16 unk20; /* unk0's unk0.unk2 */
+    u8 unk22;
+    u8 unk23;
+    u16 unk24; /* unk0's unk0.unkA */
+    u16 unk26; /* unk0's unk0.unk6 */
+} UnkStruct_800600E8;
+SIZE_CHECK(UnkStruct_800600E8, 0x28);
+
 UnkStruct_80059BFC *func_80059BA0(char *name);
 /* Loads the demo of `players` players for the mission `name` (a ".mis"
    dropped), number D_8009FA84, into D_8009F7D0. */
@@ -316,8 +356,12 @@ void func_8005E1BC(void);
 void func_8005E22C(void);
 /* (3D084's func_8004D598, for an actor with 0x10000000 in its unk24.) */
 s32 func_8005FF70(s32 key);
+void func_8005FFB8(UnkStruct_800600E8 *arg0, UnkStruct_8002AD58 *actor);
+/* 1 if it found an actor this time. */
+s32 func_800600E8(UnkStruct_800600E8 *arg0, s32 dt, UnkStruct_8002AD58 *actor);
 /* The cosine of a 0x800th of a turn, -0x10000 past it. */
 s32 func_8006062C(u32 angle);
+void func_80060668(UnkStruct_80060668 *rec, UnkStruct_800600E8 *arg1);
 void func_800607B8(UnkStruct_800607B8 *arg0);
 void func_800609F4(void);
 void func_80060A00(void);
