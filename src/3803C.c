@@ -168,14 +168,13 @@ void func_80047BE8(s32 x, s32 y, s32 len, s32 r, s32 g, s32 b, s32 blink) {
 }
 
 #ifdef NON_MATCHING
-/* 294 differing words (us 294, eu 298, de 298): the registers, and a word longer */
+/* 19 differing words (us 19, eu 19, de 19): blink and left in each other's registers */
 void func_80047F30(UnkStruct_80047088 *obj) {
     char buf[0x20];
     UnkStruct_800471C4 *player;
     char *name;
     s32 x;
     s32 len;
-    s32 ratio;
     s32 n;
     s32 wide;
     s32 blink;
@@ -192,7 +191,7 @@ void func_80047F30(UnkStruct_80047088 *obj) {
         if (player->unk326 > 0 && (D_8009FAA4 & 0x80)) {
             func_80047BE8(0xC, Y(0xCE, 0xE2), len, 0, 0x40, 0x7F, player->unk64 < 2);
         } else {
-            ratio = (MAX(obj->unk1C, 0) << 16) / obj->unk1E;
+            s32 ratio = (MAX(obj->unk1C, 0) << 16) / obj->unk1E;
             func_80047BE8(0xF, Y(0xCE, 0xE2), len, ((ratio * -0x3F) >> 16) + 0x7F, ((ratio * 0x60) >> 16) + 0x1F,
                           (ratio << 6) >> 16, player->unk64 < 2);
         }
@@ -219,8 +218,8 @@ void func_80047F30(UnkStruct_80047088 *obj) {
         }
         if (D_8009FA94->unk5C == 1) {
             n = D_8009FA94->unk64[obj->unkAC->unkC1];
-            blink = 0;
             sprintf(buf, "%03ld", n);
+            blink = 0;
             if (n >= 30 && (D_8009FAA4 & 0x80)) {
                 blink = D_8009FA94->unk84 + D_8009FA94->unk88 < 4;
             }
@@ -240,8 +239,8 @@ void func_80047F30(UnkStruct_80047088 *obj) {
                 func_80049100(buf, left + 0x82, Y(0x20, 0x1A), 1);
                 if (D_8009FA0C == 1) {
                     n = D_8009FA94->unk64[1];
-                    blink = 0;
                     sprintf(buf, "%03ld", n);
+                    blink = 0;
                     if (n >= 30 && (D_8009FAA4 & 0x80)) {
                         blink = D_8009FA94->unk84 + D_8009FA94->unk88 < 4;
                     }
@@ -258,7 +257,7 @@ void func_80047F30(UnkStruct_80047088 *obj) {
                         sprintf(buf, "L%02d", D_8009FA94->unk4C + 1);
                         func_80049100(buf, 0x112, Y(0xD8, 0xEC), 8);
                         if (D_8009F9EC->unk1C > 0) {
-                            ratio = (D_8009F9EC->unk1C << 16) / D_8009F9EC->unk1E;
+                            s32 ratio = (D_8009F9EC->unk1C << 16) / D_8009F9EC->unk1E;
                             func_80047BE8(0x127, Y(0xCE, 0xE2),
                                           (s8) ((D_8009F9EC->unk134->unkA4 * D_8009F9EC->unk134->unkA8 + 0x8000) >> 16),
                                           ((ratio * -0x3F) >> 16) + 0x7F, ((ratio * 0x60) >> 16) + 0x1F, (ratio << 6) >> 16,
@@ -276,7 +275,6 @@ void func_80047F30(UnkStruct_80047088 *obj) {
         }
     }
 }
-
 #else
 INCLUDE_ASM("asm/nonmatchings/3803C", func_80047F30);
 #endif
@@ -381,13 +379,9 @@ void func_800487CC(u8 arg0) {
 }
 
 #ifdef NON_MATCHING
-/* 36 differing words (us 36, eu 36, de 36): the registers of the loop */
+/* 27 differing words (us 27, eu 27, de 27): the registers of the loop */
 void func_800488A4(s32 index, s32 blue, s32 green, s32 red) {
-    u16 *p;
     s32 i;
-    s32 b;
-    s32 g;
-    s32 r;
     s32 bshift;
     s32 gshift;
     s32 top;
@@ -398,25 +392,18 @@ void func_800488A4(s32 index, s32 blue, s32 green, s32 red) {
     }
     bshift = 10;
     gshift = 5;
-    p = D_800A1E10[index];
-    p[0] = 0;
+    D_800A1E10[index][0] = 0;
     i = 2;
     hi = 0x8000;
     red &= 0xFF;
-    r = red * 2;
     green &= 0xFF;
-    g = green * 2;
     blue &= 0xFF;
-    b = blue * 2;
     for (; i < 0x11; i++) {
         top = 0;
         if (i < 8) {
             top = hi;
         }
-        p[i - 1] = top | (((b / 16) << bshift) | ((g / 16) << gshift) | (r / 16));
-        r += red;
-        g += green;
-        b += blue;
+        D_800A1E10[index][i - 1] = top | (((red * i) / 16) | (((green * i) / 16) << gshift) | (((blue * i) / 16) << bshift));
     }
 }
 #else
