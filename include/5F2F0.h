@@ -163,7 +163,7 @@ SIZE_CHECK(UnkStruct_80071B40, 6);
 typedef struct UnkStruct_80070E48 {
     UnkStruct_80044610 *unk0; /* unk8 + 1 points */
     UnkStruct_80071B40 *unk4; /* their velocities, with the arc's unk14 */
-    u16 unk8; /* how many segments */
+    s16 unk8; /* how many segments */
     u8 unkA[2];
     u8 unkC; /* three values counted down (func_800718B8) */
     u8 unkD;
@@ -185,14 +185,14 @@ typedef struct UnkStruct_8007377C {
     UnkStruct_80070E48 *unk10; /* the strands */
     s16 unk14; /* not 0: the points move (UnkStruct_80070E48's unk4) */
     s16 unk16;
-    u16 unk18; /* counted down from unk28 (with flags 2) */
+    s16 unk18; /* counted down from unk28 (with flags 2) */
     u8 unk1A; /* a colour, r, g, b */
     u8 unk1B;
     u8 unk1C;
     u8 unk1D;
-    s16 unk1E; /* how fast each fades (x 4096) */
-    s16 unk20;
-    s16 unk22;
+    u16 unk1E; /* how fast each fades (x 4096) */
+    u16 unk20;
+    u16 unk22;
     u16 unk24;
     s8 unk26; /* how many times more a strand is made again (func_800718B8), 0: for ever */
     u8 unk27;

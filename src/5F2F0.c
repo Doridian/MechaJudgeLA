@@ -704,7 +704,72 @@ void func_80071A68(UnkStruct_8007377C *arc) {
     func_800181D4(arc);
 }
 
-INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80071B40);
+void func_80071B40(UnkStruct_8007377C *arc, s32 dt) {
+    UnkStruct_80073590 *end;
+    UnkStruct_80070E48 *strand;
+    s32 d0;
+    s32 d1;
+    s32 d2;
+    s32 i;
+    s32 j;
+    u8 alive;
+
+    alive = 0;
+    end = arc->unk8;
+    if (end != NULL && end->unk4 != NULL && end->unk0 != NULL && end->unk4->unk8 != end->unk8) {
+        func_8003D0F0(end->unk0, end->unkC.unk0, end->unk18 & 0x10, &end->unkC.unk1);
+        if (arc->unkE & 8) {
+            func_80010820(&arc->unk4->unk0->unk4.unk0);
+            func_8001006C(&arc->unk8->unkC.unk1, &arc->unk8->unkC.unk1, 1);
+            arc->unk8->unkC.unk1.unk0 += arc->unk4->unk0->unk4.unk24.unk0;
+            arc->unk8->unkC.unk1.unk4 += arc->unk4->unk0->unk4.unk24.unk4;
+            arc->unk8->unkC.unk1.unk8 += arc->unk4->unk0->unk4.unk24.unk8;
+        }
+        arc->unk8->unk0 = NULL;
+        arc->unk8->unk4 = NULL;
+    }
+    end = arc->unk4;
+    if (end != NULL && end->unk4 != NULL && end->unk0 != NULL && end->unk4->unk8 != end->unk8) {
+        func_8003D0F0(end->unk0, end->unkC.unk0, end->unk18 & 0x10, &end->unkC.unk1);
+        if (arc->unkE & 8) {
+            func_80010820(&arc->unk4->unk0->unk4.unk0);
+            func_8001006C(&arc->unk4->unkC.unk1, &arc->unk4->unkC.unk1, 1);
+            arc->unk4->unkC.unk1.unk0 += arc->unk4->unk0->unk4.unk24.unk0;
+            arc->unk4->unkC.unk1.unk4 += arc->unk4->unk0->unk4.unk24.unk4;
+            arc->unk4->unkC.unk1.unk8 += arc->unk4->unk0->unk4.unk24.unk8;
+        }
+        arc->unk4->unk0 = NULL;
+        arc->unk4->unk4 = NULL;
+        arc->unkE &= ~8;
+    }
+    if (!(arc->unkE & 0x4000)) {
+        d0 = (arc->unk1E * dt) >> 8;
+        d1 = (arc->unk20 * dt) >> 8;
+        d2 = (arc->unk22 * dt) >> 8;
+        if (arc->unkE & 2) {
+            arc->unk18 -= dt;
+            if (arc->unk18 < 0) {
+                arc->unkE |= 0x8000;
+                arc->unk18 = arc->unk28;
+            }
+        }
+        for (i = 0; i < arc->unkC; i++) {
+            alive |= func_800718B8(arc, i, d0, d1, d2);
+            if (arc->unk14 != 0) {
+                strand = &arc->unk10[i];
+                for (j = 1; j < strand->unk8; j++) {
+                    strand->unk0[j].unk0 += (strand->unk4[j].unk0 * dt) >> 3;
+                    strand->unk0[j].unk4 += (strand->unk4[j].unk2 * dt) >> 3;
+                    strand->unk0[j].unk8 += (strand->unk4[j].unk4 * dt) >> 3;
+                }
+            }
+        }
+        if (!alive && (arc->unkE & 1)) {
+            arc->unkE |= 0x1000;
+        }
+        arc->unkE &= 0x7FFF;
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80071FA4);
 
