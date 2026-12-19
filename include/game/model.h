@@ -126,4 +126,58 @@ typedef struct UnkStruct_8001047C {
 } UnkStruct_8001047C;
 SIZE_CHECK(UnkStruct_8001047C, 0x8);
 
+/* A polygon of a model (0xC; unk24 of the model has their count, then
+   them): its kind in bits 8-11 of unk0 (3 and 4: three and four corners;
+   5, 6, 7, 8: others), its group in bits 12-14 (func_80016A64 draws the
+   groups its third argument has bits for), 1 << 15 when it reflects
+   (func_80016E6C), its corners' vertices (unk4) and normals (unk8). */
+typedef struct UnkStruct_80015B68 {
+    u32 unk0;
+    u8 unk4[4];
+    u8 unk8[4];
+} UnkStruct_80015B68;
+SIZE_CHECK(UnkStruct_80015B68, 0xC);
+
+/* A polygon on its way to the GPU (func_80015B68 fills it in, from the
+   vertices on the screen): its corners (the GTE's SXY), its depth, and
+   what the model's instance draws it with. */
+typedef struct UnkStruct_80015830 {
+    s32 unk0[4]; /* x | y << 16 */
+    s32 unk10;   /* its depth, less func_80015B68's fourth argument */
+    u8 unk14;
+    u8 unk15; /* in the GPU code: 2 when it's semi-transparent */
+    u16 unk16;
+    UnkStruct_80044610 unk18; /* the eye, in the model's space (16ths) */
+    u32 unk24;                /* the reflection's CLUT << 16 | its texture page */
+} UnkStruct_80015830;
+SIZE_CHECK(UnkStruct_80015830, 0x28);
+
+/* A textured polygon as 4214 builds it, 0x34 bytes from D_8009F9F0:
+   libgpu's POLY_FT3 or POLY_FT4 with each corner's x and y as one word
+   (the GTE's SXY) and the colour with the code as one word. */
+typedef struct UnkStruct_80016E6C {
+#ifdef TARGET_PC
+    void *addr;
+    uintptr_t len;
+#else
+    u32 addr : 24;
+    u32 len : 8;
+#endif
+    u32 unk4; /* r0, g0, b0, code */
+    s32 unk8; /* x0, y0 */
+    u8 unkC[2]; /* u0, v0 */
+    u16 unkE;   /* clut */
+    s32 unk10;
+    u8 unk14[2];
+    u16 unk16; /* tpage */
+    s32 unk18;
+    u8 unk1C[2];
+    u16 unk1E;
+    s32 unk20;
+    u8 unk24[2];
+    u16 unk26;
+    u8 unk28[0xC];
+} UnkStruct_80016E6C;
+SIZE_CHECK(UnkStruct_80016E6C, 0x34); /* (the part known) */
+
 #endif /* GAME_MODEL_H */

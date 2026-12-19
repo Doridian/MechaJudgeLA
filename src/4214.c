@@ -202,6 +202,9 @@ extern UnkStruct_80044610 D_800A02E0;
 extern UnkStruct_80044610 D_800A02F0;
 /* The matrices of a model's parts (func_80013CB8). */
 extern UnkStruct_800188D0 D_800A0300[8];
+/* the GPU primitives being built, 0x34 bytes each, and where they end */
+extern UnkStruct_80016E6C *D_8009F9F0;
+extern UnkStruct_80016E6C *D_8009FA28;
 /* Two tables of 20 values from func_80019720 (func_800197A8), func_80019668's
    and func_800196C4's. */
 extern s32 D_800A0480[20];
@@ -556,7 +559,37 @@ void func_80016C88(SVECTOR *v, SVECTOR *n, UnkStruct_80044610 *eye, u8 *uv) {
     uv[1] = (w >> 6) + 0x7D;
 }
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_80016E6C);
+/* A reflecting polygon's reflection: a semi-transparent textured polygon
+   over it, its texture coordinates from func_80016C88. */
+void func_80016E6C(UnkStruct_80015B68 *poly, UnkStruct_80015830 *ctx, SVECTOR *normals, SVECTOR *verts) {
+    UnkStruct_80016E6C *p;
+    u32 tex;
+
+    p = D_8009F9F0 < D_8009FA28 ? D_8009F9F0++ : D_8009F9F0;
+    p->addr = ctx->unk10;
+    tex = ctx->unk24;
+    p->unk8 = ctx->unk0[0];
+    p->unk10 = ctx->unk0[1];
+    p->unk18 = ctx->unk0[2];
+    func_80016C88(&verts[poly->unk4[0]], &normals[poly->unk8[0]], &ctx->unk18, p->unkC);
+    func_80016C88(&verts[poly->unk4[1]], &normals[poly->unk8[1]], &ctx->unk18, p->unk14);
+    p->unkE = tex >> 16;
+    p->unk16 = tex;
+    switch ((poly->unk0 >> 8) & 0xF) {
+    case 3:
+        p->len = 7;
+        p->unk4 = (ctx->unk15 << 24) | 0x24808080;
+        func_80016C88(&verts[poly->unk4[2]], &normals[poly->unk8[2]], &ctx->unk18, p->unk1C);
+        break;
+    case 4:
+        p->unk20 = ctx->unk0[3];
+        p->len = 9;
+        p->unk4 = (ctx->unk15 << 24) | 0x2C808080;
+        func_80016C88(&verts[poly->unk4[3]], &normals[poly->unk8[3]], &ctx->unk18, p->unk1C);
+        func_80016C88(&verts[poly->unk4[2]], &normals[poly->unk8[2]], &ctx->unk18, p->unk24);
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/4214", func_80017058);
 
