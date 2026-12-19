@@ -525,6 +525,14 @@ void func_800428FC(UnkStruct_80043430 *obj, UnkStruct_80042764 *p, s32 d0, s32 d
     }
 }
 
+/* us calls func_80019668 here, eu and de func_800196C4 (all twelve calls;
+   the rest of the function is the same in the three). */
+#if VERSION_US
+#define FUNC_80042AF4_CALLEE func_80019668
+#else
+#define FUNC_80042AF4_CALLEE func_800196C4
+#endif
+
 /* Makes unk88 particles: copies of src's (with arg2, as well as new ones
    kept in src), or new ones. */
 void func_80042AF4(UnkStruct_80043430 *obj, UnkStruct_80042764 *src, s32 arg2) {
@@ -581,10 +589,10 @@ void func_80042AF4(UnkStruct_80043430 *obj, UnkStruct_80042764 *src, s32 arg2) {
                 return;
             }
         }
-        angle = amin + ((u32) ((func_80019668() & 0xFFFF) * (amax - amin)) >> 16);
-        r = lo + ((u32) ((func_80019668() & 0xFFFF) * (hi - lo)) >> 16);
+        angle = amin + ((u32) ((FUNC_80042AF4_CALLEE() & 0xFFFF) * (amax - amin)) >> 16);
+        r = lo + ((u32) ((FUNC_80042AF4_CALLEE() & 0xFFFF) * (hi - lo)) >> 16);
         if (span != 0) {
-            dist = obj->unk80 + ((u32) ((func_80019668() & 0xFFF) * span) >> 12);
+            dist = obj->unk80 + ((u32) ((FUNC_80042AF4_CALLEE() & 0xFFF) * span) >> 12);
         } else {
             dist = obj->unk82;
         }
@@ -595,7 +603,7 @@ void func_80042AF4(UnkStruct_80043430 *obj, UnkStruct_80042764 *src, s32 arg2) {
             p->unk4.vy = 0;
             p->unk4.vz = 0;
         } else if (obj->unkA0 < 0) {
-            speed = (-obj->unkA0 * (func_80019668() & 0xFFF)) >> 12;
+            speed = (-obj->unkA0 * (FUNC_80042AF4_CALLEE() & 0xFFF)) >> 12;
             p->unk4.vx = ((dir.unk0 >> 4) * speed) >> 12;
             p->unk4.vy = ((dir.unk4 >> 4) * speed) >> 12;
             p->unk4.vz = ((dir.unk8 >> 4) * speed) >> 12;
@@ -608,7 +616,7 @@ void func_80042AF4(UnkStruct_80043430 *obj, UnkStruct_80042764 *src, s32 arg2) {
         p->unkC.vy = ((dir.unk4 >> 4) * (s16) dist) >> 12;
         p->unkC.vz = ((dir.unk8 >> 4) * (s16) dist) >> 12;
         if (obj->unk7E < 0) {
-            p->unk4.pad = (u32) (-obj->unk7E * (func_80019668() & 0xFFF)) >> 12;
+            p->unk4.pad = (u32) (-obj->unk7E * (FUNC_80042AF4_CALLEE() & 0xFFF)) >> 12;
         } else {
             p->unk4.pad = obj->unk7E;
         }
@@ -645,14 +653,14 @@ void func_80042AF4(UnkStruct_80043430 *obj, UnkStruct_80042764 *src, s32 arg2) {
             p->unk17 = obj->unk91;
         }
         if (sh0 < 0x20) {
-            p->unkC.vx += func_80019668() >> sh0;
-            p->unkC.vy += func_80019668() >> sh0;
-            p->unkC.vz += func_80019668() >> sh0;
+            p->unkC.vx += FUNC_80042AF4_CALLEE() >> sh0;
+            p->unkC.vy += FUNC_80042AF4_CALLEE() >> sh0;
+            p->unkC.vz += FUNC_80042AF4_CALLEE() >> sh0;
         }
         if (sh1 < 0x20) {
-            p->unk4.vx += func_80019668() >> sh1;
-            p->unk4.vy += func_80019668() >> sh1;
-            p->unk4.vz += func_80019668() >> sh1;
+            p->unk4.vx += FUNC_80042AF4_CALLEE() >> sh1;
+            p->unk4.vy += FUNC_80042AF4_CALLEE() >> sh1;
+            p->unk4.vz += FUNC_80042AF4_CALLEE() >> sh1;
         }
         if (obj->unk0.unk1A & 0x100) {
             func_8001B148(&obj->unk0.unk34, &p->unkC, &p->unkC, 1);
@@ -670,13 +678,15 @@ void func_80042AF4(UnkStruct_80043430 *obj, UnkStruct_80042764 *src, s32 arg2) {
         p->unk14 = 0;
         p->unk18 = life & 0x1FFF;
         if (obj->unk8E < 0) {
-            p->unk18 |= ((func_80019668() % (u32) -obj->unk8E) + 1) << 13;
+            p->unk18 |= ((FUNC_80042AF4_CALLEE() % (u32) -obj->unk8E) + 1) << 13;
         } else {
             p->unk18 = (life & 0x1FFF) | (obj->unk8E << 13);
         }
         func_80042788(obj, p);
     }
 }
+
+#undef FUNC_80042AF4_CALLEE
 
 void func_80043250(UnkStruct_80043430 *obj) {
     u8 t;
