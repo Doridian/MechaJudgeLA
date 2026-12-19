@@ -9,6 +9,9 @@ void func_80013AA0(u8 arg0, u8 arg1);
 void func_800164F4(UnkStruct_8003CF6C *arg0);
 void func_80017508(UnkStruct_8003CF6C *arg0, s32 *arg1, u8 arg2);
 void func_800175A0(UnkStruct_8003CF6C *arg0, u8 arg1, UnkStruct_8003B144 *arg2, u32 *arg3);
+/* 1 when D_8009F594 has reached D_8009F5A0 (30BD0's func_80043430 halves
+   its particles then). */
+s32 func_80017B88(void);
 /* A block of `size` bytes from the game's allocator (its second argument
    a kind of block: 1 for objects, 2 for records), NULL if there is none;
    func_800181D4 gives it back. */

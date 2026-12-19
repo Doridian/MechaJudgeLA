@@ -12,7 +12,34 @@
    func_80044770 copies it, 0x60 bytes. */
 typedef struct UnkStruct_80044770 {
     UnkStruct_8003C2A4 unk0;
-    u8 unk34[0x2C];
+    s16 unk34; /* 30BD0's UnkStruct_80043430: its unk88 */
+    s16 unk36; /* its unk8A, -1: unk34 (func_80043430) */
+    s16 unk38;
+    s16 unk3A;
+    s16 unk3C;
+    s16 unk3E; /* two angles, and how far (its unk76 to unk7A) */
+    s16 unk40;
+    s16 unk42;
+    s16 unk44;
+    s16 unk46;
+    s16 unk48;
+    s16 unk4A;
+    s16 unk4C;
+    s16 unk4E;
+    u8 unk50; /* bits 1 to 7, signed: its unk8E */
+    u8 unk51; /* its unk8F to unk94 */
+    u8 unk52;
+    u8 unk53;
+    u8 unk54;
+    u8 unk55;
+    u8 unk56;
+    u8 unk57;
+    s16 unk58; /* (its unkA6, made positive) */
+    u8 unk5A;
+    u8 unk5B;
+    s16 unk5C;
+    u8 unk5E; /* bits 0 to 3: its unkA2 */
+    u8 unk5F;
 } UnkStruct_80044770;
 SIZE_CHECK(UnkStruct_80044770, 0x60);
 

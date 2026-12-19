@@ -2,6 +2,7 @@
 #include "game/object.h"
 #include "30BD0.h"
 #include "2B10C.h"
+#include "34DB0.h"
 #include "39C00.h"
 #include "4214.h"
 #include "48F14.h"
@@ -12,6 +13,8 @@
 /* 30BD0's .sdata, still in the asm (14FA8's piece): declared as commons
    so that they are reached through $gp, as the original does. */
 s32 D_8009F318; /* how many UnkStruct_80040E60 there are */
+/* (4214's .sbss piece) */
+s32 D_8009FAB0; /* how many particles there are (UnkStruct_80042764) */
 
 void func_800403D0(UnkStruct_80040E60 *obj) {
     if (obj->unk66 & 0x100) {
@@ -372,28 +375,300 @@ INCLUDE_ASM("asm/nonmatchings/30BD0", func_800425BC);
 
 INCLUDE_ASM("asm/nonmatchings/30BD0", func_800426A8);
 
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_80042764);
+UnkStruct_80042764 *func_80042764(UnkStruct_80043430 *obj) {
+    UnkStruct_80042764 *p;
 
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_80042788);
+    p = obj->unk64;
+    if (p != NULL) {
+        obj->unk64 = p->unk0;
+    }
+    return p;
+}
 
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_800427A8);
+void func_80042788(UnkStruct_80043430 *obj, UnkStruct_80042764 *p) {
+    p->unk0 = obj->unk68;
+    obj->unk68 = p;
+    obj->unkA4++;
+}
 
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_800427E8);
+void func_800427A8(UnkStruct_80043430 *obj, UnkStruct_80042764 *prev, UnkStruct_80042764 *p) {
+    if (prev != NULL) {
+        prev->unk0 = p->unk0;
+    } else {
+        obj->unk68 = p->unk0;
+    }
+    p->unk0 = obj->unk64;
+    obj->unk64 = p;
+    obj->unkA4--;
+}
 
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_80042844);
+void func_800427E8(UnkStruct_80043430 *obj) {
+    D_8009FAB0 -= obj->unkA4;
+    if (obj->unkA8 != NULL) {
+        func_800181D4(obj->unkA8);
+    }
+    func_800181D4(obj->unk6C);
+    func_800181D4(obj);
+}
 
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_80042864);
+void func_80042844(UnkStruct_80043430 *obj) {
+    func_800181D4(obj);
+}
 
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_800428FC);
+void func_80042864(UnkStruct_80042764 *p, s32 n) {
+    if (p->unk15 == 0) {
+        return;
+    }
+    if (p->unk17 != 0) {
+        if (p->unk17 >= n) {
+            p->unk17 -= n;
+            return;
+        }
+        n -= p->unk17;
+        p->unk17 = 0;
+    }
+    if (p->unk16 != 0) {
+        if (p->unk16 >= n) {
+            p->unk16 -= n;
+            return;
+        }
+        n -= p->unk16;
+        p->unk16 = 0;
+    }
+    if (p->unk15 != 0) {
+        if (p->unk15 < n) {
+            p->unk15 = 0;
+        } else {
+            p->unk15 -= n;
+        }
+    }
+}
+
+/* Moves a particle's unk15 to unk17 by d0 to d2, towards the object's
+   unk8F to unk94 (back and forth with unk8C & 2). */
+void func_800428FC(UnkStruct_80043430 *obj, UnkStruct_80042764 *p, s32 d0, s32 d1, s32 d2) {
+    if (d0 > 0) {
+        d0 += p->unk15;
+        if (d0 >= obj->unk92) {
+            p->unk15 = obj->unk92;
+            if (obj->unk8C & 2) {
+                p->unk14 ^= 0x8;
+            } else {
+                p->unk14 |= 1;
+            }
+        } else {
+            p->unk15 = d0;
+        }
+    } else if (d0 < 0) {
+        d0 += p->unk15;
+        if (obj->unk8F >= d0) {
+            p->unk15 = obj->unk8F;
+            if (obj->unk8C & 2) {
+                p->unk14 ^= 0x8;
+            } else {
+                p->unk14 |= 1;
+            }
+        } else {
+            p->unk15 = d0;
+        }
+    }
+    if (d1 > 0) {
+        d1 += p->unk16;
+        if (d1 >= obj->unk93) {
+            p->unk16 = obj->unk93;
+            if (obj->unk8C & 2) {
+                p->unk14 ^= 0x10;
+            } else {
+                p->unk14 |= 2;
+            }
+        } else {
+            p->unk16 = d1;
+        }
+    } else if (d1 < 0) {
+        d1 += p->unk16;
+        if (obj->unk90 >= d1) {
+            p->unk16 = obj->unk90;
+            if (obj->unk8C & 2) {
+                p->unk14 ^= 0x10;
+            } else {
+                p->unk14 |= 2;
+            }
+        } else {
+            p->unk16 = d1;
+        }
+    }
+    if (d2 > 0) {
+        d2 += p->unk17;
+        if (d2 >= obj->unk94) {
+            p->unk17 = obj->unk94;
+            if (obj->unk8C & 2) {
+                p->unk14 ^= 0x20;
+            } else {
+                p->unk14 |= 4;
+            }
+        } else {
+            p->unk17 = d2;
+        }
+    } else if (d2 < 0) {
+        d2 += p->unk17;
+        if (obj->unk91 >= d2) {
+            p->unk17 = obj->unk91;
+            if (obj->unk8C & 2) {
+                p->unk14 ^= 0x20;
+            } else {
+                p->unk14 |= 4;
+            }
+        } else {
+            p->unk17 = d2;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/30BD0", func_80042AF4);
 
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_80043250);
+void func_80043250(UnkStruct_80043430 *obj) {
+    u8 t;
 
+    if (obj->unk8C & 1) {
+        if (obj->unkA6 < 0x10) {
+            goto none;
+        }
+        obj->unk9A = obj->unk98 = obj->unk96 = ((obj->unk8F + obj->unk90 + obj->unk91) << 12) / obj->unkA6;
+    } else {
+        if (obj->unkA6 < 0x10) {
+        none:
+            obj->unk96 = 0;
+            obj->unk98 = 0;
+            obj->unk9A = 0;
+        } else {
+            obj->unk96 = ((obj->unk92 - obj->unk8F) << 12) / obj->unkA6;
+            obj->unk98 = ((obj->unk93 - obj->unk90) << 12) / obj->unkA6;
+            obj->unk9A = ((obj->unk94 - obj->unk91) << 12) / obj->unkA6;
+        }
+    }
+    if (obj->unk96 < 0) {
+        t = obj->unk92;
+        obj->unk92 = obj->unk8F;
+        obj->unk8F = t;
+    }
+    if (obj->unk98 < 0) {
+        t = obj->unk93;
+        obj->unk93 = obj->unk90;
+        obj->unk90 = t;
+    }
+    if (obj->unk9A < 0) {
+        t = obj->unk94;
+        obj->unk94 = obj->unk91;
+        obj->unk91 = t;
+    }
+}
+
+#ifdef NON_MATCHING
+/* 5 differing words (us 5, eu 5, de 5): 0x2BC compared with slti 0x2BD, not in a register */
+u8 func_80043430(UnkStruct_80043430 *obj, UnkStruct_8003C2A4 *arg1) {
+    UnkStruct_800188D0 m;
+    UnkStruct_80044770 *record;
+    s32 i;
+    s8 n;
+
+    record = (UnkStruct_80044770 *) arg1;
+    func_8003C14C(&obj->unk0, &record->unk0);
+    if (record->unk36 == -1) {
+        record->unk36 = record->unk34;
+    }
+    if (record->unk36 > 0x2BC) {
+        record->unk36 = 0x2BC;
+    }
+    if (record->unk36 <= 0) {
+        return 0;
+    }
+    if (record->unk36 < record->unk34) {
+        record->unk34 = record->unk36;
+    }
+    if (func_80017B88() == 1 && record->unk34 >= 0xB) {
+        record->unk34 >>= 1;
+        record->unk36 >>= 1;
+    }
+    obj->unk8A = record->unk36;
+    obj->unk88 = record->unk34;
+    obj->unk6C = NULL;
+    obj->unk68 = NULL;
+    obj->unk7C = record->unk44;
+    obj->unk72 = record->unk3C;
+    obj->unk8F = record->unk51;
+    obj->unk90 = record->unk52;
+    obj->unk91 = record->unk53;
+    obj->unk92 = record->unk54;
+    obj->unk93 = record->unk55;
+    obj->unk94 = record->unk56;
+    obj->unk80 = record->unk38;
+    obj->unk82 = record->unk3A;
+    obj->unk7E = record->unk46;
+    obj->unk9C = record->unk48;
+    obj->unk9E = record->unk4A;
+    obj->unk84 = record->unk4C;
+    obj->unk86 = record->unk4E;
+    obj->unkA2 = record->unk5E & 0xF;
+    obj->unkA3 = record->unk5F & 0xF;
+    obj->unkA6 = record->unk58;
+    if (obj->unkA6 < 0) {
+        obj->unkA6 = -obj->unkA6;
+    }
+    n = (s8) record->unk50 >> 1;
+    obj->unk8E = n;
+    if (n >= 8) {
+        obj->unk8E = 7;
+    } else if (n < -7) {
+        obj->unk8E = -7;
+    } else if (n == 0) {
+        obj->unk8E = 1;
+    }
+    obj->unk8C = record->unk5A;
+    obj->unk8D = record->unk5B;
+    obj->unkA0 = record->unk5C;
+    func_800188D0(record->unk3E, -record->unk40, 0, &m);
+    obj->unk76 = ((m.unk0[2][0] >> 4) * record->unk42) >> 12;
+    obj->unk78 = ((m.unk0[2][1] >> 4) * record->unk42) >> 12;
+    obj->unk7A = ((m.unk0[2][2] >> 4) * record->unk42) >> 12;
+    obj->unk6C = func_80017EBC(obj->unk8A * sizeof(UnkStruct_80042764), 1);
+    if (obj->unk6C == NULL) {
+        return 0;
+    }
+    for (i = 0; i < obj->unk8A - 1; i++) {
+        obj->unk6C[i].unk0 = &obj->unk6C[i + 1];
+    }
+    obj->unk6C[i].unk0 = NULL;
+    obj->unk68 = NULL;
+    obj->unkA4 = 0;
+    obj->unk74 = 0;
+    obj->unk70 = 0;
+    obj->unk64 = obj->unk6C;
+    obj->unk72 = (-obj->unk72 << 12) / 100;
+    func_80043250(obj);
+    if (obj->unk88 < obj->unk8A) {
+        obj->unkA8 = func_80017EBC(obj->unk88 * sizeof(UnkStruct_80042764), 1);
+    } else {
+        obj->unkA8 = NULL;
+    }
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/30BD0", func_80043430);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/30BD0", func_800437E8);
 
 INCLUDE_ASM("asm/nonmatchings/30BD0", func_80043CA8);
 
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_800441DC);
+/* Moves this kind's objects (the list of its kind, 2B10C's D_800A1070). */
+void func_800441DC(UnkStruct_8003C14C *list, s32 dt) {
+    for (; list != NULL; list = list->unk0) {
+        if (!(list->unkF & 8)) {
+            if (((UnkStruct_80043430 *) list)->unk8D & 1) {
+                func_80043CA8((UnkStruct_80043430 *) list, dt);
+            } else {
+                func_800437E8((UnkStruct_80043430 *) list, dt);
+            }
+        }
+    }
+}

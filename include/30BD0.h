@@ -82,39 +82,65 @@ typedef struct UnkStruct_80040E60 {
 } UnkStruct_80040E60;
 SIZE_CHECK(UnkStruct_80040E60, 0x98);
 
-/* A kind of object, 0xAC bytes: func_80043430 sets it from its record
-   (34DB0's func_800447F0 allocates it). */
+/* One of an UnkStruct_80043430's particles, 0x1C bytes: in its free list
+   (unk64) or its list in use (unk68); func_80042AF4 makes them. */
+typedef struct UnkStruct_80042764 {
+    struct UnkStruct_80042764 *unk0; /* the next in its list */
+    SVECTOR unk4; /* where it is (from the object, / 16); pad: unkC's speed */
+    SVECTOR unkC; /* how fast it moves; pad: how fast it slows */
+    u8 unk14; /* flags: 1, 2, 4, unk15 to unk17 at their end; 8, 0x10,
+                 0x20 going back (func_800428FC) */
+    u8 unk15; /* three values, from the object's unk8F to unk94 */
+    u8 unk16;
+    u8 unk17;
+    u16 unk18; /* bits 0 to 12: how long it is left, 0 for ever; 13 to 15 */
+} UnkStruct_80042764;
+SIZE_CHECK(UnkStruct_80042764, 0x1C);
+
+/* The kind of object of the records of kind 0x5E (34DB0's
+   UnkStruct_80044770), 0xAC bytes: func_80043430 sets it from its record
+   (34DB0's func_800447F0 allocates it), particles (UnkStruct_80042764),
+   at most unk8A of them. */
 typedef struct UnkStruct_80043430 {
     UnkStruct_8003C14C unk0;
-    u8 unk64[8];
-    struct UnkStruct_800498F0 *unk6C;
+    UnkStruct_80042764 *unk64; /* the free ones */
+    UnkStruct_80042764 *unk68; /* the ones in use */
+    UnkStruct_80042764 *unk6C; /* the block of them all */
     s16 unk70;
-    s16 unk72;
+    s16 unk72; /* pulls on unkC.vy */
     s16 unk74;
-    s16 unk76;
+    s16 unk76; /* what unkC goes to */
     s16 unk78;
     s16 unk7A;
-    s16 unk7C;
-    s16 unk7E;
-    s16 unk80;
+    s16 unk7C; /* (x unk12 / 4096: the particles' unk12) */
+    s16 unk7E; /* the particles' unkC.pad, < 0: a random one up to it */
+    s16 unk80; /* how far out they start, -1: unk82 */
     s16 unk82;
-    s16 unk84;
+    s16 unk84; /* the angles they start at: between unk84 and unk86 */
     s16 unk86;
-    s16 unk88;
-    u16 unk8A;
-    u8 unk8C;
-    u8 unk8D;
-    u8 unk8E;
-    u8 unk8F[6];
-    u8 unk95[7];
+    s16 unk88; /* how many come at once */
+    s16 unk8A; /* how many there can be */
+    u8 unk8C; /* flags: 1, 2 (unk8F to unk94) */
+    u8 unk8D; /* flags: 1 (func_800441DC), 0x10 and 0x20 */
+    s8 unk8E; /* -7 to 7, not 0: the particles' unk18's top bits */
+    u8 unk8F; /* the particles' unk15 to unk17: what they start at ... */
+    u8 unk90;
+    u8 unk91;
+    u8 unk92; /* ... and go to */
+    u8 unk93;
+    u8 unk94;
+    u8 unk95;
+    s16 unk96; /* how fast they change (func_80043250) */
+    s16 unk98;
+    s16 unk9A;
     s16 unk9C;
     s16 unk9E;
-    s16 unkA0;
-    u8 unkA2;
+    s16 unkA0; /* how fast they start, < 0: a random one up to it */
+    u8 unkA2; /* 32 - it: how much at random */
     u8 unkA3;
-    s16 unkA4;
-    s16 unkA6;
-    s32 unkA8;
+    s16 unkA4; /* how many are in use */
+    s16 unkA6; /* how many steps unk8F to unk94 take */
+    UnkStruct_80042764 *unkA8; /* unk88 of them, NULL if unk88 >= unk8A */
 } UnkStruct_80043430;
 SIZE_CHECK(UnkStruct_80043430, 0xAC);
 
@@ -127,9 +153,18 @@ void func_80040A00(UnkStruct_8003C14C *list, s32 arg1);
 void func_80040DCC(UnkStruct_80040DCC *record);
 UnkStruct_80040E60 *func_80040E60(UnkStruct_80040DCC *record);
 void func_80041070(UnkStruct_80019C38 *arg0);
+UnkStruct_80042764 *func_80042764(UnkStruct_80043430 *obj);
+void func_80042788(UnkStruct_80043430 *obj, UnkStruct_80042764 *p);
+void func_800427A8(UnkStruct_80043430 *obj, UnkStruct_80042764 *prev, UnkStruct_80042764 *p);
 void func_800427E8(UnkStruct_80043430 *obj);
-void func_80042AF4(UnkStruct_80043430 *obj, s32 arg1, s32 arg2);
-u8 func_80043430(UnkStruct_80043430 *obj, UnkStruct_8003C2A4 *record);
-void func_800441DC(UnkStruct_8003C14C *list, s32 arg1);
+void func_80042844(UnkStruct_80043430 *obj);
+void func_80042864(UnkStruct_80042764 *p, s32 n);
+void func_800428FC(UnkStruct_80043430 *obj, UnkStruct_80042764 *p, s32 d0, s32 d1, s32 d2);
+void func_80042AF4(UnkStruct_80043430 *obj, UnkStruct_80042764 *arg1, s32 arg2);
+void func_80043250(UnkStruct_80043430 *obj);
+u8 func_80043430(UnkStruct_80043430 *obj, UnkStruct_8003C2A4 *arg1);
+s32 func_800437E8(UnkStruct_80043430 *obj, s32 dt);
+s32 func_80043CA8(UnkStruct_80043430 *obj, s32 dt);
+void func_800441DC(UnkStruct_8003C14C *list, s32 dt);
 
 #endif /* OBJ_30BD0_H */
