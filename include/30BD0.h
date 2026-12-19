@@ -7,6 +7,7 @@
 #include "39C00.h"
 #include "A16C.h"
 #include "psyq/libgte.h"
+#include "text0.h"
 
 /* The kind of object of the records of kind 0x5D (2B10C's func_8003BFD0
    passes them to func_80040DCC): its record, 0x58 bytes. */
@@ -208,6 +209,36 @@ typedef struct UnkStruct_80041CC8 {
 } UnkStruct_80041CC8;
 SIZE_CHECK(UnkStruct_80041CC8, 0x2C); /* (the part known) */
 
+/* An actor kind of 30BD0's (UnkStruct_8002AD58), 0x120 bytes, of kind
+   0x22 (its unk16, func_80041DC4): its handler is func_80042330, which sets
+   it up from an UnkStruct_80041E0C (func_80041E0C) and, while unkA0 has
+   1, draws it (func_80042128): a rectangle of 4 x 2 quadrilaterals
+   between 5 x 3 points (unkA8). */
+typedef struct UnkStruct_80042330 {
+    UnkStruct_8002AD58 unk0;
+    u8 unkA0; /* flags: 1, it is drawn (func_80041DC4 sets it); 2, while D_8009FAC8 isn't 0 */
+    u8 unkA1; /* flags: 1, drawn from behind too */
+    s16 unkA2; /* how far its corners are from its middle (x 16: what A16C's func_80019E70 takes) */
+    s16 unkA4; /* what func_80041DC4 sets it with, -10: none; it stops when 4214's D_8009F9B4 is another */
+    u8 unkA6[2];
+    SVECTOR unkA8[15]; /* its points, by rows of three from the top */
+} UnkStruct_80042330;
+SIZE_CHECK(UnkStruct_80042330, 0x120);
+
+/* What an UnkStruct_80042330 is made from (func_80041E0C). */
+typedef struct UnkStruct_80041E0C {
+    UnkStruct_8002A5F4 unk0;
+    u16 unk24; /* how wide (read as an s16) */
+    u16 unk26; /* how high (read as an s16) */
+    s16 unk28; /* three angles for its matrix (4214's func_800188D0) */
+    s16 unk2A;
+    s16 unk2C;
+    s16 unk2E; /* how high above the ground (x 16) */
+    u8 unk30; /* its unkA1 */
+    u8 unk31;
+} UnkStruct_80041E0C;
+SIZE_CHECK(UnkStruct_80041E0C, 0x34); /* (the part known) */
+
 /* An actor kind of 30BD0's (UnkStruct_8002AD58), 0xD0 bytes: its handler
    is func_800426A8, which func_80042504 sets up from an
    UnkStruct_80042504; it puts itself in a player's unk300 or both
@@ -264,6 +295,12 @@ void func_80041728(UnkStruct_80041B6C *obj);
 s32 func_80041880(UnkStruct_80041B6C *obj, s32 dt);
 s32 func_80041B6C(s32 msg, UnkStruct_80041B6C *obj, uintptr_t arg2, s32 arg3);
 s32 func_80041C6C(s32 msg, UnkStruct_80041C6C *obj, uintptr_t arg2, s32 arg3);
+void func_80041DC4(UnkStruct_8002AD58 *obj, s16 arg1);
+s32 func_80041E0C(s32 msg, UnkStruct_80042330 *obj, UnkStruct_8003AA94 *arg2, s32 arg3);
+void func_80042004(s32 uv, UnkStruct_8001047C *pts, u8 *flags);
+void func_80042128(UnkStruct_80042330 *obj);
+void func_8004228C(UnkStruct_80042330 *obj, s32 dt);
+s32 func_80042330(s32 msg, UnkStruct_80042330 *obj, uintptr_t arg2, s32 arg3);
 void func_800423F0(UnkStruct_800426A8 *obj);
 s32 func_80042470(s32 msg, UnkStruct_800426A8 *obj);
 s32 func_80042504(s32 msg, UnkStruct_800426A8 *obj, UnkStruct_8003AA94 *arg2, s32 arg3);

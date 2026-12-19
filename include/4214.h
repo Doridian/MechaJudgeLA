@@ -10,6 +10,9 @@ void func_80013AA0(u8 arg0, u8 arg1);
 void func_800164F4(UnkStruct_8003CF6C *arg0);
 void func_80017508(UnkStruct_8003CF6C *arg0, s32 *arg1, u8 arg2);
 void func_800175A0(UnkStruct_8003CF6C *arg0, u8 arg1, UnkStruct_8003B144 *arg2, u32 *arg3);
+/* The matrix in relative to the camera (D_8009F9E4), loaded (30BD0's
+   func_80042128). */
+void func_800178DC(UnkStruct_8009AA38 *in, UnkStruct_8009AA38 *out);
 /* 1 when D_8009F594 has reached D_8009F5A0 (30BD0's func_80043430 halves
    its particles then). */
 s32 func_80017B88(void);
@@ -60,8 +63,24 @@ extern struct UnkStruct_80047088 *D_8009FA58[2]; /* one per player (356F8's func
    by stepping it on while it is below the end) and its end (D_8009FA28,
    D_8009F9C0): 3803C's func_80047BE8 and func_80049100; 4214 steps the
    second by 0x1C, 2B10C's func_8003C7B8 counts what is left. */
+/* A textured quadrilateral (POLY_FT4's code, 0x2C) as 30BD0's
+   func_80042004 fills a slot: each point's x and y as one word (text0's
+   func_8001047C gives them so), its u and v as one half. */
+typedef struct UnkStruct_80042004 {
+    u32 unk0 : 24; /* a tag's next: its depth */
+    u32 unk3 : 8; /* its length, 9 */
+    u32 unk4; /* the colour and code as one word */
+    struct {
+        s32 unk0; /* x and y */
+        u16 unk4; /* u and v */
+        u16 unk6; /* the first: the clut; the second: the tpage */
+    } unk8[4];
+} UnkStruct_80042004;
+SIZE_CHECK(UnkStruct_80042004, 0x28);
+
 typedef union UnkStruct_8009F9F0 {
     POLY_G4 g4;
+    UnkStruct_80042004 ft4; /* (30BD0's func_80042004) */
     u8 unk0[0x34];
 } UnkStruct_8009F9F0;
 SIZE_CHECK(UnkStruct_8009F9F0, 0x34);

@@ -395,10 +395,6 @@ void func_80041488(UnkStruct_80041B6C *obj, UnkStruct_8003AA94 *arg, s32 arg3) {
     func_80010234(&obj->unk0.unk28.unk0->unk34[obj->unk0.unk28.unk48 * 2 + 1], &obj->unk0.unk28.unk34, 1);
 }
 
-#ifdef NON_MATCHING
-/* 73 differing words (us 73, eu 73, de 73): a draft: its i and pointer in each other's registers, 0x53's stores merged */
-/* Runs the actor's commands: 0x52, to a height (1 to 3: when it waits;
-   0xB on: at once); 0x53, 0 stops it, else it goes on. */
 void func_80041728(UnkStruct_80041B6C *obj) {
     s32 i;
     s32 op;
@@ -417,8 +413,7 @@ void func_80041728(UnkStruct_80041B6C *obj) {
                 } else {
                     obj->unkC6 &= ~2;
                 }
-                func_8002A5B4(&obj->unk0, i);
-                break;
+                goto remove;
             case 0x52:
                 if (arg == 0) {
                     obj->unkC0 = -1;
@@ -438,6 +433,7 @@ void func_80041728(UnkStruct_80041B6C *obj) {
                         obj->unkC0 = -1;
                     }
                 }
+            remove:
                 func_8002A5B4(&obj->unk0, i);
                 break;
             default:
@@ -446,17 +442,14 @@ void func_80041728(UnkStruct_80041B6C *obj) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_80041728);
-#endif
 
 #ifdef NON_MATCHING
-/* 130 differing words (us 130, eu 130, de 130): a draft */
+/* 125 differing words (us 125, eu 125, de 125): a draft */
 /* Message 6: runs its commands, waits, or moves it towards unkCA. */
 s32 func_80041880(UnkStruct_80041B6C *obj, s32 dt) {
     s32 i;
     u8 found;
-    s8 cur;
+    s32 cur;
 
     if (obj->unk0.unkC[0].unk0 != 0) {
         func_80041728(obj);
@@ -470,7 +463,7 @@ s32 func_80041880(UnkStruct_80041B6C *obj, s32 dt) {
     }
     found = 0;
     for (i = 0; i < 2; i++) {
-        if (D_8009FA58[i] != NULL && D_8009FA58[i]->unkC4 == &obj->unk0 && D_8009FA58[i]->unkAC->unk40 == 0) {
+        if (D_8009FA58[i] != NULL && &obj->unk0 == D_8009FA58[i]->unkC4 && D_8009FA58[i]->unkAC->unk40 == 0) {
             found = 1;
             break;
         }
@@ -517,7 +510,11 @@ s32 func_80041880(UnkStruct_80041B6C *obj, s32 dt) {
     }
     if (cur != obj->unkCA) {
         obj->unk0.unk28.unk4.unk24.unk4 = obj->unkA0[cur];
-        obj->unkC0 = (obj->unkC6 & 5) ? 1 : obj->unkAC[cur];
+        if (obj->unkC6 & 5) {
+            obj->unkC0 = 1;
+        } else {
+            obj->unkC0 = obj->unkAC[cur];
+        }
         obj->unkC9 = cur;
         if (obj->unk0.unk21 != 0) {
             obj->unk0.unk21 = 0;
@@ -601,17 +598,174 @@ s32 func_80041C6C(s32 msg, UnkStruct_80041C6C *obj, uintptr_t arg2, s32 arg3) {
 INCLUDE_ASM("asm/nonmatchings/30BD0", func_80041C6C);
 #endif
 
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_80041DC4);
+/* Shows an actor of UnkStruct_80042330's kind (0x22) with id. */
+void func_80041DC4(UnkStruct_8002AD58 *obj, s16 id) {
+    if (obj->unk16 == 0x22) {
+        ((UnkStruct_80042330 *) obj)->unkA4 = id;
+        D_8009F9B0++;
+        obj->unk24 |= 8;
+        ((UnkStruct_80042330 *) obj)->unkA0 |= 1;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_80041E0C);
+/* Message 2: sets the actor up from what it is made from, its points a
+   rectangle around its middle. */
+s32 func_80041E0C(s32 msg, UnkStruct_80042330 *obj, UnkStruct_8003AA94 *arg2, s32 arg3) {
+    UnkStruct_80041E0C *rec;
+    s32 w;
+    s32 h;
+    s32 i;
 
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_80042004);
+    func_8002AD58(2, &obj->unk0, (uintptr_t) arg2, arg3);
+    rec = (UnkStruct_80041E0C *) arg2->unk8.unk0;
+    func_800188D0(rec->unk28, rec->unk2A, rec->unk2C, &obj->unk0.unk28.unk4.unk0);
+    obj->unk0.unk28.unk4.unk24.unk4 = func_80066F78(&obj->unk0.unk28.unk4.unk24, 0, 0, 0) + rec->unk2E * 16;
+    obj->unk0.unk28.unk34 = obj->unk0.unk28.unk4.unk24;
+    obj->unkA0 = 0;
+    obj->unkA4 = -10;
+    obj->unk0.unk24 = (obj->unk0.unk24 | 0x320005) & ~0x2308;
+    obj->unkA1 = rec->unk30;
+    w = (s16) rec->unk24 / 2;
+    h = (s16) rec->unk26 / 2;
+    for (i = 0; i < 15; i++) {
+        obj->unkA8[i].pad = 0;
+        obj->unkA8[i].vz = 0;
+    }
+    for (i = 0; i < 15; i += 3) {
+        obj->unkA8[i].vx = w;
+        obj->unkA8[i + 1].vx = 0;
+        obj->unkA8[i + 2].vx = -w;
+    }
+    for (i = 0; i < 3; i++) {
+        obj->unkA8[i].vy = h;
+        obj->unkA8[i + 3].vy = h / 2;
+        obj->unkA8[i + 6].vy = 0;
+        obj->unkA8[i + 9].vy = -h / 2;
+        obj->unkA8[i + 12].vy = -h;
+    }
+    obj->unkA2 = (u32) SquareRoot12((w * w + h * h) >> 8) >> 2;
+    return 0;
+}
 
+/* Draws the quadrilateral of pts[0], pts[1], pts[3] and pts[4] with the
+   texture's corner at uv, when all four are on the screen. */
+void func_80042004(s32 uv, UnkStruct_8001047C *pts, u8 *flags) {
+    UnkStruct_80042004 *p;
+    s32 f;
+
+    f = flags[0] | flags[1] | flags[4] | flags[3];
+    if (!(f & 1) && f == 0xC0) {
+        p = &(D_8009F9F0 >= D_8009FA28 ? D_8009F9F0 : D_8009F9F0++)->ft4;
+        p->unk0 = ((pts[0].unk4 + pts[1].unk4 + pts[4].unk4 + pts[3].unk4) >> 2) - 0x180;
+        p->unk4 = 0x2C808080;
+        p->unk8[1].unk6 = 0x11F;
+        p->unk8[0].unk6 = 0;
+        p->unk3 = 9;
+        p->unk8[0].unk0 = pts[0].unk0;
+        p->unk8[1].unk0 = pts[1].unk0;
+        p->unk8[3].unk0 = pts[4].unk0;
+        p->unk8[2].unk0 = pts[3].unk0;
+        p->unk8[1].unk4 = uv + 0x1F;
+        p->unk8[2].unk4 = uv + 0xB00;
+        p->unk8[0].unk4 = uv;
+        p->unk8[3].unk4 = uv + 0xB1F;
+    }
+}
+
+#ifdef NON_MATCHING
+/* 12 differing words (us 12, eu 12, de 12): the pointer and the flags' base swap registers */
+/* Message 3: draws the actor, if it is on the screen and faces it (or
+   unkA1 has 1). */
+void func_80042128(UnkStruct_80042330 *obj) {
+    SVECTOR v;
+    UnkStruct_8009AA38 m;
+    UnkStruct_8001047C pts[15];
+    u8 flags[15];
+    UnkStruct_8001047C *p;
+    s32 i;
+    s32 uv;
+
+    if (D_8009FAC8 != 0) {
+        func_800178DC(&obj->unk0.unk28.unk4, &m);
+        v.vx = m.unk24.unk0 >> 4;
+        v.vy = m.unk24.unk4 >> 4;
+        v.vz = m.unk24.unk8 >> 4;
+        if ((u8) func_80019E70(&v, obj->unkA2 * 16) == 2
+            && ((obj->unkA1 & 1)
+                || v.vx * m.unk0.unk0[2][0] + v.vy * m.unk0.unk0[2][1] + v.vz * m.unk0.unk0[2][2] <= 0)) {
+            func_80010750(&m);
+            func_8001047C(obj->unkA8, pts, flags, 15);
+            for (i = 0, p = pts, uv = 0xCC00; i < 10; uv += 0xC00) {
+                func_80042004(uv, p, &flags[i]);
+                p++;
+                i++;
+                func_80042004(uv + 0x20, p, &flags[i]);
+                i += 2;
+                p += 2;
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/30BD0", func_80042128);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_8004228C);
+/* Message 6: stops showing the actor when D_8009FAC8 is 0 again or
+   D_8009F9B4 isn't its id any more. */
+void func_8004228C(UnkStruct_80042330 *obj, s32 dt) {
+    u8 flags;
+    s32 shown;
 
+    flags = obj->unkA0;
+    if (flags & 1) {
+        shown = D_8009FAC8;
+        if ((flags & 2) && (shown == 0 || D_8009F9B4 != obj->unkA4)) {
+            obj->unkA4 = -10;
+            obj->unkA0 &= ~3;
+            obj->unk0.unk24 &= ~8;
+            D_8009F9B0--;
+        } else if (shown != 0) {
+            obj->unkA0 |= 2;
+        }
+    }
+}
+
+#ifdef NON_MATCHING
+/* 0 differing words (us 0, eu 0, de 0): its jump table (30BD0's rdata) */
+/* The handler of UnkStruct_80042330's kind. */
+s32 func_80042330(s32 msg, UnkStruct_80042330 *obj, uintptr_t arg2, s32 arg3) {
+    switch ((u32) msg) {
+        case 1:
+            return sizeof(UnkStruct_80042330);
+        case 2:
+            return func_80041E0C(msg, obj, (UnkStruct_8003AA94 *) arg2, arg3);
+        case 3:
+            if ((obj->unkA0 & 1) && !(obj->unk0.unk24 & 0x20)) {
+                func_80042128(obj);
+                return 1;
+            }
+            return 0;
+        case 6:
+            if (obj->unkA0 & 1) {
+                func_8004228C(obj, arg2);
+            }
+            /* fall through */
+        case 4:
+        case 5:
+        case 7:
+        case 8:
+        case 9:
+        case 10:
+        case 11:
+        case 13:
+        case 14:
+            return 0;
+    }
+    return func_8002AD58(msg, &obj->unk0, arg2, arg3);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/30BD0", func_80042330);
+#endif
 
 #ifdef NON_MATCHING
 /* 12 differing words (us 12, eu 12, de 12): the registers of first and the table's address */
