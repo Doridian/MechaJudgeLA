@@ -90,7 +90,7 @@ segments:
       - [0x359C, rodata, libspu/s_sva]
       - [0x35DC, rodata, libspu/sn_sva]
       - [0x361C, asm, 361C]
-      - [0x4214, asm, 4214]
+      - [0x4214, c, 4214]
       - [0xA104, asm, A104]
       - [0xA16C, c, A16C]
       - [0xA7CC, asm, A7CC]
