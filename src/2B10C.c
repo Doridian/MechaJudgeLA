@@ -108,7 +108,7 @@ s32 func_8003AA94(s32 msg, UnkStruct_8003BA50 *arg1, UnkStruct_8003AA94 *arg2) {
     s32 b;
     s32 c;
 
-    src = arg2->unk8;
+    src = arg2->unk8.unk1;
     from = src->unk0;
     arg1->unkC8.unk0 = func_80017EBC(sizeof(UnkStruct_8003B144) * 12, 3);
     arg1->unk0.unk28 = from->unk28;
@@ -983,9 +983,9 @@ s32 func_8003CAE4(UnkStruct_8003C14C *obj, s32 dt, u8 *out) {
 }
 
 #ifdef NON_MATCHING
-/* 27 differing words (us 27, eu 27, de 27): the registers, and the last test as a
-   set-on-compare */
-s32 func_8003CDAC(UnkStruct_8003CF6C *arg0, s8 index) {
+/* 6 differing words (us 6, eu 6, de 6): the tail's return 0 and 1, their
+   branches */
+u8 func_8003CDAC(UnkStruct_8003CF6C *arg0, s8 index) {
     UnkStruct_8003CDAC *p;
 
     p = arg0->unk0;
@@ -1001,12 +1001,10 @@ s32 func_8003CDAC(UnkStruct_8003CF6C *arg0, s8 index) {
                 return 1;
             }
         }
-        return 0;
+    } else if (p->unk30[index] != 0xFF) {
+        return 1;
     }
-    if (p->unk30[index] == 0xFF) {
-        return 0;
-    }
-    return 1;
+    return 0;
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/2B10C", func_8003CDAC);

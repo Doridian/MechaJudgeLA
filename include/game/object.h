@@ -214,18 +214,28 @@ typedef struct UnkStruct_8002AD58 {
     } unkC[4];
     s16 unk14; /* flags: 0x800 (func_8003AA94) */
     u8 unk16; /* a kind, 1 to 0x22 (func_8003BF50; func_8003AA94 makes kind 4; 30BD0's func_80041DC4: 0x22) */
-    u8 unk17[5];
+    u8 unk17;
+    u8 unk18;
+    u8 unk19; /* at most 0xF */
+    u16 unk1A;
     s16 unk1C;
     s16 unk1E;
     u8 unk20; /* its entry of D_800A0C70 */
     u8 unk21;
     s8 unk22; /* -1 (func_8003AA94) */
     u8 unk23;
-    s32 unk24; /* flags: 0x4000, 0x40000; func_8003AA94 sets 0x120001D, clears 0x402000 */
+    /* flags: 8, 0x4000, 0x40000, 0x400000 (unk22 to pass on: 30BD0's
+       func_80041880); func_8003AA94 sets 0x120001D, clears 0x402000 */
+    s32 unk24;
     UnkStruct_8003CF6C unk28; /* its model: an attached UnkStruct_8003C980's unk34 */
-    u8 unk74[0x10];
+    s32 unk74;
+    s32 unk78; /* two of three words: an angle (func_8002AD58) */
+    s32 unk7C;
+    s32 unk80;
     s32 unk84;
-    u8 unk88[0xA];
+    s32 unk88;
+    u8 unk8C[4];
+    s16 unk90; /* 0x7F00 (func_8002A5F4) */
     u8 unk92; /* both 0 or not (func_8003B2D0) */
     u8 unk93;
     s32 unk94;
@@ -233,6 +243,40 @@ typedef struct UnkStruct_8002AD58 {
     s32 unk9C;
 } UnkStruct_8002AD58;
 SIZE_CHECK(UnkStruct_8002AD58, 0xA0);
+
+/* What an actor is made from, as far as 1ADB4's func_8002A5F4 (message 2
+   of func_8002AD58) reads it into the base; each kind's goes on past it
+   (30BD0's kinds). */
+typedef struct UnkStruct_8002A5F4 {
+    u16 unk0; /* the actor's unk14 */
+    u8 unk2[2];
+    u8 unk4; /* its kind: the actor's unk16 */
+    u8 unk5[3];
+    UnkStruct_80044610 unk8; /* where it is: the model's place and unk34 */
+    s32 unk14; /* the actor's unk24 (0x80: 0x1000000 too, 0x400000 cleared) */
+    u8 unk18[2];
+    u16 unk1A; /* the actor's unk1A */
+    u8 unk1C; /* the actor's unk18 */
+    u8 unk1D; /* the actor's unk17 */
+    u8 unk1E; /* the actor's unk23 */
+    u8 unk1F; /* the actor's unk19 (at most 0xF) */
+    u8 unk20; /* the actor's unk20 */
+    u8 unk21; /* the actor's unk21 */
+    u8 unk22; /* the actor's unk92 */
+    u8 unk23; /* the actor's unk93 */
+} UnkStruct_8002A5F4;
+SIZE_CHECK(UnkStruct_8002A5F4, 0x24);
+
+/* What a kind's handler gets with message 2 (its third argument), which
+   it passes on to func_8002AD58: the part known. */
+typedef struct UnkStruct_8003AA94 {
+    u8 unk0[8];
+    union {
+        UnkStruct_8002A5F4 *unk0; /* what the actor is made from (func_8002A5F4) */
+        struct UnkStruct_8003AAC8 *unk1; /* kind 4 (2B10C's func_8003AA94) */
+    } unk8;
+} UnkStruct_8003AA94;
+SIZE_CHECK(UnkStruct_8003AA94, 0xC); /* (the part known) */
 
 /* The actor kinds 2B10C knows (kind 4 is func_8003B2D0's, 0xCC bytes;
    kinds 2, 7 and 0xF point to another actor): the part known. */

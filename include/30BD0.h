@@ -144,6 +144,100 @@ typedef struct UnkStruct_80043430 {
 } UnkStruct_80043430;
 SIZE_CHECK(UnkStruct_80043430, 0xAC);
 
+/* An actor kind of 30BD0's (UnkStruct_8002AD58), 0xD0 bytes: its handler
+   is func_80041B6C, which sets it up from an UnkStruct_80041488 (message
+   2, func_80041488) and moves it (message 6, func_80041880): up and down
+   between unkC8 heights, its model's unk4.unk24.unk4 (unk0.unk28), waiting
+   at each; command 0x52 sends it to one, 0x53 stops or starts it
+   (func_80041728). */
+typedef struct UnkStruct_80041B6C {
+    UnkStruct_8002AD58 unk0;
+    s32 unkA0[3]; /* the heights (x 16, above the ground) */
+    s32 unkAC[3]; /* how long it waits at each */
+    s32 unkB8; /* how fast it goes up */
+    s32 unkBC; /* how fast it goes down */
+    s32 unkC0; /* how long it still waits; 0: until a player's unkC4 is it, -1: it moves */
+    s16 unkC4; /* message 0xB counts it up to 0x14, message 6 down: while above 0 it waits */
+    u8 unkC6; /* flags: 1 and 4 (it waits until a player's unkC4 is it, at each height), 2 (it stops) */
+    u8 unkC7; /* what 51FD8's func_8006314C takes with it */
+    s8 unkC8; /* how many heights */
+    s8 unkC9; /* the height it was last at */
+    s8 unkCA; /* the height it goes to */
+    s8 unkCB; /* 1: up, 2: down */
+    u8 unkCC; /* the base's unk21 while it moves */
+    u8 unkCD; /* a sound's id each time it reaches a height (356F8's func_80047284), 0: none */
+    u8 unkCE[2];
+} UnkStruct_80041B6C;
+SIZE_CHECK(UnkStruct_80041B6C, 0xD0);
+
+/* What an UnkStruct_80041B6C is made from (func_80041488). */
+typedef struct UnkStruct_80041488 {
+    UnkStruct_8002A5F4 unk0;
+    s8 unk24; /* its unkC8 */
+    s8 unk25; /* the height it starts at, from 1 */
+    s16 unk26[3]; /* its unkA0 (/ 16) */
+    s16 unk2C[3]; /* its unkAC (x 218 / 256) */
+    s16 unk32; /* its unkB8 (x 300 / 16) */
+    s16 unk34; /* its unkBC (x 300 / 16) */
+    s16 unk36; /* an angle for its matrix (4214's func_800188D0) */
+    u8 unk38; /* its unkC6 */
+    u8 unk39; /* its unkC7 */
+    u8 unk3A; /* its unkCD */
+    u8 unk3B;
+} UnkStruct_80041488;
+SIZE_CHECK(UnkStruct_80041488, 0x3C); /* (the part known) */
+
+/* An actor kind of 30BD0's (UnkStruct_8002AD58), 0xA4 bytes: its handler
+   is func_80041C6C, which sets it up from an UnkStruct_80041CC8. */
+typedef struct UnkStruct_80041C6C {
+    UnkStruct_8002AD58 unk0;
+    u8 unkA0; /* what 51FD8's func_8006314C takes with it */
+    u8 unkA1[3];
+} UnkStruct_80041C6C;
+SIZE_CHECK(UnkStruct_80041C6C, 0xA4);
+
+/* What an UnkStruct_80041C6C is made from (func_80041C6C's message 2, at
+   0x80041CC8). */
+typedef struct UnkStruct_80041CC8 {
+    UnkStruct_8002A5F4 unk0;
+    s16 unk24; /* two angles for its matrix (4214's func_800188D0) */
+    s16 unk26;
+    s16 unk28; /* how high above the ground (x 16) */
+    u8 unk2A; /* its unkA0 */
+    u8 unk2B;
+} UnkStruct_80041CC8;
+SIZE_CHECK(UnkStruct_80041CC8, 0x2C); /* (the part known) */
+
+/* An actor kind of 30BD0's (UnkStruct_8002AD58), 0xD0 bytes: its handler
+   is func_800426A8, which func_80042504 sets up from an
+   UnkStruct_80042504; it puts itself in a player's unk300 or both
+   (func_800423F0), and commands 0x4B and 0x4C change unkA4 and unkA8
+   (func_800425BC). */
+typedef struct UnkStruct_800426A8 {
+    UnkStruct_8002AD58 unk0;
+    s8 unkA0; /* which player's unk300: 0, 1, else both (func_800423F0) */
+    u8 unkA1; /* 1: not in their unk300 yet */
+    u8 unkA2;
+    u8 unkA3;
+    s32 unkA4; /* eight fields of three bits (command 0x4B: the field, the value) */
+    u8 unkA8[8]; /* their low five bits: command 0x4C (the byte, the value) */
+    s32 unkB0[8];
+} UnkStruct_800426A8;
+SIZE_CHECK(UnkStruct_800426A8, 0xD0);
+
+/* What an UnkStruct_800426A8 is made from (func_80042504). */
+typedef struct UnkStruct_80042504 {
+    UnkStruct_8002A5F4 unk0;
+    u8 unk24; /* its unkA0 */
+    u8 unk25;
+    u8 unk26; /* its unkA2 */
+    u8 unk27; /* its unkA3 */
+    s32 unk28; /* its unkA4 */
+    u8 unk2C[8]; /* its unkA8 */
+    s32 unk34[8]; /* its unkB0 */
+} UnkStruct_80042504;
+SIZE_CHECK(UnkStruct_80042504, 0x54);
+
 void func_800403D0(UnkStruct_80040E60 *obj);
 s32 func_80040550(UnkStruct_80040E60 *obj, s32 n);
 void func_80040600(UnkStruct_80040E60 *obj, s32 d0, s32 d1, s32 d2);
@@ -165,6 +259,16 @@ void func_80043250(UnkStruct_80043430 *obj);
 u8 func_80043430(UnkStruct_80043430 *obj, UnkStruct_8003C2A4 *arg1);
 s32 func_800437E8(UnkStruct_80043430 *obj, s32 dt);
 s32 func_80043CA8(UnkStruct_80043430 *obj, s32 dt);
+void func_80041488(UnkStruct_80041B6C *obj, UnkStruct_8003AA94 *arg, s32 arg3);
+void func_80041728(UnkStruct_80041B6C *obj);
+s32 func_80041880(UnkStruct_80041B6C *obj, s32 dt);
+s32 func_80041B6C(s32 msg, UnkStruct_80041B6C *obj, uintptr_t arg2, s32 arg3);
+s32 func_80041C6C(s32 msg, UnkStruct_80041C6C *obj, uintptr_t arg2, s32 arg3);
+void func_800423F0(UnkStruct_800426A8 *obj);
+s32 func_80042470(s32 msg, UnkStruct_800426A8 *obj);
+s32 func_80042504(s32 msg, UnkStruct_800426A8 *obj, UnkStruct_8003AA94 *arg2, s32 arg3);
+void func_800425BC(UnkStruct_800426A8 *obj);
+s32 func_800426A8(s32 msg, UnkStruct_800426A8 *obj, uintptr_t arg2, s32 arg3);
 void func_800441DC(UnkStruct_8003C14C *list, s32 dt);
 
 #endif /* OBJ_30BD0_H */

@@ -6,5 +6,8 @@
 #include "game/object.h"
 
 void func_8002A5B4(UnkStruct_8002AD58 *arg0, s32 index);
+/* The actors' default handler (a kind's handler passes it what it doesn't
+   handle): message 1, the base's size; 2, func_8002A5F4. */
+s32 func_8002AD58(s32 msg, UnkStruct_8002AD58 *obj, uintptr_t arg2, s32 arg3);
 
 #endif /* OBJ_1ADB4_H */

@@ -125,12 +125,6 @@ typedef struct UnkStruct_8003AAC8 {
 } UnkStruct_8003AAC8;
 SIZE_CHECK(UnkStruct_8003AAC8, 0x10); /* (the part known) */
 
-typedef struct UnkStruct_8003AA94 {
-    u8 unk0[8];
-    UnkStruct_8003AAC8 *unk8;
-} UnkStruct_8003AA94;
-SIZE_CHECK(UnkStruct_8003AA94, 0xC); /* (the part known) */
-
 void func_8003A960(UnkStruct_8003BA50 *arg0, UnkStruct_8003CDAC *mesh, s32 index);
 s32 func_8003AA94(s32 msg, UnkStruct_8003BA50 *arg1, UnkStruct_8003AA94 *arg2);
 void func_8003B144(s32 arg0, UnkStruct_8003BA50 *arg1, s32 dt);
@@ -167,7 +161,7 @@ s32 func_8003C7B8(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3);
 s32 func_8003C980(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3);
 void func_8003CA80(UnkStruct_8003C14C *obj);
 s32 func_8003CAE4(UnkStruct_8003C14C *obj, s32 dt, u8 *out);
-s32 func_8003CDAC(UnkStruct_8003CF6C *arg0, s8 index);
+u8 func_8003CDAC(UnkStruct_8003CF6C *arg0, s8 index);
 void func_8003CE30(UnkStruct_8003CF6C *arg0, u32 index, UnkStruct_80044610 *out);
 void func_8003CF20(UnkStruct_8003C980 *arg0);
 void func_8003CF6C(UnkStruct_80044610 *pos);

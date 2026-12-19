@@ -11,6 +11,11 @@ void func_80010030(s32 arg0, s32 arg1, s32 arg2);
 /* n rows of three through the GTE's matrix: in into out (2B10C's
    func_8003AA94: 4, a matrix and its vector). */
 void func_8001006C(UnkStruct_8009AA38 *in, UnkStruct_8009AA38 *out, s32 n);
+/* n points (three halves each) through the GTE's matrix into out, x 16,
+   y negated (30BD0's func_80041488: a model's point). */
+void func_80010234(UnkStruct_8003CED8 *in, UnkStruct_80044610 *out, s32 n);
+/* Loads a matrix and its vector into the GTE (30BD0's func_80041488). */
+void func_80010750(UnkStruct_8009AA38 *m);
 /* Loads a matrix into the GTE (2B10C's func_8003AA94). */
 void func_80010820(UnkStruct_800188D0 *arg0);
 
