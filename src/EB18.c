@@ -11,6 +11,21 @@
 #include "psyq/libgte.h"
 #include "psyq/libpad.h"
 
+/* .data: func_800210D0's Shift-JIS: the digits and the letters, then the
+   others, from the space to '/', ':' to '@', '[' to '`' and '{' to '~' */
+UnkStruct_8009AB0C D_8009AB0C[3] = {
+    { 0x824F, '0' },
+    { 0x8260, 'A' },
+    { 0x8281, 'a' },
+};
+u16 D_8009AB18[33] = {
+    0x8140, 0x8149, 0x8168, 0x8194, 0x8190, 0x8193, 0x8195, 0x8166,
+    0x8169, 0x816A, 0x8196, 0x817B, 0x8143, 0x817C, 0x8144, 0x815E,
+    0x8146, 0x8147, 0x8171, 0x8181, 0x8172, 0x8148, 0x8197,
+    0x816D, 0x818F, 0x816E, 0x814F, 0x8151, 0x8165,
+    0x816F, 0x8162, 0x8170, 0x8150,
+};
+
 /* .sbss in the asm's piece (4214's), declared as commons so that they are
    reached through $gp, as the original does. */
 void (*D_8009F99C)(void); /* called each vertical blank (func_8001EFF8) */
@@ -224,6 +239,9 @@ s32 func_8001E7B8(s32 *x, s32 *y, s32 port, s32 stick) {
     return 1;
 }
 
+#ifdef NON_MATCHING
+/* 26 differing words (us 26, eu 26, de 26): the loops over unk2 index it
+   where the original steps a pointer (func_8001EC94's the same) */
 void func_8001E87C(void) {
     s32 i;
     s32 j;
@@ -231,9 +249,9 @@ void func_8001E87C(void) {
 
     for (i = 0, act = D_800A6FF8; i < 2; i++, act++) {
         act->unk0 = i << 4;
-        act->unk17 = 1;
         act->unk1 = 0;
         act->unk16 = 0;
+        act->unk17 = 1;
         for (j = 1; j >= 0; j--) {
             act->unk2[j] = 0;
         }
@@ -244,6 +262,9 @@ void func_8001E87C(void) {
     PadInitDirect((u8 *) &D_800A78F0[0], (u8 *) &D_800A78F0[1]);
     func_80089E00();
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/EB18", func_8001E87C);
+#endif
 
 void func_8001E910(void) {
     func_80089E20();
@@ -370,6 +391,10 @@ void func_8001EC04(s32 port, s32 on) {
     }
 }
 
+#ifdef NON_MATCHING
+/* 121 differing words (us 121, eu 120, de 120): the loops over the byte
+   arrays (unk2, unk4, unk10) index them where the original steps a pointer,
+   and what follows moves */
 void func_8001EC94(u32 port) {
     UnkStruct_800A6FF8 *act;
     s32 pad;
@@ -452,6 +477,9 @@ void func_8001EC94(u32 port) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/EB18", func_8001EC94);
+#endif
 
 /* The controller's kind (4: digital, 7: analog), 0 if none answers. */
 u32 func_8001EF34(s32 port) {
@@ -528,76 +556,907 @@ void func_8001F158(void) {
     D_8009FA20 = 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_8001F180);
+/* 1 while the card is busy. */
+s32 func_8001F180(void) {
+    if (D_8009AB08->unk8F4 == 0 && D_8009AB08->unk8F8 == 0) {
+        return 0;
+    }
+    return 1;
+}
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_8001F1B8);
+void func_8001F1B8(s32 frame, s32 count, u8 *buf, s32 summed) {
+    if (func_8001F180() == 0) {
+        D_8009AB08->unk998 = frame;
+        D_8009AB08->unk99C = count;
+        D_8009AB08->unk910 = buf;
+        D_8009AB08->unk90C = summed;
+        D_8009AB08->unk994 = 0;
+        D_8009AB08->unk9A4 = 0;
+        D_8009AB08->unk8F8 = 2;
+    } else {
+        D_8009AB08->unk9A4 = 1;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_8001F24C);
+void func_8001F24C(s32 frame, s32 count, u8 *buf, s32 summed) {
+    if (func_8001F180() == 0) {
+        D_8009AB08->unk998 = frame;
+        D_8009AB08->unk99C = count;
+        D_8009AB08->unk910 = buf;
+        D_8009AB08->unk90C = summed;
+        D_8009AB08->unk994 = 0;
+        D_8009AB08->unk9A4 = 0;
+        D_8009AB08->unk8F8 = 3;
+    } else {
+        D_8009AB08->unk9A4 = 1;
+    }
+}
 
+#ifdef NON_MATCHING
+/* 10 differing words (us 10, eu 10, de 10): its four arguments get other saved registers */
+void func_8001F2E0(u32 frame, s32 count, u8 *buf, s32 summed) {
+    if (func_8001F180() == 0) {
+        D_8009AB08->unk998 = frame;
+        D_8009AB08->unk99C = count;
+        D_8009AB08->unk90C = summed;
+        D_8009AB08->unk994 = 0;
+        D_8009AB08->unk9A4 = 0;
+        D_8009AB08->unk1BB4 = frame >> 6;
+        D_8009AB08->unk910 = buf;
+        D_8009AB08->unk8F8 = 6;
+    } else {
+        D_8009AB08->unk9A4 = 1;
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/EB18", func_8001F2E0);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_8001F37C);
+s32 func_8001F37C(void) {
+    return D_8009AB08->unk9A4;
+}
 
+#ifdef NON_MATCHING
+/* 179 differing words (us 179, eu 177, de 177): the retry's _card_read isn't shared with the next frame's, as in the original, and what follows moves */
+s32 func_8001F394(void) {
+    s32 sum;
+    s32 sum2;
+    u32 i;
+
+    D_8009AB08->unk1BB0 = 0;
+    D_8009AB08->unk9A8 = 1;
+    switch (D_8009AB08->unk8F4) {
+        case 1:
+            return 0;
+        case 2:
+            D_8009AB08->unk994++;
+            if (D_8009AB08->unk994 == 1) {
+                return 0;
+            }
+            sum = 0;
+            for (i = 2; i < 32; i++) {
+                sum += (D_8009AB08->unk914[i] ^ D_8009AB08->unk914[32 - i]) + i;
+            }
+            if (D_8009AB08->unk90C != 0
+                && (D_8009AB08->unk914[0] != D_8009AB08->unk998 || D_8009AB08->unk914[1] != sum)) {
+                if (D_8009AB08->unk9A0 > 0) {
+                    D_8009AB08->unk9A0--;
+                    _card_read(D_8009AB08->unk8FC, D_8009AB08->unk998, (u8 *) D_8009AB08->unk914);
+                    return 0;
+                }
+                D_8009AB08->unk9A4 = 1;
+                D_8009AB08->unk8F4 = 0;
+                _card_info(D_8009AB08->unk8FC);
+                return 0;
+            }
+            if (D_8009AB08->unk90C != 0) {
+                func_8001E318(D_8009AB08->unk910, &D_8009AB08->unk914[2], 0x78);
+                D_8009AB08->unk910 += 0x78;
+            } else {
+                func_8001E318(D_8009AB08->unk910, D_8009AB08->unk914, 0x80);
+                D_8009AB08->unk910 += 0x80;
+            }
+            D_8009AB08->unk9A0 = 3;
+            D_8009AB08->unk998++;
+            D_8009AB08->unk99C--;
+            if (D_8009AB08->unk99C <= 0) {
+                if (D_8009AB08->unk8F8 == 1) {
+                    D_8009AB08->unk8F8 = 0;
+                }
+                D_8009AB08->unk900 = D_8009AB08->unk8FC;
+                break;
+            }
+            _card_read(D_8009AB08->unk8FC, D_8009AB08->unk998, (u8 *) D_8009AB08->unk914);
+            return 0;
+        case 3:
+        case 6:
+            sum2 = 0;
+            D_8009AB08->unk994++;
+            if (D_8009AB08->unk994 == 1) {
+                return 0;
+            }
+            D_8009AB08->unk99C--;
+            if (D_8009AB08->unk99C <= 0) {
+                if (D_8009AB08->unk8F4 == 6) {
+                    D_8009AB08->unk998 = D_8009AB08->unk1BB4;
+                    D_8009AB08->unk99C = 1;
+                    D_8009AB08->unk910 = D_8009AB08->unk9B0[D_8009AB08->unk1BB4].unk0;
+                    D_8009AB08->unk90C = 0;
+                    D_8009AB08->unk994 = 0;
+                    D_8009AB08->unk9A4 = 0;
+                    D_8009AB08->unk8F8 = 3;
+                } else {
+                    D_8009AB08->unk900 = D_8009AB08->unk8FC;
+                }
+                break;
+            }
+            D_8009AB08->unk9A0 = 3;
+            D_8009AB08->unk998++;
+            if (D_8009AB08->unk90C != 0) {
+                D_8009AB08->unk910 += 0x78;
+                func_8001E318(&D_8009AB08->unk914[2], D_8009AB08->unk910, 0x78);
+                for (i = 2; i < 32; i++) {
+                    sum2 += (D_8009AB08->unk914[i] ^ D_8009AB08->unk914[32 - i]) + i;
+                }
+                D_8009AB08->unk914[0] = D_8009AB08->unk998;
+                D_8009AB08->unk914[1] = sum2;
+            } else {
+                D_8009AB08->unk910 += 0x80;
+                func_8001E318(D_8009AB08->unk914, D_8009AB08->unk910, 0x80);
+            }
+            _card_write(D_8009AB08->unk8FC, D_8009AB08->unk998, (u8 *) D_8009AB08->unk914);
+            return 0;
+    }
+    D_8009AB08->unk8F4 = 0;
+    _card_info(D_8009AB08->unk8FC);
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/EB18", func_8001F394);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_8001F784);
+/* HwCARD's EvSpNEW. */
+s32 func_8001F784(void) {
+    D_8009AB08->unk1BB0 = 0;
+    D_8009AB08->unk9A8 = 1;
+    switch (D_8009AB08->unk8F4) {
+        case 2:
+        case 3:
+        case 6:
+            D_8009AB08->unk8F4 = 0;
+            D_8009AB08->unk8F8 = 0;
+            D_8009AB08->unk904 = 0;
+            D_8009AB08->unk9A4 = 1;
+            _card_info(D_8009AB08->unk8FC);
+            break;
+        default:
+            D_8009AB08->unk8F8 = 0;
+            D_8009AB08->unk8F4 = 0;
+            _card_info(D_8009AB08->unk8FC);
+            break;
+    }
+    return 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_8001F818);
+/* HwCARD's EvSpTIMOUT: the frame again, three times, then the card fails. */
+s32 func_8001F818(void) {
+    D_8009AB08->unk1BB0 = 0;
+    switch (D_8009AB08->unk8F4) {
+        case 2:
+            if (D_8009AB08->unk9A0 > 0) {
+                D_8009AB08->unk9A0--;
+                _card_read(D_8009AB08->unk8FC, D_8009AB08->unk998, (u8 *) D_8009AB08->unk914);
+            } else {
+                D_8009AB08->unk9A4 = 1;
+                D_8009AB08->unk8F8 = 0;
+                D_8009AB08->unk8F4 = 0;
+                D_8009AB08->unk904 = 0;
+                D_8009AB08->unk900 = -3;
+                _card_info(D_8009AB08->unk8FC);
+            }
+            break;
+        case 3:
+        case 6:
+            if (D_8009AB08->unk9A0 != 0) {
+                D_8009AB08->unk9A0--;
+                _card_write(D_8009AB08->unk8FC, D_8009AB08->unk998, (u8 *) D_8009AB08->unk914);
+            } else {
+                D_8009AB08->unk9A4 = 1;
+                D_8009AB08->unk8F8 = 0;
+                D_8009AB08->unk8F4 = 0;
+                D_8009AB08->unk904 = 0;
+                D_8009AB08->unk900 = -3;
+                _card_info(D_8009AB08->unk8FC);
+            }
+            break;
+        default:
+            D_8009AB08->unk9A4 = 1;
+            D_8009AB08->unk8F8 = 0;
+            D_8009AB08->unk8F4 = 0;
+            _card_info(D_8009AB08->unk8FC);
+            break;
+    }
+    return 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_8001F968);
+/* HwCARD's EvSpERROR: the frame again, three times, then the card fails. */
+s32 func_8001F968(void) {
+    D_8009AB08->unk1BB0 = 0;
+    switch (D_8009AB08->unk8F4) {
+        case 2:
+            if (D_8009AB08->unk9A0 > 0) {
+                D_8009AB08->unk9A0--;
+                _card_read(D_8009AB08->unk8FC, D_8009AB08->unk998, (u8 *) D_8009AB08->unk914);
+            } else {
+                D_8009AB08->unk9A4 = 1;
+                D_8009AB08->unk8F8 = 0;
+                D_8009AB08->unk8F4 = 0;
+                D_8009AB08->unk904 = 0;
+                D_8009AB08->unk900 = -3;
+                _card_info(D_8009AB08->unk8FC);
+            }
+            break;
+        case 3:
+        case 6:
+            if (D_8009AB08->unk9A0 > 0) {
+                D_8009AB08->unk9A0--;
+                _card_write(D_8009AB08->unk8FC, D_8009AB08->unk998, (u8 *) D_8009AB08->unk914);
+            } else {
+                D_8009AB08->unk9A4 = 1;
+                D_8009AB08->unk8F8 = 0;
+                D_8009AB08->unk8F4 = 0;
+                D_8009AB08->unk904 = 0;
+                D_8009AB08->unk900 = -3;
+                _card_info(D_8009AB08->unk8FC);
+            }
+            break;
+        default:
+            D_8009AB08->unk9A4 = 1;
+            D_8009AB08->unk8F8 = 0;
+            D_8009AB08->unk8F4 = 0;
+            _card_info(D_8009AB08->unk8FC);
+            break;
+    }
+    return 0;
+}
 
+#ifdef NON_MATCHING
+/* 6 differing words (us 6, eu 6, de 6): the constant 1 and unk8F4 swap registers */
+s32 func_8001FAB8(void) {
+    s32 sum;
+    u32 i;
+    s32 state;
+
+    D_8009AB08->unk1BB0 = 0;
+    D_8009AB08->unk9A8 = 1;
+    if ((state = D_8009AB08->unk8F4) == 1) {
+        D_8009AB08->unk904 = state;
+        if (D_8009AB08->unk8F8 != 0) {
+            D_8009AB08->unk900 = -3;
+            D_8009AB08->unk8F8 = 0;
+            D_8009AB08->unk8F4 = 0;
+            D_8009AB08->unk904 = 0;
+            _card_info(D_8009AB08->unk8FC);
+            return 0;
+        }
+        D_8009AB08->unk998 = 0;
+        D_8009AB08->unk99C = 16;
+        D_8009AB08->unk90C = 0;
+        D_8009AB08->unk994 = 0;
+        D_8009AB08->unk9A4 = 0;
+        D_8009AB08->unk9A0 = 3;
+        D_8009AB08->unk8F4 = 2;
+        D_8009AB08->unk8F8 = state;
+        D_8009AB08->unk910 = D_8009AB08->unk9B0[0].unk0;
+        _card_read(D_8009AB08->unk8FC, D_8009AB08->unk998, (u8 *) D_8009AB08->unk914);
+        return 0;
+    }
+    sum = 0;
+    if (D_8009AB08->unk908 != 0 && D_8009AB08->unk904 == 0) {
+        D_8009AB08->unk908 = 1;
+        D_8009AB08->unk8F4 = 1;
+        _card_load(D_8009AB08->unk8FC);
+        return 0;
+    }
+    if (D_8009AB08->unk8F8 == 5) {
+        D_8009AB08->unk904 = 1;
+        D_8009AB08->unk8F8 = 6;
+    }
+    if (D_8009AB08->unk8F8 == 2) {
+        D_8009AB08->unk9A0 = 3;
+        D_8009AB08->unk8F4 = 2;
+        D_8009AB08->unk8F8 = 0;
+        D_8009AB08->unk900 = -4;
+        _card_read(D_8009AB08->unk8FC, D_8009AB08->unk998, (u8 *) D_8009AB08->unk914);
+        return 0;
+    }
+    if (D_8009AB08->unk8F8 == 3 || D_8009AB08->unk8F8 == 6) {
+        D_8009AB08->unk9A0 = 3;
+        D_8009AB08->unk8F4 = D_8009AB08->unk8F8;
+        D_8009AB08->unk8F8 = 0;
+        if (D_8009AB08->unk90C != 0) {
+            func_8001E318(&D_8009AB08->unk914[2], D_8009AB08->unk910, 0x78);
+            for (i = 2; i < 32; i++) {
+                sum += (D_8009AB08->unk914[i] ^ D_8009AB08->unk914[32 - i]) + i;
+            }
+            D_8009AB08->unk914[0] = D_8009AB08->unk998;
+            D_8009AB08->unk914[1] = sum;
+        } else {
+            func_8001E318(D_8009AB08->unk914, D_8009AB08->unk910, 0x80);
+        }
+        D_8009AB08->unk900 = -5;
+        _card_write(D_8009AB08->unk8FC, D_8009AB08->unk998, (u8 *) D_8009AB08->unk914);
+        return 0;
+    }
+    D_8009AB08->unk8F4 = 0;
+    _card_info(D_8009AB08->unk8FC);
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/EB18", func_8001FAB8);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_8001FD28);
+/* SwCARD's EvSpNEW: a new card (or none). */
+s32 func_8001FD28(void) {
+    D_8009AB08->unk1BB0 = 0;
+    D_8009AB08->unk9A8 = 1;
+    switch (D_8009AB08->unk8F4) {
+        case 2:
+        case 3:
+        case 6:
+            D_8009AB08->unk900 = -3;
+            D_8009AB08->unk8F8 = 0;
+            D_8009AB08->unk8F4 = 0;
+            D_8009AB08->unk904 = 0;
+            D_8009AB08->unk9A4 = 1;
+            _card_info(D_8009AB08->unk8FC);
+            break;
+        case 1:
+            D_8009AB08->unk900 = -1;
+            if (D_8009AB08->unk8F8 == 5) {
+                D_8009AB08->unk904 = 1;
+                D_8009AB08->unk8F8 = 6;
+            } else {
+                D_8009AB08->unk8F8 = 0;
+            }
+        case 4:
+            D_8009AB08->unk8F4 = 0;
+            _card_info(D_8009AB08->unk8FC);
+            break;
+        case 5:
+        default:
+            D_8009AB08->unk900 = -2;
+            D_8009AB08->unk8F8 = 0;
+            D_8009AB08->unk8F4 = 4;
+            D_8009AB08->unk904 = 0;
+            _card_clear(D_8009AB08->unk8FC);
+            break;
+    }
+    return 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_8001FE40);
+/* SwCARD's EvSpTIMOUT. */
+s32 func_8001FE40(void) {
+    D_8009AB08->unk1BB0 = 0;
+    D_8009AB08->unk9A4 = 1;
+    switch (D_8009AB08->unk8F4) {
+        case 2:
+        case 3:
+        case 6:
+            D_8009AB08->unk900 = -3;
+            D_8009AB08->unk8F8 = 0;
+            D_8009AB08->unk8F4 = 0;
+            D_8009AB08->unk904 = 0;
+            _card_info(D_8009AB08->unk8FC);
+            break;
+        case 0:
+            if (D_8009AB08->unk9A8 > 0) {
+                D_8009AB08->unk9A8--;
+            } else {
+                D_8009AB08->unk900 = -3;
+                D_8009AB08->unk8F8 = 0;
+                D_8009AB08->unk8F4 = 0;
+                D_8009AB08->unk904 = 0;
+                D_8009AB08->unk9A8 = 1;
+            }
+            _card_info(D_8009AB08->unk8FC);
+            break;
+        case 4:
+        case 5:
+        default:
+            D_8009AB08->unk900 = -3;
+        case 1:
+            D_8009AB08->unk8F8 = 0;
+            D_8009AB08->unk8F4 = 0;
+            D_8009AB08->unk904 = 0;
+            _card_info(D_8009AB08->unk8FC);
+            break;
+    }
+    return 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_8001FF44);
+/* SwCARD's EvSpERROR. */
+s32 func_8001FF44(void) {
+    D_8009AB08->unk1BB0 = 0;
+    D_8009AB08->unk9A4 = 1;
+    switch (D_8009AB08->unk8F4) {
+        case 0:
+            if (D_8009AB08->unk9A8 > 0) {
+                D_8009AB08->unk9A8--;
+            } else {
+                D_8009AB08->unk900 = -3;
+                D_8009AB08->unk8F8 = 0;
+                D_8009AB08->unk8F4 = 0;
+                D_8009AB08->unk904 = 0;
+                D_8009AB08->unk9A8 = 1;
+            }
+            _card_info(D_8009AB08->unk8FC);
+            break;
+        case 1:
+            D_8009AB08->unk900 = -3;
+            D_8009AB08->unk8F8 = 0;
+            D_8009AB08->unk8F4 = 0;
+            D_8009AB08->unk904 = 0;
+            _card_info(D_8009AB08->unk8FC);
+            break;
+        case 2:
+        case 3:
+        case 6:
+            D_8009AB08->unk900 = -3;
+            D_8009AB08->unk8F8 = 0;
+            D_8009AB08->unk8F4 = 0;
+            D_8009AB08->unk904 = 0;
+            _card_info(D_8009AB08->unk8FC);
+            break;
+        case 4:
+        case 5:
+        default:
+            D_8009AB08->unk900 = -3;
+            D_8009AB08->unk8F8 = 0;
+            D_8009AB08->unk8F4 = 0;
+            D_8009AB08->unk904 = 0;
+            _card_info(D_8009AB08->unk8FC);
+            break;
+    }
+    return 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_80020024);
+void func_80020024(void) {
+    if (D_8009AB08->unk1BB0++ >= 61) {
+        D_8009AB08->unk1BB0 = 0;
+        D_8009AB08->unk8F8 = 0;
+        D_8009AB08->unk8F4 = 0;
+        D_8009AB08->unk904 = 0;
+        D_8009AB08->unk900 = -3;
+        D_8009AB08->unk9A4 = 1;
+        _card_info(D_8009AB08->unk8FC);
+    }
+    D_8009AB08->unk8CC();
+}
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_800200A8);
+void func_800200A8(void) {
+    SwEnterCriticalSection();
+    InitCARD(0);
+    _card_auto(0);
+    StartCARD();
+    _bu_init();
+    SwExitCriticalSection();
+}
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_800200F0);
+void func_800200F0(void) {
+    SwEnterCriticalSection();
+    StopCARD();
+    SwEnterCriticalSection();
+}
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_80020120);
+void func_80020120(void) {
+    if (D_8009AB08->unk8C8 == 0) {
+        SwEnterCriticalSection();
+        D_8009AB08->unk8D4[0] = OpenEvent(SwCARD, EvSpIOE, EvMdINTR, func_8001FAB8);
+        D_8009AB08->unk8D4[1] = OpenEvent(SwCARD, EvSpERROR, EvMdINTR, func_8001FF44);
+        D_8009AB08->unk8D4[2] = OpenEvent(SwCARD, EvSpTIMOUT, EvMdINTR, func_8001FE40);
+        D_8009AB08->unk8D4[3] = OpenEvent(SwCARD, EvSpNEW, EvMdINTR, func_8001FD28);
+        D_8009AB08->unk8D4[4] = OpenEvent(HwCARD, EvSpIOE, EvMdINTR, func_8001F394);
+        D_8009AB08->unk8D4[5] = OpenEvent(HwCARD, EvSpERROR, EvMdINTR, func_8001F968);
+        D_8009AB08->unk8D4[6] = OpenEvent(HwCARD, EvSpTIMOUT, EvMdINTR, func_8001F818);
+        D_8009AB08->unk8D4[7] = OpenEvent(HwCARD, EvSpNEW, EvMdINTR, func_8001F784);
+        EnableEvent(D_8009AB08->unk8D4[0]);
+        EnableEvent(D_8009AB08->unk8D4[1]);
+        EnableEvent(D_8009AB08->unk8D4[2]);
+        EnableEvent(D_8009AB08->unk8D4[3]);
+        EnableEvent(D_8009AB08->unk8D4[4]);
+        EnableEvent(D_8009AB08->unk8D4[5]);
+        EnableEvent(D_8009AB08->unk8D4[6]);
+        EnableEvent(D_8009AB08->unk8D4[7]);
+        SwExitCriticalSection();
+    }
+    D_8009AB08->unk8C8++;
+}
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_8002036C);
+void func_8002036C(void) {
+    if (--D_8009AB08->unk8C8 == 0) {
+        SwEnterCriticalSection();
+        DisableEvent(D_8009AB08->unk8D4[0]);
+        DisableEvent(D_8009AB08->unk8D4[1]);
+        DisableEvent(D_8009AB08->unk8D4[2]);
+        DisableEvent(D_8009AB08->unk8D4[3]);
+        DisableEvent(D_8009AB08->unk8D4[4]);
+        DisableEvent(D_8009AB08->unk8D4[5]);
+        DisableEvent(D_8009AB08->unk8D4[6]);
+        DisableEvent(D_8009AB08->unk8D4[7]);
+        CloseEvent(D_8009AB08->unk8D4[0]);
+        CloseEvent(D_8009AB08->unk8D4[1]);
+        CloseEvent(D_8009AB08->unk8D4[2]);
+        CloseEvent(D_8009AB08->unk8D4[3]);
+        CloseEvent(D_8009AB08->unk8D4[4]);
+        CloseEvent(D_8009AB08->unk8D4[5]);
+        CloseEvent(D_8009AB08->unk8D4[6]);
+        CloseEvent(D_8009AB08->unk8D4[7]);
+        SwExitCriticalSection();
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_80020530);
+void func_80020530(void) {
+    if (D_8009AB08->unk8C4 == 0) {
+        SwEnterCriticalSection();
+        D_8009AB08->unk8CC = (void (*)(void)) VSyncCallback(func_80020024);
+        SwExitCriticalSection();
+    }
+    D_8009AB08->unk8C4++;
+}
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_8002059C);
+void func_8002059C(void) {
+    if (--D_8009AB08->unk8C4 == 0) {
+        SwEnterCriticalSection();
+        VSyncCallback(D_8009AB08->unk8CC);
+        D_8009AB08->unk8CC = NULL;
+        SwExitCriticalSection();
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_80020600);
+void func_80020600(void) {
+    D_8009AB08 = NULL;
+}
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_80020610);
+s32 func_80020610(void) {
+    return sizeof(UnkStruct_8009AB08);
+}
 
+#ifdef NON_MATCHING
+/* 29 differing words (us 29, eu 29, de 29): the original steps the two names' offsets apart from the card (two adds per entry) */
+UnkStruct_8009AB08 *func_80020618(u32 port, UnkStruct_8009AB08 *buf) {
+    u32 i;
+
+    if (D_8009AB08 == NULL) {
+        if (port < 2) {
+            D_8009AB08 = buf;
+            func_8001E4C0(D_8009AB08, 0, func_80020610());
+            for (i = 0; i < 16; i++) {
+                D_8009AB08->unk44[i] = D_8009AB08->unkC4[i].unk0;
+                D_8009AB08->unk84[i] = D_8009AB08->unkC4[i].unk40;
+            }
+            D_8009AB08->unk0 = port << 4;
+            return D_8009AB08;
+        }
+        return NULL;
+    }
+    return NULL;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/EB18", func_80020618);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_800206D0);
+void func_800206D0(void) {
+    D_8009AB08->unk8F4 = 0;
+    D_8009AB08->unk8F8 = 0;
+    D_8009AB08->unk910 = NULL;
+    D_8009AB08->unk8FC = D_8009AB08->unk0;
+    D_8009AB08->unk900 = -2;
+    D_8009AB08->unk904 = 0;
+    D_8009AB08->unk908 = 1;
+    D_8009AB08->unk90C = 0;
+    D_8009AB08->unk994 = 0;
+    D_8009AB08->unk998 = 0;
+    D_8009AB08->unk9A0 = 3;
+    D_8009AB08->unk9AC = 3;
+    D_8009AB08->unk9A8 = 1;
+    D_8009AB08->unk9A4 = 0;
+    D_8009AB08->unk1BB0 = 0;
+    func_8001E4C0(D_8009AB08->unk914, 0, sizeof(D_8009AB08->unk914));
+    func_8001E4C0(D_8009AB08->unk9B0, 0, sizeof(D_8009AB08->unk9B0));
+    func_80020530();
+    func_80020120();
+    _card_info(D_8009AB08->unk8FC);
+}
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_8002078C);
+void func_8002078C(void) {
+    func_8002036C();
+    func_8002059C();
+}
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_800207B4);
+s32 func_800207B4(s32 arg0) {
+    return D_8009AB08->unk900;
+}
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_800207CC);
+void func_800207CC(void) {
+    UnkStruct_80020B28 *frame;
+    u32 i;
+    u32 j;
+    u8 sum;
+    u8 *p;
 
+    D_8009AB08->unk4[0] = 1;
+    /* fake: the cast drops unk9B0's volatile (func_80020B64 needs it), as
+       only a plain pointer matches here */
+    frame = (UnkStruct_80020B28 *) &D_8009AB08->unk9B0[1];
+    strcpy(D_8009AB08->unk44[0], "UNKNOWNA");
+    strcpy(D_8009AB08->unk84[0], "UNKNOWNA");
+    for (i = 1; i < 16; frame++, i++) {
+        p = frame->unk0;
+        sum = 0;
+        for (j = 0; j < 0x7F; j++) {
+            sum ^= *p++;
+        }
+        if (*p != sum) {
+            frame->unk1.unk0[0] = 0x53;
+        }
+        switch (frame->unk1.unk0[0]) {
+            case 0xA0:
+            case 0xA1:
+            case 0xA3:
+                D_8009AB08->unk4[i] = 2;
+                strcpy(D_8009AB08->unk44[i], "Empty");
+                strcpy(D_8009AB08->unk84[i], "Empty");
+                break;
+            case 0x51:
+                D_8009AB08->unk4[i] = 1;
+                func_8001E318(D_8009AB08->unk44[i], frame->unk1.unkA, sizeof(frame->unk1.unkA));
+                strcpy(D_8009AB08->unk84[i], "UNKNOWNB");
+                break;
+            default:
+                D_8009AB08->unk4[i] = 1;
+                strcpy(D_8009AB08->unk44[i], "UNKNOWNC");
+                strcpy(D_8009AB08->unk84[i], "UNKNOWNC");
+                break;
+        }
+    }
+}
+
+/* 1 unless the card's outcome is a channel (func_800207B4 >= 0), asking
+   twice while it is -3. */
+#ifdef NON_MATCHING
+/* 11 differing words (us 11, eu 11, de 11): the outcome is in v1, the original's in a0, and the last test's branch turns */
+u32 func_80020A9C(s32 arg0) {
+    s32 r;
+
+    r = func_800207B4(arg0);
+    if (r == -2) {
+        return 1;
+    }
+    if (r == -3) {
+        r = func_800207B4(arg0);
+        if (r == -2) {
+            return 1;
+        }
+        if (r == -1) {
+            return 1;
+        }
+        return r >= 0;
+    }
+    if (r == -1) {
+        return 1;
+    }
+    return r >= 0;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/EB18", func_80020A9C);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_80020B28);
+void func_80020B28(UnkStruct_80020B28 *frames) {
+    u32 i;
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_80020B64);
+    for (i = 16; i < 36; i++) {
+        frames[i].unk1.unk0[0] = 0xFF;
+        frames[i].unk1.unk0[1] = 0xFF;
+        frames[i].unk1.unk0[2] = 0xFF;
+        frames[i].unk1.unk0[3] = 0xFF;
+        frames[i].unk1.unk8 = 0xFFFF;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_80020C90);
+s32 func_80020B64(void) {
+    volatile UnkStruct_80020B28 *frames;
+    u32 i;
+    u32 j;
+    u8 sum;
+    volatile u8 *p;
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_80020D3C);
+    frames = D_8009AB08->unk9B0;
+    func_8001E4C0(frames, 0, sizeof(D_8009AB08->unk9B0));
+    for (i = 0; i < 16; i++) {
+        if (i == 0) {
+            D_8009AB08->unk9B0[0].unk0[0] = 'M';
+            D_8009AB08->unk9B0[0].unk0[1] = 'C';
+        } else {
+            frames[i].unk1.unk0[0] = 0xA0;
+            frames[i].unk1.unk8 = 0xFFFF;
+        }
+        sum = 0;
+        p = frames[i].unk0;
+        for (j = 0; j < 0x7F; j++) {
+            sum ^= *p++;
+        }
+        *p = sum;
+    }
+    func_80020B28(frames);
+    if (func_8001F180() != 0) {
+        return 1;
+    }
+    D_8009AB08->unk998 = 1;
+    D_8009AB08->unk99C = 35;
+    D_8009AB08->unk910 = D_8009AB08->unk9B0[1].unk0;
+    D_8009AB08->unk90C = 0;
+    D_8009AB08->unk994 = 0;
+    D_8009AB08->unk9A4 = 0;
+    D_8009AB08->unk1BB4 = 0;
+    D_8009AB08->unk8F8 = 5;
+    return 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_80020DF8);
+/* The directory entry of the save `name`, 0 if there is none. */
+u32 func_80020C90(char *name) {
+    u32 found;
+    u32 i;
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_80020E68);
+    found = 0;
+    if (func_80020A9C(1) != 0) {
+        func_800207CC();
+        for (i = 0; i < 16; i++) {
+            if (D_8009AB08->unk4[i] == 1 && strcmp(name, D_8009AB08->unk44[i]) == 0) {
+                found = i;
+                break;
+            }
+        }
+    }
+    return found;
+}
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_80020F34);
+/* Reads the save `name` into `buf`: how many frames, 0 if it fails. */
+u32 func_80020D3C(char *name, u8 *buf, u32 size) {
+    char path[0x100];
+    u32 result;
+    u32 entry;
+    u32 frames;
 
-INCLUDE_ASM("asm/nonmatchings/EB18", func_80020FDC);
+    result = 0;
+    if (size != 0 && (entry = func_80020C90(name)) != 0) {
+        sprintf(path, "bu0%1ld:%s", D_8009AB08->unk0 >> 4, name);
+        frames = (size + 0x7F) >> 7;
+        func_8001F1B8(entry << 6, frames, buf, 0);
+        if (func_8001F37C() == 0) {
+            result = frames;
+        }
+    }
+    return result;
+}
 
+s32 func_80020DF8(u32 entry) {
+    if (entry < 16) {
+        if (D_8009AB08->unk4[entry] == 0) {
+            func_800207CC();
+        }
+        return D_8009AB08->unk4[entry];
+    }
+    return -1;
+}
+
+/* The first of enough free directory entries in a row for `size` bytes
+   (blocks of 0x2000), 0 if there are none. */
+u32 func_80020E68(u32 size) {
+    u32 found;
+    u32 start;
+    u32 count;
+    u32 i;
+
+    found = 0;
+    func_800207CC();
+    count = (size + 0x1FFF) >> 13;
+    for (start = 0; start <= 16 - count; start++) {
+        for (i = start; i < start + count; i++) {
+            if (func_80020DF8(i) != 2) {
+                break;
+            }
+        }
+        if (i == start + count) {
+            found = start;
+            break;
+        }
+    }
+    return found;
+}
+
+void func_80020F34(char *name, s32 entry) {
+    UnkStruct_80020B28 *frame;
+    u8 *p;
+    u32 i;
+    u8 sum;
+
+    frame = D_8009AB08->unk9B0;
+    frame += entry;
+    func_8001E4C0(frame, 0, sizeof(*frame));
+    frame->unk1.unk0[0] = 0x51;
+    frame->unk1.unk4 = 0x2000;
+    frame->unk1.unk8 = 0xFFFF;
+    func_8001E318(frame->unk1.unkA, name, strlen(name));
+    sum = 0;
+    p = frame->unk0;
+    for (i = 0; i < 0x7F; i++) {
+        sum ^= *p++;
+    }
+    *p = sum;
+}
+
+/* Writes `buf` as the save `name`, a new one if there is none: 0x2000,
+   0 if it fails. */
+s32 func_80020FDC(char *name, u8 *buf, u32 size) {
+    char path[0x100];
+    s32 result;
+    u32 frames;
+    s32 entry;
+
+    result = 0;
+    sprintf(path, "bu0%1ld:%s", D_8009AB08->unk0 >> 4, name);
+    frames = (size + 0x7F) >> 7;
+    if ((entry = func_80020C90(name)) != 0) {
+        func_8001F24C(entry << 6, frames, buf, 0);
+        result = (func_8001F37C() == 0) << 13;
+    } else if ((entry = func_80020E68(size)) != 0) {
+        func_80020F34(name, entry);
+        func_8001F2E0(entry << 6, frames, buf, 0);
+        result = (func_8001F37C() == 0) << 13;
+    }
+    return result;
+}
+
+/* The Shift-JIS character of an ASCII one (D_8009AB0C's ranges, else
+   D_8009AB18), its bytes swapped; 0 if there is none. */
+#ifdef NON_MATCHING
+/* 75 differing words (us 75, eu 75, de 75): the original has an 8-byte frame and keeps the character twice; the registers differ */
+u16 func_800210D0(u8 c) {
+    union {
+        u16 unk0;
+        u8 unk1[2];
+    } code;
+    u8 range;
+    u8 base;
+    u32 value;
+
+    range = 0;
+    base = 0;
+    if ((u8) (c - 0x20) < 0x10) {
+        base = 1;
+    } else if ((u8) (c - 0x30) < 10) {
+    } else if ((u8) (c - 0x3A) < 7) {
+        base = 0xB;
+    } else if ((u8) (c - 0x41) < 26) {
+        range = 1;
+    } else if ((u8) (c - 0x5B) < 6) {
+        base = 0x25;
+    } else if ((u8) (c - 0x61) < 26) {
+        range = 2;
+    } else if ((u8) (c - 0x7B) < 4) {
+        base = 0x3F;
+    } else {
+        return 0;
+    }
+    if (base != 0) {
+        value = D_8009AB18[(u8) c - (base + 0x1F)];
+    } else {
+        value = D_8009AB0C[range].unk0 + (u8) c - D_8009AB0C[range].unk2;
+    }
+    code.unk0 = value;
+    return (code.unk1[0] << 8) | code.unk1[1];
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/EB18", func_800210D0);
+#endif

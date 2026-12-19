@@ -199,6 +199,9 @@ $(OBJ_DIR)/src/%.c.o: src/%.c
 # code is the same at either.
 $(OBJ_DIR)/src/3803C.c.o: CFLAGS = -quiet -G8
 $(OBJ_DIR)/src/3803C.c.o: MASPSX_FLAGS = --aspsx-version=2.56 --expand-div -G8 --use-comm-section --macro-inc
+# EB18 at -G8: "Empty" (func_800207CC) is in the original's .sdata.
+$(OBJ_DIR)/src/EB18.c.o: CFLAGS = -quiet -G8
+$(OBJ_DIR)/src/EB18.c.o: MASPSX_FLAGS = --aspsx-version=2.56 --expand-div -G8 --use-comm-section --macro-inc
 
 $(BUILD_DIR)/$(BASENAME).$(VERSION).ld: $(LD_SCRIPT) $(TOOLS_DIR)/ld_shift.py
 	@mkdir -p $(dir $@)

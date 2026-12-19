@@ -17,5 +17,6 @@ s32 _card_clear(s32 chan);
 void _new_card(void);
 s32 _card_status(s32 drv);
 s32 _card_format(s32 chan);
+s32 _card_auto(s32 val);
 
 #endif /* PSYQ_LIBCARD_H */
