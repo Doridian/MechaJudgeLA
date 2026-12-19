@@ -9,11 +9,20 @@
 #include "psyq/libgpu.h"
 #include "4214.h"
 
+/* An image for LoadImage, and what func_8001B4A8 gives to 14FA8's
+   func_80029650 once it is loaded. */
+typedef struct UnkStruct_800A0520 {
+    u32 *unk0;
+    struct UnkStruct_80029650 *unk4;
+    RECT unk8;
+} UnkStruct_800A0520;
+SIZE_CHECK(UnkStruct_800A0520, 0x10);
+
 /* What func_8001BBEC queues for func_8001B4A8, which runs 74FE0's
    func_800861E4 with it and then gives unk4 to 14FA8's func_80029650. */
 typedef struct UnkStruct_800A0660 {
     s32 unk0;
-    s32 unk4;
+    struct UnkStruct_80029650 *unk4;
     u8 unk8;
     s32 unkC;
     s32 unk10;
@@ -32,7 +41,11 @@ typedef struct UnkStruct_8001BD70 {
 } UnkStruct_8001BD70;
 SIZE_CHECK(UnkStruct_8001BD70, 0xC);
 
+extern UnkStruct_800A0520 D_800A0520[20]; /* (D_8009F218, D_8009F21C, D_8009F220) */
 extern UnkStruct_800A0660 D_800A0660[4];
+/* A DR_AREA and a DR_OFFSET (func_8001B4A8): libpad's .bss as the objects
+   are cut. */
+extern UnkStruct_8009FA90 D_800A63E0[2];
 /* The two frames' display and drawing environments (func_8001BE68). */
 extern DISPENV D_800A06B0[2];
 extern DRAWENV D_800A06E0[2];
@@ -80,7 +93,7 @@ void func_8001B2C8(s32 n, s32 otlen);
 void func_8001B448(void);
 void func_8001B4A8(s32 arg0);
 void func_8001BBAC(void);
-void func_8001BBEC(s32 arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4);
+void func_8001BBEC(struct UnkStruct_80029650 *arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4);
 s32 func_8001BC44(u8 r, u8 g, u8 b);
 void func_8001BC64(u32 colour, s32 scale, UnkStruct_80044610 *out);
 void func_8001BCA4(u32 colour, UnkStruct_80044610 *out);

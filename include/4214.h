@@ -68,6 +68,8 @@ typedef union UnkStruct_8009FA90 {
     SPRT sprt;
     LINE_F2 f2;
     UnkStruct_8001C148 tile; /* A874's func_8001C148 */
+    DR_AREA area;     /* A874's D_800A63E0 */
+    DR_OFFSET offset;
     u8 unk0[0x1C];
 } UnkStruct_8009FA90;
 SIZE_CHECK(UnkStruct_8009FA90, 0x1C);
@@ -88,6 +90,9 @@ extern s32 D_8009F9B0; /* 0: 3803C's func_800485AC draws */
 extern s32 D_8009F9B4; /* 14FA8's func_80029748 fills it (3803C's func_800486FC) */
 extern s32 D_8009FA00; /* 4 or 5 (3803C's func_800486FC, func_800487CC); 4 and 0xD: what
                          2FD70's func_8003FA34 does at once, not later */
+/* 0 when the frame A874's func_8001B4A8 last drew is shown: it waits for
+   it before the next (set by func_8001B4A8, cleared elsewhere). */
+extern volatile u8 D_8009FA3C;
 /* Commons (every object reads them with lui/lw), in the .sbss after
    4214's: their owners aren't known yet. */
 extern s32 D_8009FA0C; /* 1: the screen is 640 wide (A16C's func_80019D90); 2 or more:

@@ -6,9 +6,19 @@
 #include "A104.h"
 #include "A16C.h"
 #include "A7CC.h"
+#include "14FA8.h"
+#include "74FE0.h"
 #include "psyq/libgte.h"
 #include "psyq/libgpu.h"
 #include "psyq/libetc.h"
+
+/* .bss: A874's (D_800A0520, D_800A0660, D_800A06B0, D_800A06E0: no one
+   else's code uses them), but they stay in the asm, as 4214's do: maspsx
+   doesn't align D_800A06B0 (0x28 bytes) to 8 as ASPSX does (A874.h). */
+
+/* .data */
+/* An image func_8001B4A8 loads before the frame's (nothing sets it). */
+UnkStruct_800A0520 D_8009AA68 = { NULL, NULL, { 0, 0, 0, 0 } };
 
 /* .sdata */
 /* A queue of 20 images for LoadImage (D_800A0520): where the next goes,
@@ -588,7 +598,182 @@ void func_8001B448(void) {
     func_800181D4(D_8009F5D8[1]);
 }
 
+#ifdef NON_MATCHING
+/* N differing words (us N, eu N, de N): */
+/* The frame's end (arg0 not 0) or a view's (two players: func_8001BBAC):
+   the primitives built since the last are sorted into the frame's
+   ordering table by the depths they hold in their tags, the queued images
+   loaded and the queued calls made, the table drawn; at a frame's end the
+   two frames' buffers swap. */
+void func_8001B4A8(s32 arg0) {
+    UnkStruct_8009F9F0 *p34;
+    UnkStruct_8009FA90 *p1C;
+    UnkStruct_8009F9F0 *q34;
+    UnkStruct_8009FA90 *q1C;
+    UnkStruct_8009F9F0 *base34;
+    UnkStruct_8009FA90 *base1C;
+    OTTag *ot;
+    s32 y;
+    s32 x;
+    s32 hi;
+    s32 lo;
+    s32 d;
+    s32 n;
+    s32 shift;
+    s32 top;
+    u32 tag;
+    u32 e;
+    s32 i;
+    UnkStruct_800A0660 *call;
+    u16 ofs[2];
+    RECT rect;
+
+    while (D_8009FA3C != 0) {
+    }
+    y = func_8001C034();
+    if (y != 0) {
+        y = 0x100;
+    }
+    D_8009F9D4 = 0x100 - y;
+    base34 = D_8009F5E0;
+    base1C = D_8009F5E4;
+    p34 = D_8009F9F0 - 1;
+    p1C = D_8009FA90 - 1;
+    q34 = p34;
+    q1C = p1C;
+    if (p34 < base34 && p1C < base1C) {
+        return;
+    }
+    hi = -0x400000;
+    lo = 0x400000;
+    while (q34 >= base34) {
+        d = (q34--)->g4.tag & 0xFFFFFF;
+        if (d != 0) {
+            if (hi < d) {
+                hi = d;
+            }
+            if (d < lo) {
+                lo = d;
+            }
+        }
+    }
+    while (q1C >= base1C) {
+        d = (q1C--)->tpage.tag & 0xFFFFFF;
+        if (d != 0) {
+            if (hi < d) {
+                hi = d;
+            }
+            if (d < lo) {
+                lo = d;
+            }
+        }
+    }
+    n = (D_8009F5FC + (hi - 1) - lo) / D_8009F5FC;
+    shift = 1;
+    if (n != 0) {
+        shift = 32 - Lzc(n);
+    }
+    if (hi == -0x400000) {
+        top = 0;
+    } else {
+        top = ((hi - lo) >> shift) + 1;
+    }
+    ot = D_8009F5D8[D_8009F600];
+    for (; p1C >= base1C; p1C--) {
+        tag = p1C->tpage.tag;
+        d = tag & 0xFFFFFF;
+        if (d != 0) {
+            d = ((d - lo) >> shift) + 1;
+        }
+        e = ot[d];
+        p1C->tpage.tag = (tag & 0xFF000000) | (e & 0xFFFFFF);
+        ot[d] = (e & 0xFF000000) | ((u32) p1C & 0xFFFFFF);
+    }
+    for (; p34 >= base34; p34--) {
+        tag = p34->g4.tag;
+        d = tag & 0xFFFFFF;
+        if (d != 0) {
+            d = ((d - lo) >> shift) + 1;
+        }
+        e = ot[d];
+        p34->g4.tag = (tag & 0xFF000000) | (e & 0xFFFFFF);
+        ot[d] = (e & 0xFF000000) | ((u32) p34 & 0xFFFFFF);
+    }
+    if (D_8009FA0C >= 2 || arg0 != 0) {
+        x = 0;
+        if (arg0 == 0 && D_8009F5C0 != 0) {
+            x = 0xA0;
+        }
+        rect.x = x;
+        rect.y = y;
+        rect.w = arg0 != 0 ? 0x140 : 0xA0;
+        rect.h = 0xF0;
+        SetDrawArea(&D_800A63E0[0].area, &rect);
+        D_800A63E0[0].area.tag = (D_800A63E0[0].area.tag & 0xFF000000) | (ot[top + 1] & 0xFFFFFF);
+        ot[top + 1] = (ot[top + 1] & 0xFF000000) | ((u32) &D_800A63E0[0] & 0xFFFFFF);
+        ofs[0] = x;
+        ofs[1] = y;
+        SetDrawOffset(&D_800A63E0[1].offset, ofs);
+        D_800A63E0[1].offset.tag = (D_800A63E0[1].offset.tag & 0xFF000000) | (ot[top + 1] & 0xFFFFFF);
+        ot[top + 1] = (ot[top + 1] & 0xFF000000) | ((u32) &D_800A63E0[1] & 0xFFFFFF);
+    }
+    while (D_8009F21C != D_8009F220) {
+        if (D_800A0520[D_8009F21C].unk4 != NULL) {
+            func_80029650(D_800A0520[D_8009F21C].unk4);
+        }
+        if (++D_8009F21C >= 20) {
+            D_8009F21C = 0;
+        }
+    }
+    while (D_8009F220 != D_8009F218) {
+        LoadImage(&D_800A0520[D_8009F220].unk8, D_800A0520[D_8009F220].unk0);
+        DrawSync(0);
+        if (++D_8009F220 >= 20) {
+            D_8009F220 = 0;
+        }
+    }
+    if (D_8009AA68.unk0 != NULL) {
+        LoadImage(&D_8009AA68.unk8, D_8009AA68.unk0);
+        DrawSync(0);
+        if (D_8009AA68.unk4 != NULL) {
+            func_80029650(D_8009AA68.unk4);
+        }
+        D_8009AA68.unk0 = NULL;
+    }
+    if (arg0 != 0 || D_8009F5C0 == 0 || D_8009FA0C == 1) {
+        while (D_8009F5EC != D_8009F5F0) {
+            if (D_800A0660[D_8009F5EC].unk4 != NULL) {
+                func_80029650(D_800A0660[D_8009F5EC].unk4);
+            }
+            if (++D_8009F5EC >= 4) {
+                D_8009F5EC = 0;
+            }
+        }
+        while (D_8009F5F0 != D_8009F5E8) {
+            call = &D_800A0660[D_8009F5F0];
+            func_800861E4(call->unk0, call->unk8, call->unkC, call->unk10);
+            DrawSync(0);
+            if (++D_8009F5F0 >= 4) {
+                D_8009F5F0 = 0;
+            }
+        }
+    }
+    DrawSync(0);
+    DrawOTag(&ot[top + 1]);
+    if (arg0 != 0) {
+        D_8009FA3C = 1;
+    }
+    i = 1 - D_8009F600;
+    D_8009F600 = i;
+    D_8009F9F0 = D_8009F5E0 = D_8009F5C8[i];
+    D_8009FA90 = D_8009F5E4 = D_8009F5D0[i];
+    D_8009FA28 = &D_8009F5E0[D_8009F5F4 - 1];
+    D_8009F9C0 = &D_8009F5E4[D_8009F5F8 - 1];
+    ClearOTagR(D_8009F5D8[i], D_8009F5FC + 2);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/A874", func_8001B4A8);
+#endif
 
 void func_8001BBAC(void) {
     func_8001B4A8(0);
@@ -597,7 +782,7 @@ void func_8001BBAC(void) {
     }
 }
 
-void func_8001BBEC(s32 arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4) {
+void func_8001BBEC(struct UnkStruct_80029650 *arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4) {
     s32 i;
 
     i = D_8009F5E8;

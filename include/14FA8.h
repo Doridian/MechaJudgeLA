@@ -4,6 +4,10 @@
 
 #include "common.h"
 
+/* What func_80029650 is given: its unk0's unkC is a count it takes one
+   from. */
+struct UnkStruct_80029650;
+void func_80029650(struct UnkStruct_80029650 *arg0);
 s32 func_80029748(s32 *arg0);
 u8 func_80029BC0(void);
 void func_8002A16C(u8 arg0);
