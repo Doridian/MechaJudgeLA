@@ -87,7 +87,7 @@ s32 func_8001A13C(UnkStruct_80044610 *a, UnkStruct_80044610 *b) {
 }
 
 #ifdef NON_MATCHING
-/* 11 differing words (us 11, eu 11, de 11): n in $v1, the original's in $a0 */
+/* 6 differing words (us 6, eu 6, de 6): n in $v1 and 20 in $a0, the original's n in $a0 and 20 in $v0 */
 void func_8001A180(UnkStruct_80044610 *v) {
     s32 n;
     s32 x;
@@ -118,17 +118,22 @@ void func_8001A180(UnkStruct_80044610 *v) {
     }
     ay = ay - (((ay - ax) >> 31) & (ay - ax));
     ay = az - (((az - ay) >> 31) & (az - ay));
-    n = (ay != 0) ? 31 - Lzc(ay) : 0;
-    if (n > 20) {
-        n -= 20;
-        x >>= n;
-        y >>= n;
-        z >>= n;
+    if (ay != 0) {
+        n = 31 - Lzc(ay);
     } else {
-        n = 20 - n;
-        x <<= n;
-        y <<= n;
-        z <<= n;
+        n = 0;
+    }
+    if (n > 20) {
+        ay = n - 20;
+        x >>= ay;
+        y >>= ay;
+        z >>= ay;
+    } else {
+        ay = 20;
+        ay -= n;
+        x <<= ay;
+        y <<= ay;
+        z <<= ay;
     }
     a = MUL_FIXED16(x, x);
     b = MUL_FIXED16(y, y);
@@ -250,8 +255,6 @@ void func_8001A578(s32 angle, s32 *vec) {
     vec[1] = MUL_FIXED16(a, x) + MUL_FIXED16(b, vec[1]);
 }
 
-#ifdef NON_MATCHING
-/* 35 differing words (us 35, eu 35, de 35): the original keeps n = 0 a block of its own */
 /* v scaled by a power of two so that its length (A16C's func_80019F54)
    has its top bit at bit 15; returns the length it had. */
 s32 func_8001A644(VECTOR *v) {
@@ -271,16 +274,16 @@ s32 func_8001A644(VECTOR *v) {
         v->vy >>= shift;
         v->vz >>= shift;
     } else {
-        shift = 15 - n;
+        /* fake: 15 - n in two statements, which alone keeps n = 0 a block
+           of its own */
+        shift = 15;
+        shift -= n;
         v->vx <<= shift;
         v->vy <<= shift;
         v->vz <<= shift;
     }
     return len;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001A644);
-#endif
 
 
 void func_8001A6F8(UnkStruct_80044610 *a, UnkStruct_80044610 *b) {
