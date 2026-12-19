@@ -6,6 +6,9 @@
 #include "game/object.h"
 #include "2B10C.h"
 
+/* (3D084's func_8004DC64, for message 0x69.) */
+void func_8003FD6C(s32 key, s32 what, s32 arg);
+
 /* What func_8003FD74 lists in 2B10C's D_8009F30C, 0x20 bytes: what to make
    an UnkStruct_8003C980 from. */
 typedef struct UnkStruct_8003FD74 {

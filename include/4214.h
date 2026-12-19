@@ -90,10 +90,12 @@ SIZE_CHECK(UnkStruct_8009F9EC, 0x138); /* (the part known) */
 
 /* What 3803C's func_80047F30 shows (228E4 changes it): the part known. */
 typedef struct UnkStruct_8009FA94 {
-    u8 unk0[0x4C];
+    u8 unk0[0xC];
+    s32 unkC; /* 2: 3D084's func_8004CAE4 allows 300 actors */
+    u8 unk10[0x3C];
     s32 unk4C; /* shown from 1 ("L%02d") */
     u8 unk50[0xC];
-    s32 unk5C; /* 1: func_80047F30 shows the numbers */
+    s32 unk5C; /* 1: func_80047F30 shows the numbers (and 3D084's func_8004CAE4 allows 254 actors) */
     u8 unk60[4];
     s32 unk64[2]; /* one per player ("%03ld") */
     s32 unk6C[2][2]; /* two per player ("%02ld/%02ld") */

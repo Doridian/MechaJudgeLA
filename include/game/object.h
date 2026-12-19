@@ -199,7 +199,7 @@ SIZE_CHECK(UnkStruct_8003B144, 0x14);
    of 2B10C's D_800A0C70 (unk20); an UnkStruct_8003C980 can be attached to
    one (func_8003D680, func_8003C980, func_8003B6A4): the part known. */
 typedef struct UnkStruct_8003BA50 {
-    s32 unk0;
+    struct UnkStruct_8003BA50 *unk0; /* the next in 3D084's list (D_8009FA40) */
     /* its handler (2B10C's func_8003B2D0 for one kind): a message, itself,
        what goes with the message (a number or a pointer: 0xE, an
        UnkStruct_8003C9FC), an argument */
@@ -209,9 +209,13 @@ typedef struct UnkStruct_8003BA50 {
         u8 unk0; /* func_8003AA94 clears it */
         u8 unk1;
     } unkC[4];
-    s16 unk14; /* flags: 0x800 (func_8003AA94) */
+    u16 unk14; /* flags: 0x800 (func_8003AA94); what 3D084's func_8004D69C
+                  and func_8004DC64 look it up by */
     u8 unk16; /* a kind, 1 to 0x12 (func_8003BF50; func_8003AA94 makes kind 4) */
-    u8 unk17[5];
+    u8 unk17; /* 3D084's func_8004DD68 sends to the actors with the same */
+    u8 unk18; /* 3D084's func_8004DDF4 sends to the actors with the same */
+    u8 unk19;
+    u8 unk1A[2];
     s16 unk1C;
     s16 unk1E;
     u8 unk20; /* its entry of D_800A0C70 */
@@ -222,12 +226,15 @@ typedef struct UnkStruct_8003BA50 {
     UnkStruct_8003CF6C unk28; /* its model: an attached UnkStruct_8003C980's unk34 */
     u8 unk74[0x10];
     s32 unk84;
-    u8 unk88[0xA];
+    s32 unk88; /* 3D084's func_8004EC74 sends 0xD while it isn't 0 */
+    u8 unk8C[4];
+    s16 unk90;
     u8 unk92; /* both 0 or not (func_8003B2D0) */
     u8 unk93;
     s32 unk94;
-    s32 unk98;
-    s32 unk9C;
+    u8 *unk98; /* a text of the mission's tEXT chunk, run when it goes
+                  (3D084's func_8004D958, 5A31C's func_80069D68) */
+    u8 *unk9C; /* another (3D084's func_8004DEE0) */
     u8 unkA0; /* kind 4: what func_800175A0 draws it with */
     s8 unkA1; /* how many of unkC8 are left (func_8003B144) */
     s8 unkA2; /* how many unkC8 has */
