@@ -1,5 +1,6 @@
 #include "common.h"
 #include "psyq/libgte.h"
+#include "psyq/gte.h"
 #include "4214.h"
 #include "game/model.h"
 #include "A16C.h"
@@ -311,11 +312,26 @@ INCLUDE_ASM("asm/nonmatchings/4214", func_80014C64);
 
 INCLUDE_ASM("asm/nonmatchings/4214", func_80015830);
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_80015AF4);
+/* Three points on the screen (each x | y << 16, as the GTE gives them):
+   1 when they turn clockwise, else 0 and the three into out. */
+s32 func_80015AF4(s32 a, s32 b, s32 c, s32 *out) {
+    if (((s16) b - (s16) a) * ((c >> 16) - (a >> 16)) - ((s16) c - (s16) a) * ((b >> 16) - (a >> 16)) < 0) {
+        return 1;
+    }
+    out[0] = a;
+    out[1] = b;
+    out[2] = c;
+    return 0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/4214", func_80015B68);
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_80015F14);
+void func_80015F14(SVECTOR *n, CVECTOR *c, CVECTOR *out) {
+    gte_ldv0(n);
+    gte_ldrgb(c);
+    gte_nccs();
+    gte_strgb(out);
+}
 
 INCLUDE_ASM("asm/nonmatchings/4214", func_80015F38);
 
