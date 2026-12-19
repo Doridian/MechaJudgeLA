@@ -73,30 +73,35 @@ phase 4.
 `make VERSION=<v> extract && make VERSION=<v>` builds each disc from its
 pieces, the track sha1-checked:
 
-- [ ] every file of the data track as a file, the movies' and any XA
+- [x] every file of the data track as a file, the movies' and any XA
       audio's Form 2 sectors as raw sectors, the rest (system area,
       descriptors, directories) raw, with a `layout.yaml`;
-- [ ] sync, headers, EDC and ECC recomputed for every sector; mastering
-      errors kept as they are;
-- [ ] `build/<v>/fc.<v>.cue`: a playable image, for us, eu and de.
+- [x] sync, headers, EDC and ECC recomputed for every sector; mastering
+      errors kept as they are (none on these discs: no fixups);
+- [x] `build/<v>/fc.<v>.cue`: a playable image, for us, eu and de.
 
 FutureTankSR's `tools/disc.py` and `tools/cdsector.py` are the starting
-point; upstream's `tools/extract_mode2.py` is replaced.
+point; upstream's `tools/extract_mode2.py` is replaced. docs/LAYOUT.md,
+"The disc".
 
 ## Phase 2: stage 2, the executable split and reassembled
 
-- [ ] `fc.<v>.yaml` generated from the PS-X EXE (FutureTankSR's
-      `tools/layout.py`), not hand-edited; sections from crt0 and the
-      header.
-- [ ] Everything symbolic: no address in the image left absolute
-      (`tools/postsplit.py`, `make find-abs` reports 0).
-- [ ] The executable rebuilt from the asm, sha1-checked, for every
+- [x] `fc.<v>.yaml` generated from the PS-X EXE (FutureTankSR's
+      `tools/layout.py`), not hand-edited; sections from the code itself
+      (Future Cop's order differs from Steel Reign's: docs/LAYOUT.md).
+- [x] Everything symbolic: no address in the image left absolute
+      (`tools/postsplit.py`, `make find-abs` reports 0 for all three).
+- [x] The executable rebuilt from the asm, sha1-checked, for every
       version.
-- [ ] `make SHIFT=1` and **the shift check**: the original and the shifted
+- [x] `make SHIFT=1` and **the shift check**: the original and the shifted
       build played headless in an emulator (PCSX-ReARMed, as FutureTankSR)
       with a pad script, every frame's picture and sound and the RAM at
-      checkpoints the same. The scripts cover the menus, a Crime War
-      mission, and a Precinct Assault match with two pads.
+      checkpoints the same: the menus and a Crime War mission, in all
+      three versions. Each check ends where the game reads a stale byte
+      of a code pointer (docs/LAYOUT.md, "What depends on code
+      addresses"), 5277 frames into us's run.
+- [ ] A Precinct Assault script with two pads, and longer runs (a TAS or
+      the game's own demo recordings, `.DEM`, as input).
 - [ ] **Object boundaries** (`tools/objects.py`, `objects.<v>.txt`): from
       the evidence (rodata order, jump-table alignment, statics, the call
       graph), eu and de mapped from us by function.

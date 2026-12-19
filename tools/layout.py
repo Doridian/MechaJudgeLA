@@ -182,10 +182,9 @@ def c_source(name):
     return os.path.join(ROOT, "src", name + ".c")
 
 
-# Handwritten objects (docs/LAYOUT.md, "Handwritten code"): the PlayStation
-# build keeps their asm, and their src/<name>.c is the port's alone (all
-# under TARGET_PC, docs/DECOMPILING.md "Handwritten code").
-PORT_ONLY_C = ("53BF0",)
+# Handwritten objects: the PlayStation build keeps their asm, and their
+# src/<name>.c is the port's alone (all under TARGET_PC).  None yet.
+PORT_ONLY_C = ()
 
 
 def has_c(name):

@@ -42,13 +42,19 @@ differences are `#if`s in the same C (`VERSION_US`/`VERSION_EU`/
 
 ```
 make VERSION=<v> disc-check   # the zip unpacked into disc/<v>/, sha1-checked against fc.<v>.sha1
-make setup toolchain split    # upstream's us pipeline: venv, toolchain, splat
-make verify-matching          # upstream's units against the retail bytes
-make check                    # everything upstream checks, and the unit tests
+make setup toolchain          # .venv (splat), the pinned PSX GCCs, maspsx, binutils
+make VERSION=<v> extract      # the disc cut into assets/, the executable split into asm/
+make VERSION=<v>              # executable and disc rebuilt, both sha1-checked
+make VERSION=<v> check        # that, find-abs (0), the configs current
+make VERSION=<v> shift-check  # the shifted build played against the original (docs/LAYOUT.md)
+make selftest                 # what CI checks without a disc
+make verify-matching          # upstream's 522 units against the retail bytes (us)
+make units-check              # upstream's whole lane: inventory, units, data ranges, report, tests
 ```
 
-The inherited pipeline is us-only; `config/us/` is upstream's. The zips
-are in the top directory (ignored by git).
+The tree holds one version at a time (`.version`): `make extract` for
+another version first, or `make clean`. Upstream's lane is us-only and
+separate (`config/us/`, `build/upstream/`). The zips are in the top directory (ignored by git).
 
 Drafts worth keeping (partial C, permuter bases, helper scripts) go in
 `scratch/<topic>/` of the main checkout, by absolute path even from a
@@ -99,6 +105,8 @@ under `nice -n 10`, headless.
 - docs/RESEARCH.md: upstream's evidence log (prior art, the compiler
   lanes, the matching passes), and the three releases compared.
 - docs/OFFLINE_DECOMP.md: upstream's offline candidate-search worker.
+- docs/LAYOUT.md: the discs, the executables' layout, postsplit, the
+  shift check and what depends on code addresses.
 - `../FutureTankSR`: CLAUDE.md, docs/LAYOUT.md (disc and executable
   rebuild, objects, the shift check), docs/LIBRARIES.md,
   docs/DECOMPILING.md, docs/PORT.md, docs/NETPLAY.md, and their tools.

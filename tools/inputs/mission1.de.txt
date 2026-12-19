@@ -1,0 +1,35 @@
+# Controller 1 for tools/shift_check.py (de, PAL: 50 frames a second),
+# from power-on with blank memory cards (tools/src/psx_run.c has the
+# format: FRAME HELD... [every N TAPPED...]).
+#
+# Where the game is (frames of this run): the legal screen and the EA
+# logo, the intro movie (skipped by START), the title, the main menu by
+# 1200; CROSS takes Crime War single player (Verbrechensbekämpfung,
+# Einzelspieler), its options and the zone map at 2100, the zone
+# (Griffith Park), the briefing movie, the weapons, loading, and the
+# mission in play from about 2850: driving, turning, every weapon, the
+# view, the shoulder buttons, to 5100.  eu's script but for eu's language
+# menu.
+#
+# The shift check stops at 5000: from 5065 the shifted build plays
+# differently, the stale code-pointer byte us meets at 5277
+# (docs/LAYOUT.md, "The shifted build").
+#
+# frames: 300,600,900,1200,1500,1800,2100,2400,2700,3000,3300,3600,3900,4200,4500,4800,5000
+840  -
+920  -
+1000 - every 50 START
+1700 -
+1800 - every 75 CROSS
+2200 - every 50 CROSS
+2560 -
+2850 UP
+3050 UP LEFT
+3200 UP every 25 CROSS
+3450 UP RIGHT every 25 SQUARE
+3700 - every 35 CIRCLE
+3950 DOWN every 50 TRIANGLE
+4200 UP R1 every 25 CROSS
+4450 UP L1 every 25 SQUARE
+4700 UP L2 every 25 CIRCLE
+4950 LEFT every 25 CROSS

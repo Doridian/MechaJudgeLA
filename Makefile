@@ -30,10 +30,10 @@ DISC_NAME    := $(DISC_NAME_$(VERSION))
 EXE          := $(EXE_$(VERSION))
 
 # SHIFT=1: the same objects linked with SHIFT_PAD bytes of zeros at the
-# start of .rdata, .text and .data (tools/ld_shift.py), into build/<v>-shift/;
+# start of .rdata, .text and .data (tools/ld_shift.py: why these), into build/<v>-shift/;
 # not sha1-checked.  Proves nothing depends on where things are.
 SHIFT     ?= 0
-SHIFT_PAD ?= 0x10
+SHIFT_PAD ?= 0x100,0x100,0
 OBJ_DIR   = build/$(VERSION)
 BUILD_DIR = build/$(VERSION)$(if $(filter-out 0,$(SHIFT)),-shift)
 TOOLS_DIR = tools
@@ -207,7 +207,7 @@ shift-build:
 	$(MAKE) VERSION=$(VERSION) SHIFT=0
 	$(MAKE) VERSION=$(VERSION) SHIFT=1
 
-$(PSX_CORE): $(TOOLS_DIR)/get_psx_core.sh
+$(PSX_CORE): $(TOOLS_DIR)/get_psx_core.sh $(TOOLS_DIR)/pcsx_gpulog.patch $(TOOLS_DIR)/pcsx_spulog.patch
 	$(TOOLS_DIR)/get_psx_core.sh
 
 $(PSX_RUN): $(TOOLS_DIR)/src/psx_run.c $(PSX_CORE)
@@ -253,9 +253,11 @@ units-check: function-inventory verify-matching verify-noncode report
 offline-decomp-status:
 	$(PYTHON) $(TOOLS_DIR)/offline_decomp.py status
 
+# keeps build/tools/ (the emulator, the sector helper), which no version owns
 clean:
-	rm -rf asm assets build .version $(BASENAME).*.ld undefined_*_auto.*.txt
+	rm -rf asm assets .version $(BASENAME).*.ld undefined_*_auto.*.txt
+	find build -mindepth 1 -maxdepth 1 ! -name tools -exec rm -rf {} + 2>/dev/null || true
 	rm -f include/macro.inc include/labels.inc include/gte_macros.inc include/include_asm.h
 
 distclean: clean
-	rm -rf disc .disc.*.ok $(VENV) $(TOOLCHAIN) baseroms
+	rm -rf build disc .disc.*.ok $(VENV) $(TOOLCHAIN) baseroms

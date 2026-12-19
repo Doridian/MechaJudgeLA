@@ -18,10 +18,13 @@ the label, so those would never move.  This:
   left as a number (it only symbolizes words that point at a label it
   made: libcd's table of command names points into the middle of
   `.rdata`'s strings) as `.word <nearest label below> + off`;
-- replaces a label spimdisasm made only because the code addresses a
-  table from below its start (ALIASES: `-tbl[a - 0x800]` is a load from
-  tbl - 0x1000) by that expression, and drops the label from the data, so
-  the object it fell inside is one piece again;
+- rewrites four aligned `.byte` lines that together make an address in
+  the image (spimdisasm emits bytes where a word sits inside what it took
+  for a string) as `.word <label> + off`;
+- replaces a variable spimdisasm's string guesser swallowed into a
+  string's padding (it makes no label there) by that string's label + off
+  (ALIASES, found by string_aliases(): us's D_8009F496, eu's D_800A028B
+  and D_800A029E, de's D_8009F7E2), so nothing is left absolute;
 - leaves what is fixed by the hardware: the kernel's RAM below the
   executable (0x80000000-0x8000FFFF).
 
