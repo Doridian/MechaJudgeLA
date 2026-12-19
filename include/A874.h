@@ -6,10 +6,14 @@
 #include "game/object.h"
 #include "psyq/libgte.h"
 
-/* n vertices turned and moved by m (39C00's func_80049980). */
-void func_8001AF84(UnkStruct_8009AA38 *m, SVECTOR *in, SVECTOR *out, s32 n);
+s32 func_8001A074(s32 *vec);
 /* (2B10C's func_8003CF6C: of a difference of two places, compared with a
    distance.) */
 s32 func_8001A100(UnkStruct_80044610 *arg0);
+void func_8001A578(s32 angle, s32 *vec);
+/* n vertices turned and moved by m (39C00's func_80049980). */
+void func_8001AF84(UnkStruct_8009AA38 *m, SVECTOR *in, SVECTOR *out, s32 n);
+/* A rectangle of a 15-bit colour (3803C's func_80047BE8, func_80047F30). */
+void func_8001C214(u16 colour, s32 x, s32 y, s32 w, s32 h, u8 arg5);
 
 #endif /* OBJ_A874_H */

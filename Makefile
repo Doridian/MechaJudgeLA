@@ -194,6 +194,12 @@ $(OBJ_DIR)/src/%.c.o: src/%.c
 #   $(OBJ_DIR)/src/12345.c.o: OPT_FLAGS = -O1
 # so far every object is -O2 with the flags above.
 
+# 3803C at -G8: its strings of 5 to 8 bytes ("%03ld", "L%02d") are in the
+# original's .sdata, where GCC puts them only at -G8 (at -G4, .rodata); its
+# code is the same at either.
+$(OBJ_DIR)/src/3803C.c.o: CFLAGS = -quiet -G8
+$(OBJ_DIR)/src/3803C.c.o: MASPSX_FLAGS = --aspsx-version=2.56 --expand-div -G8 --use-comm-section --macro-inc
+
 $(BUILD_DIR)/$(BASENAME).$(VERSION).ld: $(LD_SCRIPT) $(TOOLS_DIR)/ld_shift.py
 	@mkdir -p $(dir $@)
 	$(PYTHON) $(TOOLS_DIR)/ld_shift.py $< $@ $(SHIFT_PAD)

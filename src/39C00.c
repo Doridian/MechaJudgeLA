@@ -10,8 +10,6 @@
 #include "A16C.h"
 
 /* Commons (every object reads them with lui/lw): their owners aren't known. */
-extern s32 D_8009FAA4;
-extern s32 D_8009FA0C; /* 1: the screen is 640 wide (A16C's func_80019D90) */ /* a time: what UnkStruct_800498F0's unk4 is compared with */
 
 /* func_80049420's: the tFUN chunk's entries and how many. */
 static UnkStruct_80049420 *D_8009F770;
