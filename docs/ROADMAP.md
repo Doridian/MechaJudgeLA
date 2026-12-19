@@ -117,8 +117,10 @@ point; upstream's `tools/extract_mode2.py` is replaced. docs/LAYOUT.md,
 
 - [x] Candidate compilers (upstream's research: GCC 2.7.2 PSX `-O2` and
       the Cygnus 2.7.2-970404 lane, chosen per unit).
-- [ ] **One compiler setting per object**, proved on each object, as in
-      FutureTankSR (docs/RESEARCH.md has the evidence so far).
+- [x] **One compiler setting for the game**: Sony's GCC 2.7.2-970404
+      (`gcc-2.7.2-cdk`) `-O2 -G4`, ASPSX 2.56, matching 371 of upstream's
+      435 game units with no per-unit flags (docs/DECOMPILING.md, "The
+      compiler"); each object confirms it as it is decompiled.
 - [x] **The libraries**: Psy-Q 4.1 with newer libpad, libcd and
       libpress objects, matched with lab313ru's signatures and named
       (`make symbols`: `lib_objects.<v>.txt`, 300 names below a marker in
@@ -132,9 +134,12 @@ point; upstream's `tools/extract_mode2.py` is replaced. docs/LAYOUT.md,
 Matching C for all of EA's code, leaves first, one object at a time, in
 `src/<object>.c` with its own `include/<object>.h`:
 
-- [ ] `INCLUDE_ASM` for what isn't C yet; `make progress` counts C
+- [x] `INCLUDE_ASM` for what isn't C yet; `make progress` counts C
       against asm, per version.
-- [ ] m2c, `tools/fdiff.py`, the permuter, maspsx in the loop.
+- [x] m2c, `tools/fdiff.py`, the permuter, maspsx in the loop
+      (docs/DECOMPILING.md).
+- [x] The first object: `34DB0` (10 functions), matching in us, eu and
+      de; the object model's base in `include/game/object.h`.
 - [ ] **Upstream's 522 functions moved into their objects** and typed
       to the rules below; each keeps matching in us and is checked in eu
       and de.
@@ -142,7 +147,7 @@ Matching C for all of EA's code, leaves first, one object at a time, in
       bss defined by its C, typed (`data_split.txt`).
 - [ ] eu and de from the same C, their differences `#if VERSION_EU` /
       `#if VERSION_DE`.
-- [ ] NON_MATCHING drafts beside their asm, `make nonmatching-check`.
+- [x] NON_MATCHING drafts beside their asm, `make nonmatching-check`.
 - [ ] The rest of the game's objects.
 
 Rules for the C, from the start, so it ports cleanly (CLAUDE.md):

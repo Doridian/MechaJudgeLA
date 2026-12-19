@@ -1,0 +1,242 @@
+# Decompiling
+
+How the C is written and checked (docs/ROADMAP.md, phase 4).  The C is in
+`src/<object>.c`, one file per object of `objects.us.txt` (the game's
+objects, named by us's image offset, the same in every version).  The
+method is FutureTankSR's (`../FutureTankSR/docs/DECOMPILING.md`), with
+this game's compiler, versions and object model; `34DB0` (one kind of
+object and its tracks) is the first object in C and shows each step.
+
+Upstream's 522 matching functions (`src/game/<address>.c`,
+`config/us/matching_units.json`) are a separate lane (`make
+verify-matching`): they are drafts for the objects they belong to, taken
+into `src/<object>.c` and typed when that object is decompiled.  The lane
+stays whole (its report and tests count its 522) until it is retired,
+once the objects hold its functions; `src/game/` is not built into the
+executable.
+
+## The pipeline
+
+- **An object is C when `src/<object>.c` exists.**  `tools/layout.py`
+  then makes its text a `c` subsegment of `fc.<v>.yaml`; splat writes no
+  `asm/<object>.s` but one `asm/nonmatchings/<object>/<function>.s` per
+  function the file still has as `INCLUDE_ASM("asm/nonmatchings/<object>",
+  <function>);` (include/common.h; the asm goes in through maspsx's
+  `__maspsx_include_asm_hack_`).  `tools/c_stub.py <object>` writes the
+  file with every function `INCLUDE_ASM`: it builds and matches as it is,
+  and is where an object starts.
+- **The rule** (Makefile): `cpp -P -undef -nostdinc -I include -I src
+  -DVERSION_<V>=1 | cc1 -quiet -G4 -O2 | maspsx --aspsx-version=2.56
+  --expand-div -G4 --use-comm-section --macro-inc | as`, with cc1 Sony's
+  GCC 2.7.2 (below, "The compiler").  A file that needs other flags gets a
+  target-specific line; none does yet.  `tools/cc.sh` is the same pipeline
+  as one command (the permuter's compiler).
+- **Data** stays in `asm/data/` until the C defines it, then
+  `data_split.txt` places the C's (below, "Data").
+- **The link**: `tools/data_split.py <v> --prelink` checks every C object
+  against `data_split.txt` and writes the link's list of undefined symbols
+  without what the C defines.
+- **eu and de** build from the same C: `vermap.<v>.txt` (`tools/vermap.py`)
+  names their functions and data with us's names at their addresses (a
+  function whose code differs is still mapped, and `--functions` says
+  which); a version's own symbols with no us counterpart are
+  `<name>_<v>`.  Differences are `#if VERSION_EU` / `VERSION_DE`.
+
+## The loop
+
+One object at a time, leaves first (the objects that call least of the
+others; `tools/objects.py --explain` and the call graph).  For object `X`
+(us extracted, `make clean && make VERSION=us extract` first):
+
+1. **Claim it.**  `tools/c_stub.py X`, then `tools/layout.py us && make
+   VERSION=us extract && make VERSION=us`: still matching, now with
+   `asm/nonmatchings/X/*.s`.  Write `include/X.h` with the prototypes of
+   X's functions, in address order, as they become known.  Prototypes of
+   other objects' functions go in *their* headers (`include/4214.h` for
+   the allocator), even while those are asm: one header per object keeps
+   parallel work out of each other's files.
+2. **Draft a function.**  `tools/m2c.sh <function>` (m2c with every header
+   of `include/` as context).  Type it: Psy-Q's calls from `include/psyq/`,
+   the game's structs from `include/game/` or the owner's header; no byte
+   offsets, no `void *` for an object.
+3. **Replace its `INCLUDE_ASM`** with the C, `make VERSION=us`, and
+   `tools/fdiff.py <function>` (the original's words against the build's;
+   relocated fields masked).  Iterate until it says OK.  `tools/permute.sh
+   <function>` sets up the permuter when the difference is register
+   allocation or scheduling: `nice -n 10 .venv/bin/python3
+   tools/decomp-permuter/permuter.py -j8 permuter/nonmatchings/<function>`;
+   read what it finds for the idea, not the code.
+4. **Data.**  When X's functions are C, its data is next: define it in
+   the C (typed, in the original's order, `tools/data_c.py` for a first
+   initializer), `tools/data_split.py us --add X` for the
+   `data_split.txt` line, then `tools/layout.py` for each version, extract
+   and build.
+5. **eu and de.**  `make clean && make VERSION=eu extract && make
+   VERSION=eu` (then de); `tools/vermap.py --functions X` lists the
+   functions a version changed; fix them with `#if` and `tools/fdiff.py`.
+6. **Near misses** that resist stay `INCLUDE_ASM` with their C beside them
+   (below), so the build keeps matching.
+7. **Check and commit**: every version from `make clean` (extract, `make
+   check`, `layout-check`, `nonmatching-check`), `shift-check` after data
+   moved, `make selftest`; `make progress`.
+
+## Data
+
+Each C object's `.rodata`, `.data`, `.sdata`, `.sbss` and `.bss` is placed
+by a line of `data_split.txt`:
+
+    # object  section  size    us          eu          de
+
+The size is the compiler's (`tools/data_split.py` fails the link when it
+isn't; `us=..,eu=..` where the versions' C differs, `-` for none); the
+addresses are where the data starts in each version.  `tools/layout.py`
+cuts the asm's data there, so the rest stays asm around it.
+
+- Globals in `.data` need an initializer, or GCC makes them commons
+  (`--use-comm-section`), which are not the object's data.  GCC 2.7.2
+  emits them in definition order: define them in the original's.
+- Data the C only uses stays `extern` (in the owner's header) until the
+  owner is C.
+- `$gp`: maspsx makes an access `$gp`-relative only for a symbol the file
+  defines in `.sdata`/`.sbss` or declares as a common, at `-G4` (4 bytes
+  or less); an `extern` gets `lui`/`addiu`.  The C has to say which.
+
+## Headers
+
+- `include/common.h`: the types (`s32`, `u8`, ...), `INCLUDE_ASM`,
+  `SIZE_CHECK`, `ARRAY_COUNT`, the version macros.  Upstream's
+  `include/game/types.h` defines the same types under the same guard, so
+  the two lanes' headers mix.
+- `include/psyq/`: Psy-Q's libraries as we declare them, from the
+  documented API, not Sony's headers.
+- `include/<object>.h`: what object X exports (prototypes, its globals as
+  `extern`, structs only it owns), in address order.
+- `include/game/<topic>.h`: structs shared by several objects.
+  `game/object.h` is the object model (below).
+- A struct whose meaning isn't known is `UnkStruct_<address>` (the
+  address of a global of the type, or of the function that shows it best),
+  its fields `unkXX` by offset, each with a comment when something is
+  known; `SIZE_CHECK(type, size)` after it, marked `(the part known)` when
+  the struct goes on.  `tools/structs.py --check` (in `make layout-check`)
+  fails on a struct defined twice, one without a `SIZE_CHECK`, or headers
+  that don't compile together.
+
+## The objects of the game
+
+Most of the game's code is kinds of objects built on one base, which
+`include/game/object.h` has as far as it is known:
+
+- **The record**: each object comes from a record of a mission file's
+  `tACT` chunks (the tag 0x74414354), `UnkStruct_8003C2A4`; each kind's
+  record goes on past the common part (34DB0's is 0x60 bytes).
+- **The base**: `UnkStruct_8003C14C`, 0x64 bytes, which 2B10C's
+  `func_8003C14C` fills from the record.  Each kind is a struct of its
+  owner's that starts with it (`UnkStruct_80043430` in `include/30BD0.h`,
+  0xAC bytes), allocated with 4214's `func_80017EBC(size, kind)`.
+- **The handler** at +0x24: `s32 (*)(s32 msg, UnkStruct_8003C14C *obj,
+  s32, s32)`.  A kind's handler calls `func_8003C7B8` first, switches on
+  the message (an unsigned switch: `switch ((u32) msg)` matches, a signed
+  one doesn't), and passes what it doesn't handle to `func_8003C980`, the
+  default.  It takes the base and casts it to its kind where it needs the
+  kind's fields.
+
+## Near misses
+
+A function that doesn't match yet keeps its C next to its asm:
+
+    #ifdef NON_MATCHING
+    /* 4 differing words (us 4, eu 4, de 4): the multiply's register */
+    s32 func_80044B34(...) { ... }
+    #else
+    INCLUDE_ASM("asm/nonmatchings/34DB0", func_80044B34);
+    #endif
+
+`tools/nonmatching.py` (`make nonmatching-check`) compiles every such file
+with `-DNON_MATCHING` and fails when a function differs in more words than
+its comment records for the version.
+
+## Fakes
+
+When a near miss only matches with C nobody would have written (a dead
+statement, a variable used once just to move a register, a statement
+order that makes no sense), it may go in as a match, with the oddity
+marked where it is:
+
+    /* fake: <what it does and why only it matches> */
+
+`make progress` counts the markers per object; they are burned down later.
+A fake never changes behaviour on PC: when it would, the port's correct
+code goes beside it under `#ifdef TARGET_PC`.
+
+## Pitfalls
+
+- **Struct copies.**  Three words loaded, then three stored, is a struct
+  assignment (34DB0's `func_80044610` copies `unk28` whole:
+  `UnkStruct_80044610`); field by field interleaves the loads and stores.
+- **The arguments a callee takes.**  A missing `move $a1, ...` before a
+  call can mean the callee takes fewer arguments: check its asm
+  (`func_800427E8` takes one).
+- **Parameters as variables.**  A parameter reused as the loop variable,
+  or as the temporary of a later computation, keeps the original's
+  registers where a new local takes another (`func_800445B0`,
+  `func_80044B34`'s `arg3`).
+- **Statement order is register order**, and a chain (`a = b = x`) or a
+  read back of what was just stored (`track->unk4 = ...; entry =
+  track->unk4;`) decides what is reloaded.
+- **Shared subexpressions**: `a->b != NULL && a->b->c != NULL` written
+  out in full, not with locals, matched `func_80044610`; locals moved its
+  registers.
+- **`--use-comm-section` and `.comm`**: an uninitialised global is a
+  common, not the object's data (above, "Data").
+
+## Names
+
+`symbol_addrs.<v>.txt` has every name, with its evidence on the line above
+it; Psy-Q's library names are generated by `tools/gen_symbols.py`
+(docs/LIBRARIES.md).  Everything else keeps its address name
+(`func_80044610`, `D_8009AA38`), us's address in every version.
+
+## The compiler
+
+Future Cop's game code was built with **Sony's GCC 2.7.2 (`gcc-2.7.2-cdk`,
+the PlayStation SDK's build, version string 2.7.2-970404) at `-O2 -G4`**,
+assembled by Psy-Q's ASPSX, which maspsx reproduces as
+**`--aspsx-version=2.56 --expand-div -G4`**.  The Makefile has it as
+`CC1`, `CFLAGS`, `MASPSX_FLAGS`.  This is not FutureTankSR's
+compiler (Psy-Q's `gcc-2.7.2-psx`, `-G8`).
+
+### The evidence
+
+Upstream's 435 matching game units (the libraries left out), compiled
+from their C as it is, through the plain pipeline (no asm patching, no
+per-unit flags), with every compiler at `-G0`, `-G4` and `-G8` and every
+ASPSX version maspsx knows; a unit matches when every word is the
+original's, relocated fields masked.  The tool is
+`scratch/compiler/sweep.py` of the main checkout, its result
+`scratch/compiler/result.tsv`.
+
+| toolchain (ASPSX 2.56) | match |
+| --- | ---: |
+| **gcc-2.7.2-cdk -O2 -G4** | **371/435** |
+| gcc-2.7.2-cdk -O2 -G8 | 369 |
+| gcc-2.7.2-psx -O2 -G4 | 269 |
+| gcc-2.7.2-cdk -O2 -G0 | 255 |
+| gcc-2.6.3-psx -O2 -G4 | 247 |
+| gcc-2.8.0-psx, 2.8.1-psx -O2 -G4 | 119 |
+| ASPSX 2.08, 2.21, 2.34 (any compiler) | 70 at most |
+
+- **ASPSX**: 2.56, 2.67, 2.77 and 2.86 give the same bytes for every
+  unit; 2.56 stays until a function separates them.
+- **-G4 over -G8**: two units (`func_80021998`, `func_80021DAC`) match at
+  `-G4` only, none at `-G8` only.
+- **The rest**: 22 units match with `gcc-2.6.3-psx` or `gcc-2.7.2-psx`
+  but not the CDK compiler, and 25 with none.  They are scattered thinly
+  among CDK matches, every object has CDK matches, and the misses' C was
+  tuned against upstream's compilers; so the whole game has one setting
+  and those units are rewritten for it when their objects are decompiled.
+  34DB0's `func_80044AE8`, one of the 22, matches with the CDK compiler
+  in `src/34DB0.c`, and the object as a whole matches worse with either
+  `-psx` compiler.
+
+The libraries are Psy-Q's (docs/LIBRARIES.md), matched as bytes; they
+stay assembled, so their compiler isn't needed.

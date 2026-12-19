@@ -107,7 +107,7 @@ segments:
       - [0x2FD70, asm, 2FD70]
       - [0x30BD0, asm, 30BD0]
       - [0x34A60, asm, 34A60]
-      - [0x34DB0, asm, 34DB0]
+      - [0x34DB0, c, 34DB0]
       - [0x356F8, asm, 356F8]
       - [0x3803C, asm, 3803C]
       - [0x39C00, asm, 39C00]

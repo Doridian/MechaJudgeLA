@@ -12,8 +12,9 @@ This is a fork of TheGh0stShip's
 executable verified and split with splat, the compiler pinned, and 522
 functions (51,512 bytes) matched byte for byte, one function per file.
 This fork widens the goal to all three releases from one source tree,
-every object fully typed, and the port. Nothing new is decompiled yet:
-docs/ROADMAP.md has the plan, and the build is reorganized first.
+every object fully typed, and the port. All three executables and discs
+rebuild byte for byte from their pieces, and decompilation by object has
+begun (docs/DECOMPILING.md); docs/ROADMAP.md has the plan.
 
 ## Discs
 

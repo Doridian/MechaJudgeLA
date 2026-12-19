@@ -84,6 +84,20 @@ was added to the matching manifest. Address-bearing references are resolved at
 link time so `%hi`/`%lo` carry behavior matches retail, including small-data
 units compiled with `-G4` and the recovered `$gp` value `0x8009F214`.
 
+### One setting (2026-12-19)
+
+Upstream's 435 matching game units, compiled from their C as it is with
+every compiler (2.6.3, 2.7.2 PSX, 2.7.2-970404, 2.8.0, 2.8.1), `-G0`,
+`-G4`, `-G8` and ASPSX 2.08 to 2.86, through the plain pipeline (no
+per-unit flags, no asm patching): Cygnus GCC 2.7.2-970404 at `-O2 -G4`
+with ASPSX 2.56 or later matches 371, more than any other setting (2.7.2
+PSX 269, 2.6.3 247, 2.8.x 119).  The units that match only with another
+compiler are scattered thinly among 2.7.2-970404 matches in every object,
+so the game has one setting, now the build's; docs/DECOMPILING.md, "The
+compiler", has the table.  34DB0, the first object decompiled with it,
+matches whole, including `func_80044AE8`, one of the units upstream
+matched with 2.6.3 only.
+
 ## Cross-project executable comparison
 
 `tools/cross_corpus_matches.py` compares audited Future Cop function ranges

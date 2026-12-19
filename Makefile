@@ -48,19 +48,22 @@ LD        = $(CROSS)ld
 # but what the asm says (-G0), and the GTE's instructions as macros.
 ASFLAGS   = -EL -march=r3000 -mtune=r3000 -mabi=32 -no-pad-sections -G0 -I include
 
-# The compiler, for the game's own code, once there is C in the build
-# (docs/ROADMAP.md, phase 3: one setting per object, proved on it).  The
-# toolchain is tools/bootstrap_toolchain.sh's (.toolchain/): Psy-Q's GCCs
-# as decompals/old-gcc builds them, and maspsx in place of ASPSX.
+# The compiler for the game's code: Cygnus GCC 2.7.2-970404 (Psy-Q's CDK
+# build) at -O2 -G4, the only setting that matches upstream's functions in
+# every object without patching the asm (docs/DECOMPILING.md, "The
+# compiler").  ASPSX 2.56 to 2.86 build the same on everything so far:
+# 2.56 until a function tells them apart.  The toolchain is
+# tools/bootstrap_toolchain.sh's (.toolchain/): decompals/old-gcc's
+# builds, and maspsx in place of ASPSX.
 TOOLCHAIN    = .toolchain
 VERSION_DEFINE := -DVERSION_$(shell echo $(VERSION) | tr a-z A-Z)=1
 CPP          = cpp -P -undef -nostdinc
 CPPFLAGS     = -I include -I src $(VERSION_DEFINE)
-CC1          = $(TOOLCHAIN)/gcc-2.7.2-psx/cc1
-CFLAGS       = -quiet -G8
+CC1          = $(TOOLCHAIN)/gcc-2.7.2-cdk/cc1
+CFLAGS       = -quiet -G4
 OPT_FLAGS    = -O2
 MASPSX       = $(PYTHON) $(firstword $(wildcard $(TOOLCHAIN)/maspsx-*/maspsx.py))
-MASPSX_FLAGS = --aspsx-version=2.56 --expand-div -G8 --use-comm-section --macro-inc
+MASPSX_FLAGS = --aspsx-version=2.56 --expand-div -G4 --use-comm-section --macro-inc
 
 CONFIG    = $(BASENAME).$(VERSION).yaml
 LD_SCRIPT = $(BASENAME).$(VERSION).ld
@@ -85,7 +88,7 @@ C_OBJS   := $(sort $(filter %.c.o,$(O_FILES)))
 CDSECTOR_LIB = build/tools/libcdsector.so
 
 .PHONY: all setup toolchain check disc-check extract exe disc clean distclean selftest layout-check \
-	find-abs shift-check shift-build stamp symbols \
+	find-abs shift-check shift-build stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
 	units-check offline-decomp-status
 
@@ -137,6 +140,7 @@ layout-check:
 	$(PYTHON) $(TOOLS_DIR)/layout.py --check $(VERSION)
 	$(PYTHON) $(TOOLS_DIR)/objects.py --check
 	$(PYTHON) $(TOOLS_DIR)/vermap.py --check
+	$(PYTHON) $(TOOLS_DIR)/structs.py --check
 
 # Psy-Q's library names and objects from their signatures (tools/libmatch.py,
 # docs/LIBRARIES.md): symbol_addrs.<v>.txt below its marker, lib_objects.<v>.txt.
@@ -147,6 +151,15 @@ symbols:
 	$(PYTHON) $(TOOLS_DIR)/objects.py
 	$(PYTHON) $(TOOLS_DIR)/vermap.py
 	for v in $(VERSIONS); do $(PYTHON) $(TOOLS_DIR)/layout.py $$v; done
+
+# how much of the game's text and data is C (docs/DECOMPILING.md)
+progress: $(ELF)
+	$(PYTHON) $(TOOLS_DIR)/progress.py $(VERSION) -v
+
+# the near misses (#ifdef NON_MATCHING) differ in no more words than their
+# comments record
+nonmatching-check: $(ELF)
+	$(PYTHON) $(TOOLS_DIR)/nonmatching.py --check $(VERSION)
 
 # what CI checks without a disc
 selftest: $(CDSECTOR_LIB)
@@ -162,24 +175,42 @@ $(OBJ_DIR)/%.s.o: %.s
 	@mkdir -p $(dir $@)
 	$(AS) $(ASFLAGS) -o $@ $<
 
-# C (src/<object>.c, once objects are decompiled): cpp, cc1, maspsx, as.
-# The functions not yet C are INCLUDE_ASM'd from asm/nonmatchings/.
+# C (src/<object>.c, docs/DECOMPILING.md): cpp, cc1, maspsx, as.  The
+# functions not yet C are INCLUDE_ASM'd from asm/nonmatchings/; as --MD
+# lists them, cpp -MMD the headers.  GCC puts read-only data in .rdata,
+# which maspsx calls .rodata, as splat's linker script does.
 $(OBJ_DIR)/src/%.c.o: src/%.c
 	@mkdir -p $(dir $@)
 	$(CPP) $(CPPFLAGS) -MMD -MP -MT $@ -MF $(@:.o=.d) $< \
 		| $(CC1) $(CFLAGS) $(OPT_FLAGS) -o - \
 		| $(MASPSX) $(MASPSX_FLAGS) \
-		| $(AS) $(ASFLAGS) -o $@
+		| $(AS) $(ASFLAGS) --MD $(@:.o=.asd) -o $@
+	@sed -i -e 's/ stdin\b//' $(@:.o=.asd)
+	@tr ' \\' '\n\n' < $(@:.o=.asd) | grep -v ':$$' | grep . | sed 's/$$/:/' >> $(@:.o=.asd)
 
--include $(C_OBJS:.o=.d)
+-include $(C_OBJS:.o=.d) $(C_OBJS:.o=.asd)
+
+### Per-file flags (paths under src/, the same in every version), e.g.
+#   $(OBJ_DIR)/src/12345.c.o: OPT_FLAGS = -O1
+# so far every object is -O2 with the flags above.
 
 $(BUILD_DIR)/$(BASENAME).$(VERSION).ld: $(LD_SCRIPT) $(TOOLS_DIR)/ld_shift.py
 	@mkdir -p $(dir $@)
 	$(PYTHON) $(TOOLS_DIR)/ld_shift.py $< $@ $(SHIFT_PAD)
 
-$(ELF): $(O_FILES) $(LINK_LD) undefined_syms_auto.$(VERSION).txt undefined_funcs_auto.$(VERSION).txt
+# Before the link: every C object's data is where data_split.txt places it
+# (nothing else in a section it isn't placed in), and what the C defines is
+# taken out of splat's undefined_syms_auto (an assignment there would win
+# over the C's definition, and stay where it is in a shifted build).
+UNDEF_SYMS = $(OBJ_DIR)/undefined_syms.$(VERSION).txt
+
+$(UNDEF_SYMS): $(C_OBJS) undefined_syms_auto.$(VERSION).txt data_split.txt $(TOOLS_DIR)/data_split.py
 	@mkdir -p $(dir $@)
-	$(LD) -EL -T undefined_syms_auto.$(VERSION).txt -T undefined_funcs_auto.$(VERSION).txt \
+	$(PYTHON) $(TOOLS_DIR)/data_split.py $(VERSION) --prelink $@ $(C_OBJS)
+
+$(ELF): $(O_FILES) $(LINK_LD) $(UNDEF_SYMS) undefined_funcs_auto.$(VERSION).txt
+	@mkdir -p $(dir $@)
+	$(LD) -EL -T $(UNDEF_SYMS) -T undefined_funcs_auto.$(VERSION).txt \
 		-T $(LINK_LD) -Map $(BUILD_DIR)/$(BASENAME).$(VERSION).map --no-check-sections --emit-relocs -o $@
 
 $(EXE_OUT): $(ELF) $(TOOLS_DIR)/psxexe.py $(CONFIG)

@@ -34,3 +34,4 @@ __pycache__/
 /scratch/
 .claude/worktrees/
 tools/psyq_sigs/
+permuter/

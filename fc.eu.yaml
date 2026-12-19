@@ -108,7 +108,7 @@ segments:
       - [0x302C8, asm, 2FD70]
       - [0x31128, asm, 30BD0]
       - [0x34FB8, asm, 34A60]
-      - [0x35308, asm, 34DB0]
+      - [0x35308, c, 34DB0]
       - [0x35C50, asm, 356F8]
       - [0x3859C, asm, 3803C]
       - [0x3A188, asm, 39C00]
