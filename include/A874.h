@@ -12,4 +12,7 @@ void func_8001AF84(UnkStruct_8009AA38 *m, SVECTOR *in, SVECTOR *out, s32 n);
    distance.) */
 s32 func_8001A100(UnkStruct_80044610 *arg0);
 
+/* n vertices turned by m, not moved (30BD0's func_80040874). */
+void func_8001B148(UnkStruct_8009AA38 *m, SVECTOR *in, SVECTOR *out, s32 n);
+
 #endif /* OBJ_A874_H */

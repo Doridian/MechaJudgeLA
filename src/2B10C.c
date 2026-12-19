@@ -670,7 +670,7 @@ s32 func_8003BFD0(s32 *chunk, s32 size) {
                 func_80044770((UnkStruct_80044770 *) chunk);
                 break;
             case 0x5D:
-                func_80040DCC((UnkStruct_8003C2A4 *) chunk);
+                func_80040DCC((UnkStruct_80040DCC *) chunk);
                 break;
             case 0x5C:
                 func_8006EAF0((UnkStruct_8003C2A4 *) chunk);
@@ -1333,9 +1333,9 @@ u8 func_8003F2AC(UnkStruct_8003C14C *obj, s32 dt) {
     }
     if ((obj->unkF & 1) && (obj->unk7 >= 0 || obj->unk4 > 0)) {
         obj->unkF = (obj->unkF & ~1) | 8;
-        if (obj->unk20->unk4 == 0x5D && ((UnkStruct_80043430 *) obj)->unk6C != NULL) {
-            func_800498F0(((UnkStruct_80043430 *) obj)->unk6C);
-            ((UnkStruct_80043430 *) obj)->unk6C = NULL;
+        if (obj->unk20->unk4 == 0x5D && ((UnkStruct_80040E60 *) obj)->unk6C != NULL) {
+            func_800498F0(((UnkStruct_80040E60 *) obj)->unk6C);
+            ((UnkStruct_80040E60 *) obj)->unk6C = NULL;
         }
     }
     return obj->unkF & 1;

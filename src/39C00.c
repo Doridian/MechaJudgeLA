@@ -344,7 +344,7 @@ UnkStruct_800498F0 *func_80049C38(UnkStruct_80049C38 *record, s32 arg1) {
     if (c < 0) {
         c = func_80019668() & 0xFFF;
     }
-    func_80049980(obj, record->unk8[0], record->unk8[2], height + (record->unk16 << 4), record->unk18 << 4,
+    func_80049980(obj, record->unk8.unk0, record->unk8.unk8, height + (record->unk16 << 4), record->unk18 << 4,
                   record->unk1A << 4, a, b, c);
     return obj;
 }
