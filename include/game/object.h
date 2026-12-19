@@ -75,11 +75,19 @@ typedef struct UnkStruct_8003C9FC {
 } UnkStruct_8003C9FC;
 SIZE_CHECK(UnkStruct_8003C9FC, 0xC);
 
+struct UnkStruct_8005B934;
+struct UnkStruct_8005CA04;
+
 /* What an UnkStruct_8003C980's unk48 points to: the part known. */
 typedef struct UnkStruct_8003F428 {
-    s32 unk0;
+    /* what it belongs to, which the handler finds through the object's
+       unk1C (48F14's pools' elements: func_8005B934, func_8005CA04) */
+    union {
+        struct UnkStruct_8005B934 *unk0;
+        struct UnkStruct_8005CA04 *unk1;
+    } unk0;
     /* a message, the object, two arguments (func_8003F428) */
-    void (*unk4)(s32, struct UnkStruct_8003C14C *, s32, s32);
+    s32 (*unk4)(s32, struct UnkStruct_8003C14C *, s32, s32);
 } UnkStruct_8003F428;
 SIZE_CHECK(UnkStruct_8003F428, 8); /* (the part known) */
 

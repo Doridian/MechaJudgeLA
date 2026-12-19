@@ -3,7 +3,9 @@
 #define OBJ_48F14_H
 
 #include "common.h"
+#include "2B10C.h"
 #include "39C00.h"
+#include "5CCC4.h"
 #include "game/object.h"
 #include "game/player.h"
 
@@ -28,6 +30,103 @@ typedef struct UnkStruct_80060E28 {
     struct UnkStruct_800614BC *unk4[0x80];
 } UnkStruct_80060E28;
 SIZE_CHECK(UnkStruct_80060E28, 0x204);
+
+/* An element of D_800A22A0's pool (0x38 bytes; func_8005BDE4 makes it,
+   its handler is func_8005B934). */
+typedef struct UnkStruct_8005B934 {
+    struct UnkStruct_8005B934 *unk0; /* the next */
+    UnkStruct_8002AD58 *unk4;
+    UnkStruct_8002AD58 *unk8; /* what it is for (func_8005BCD4 finds it by it) */
+    s32 unkC;
+    s32 unk10; /* unk4's unk8 when it was set: another, it has gone */
+    s32 unk14; /* unk8's the same */
+    s32 unk18; /* frames left */
+    u16 unk1C;
+    u8 unk1E;
+    u8 unk1F;
+    UnkStruct_8003F428 unk20; /* its handler, as 2FD70's func_800402DC takes it */
+    u8 unk28[2];
+    u8 unk2A; /* flags: 1, it goes (func_8005BD20); 2 */
+    u8 unk2B;
+    UnkStruct_80044610 unk2C;
+} UnkStruct_8005B934;
+SIZE_CHECK(UnkStruct_8005B934, 0x38);
+
+/* An element of D_800A22B0's pool (0x60 bytes; func_8005CBCC makes it,
+   its handler is func_8005CA04): the part known. */
+typedef struct UnkStruct_8005CA04 {
+    struct UnkStruct_8005CA04 *unk0; /* the next */
+    UnkStruct_8002AD58 *unk4;
+    UnkStruct_8002AD58 *unk8; /* what it is for (func_8005CB80 finds it by it) */
+    s32 unkC;
+    s32 unk10; /* unk4's unk8 when it was set: another, it has gone */
+    s32 unk14; /* unk8's the same */
+    s32 unk18; /* frames left */
+    u16 unk1C;
+    u8 unk1E;
+    u8 unk1F;
+    UnkStruct_8003F428 unk20; /* its handler, as 2FD70's func_800402DC takes it */
+    u8 unk28; /* flags: 1, it goes (func_8005C0C0); 2 */
+    u8 unk29;
+    u8 unk2A;
+    u8 unk2B;
+    UnkStruct_80044610 unk2C;
+    u8 unk38[0x28];
+} UnkStruct_8005CA04;
+SIZE_CHECK(UnkStruct_8005CA04, 0x60); /* (the part known) */
+
+/* One of a shield's twelve sparks (func_8005CEA8 sets it up,
+   func_8005D060 moves it). */
+typedef struct UnkStruct_8005CEA8 {
+    UnkStruct_80044610 unk0; /* its direction, 0x10000 long */
+    s16 unkC[2]; /* two angles, unk18 the one in use */
+    s16 unk10[2];
+    s32 unk14; /* when it turns next (D_8009FAA4's) */
+    u8 unk18;
+    u8 unk19; /* flags: 1 */
+    u8 unk1A[2];
+} UnkStruct_8005CEA8;
+SIZE_CHECK(UnkStruct_8005CEA8, 0x1C);
+
+/* A shield round an actor (func_8005D3FC; D_800A22F0 has four), 0x1B0
+   bytes. */
+typedef struct UnkStruct_8005D3FC {
+    UnkStruct_8006C84C *unk0; /* what 5CCC4 draws it with */
+    UnkStruct_8002AD58 *unk4; /* the actor */
+    s32 unk8; /* its unk8: another, it has gone */
+    s32 unkC; /* when it goes (D_8009FAA4's) */
+    s32 unk10;
+    s32 unk14;
+    UnkStruct_8009AA38 unk18; /* the actor's model's matrix and place */
+    s16 unk48; /* its size */
+    s16 unk4A; /* how fast it grows */
+    s16 unk4C; /* the size it grows to */
+    s16 unk4E;
+    u16 unk50;
+    u16 unk52; /* flags: 1, it is on; 4 */
+    s32 unk54; /* which of the player's (UnkStruct_800471C4's unk84, unk8A) */
+    UnkStruct_8005CEA8 unk58[12];
+    u8 unk1A8[3]; /* its colour */
+    u8 unk1AB[3]; /* its colour while unk1AE counts down */
+    s8 unk1AE;
+    u8 unk1AF;
+} UnkStruct_8005D3FC;
+SIZE_CHECK(UnkStruct_8005D3FC, 0x1B0);
+
+/* An entry of D_800A2300 (func_80060838 makes them; func_8005FF70 finds
+   one by its unk0): 0x30 bytes. */
+typedef struct UnkStruct_800A2300 {
+    u8 unk0;
+    u8 unk1;
+    u16 unk2;
+    u8 unk4[2];
+    s16 unk6;
+    s16 unk8;
+    s16 unkA;
+    s16 unkC;
+    u8 unkE[0x22];
+} UnkStruct_800A2300;
+SIZE_CHECK(UnkStruct_800A2300, 0x30); /* (the part known) */
 
 void func_80059DB0(void);
 void func_8005A044(void);
@@ -55,6 +154,16 @@ void func_8005AB8C(UnkStruct_80047088 *obj, u8 *arg1, UnkStruct_80044610 *arg2);
    3D084's D_800A6F60, 0x5C or 0xC by the player, the top 3 bits of its
    unk23.) */
 void func_8005B088(UnkStruct_80044610 *pos, s32 colour, s32 arg2, s32 arg3);
+void func_8005B3D4(void);
+UnkStruct_8005B934 *func_8005BCD4(UnkStruct_8003BE2C *pool, UnkStruct_8002AD58 *actor);
+void func_8005BD20(UnkStruct_8003BE2C *pool, s32 dt);
+void func_8005C0C0(UnkStruct_8003BE2C *pool, s32 dt);
+UnkStruct_8005CA04 *func_8005CB80(UnkStruct_8003BE2C *pool, UnkStruct_8002AD58 *actor);
+void func_8005CEA8(UnkStruct_8005CEA8 *spark);
+/* 1 while the shield stays */
+u8 func_8005D8F4(UnkStruct_8005D3FC *shield, s32 dt);
+void func_8005DFF0(UnkStruct_8005D3FC *shield);
+void func_8005E074(UnkStruct_8005D3FC *shield);
 /* (2FD70's func_8003F570, each frame.) */
 void func_8005E0AC(s32 dt);
 /* (A place: 2FD70's func_8003F6E4, a player's.) */
@@ -64,6 +173,9 @@ void func_8005E1BC(void);
 /* Frees them (2FD70's func_8003F854). */
 void func_8005E22C(void);
 /* (3D084's func_8004D598, for an actor with 0x10000000 in its unk24.) */
+s32 func_8005FF70(s32 key);
+/* The cosine of a 0x800th of a turn, -0x10000 past it. */
+s32 func_8006062C(u32 angle);
 void func_800609F4(void);
 void func_80060A00(void);
 u32 func_80060DD8(u32 state);
