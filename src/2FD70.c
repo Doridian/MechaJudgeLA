@@ -5,6 +5,7 @@
 #include "4214.h"
 #include "48F14.h"
 #include "5F2F0.h"
+#include "psyq/libgpu.h"
 
 /* 2B10C's .sdata, still in the asm (14FA8's piece): commons, reached
    through $gp as the original does. */
@@ -13,7 +14,10 @@ s32 D_8009F310;
 s32 D_8009F314;
 u8 D_8009F31C;
 /* (4214's .sbss piece) */
-UnkStruct_800194DC *D_8009F70C; /* a pool of 0x100 blocks of 8 bytes */
+UnkStruct_8003FA34 *D_8009F708;
+UnkStruct_800194DC *D_8009F70C; /* a pool of 0x100 UnkStruct_8003FA34 */
+s32 D_8009F9B8;
+s32 D_8009FAA0;
 
 INCLUDE_ASM("asm/nonmatchings/2FD70", func_8003F570);
 
@@ -43,11 +47,101 @@ void func_8003F79C(void) {
 
 INCLUDE_ASM("asm/nonmatchings/2FD70", func_8003F854);
 
-INCLUDE_ASM("asm/nonmatchings/2FD70", func_8003FA34);
+void func_8003FA34(UnkStruct_8003BA50 *arg0) {
+    UnkStruct_8003FA34 *e;
 
-INCLUDE_ASM("asm/nonmatchings/2FD70", func_8003FAD4);
+    if (D_8009F70C == NULL || D_8009FA00 == 4 || D_8009FA00 == 0xD) {
+        func_8003BC0C(arg0);
+        return;
+    }
+    if (func_8003B838(arg0) != 0) {
+        e = func_800195A4(D_8009F70C);
+        if (e != NULL) {
+            e->unk4 = arg0;
+            if (D_8009F708 == NULL) {
+                e->unk0 = NULL;
+            } else {
+                e->unk0 = D_8009F708;
+            }
+            D_8009F708 = e;
+        }
+    }
+}
 
+void func_8003FAD4(void) {
+    u32 pixels[2];
+    RECT rect;
+    UnkStruct_8003FA34 *e;
+
+    e = D_8009F708;
+    func_8003C590(0);
+    func_8003C590(1);
+    for (; e != NULL; e = e->unk0) {
+        func_8003BC0C(e->unk4);
+    }
+    func_80019584(D_8009F70C);
+    pixels[0] = 0xC210C210;
+    pixels[1] = 0xC210C210;
+    D_8009F9B8 = 0x13E;
+    D_8009FAA0 = 0x15E;
+    rect.x = 0x380;
+    rect.y = 0x100;
+    D_8009F70C = NULL;
+    D_8009F708 = NULL;
+    rect.w = 2;
+    rect.h = 2;
+    LoadImage(&rect, pixels);
+    DrawSync(0);
+}
+
+#ifdef NON_MATCHING
+/* 11 differing words (us 11, eu 11, de 11): arg0 and prev swap $s3 and $s4 */
+/* Stops the objects of record `index` attached to arg0 (or to nothing),
+   and forgets what was to be made for them (D_8009F30C). */
+void func_8003FB90(UnkStruct_8003BA50 *arg0, s32 index) {
+    s32 i;
+    UnkStruct_8003C14C *obj;
+    UnkStruct_8003FD74 *p;
+    UnkStruct_8003FD74 *prev;
+    UnkStruct_8003FD74 *next;
+
+    prev = NULL;
+    for (i = 0; i < 7; i++) {
+        for (obj = D_800A1070[i]; obj != NULL; obj = obj->unk0) {
+            if (obj->unk20->unk14 == index) {
+                if (obj->unk1C != NULL && obj->unk1C->unk38 == 0) {
+                    if (obj->unk1C->unk4.unk1.unk0 != arg0) {
+                        continue;
+                    }
+                } else if (arg0 != NULL) {
+                    continue;
+                }
+                if (obj->unk10 & 4) {
+                    func_8003CA80(obj);
+                } else {
+                    obj->unkF |= 1;
+                }
+            }
+        }
+    }
+    for (p = D_8009F30C; p != NULL; p = next) {
+        next = p->unk0;
+        if (p->unk10 == arg0 && p->unk4 == index) {
+            if (prev != NULL) {
+                prev->unk0 = next;
+            } else {
+                D_8009F30C = next;
+            }
+            p->unk0 = NULL;
+            func_800181D4(p);
+        } else {
+            prev = p;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/2FD70", func_8003FB90);
+#endif
 
 void func_8003FD10(s32 msg, UnkStruct_8003BA50 *arg1, s32 index) {
     switch (msg) {
@@ -55,7 +149,7 @@ void func_8003FD10(s32 msg, UnkStruct_8003BA50 *arg1, s32 index) {
             func_800402DC(arg1, index, NULL, 0, NULL);
             break;
         case 0x65:
-            func_8003FB90(arg1, index);
+            func_8003FB90(arg1, (u8) index);
             break;
     }
 }

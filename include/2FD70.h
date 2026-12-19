@@ -23,8 +23,18 @@ typedef struct UnkStruct_8003FD74 {
 SIZE_CHECK(UnkStruct_8003FD74, 0x20);
 
 
+/* An entry of D_8009F708's list (from D_8009F70C's pool): an actor
+   func_8003FAD4 passes to 2B10C's func_8003BC0C. */
+typedef struct UnkStruct_8003FA34 {
+    struct UnkStruct_8003FA34 *unk0; /* the next */
+    UnkStruct_8003BA50 *unk4;
+} UnkStruct_8003FA34;
+SIZE_CHECK(UnkStruct_8003FA34, 8);
+
 void func_8003F79C(void);
-void func_8003FB90(UnkStruct_8003BA50 *arg0, u8 index);
+void func_8003FA34(UnkStruct_8003BA50 *arg0);
+void func_8003FAD4(void);
+void func_8003FB90(UnkStruct_8003BA50 *arg0, s32 index);
 void func_8003FD10(s32 msg, UnkStruct_8003BA50 *arg1, s32 index);
 void func_8003FD6C(void);
 UnkStruct_8003FD74 *func_8003FD74(u8 index, s32 table, UnkStruct_8003BA50 *arg2, UnkStruct_8003D680 *arg3);

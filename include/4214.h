@@ -70,6 +70,8 @@ extern UnkStruct_8009F9F0 *D_8009FA28;
 /* A frame count (30BD0's func_800437E8 steps a quarter of its particles'
    colours each frame by it). */
 extern s32 D_8009FA50;
+/* 4 and 0xD: what 2FD70's func_8003FA34 does at once, not later */
+extern s32 D_8009FA00;
 extern UnkStruct_8009FA90 *D_8009FA90;
 
 #endif /* OBJ_4214_H */
