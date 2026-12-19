@@ -29,7 +29,8 @@ executable.
   -DVERSION_<V>=1 | cc1 -quiet -G4 -O2 | maspsx --aspsx-version=2.56
   --expand-div -G4 --use-comm-section --macro-inc | as`, with cc1 Sony's
   GCC 2.7.2 (below, "The compiler").  A file that needs other flags gets a
-  target-specific line; none does yet.  `tools/cc.sh` is the same pipeline
+  target-specific line: 3803C is built at `-G8` (below, "The
+  compiler").  `tools/cc.sh` is the same pipeline
   as one command (the permuter's compiler).
 - **Data** stays in `asm/data/` until the C defines it, then
   `data_split.txt` places the C's (below, "Data").
@@ -228,7 +229,11 @@ original's, relocated fields masked.  The tool is
 - **ASPSX**: 2.56, 2.67, 2.77 and 2.86 give the same bytes for every
   unit; 2.56 stays until a function separates them.
 - **-G4 over -G8**: two units (`func_80021998`, `func_80021DAC`) match at
-  `-G4` only, none at `-G8` only.
+  `-G4` only, none at `-G8` only.  But not every file was built at `-G4`: 3803C's strings of 5 to 8
+  bytes (`"%03ld"`, `"L%02d"`) are in the original's `.sdata`, where GCC
+  puts them only at `-G8` (its code is the same either way), so 3803C has
+  `-G8` in the Makefile.  A file's data, not its code, is what tells: look
+  at where its small strings and globals are.
 - **The rest**: 22 units match with `gcc-2.6.3-psx` or `gcc-2.7.2-psx`
   but not the CDK compiler, and 25 with none.  They are scattered thinly
   among CDK matches, every object has CDK matches, and the misses' C was

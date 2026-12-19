@@ -5,6 +5,7 @@
 #include "common.h"
 #include "game/object.h"
 #include "game/model.h"
+#include "psyq/libgpu.h"
 
 /* One of a list of 0x94 bytes that func_80017994 adds to (D_8009F588 the
    first), D_8009F9E4 the current one (func_80017B60): a position, three
@@ -16,8 +17,8 @@ typedef struct UnkStruct_80017994 {
     s32 unk1C;
     s32 unk20;
     s32 unk24;
-    UnkStruct_800188D0 unk28; /* unk58's inverse (func_80018860) */
-    UnkStruct_800188D0 unk58; /* from the angles (func_800188D0) */
+    UnkStruct_8009AA38 unk28; /* unk58's inverse (func_80018860) */
+    UnkStruct_8009AA38 unk58; /* from the angles (func_800188D0) */
     s32 unk88; /* its number, from 0 (func_80017B28 finds it) */
     struct UnkStruct_80017994 *unk8C; /* the next */
     struct UnkStruct_80017994 *unk90; /* the previous */
@@ -26,9 +27,84 @@ SIZE_CHECK(UnkStruct_80017994, 0x94);
 
 extern UnkStruct_80017994 *D_8009F9E4;
 
-/* The identity matrix. */
-extern UnkStruct_800188D0 D_8009AA38;
+/* The matrix a new object starts with (2B10C's func_8003C14C). */
+extern UnkStruct_8009AA38 D_8009AA38;
 
+/* In the .sbss after 4214's (its owner not known yet). */
+extern volatile s32 D_8009FA2C; /* a count of frames, read twice in a row (356F8's func_800462D0) */
+extern struct UnkStruct_80047088 *D_8009FA58[2]; /* one per player (356F8's func_80047554) */
+
+/* Two buffers of 0x34-byte and 0x1C-byte slots for the GPU's primitives,
+   each with how far it is filled (D_8009F9F0, D_8009FA90: a slot is taken
+   by stepping it on while it is below the end) and its end (D_8009FA28,
+   D_8009F9C0): 3803C's func_80047BE8 and func_80049100; 4214 steps the
+   second by 0x1C, 2B10C's func_8003C7B8 counts what is left. */
+typedef union UnkStruct_8009F9F0 {
+    POLY_G4 g4;
+    UnkStruct_80016E6C ft; /* 4214's textured ones (func_80016E6C) */
+    u8 unk0[0x34];
+} UnkStruct_8009F9F0;
+SIZE_CHECK(UnkStruct_8009F9F0, 0x34);
+
+typedef union UnkStruct_8009FA90 {
+    DR_TPAGE tpage;
+    SPRT sprt;
+    LINE_F2 f2;
+    u8 unk0[0x1C];
+} UnkStruct_8009FA90;
+SIZE_CHECK(UnkStruct_8009FA90, 0x1C);
+
+extern UnkStruct_8009FA90 *D_8009F9C0;
+extern UnkStruct_8009F9F0 *D_8009F9F0;
+extern UnkStruct_8009F9F0 *D_8009FA28;
+extern UnkStruct_8009FA90 *D_8009FA90;
+
+extern s32 D_8009F9B0; /* 0: 3803C's func_800485AC draws */
+extern s32 D_8009F9B4; /* 14FA8's func_80029748 fills it (3803C's func_800486FC) */
+extern s32 D_8009FA00; /* 4 or 5 (3803C's func_800486FC, func_800487CC) */
+/* Commons (every object reads them with lui/lw), in the .sbss after
+   4214's: their owners aren't known yet. */
+extern s32 D_8009FA0C; /* 1: the screen is 640 wide (A16C's func_80019D90) */
+extern s32 D_8009FAA4; /* a count of frames: what 39C00's UnkStruct_800498F0's unk4 is
+                         compared with */
+extern s32 D_8009FACC; /* below 0x82: 356F8's func_80046C84's id (3803C's func_80049260) */
+
+/* What D_8009F9EC's unk134 points to: the part known. */
+typedef struct UnkStruct_80047F30 {
+    u8 unk0[0xA4];
+    s32 unkA4; /* unkA4 * unkA8: a bar's length in 0x10000ths (3803C's func_80047F30) */
+    s32 unkA8;
+} UnkStruct_80047F30;
+SIZE_CHECK(UnkStruct_80047F30, 0xAC); /* (the part known) */
+
+/* An object 3803C's func_80047F30 draws the bars of, when there is one:
+   the part known. */
+typedef struct UnkStruct_8009F9EC {
+    u8 unk0[0x1C];
+    s16 unk1C; /* what is left of unk1E */
+    s16 unk1E;
+    u8 unk20[0x114];
+    UnkStruct_80047F30 *unk134;
+} UnkStruct_8009F9EC;
+SIZE_CHECK(UnkStruct_8009F9EC, 0x138); /* (the part known) */
+
+/* What 3803C's func_80047F30 shows (228E4 changes it): the part known. */
+typedef struct UnkStruct_8009FA94 {
+    u8 unk0[0x4C];
+    s32 unk4C; /* shown from 1 ("L%02d") */
+    u8 unk50[0xC];
+    s32 unk5C; /* 1: func_80047F30 shows the numbers */
+    u8 unk60[4];
+    s32 unk64[2]; /* one per player ("%03ld") */
+    s32 unk6C[2][2]; /* two per player ("%02ld/%02ld") */
+    u8 unk7C[8];
+    s32 unk84; /* unk84 + unk88 below 4: the first number blinks */
+    s32 unk88;
+} UnkStruct_8009FA94;
+SIZE_CHECK(UnkStruct_8009FA94, 0x8C); /* (the part known) */
+
+extern UnkStruct_8009F9EC *D_8009F9EC;
+extern UnkStruct_8009FA94 *D_8009FA94;
 
 /* A pool of `count` blocks of `size` bytes (rounded up to 4), after this
    header in one block of func_80017EBC's (its second argument `arg2`):
@@ -48,41 +124,46 @@ void func_80013AA0(s32 arg0, s32 arg1);
 void func_80013AB4(void);
 /* Sets an instance of a model up (func_80013BD8: and its rotation to the
    identity). */
-void func_80013AF0(UnkStruct_80013AF0 *inst, UnkStruct_80017668 *model, s32 flags);
-void func_80013BD8(UnkStruct_80013AF0 *inst, UnkStruct_80017668 *model, s32 flags);
+void func_80013AF0(UnkStruct_8003CF6C *inst, UnkStruct_8003CDAC *model, s32 flags);
+void func_80013BD8(UnkStruct_8003CF6C *inst, UnkStruct_8003CDAC *model, s32 flags);
 void func_80013C80(void);
 /* A part's matrix (D_800A0300[i]) from its parent's and its animation. */
-void func_80013CB8(s32 i, UnkStruct_80013CB8 *part, s16 *values, s32 frame);
+void func_80013CB8(s32 i, UnkStruct_8003A90C *part, s16 *values, s32 frame);
 /* v into the GTE (handwritten). */
 void func_80013ECC(UnkStruct_80044610 *v);
 /* An instance's vertices onto the screen: 1, or 0 when it doesn't show. */
-s32 func_80013F08(UnkStruct_80013AF0 *inst);
-void func_80014164(UnkStruct_80014164 *where, UnkStruct_800188D0 *in, UnkStruct_800188D0 *out,
-                   UnkStruct_800188D0 *view);
-void func_8001428C(UnkStruct_80013AF0 *inst, UnkStruct_80014164 *where);
+s32 func_80013F08(UnkStruct_8003CF6C *inst);
+void func_80014164(UnkStruct_8003B144 *where, UnkStruct_8009AA38 *in, UnkStruct_8009AA38 *out,
+                   UnkStruct_8009AA38 *view);
+void func_8001428C(UnkStruct_8003CF6C *inst, UnkStruct_8003B144 *where);
 /* A polygon onto the screen (into ctx): whether it shows. */
-s32 func_80015B68(UnkStruct_80015B68 *poly, UnkStruct_80015830 *ctx, UnkStruct_8001484C *sizes, s32 depth);
+s32 func_80015B68(UnkStruct_8003A9A0 *poly, UnkStruct_80015830 *ctx, UnkStruct_8001484C *sizes, s32 depth);
 /* A polygon's primitive. */
-void func_80015F38(UnkStruct_80015B68 *poly, UnkStruct_80015830 *ctx, UnkStruct_800172A8 *colours,
+void func_80015F38(UnkStruct_8003A9A0 *poly, UnkStruct_80015830 *ctx, UnkStruct_800172A8 *colours,
                    SVECTOR *normals);
 /* An instance's polygons of the groups that have a bit in groups. */
-void func_80016A64(UnkStruct_80013AF0 *inst, s32 arg1, s32 groups);
+void func_80016A64(UnkStruct_8003CF6C *inst, s32 arg1, s32 groups);
+void func_800164F4(UnkStruct_8003CF6C *arg0);
+/* A corner's texture coordinates for a reflection (an environment map). */
+void func_80016C88(SVECTOR *v, SVECTOR *n, UnkStruct_80044610 *eye, u8 *uv);
+/* A reflecting polygon's reflection. */
+void func_80016E6C(UnkStruct_8003A9A0 *poly, UnkStruct_80015830 *ctx, SVECTOR *normals, SVECTOR *verts);
 /* The same, of the polygons that have a bit in mask too. */
-void func_80017058(UnkStruct_80013AF0 *inst, u32 *mask, s32 groups);
+void func_80017058(UnkStruct_8003CF6C *inst, u32 *mask, s32 groups);
 /* Draws an instance unless it has none or flags has 0x20: whether it
    showed. */
-u8 func_80017508(UnkStruct_80013AF0 *inst, u32 *flags, s32 arg2);
-s32 func_800175A0(UnkStruct_80013AF0 *inst, s32 groups, UnkStruct_80014164 *where, u32 *mask);
+u8 func_80017508(UnkStruct_8003CF6C *inst, u32 *flags, s32 arg2);
+s32 func_800175A0(UnkStruct_8003CF6C *inst, s32 groups, UnkStruct_8003B144 *where, u32 *mask);
 /* An instance's frame (and its size). */
-void func_800175F8(UnkStruct_80013AF0 *inst, s32 frame);
+void func_800175F8(UnkStruct_8003CF6C *inst, s32 frame);
 /* Where an instance's vertex i is. */
-void func_80017668(UnkStruct_80013AF0 *inst, s32 i, UnkStruct_80044610 *out);
+void func_80017668(UnkStruct_8003CF6C *inst, s32 i, UnkStruct_80044610 *out);
 void func_8001774C(void);
 void func_80017764(void);
 void func_800177AC(UnkStruct_80044610 *pos);
 void func_80017860(s32 rx, s32 ry, s32 rz);
 /* m (its rows and translation) through the current view into out. */
-void func_800178DC(UnkStruct_800188D0 *m, UnkStruct_800188D0 *out);
+void func_800178DC(UnkStruct_8009AA38 *m, UnkStruct_8009AA38 *out);
 /* Adds a view to the list: its number. */
 s32 func_80017994(void);
 UnkStruct_80017994 *func_80017B28(s32 id);
@@ -116,7 +197,7 @@ s32 func_80018580(s32 x, s32 y);
 u32 func_800187C8(u32 value);
 u32 func_80018818(u32 divisor);
 /* out = m inverted (the rotation transposed, the translation turned back). */
-void func_80018860(UnkStruct_800188D0 *m, UnkStruct_800188D0 *out);
+void func_80018860(UnkStruct_8009AA38 *m, UnkStruct_8009AA38 *out);
 /* A rotation from three angles (4096 to the turn), in two orders. */
 void func_800188D0(s32 rx, s32 ry, s32 rz, UnkStruct_800188D0 *m);
 void func_80018DC0(s32 rx, s32 ry, s32 rz, UnkStruct_800188D0 *m);
@@ -126,7 +207,7 @@ void func_80019310(UnkStruct_80044610 *a, UnkStruct_80044610 *b, UnkStruct_80018
 void func_8001937C(UnkStruct_80044610 *a, UnkStruct_800188D0 *m);
 void func_800193F8(UnkStruct_80044610 *a, UnkStruct_800188D0 *m);
 /* out = m's rotation transposed. */
-void func_80019470(UnkStruct_800188D0 *m, UnkStruct_80044610 *out);
+void func_80019470(UnkStruct_800188D0 *m, UnkStruct_800188D0 *out);
 UnkStruct_800194DC *func_800194DC(s32 count, s32 size, s32 arg2);
 void func_80019584(UnkStruct_800194DC *pool);
 void *func_800195A4(UnkStruct_800194DC *pool);

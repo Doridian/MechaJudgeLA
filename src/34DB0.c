@@ -24,16 +24,16 @@ s32 func_80044610(s32 msg, UnkStruct_8003C14C *arg1, s32 arg2, s32 arg3) {
     switch ((u32) msg) {
         case 0:
             if (arg1->unk1C != NULL && arg1->unk1C->unk34 != NULL) {
-                arg1->unk28 = arg1->unk1C->unk34->unk28;
+                arg1->unk28 = arg1->unk1C->unk34->unk4.unk24;
             } else {
-                arg1->unk28 = arg1->unk1C->unk28;
+                arg1->unk28 = arg1->unk1C->unk4.unk0.unk24;
             }
             func_80042AF4((UnkStruct_80043430 *) arg1, ((UnkStruct_80043430 *) arg1)->unkA8, 1);
             arg1->unkC = 0;
             arg1->unk16 = 0;
             return 1;
         case 1:
-            func_8003DB70(arg1->unk20, 0, arg1->unk1C, 0, arg1->unk34, &arg1->unk12, &arg1->unkE);
+            func_8003DB70(arg1->unk20, 0, arg1->unk1C, 0, &arg1->unk34, &arg1->unk12, &arg1->unkE);
             func_80042AF4((UnkStruct_80043430 *) arg1, ((UnkStruct_80043430 *) arg1)->unkA8, 0);
             return 1;
         case 10:

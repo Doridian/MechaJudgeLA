@@ -4,9 +4,6 @@
 #include "4214.h"
 #include "text0.h"
 
-/* A common (every object reads it with lui/lw): its owner isn't known. */
-extern s32 D_8009FA0C;
-
 /* func_80019A74's list: its first and last entry. */
 static UnkStruct_80019C38 *D_8009F5B8;
 static UnkStruct_80019C38 *D_8009F5BC;

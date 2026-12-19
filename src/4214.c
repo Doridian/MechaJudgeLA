@@ -152,8 +152,8 @@ static u16 D_8009A234[0x401] = {
 };
 
 /* The identity (its rotation sets objects' rotations: 2B10C, 3B290). */
-UnkStruct_800188D0 D_8009AA38 = {
-    { { 0x10000, 0, 0 }, { 0, 0x10000, 0 }, { 0, 0, 0x10000 } },
+UnkStruct_8009AA38 D_8009AA38 = {
+    { { { 0x10000, 0, 0 }, { 0, 0x10000, 0 }, { 0, 0, 0x10000 } } },
     { 0, 0, 0 },
 };
 
@@ -201,10 +201,8 @@ extern SVECTOR D_8009FAE0[0x100];
 extern UnkStruct_80044610 D_800A02E0;
 extern UnkStruct_80044610 D_800A02F0;
 /* The matrices of a model's parts (func_80013CB8). */
-extern UnkStruct_800188D0 D_800A0300[8];
+extern UnkStruct_8009AA38 D_800A0300[8];
 /* the GPU primitives being built, 0x34 bytes each, and where they end */
-extern UnkStruct_80016E6C *D_8009F9F0;
-extern UnkStruct_80016E6C *D_8009FA28;
 /* The reflections' CLUT << 16 | their texture page (libpad's bss as the
    objects are cut: 5A31C reads it too). */
 extern u32 D_800A8EA4;
@@ -246,7 +244,7 @@ u16 *D_8009F5B0;
     }
 #define COPY_MATRIX(dst, src)                                                  \
     {                                                                          \
-        COPY_ROTATION((dst)->unk0, (src));                                     \
+        COPY_ROTATION((dst)->unk0.unk0, (src));                                \
         (dst)->unk24.unk0 = (src)[9];                                          \
         (dst)->unk24.unk4 = (src)[10];                                         \
         (dst)->unk24.unk8 = (src)[11];                                         \
@@ -275,7 +273,7 @@ void func_80013AB4(void) {
     func_800181D4(D_8009F57C);
 }
 
-void func_80013AF0(UnkStruct_80013AF0 *inst, UnkStruct_80017668 *model, s32 flags) {
+void func_80013AF0(UnkStruct_8003CF6C *inst, UnkStruct_8003CDAC *model, s32 flags) {
     inst->unk0 = model;
     if (model == NULL) {
         inst->unk40 = 0;
@@ -302,23 +300,23 @@ void func_80013AF0(UnkStruct_80013AF0 *inst, UnkStruct_80017668 *model, s32 flag
     }
 }
 
-void func_80013BD8(UnkStruct_80013AF0 *inst, UnkStruct_80017668 *model, s32 flags) {
+void func_80013BD8(UnkStruct_8003CF6C *inst, UnkStruct_8003CDAC *model, s32 flags) {
     func_80013AF0(inst, model, flags);
     if (model != NULL) {
-        COPY_ROTATION(inst->unk4.unk0, (s32 *) &D_8009AA38);
+        COPY_ROTATION(inst->unk4.unk0.unk0, (s32 *) &D_8009AA38);
     }
 }
 
 #if VERSION_US
 void func_80013C80(void) {
-    func_8001A81C(&D_8009F9E4->unk28, &D_8009A228, &D_800A02E0);
+    func_8001A81C(&D_8009F9E4->unk28.unk0, &D_8009A228, &D_800A02E0);
 }
 #else
 #ifdef NON_MATCHING
 /* 6 differing words (us 0, eu 6, de 6): the product's register; the
    original compares it and divides into a copy, this divides in place */
 void func_80013C80(void) {
-    func_8001A81C(&D_8009F9E4->unk28, &D_8009A228, &D_800A02E0);
+    func_8001A81C(&D_8009F9E4->unk28.unk0, &D_8009A228, &D_800A02E0);
     /* y less a 16th, as func_8001016C_eu and func_8001016C_de do */
     D_800A02E0.unk4 = D_800A02E0.unk4 * 15 / 16;
 }
@@ -327,23 +325,23 @@ INCLUDE_ASM("asm/nonmatchings/4214", func_80013C80);
 #endif
 #endif
 
-void func_80013CB8(s32 i, UnkStruct_80013CB8 *part, s16 *values, s32 frame) {
-    UnkStruct_800188D0 m;
+void func_80013CB8(s32 i, UnkStruct_8003A90C *part, s16 *values, s32 frame) {
+    UnkStruct_8009AA38 m;
     u8 flags;
-    UnkStruct_800188D0 *out;
-    UnkStruct_800188D0 *parent;
+    UnkStruct_8009AA38 *out;
+    UnkStruct_8009AA38 *parent;
 
     flags = part->unk7;
     func_80018DC0((flags & 4) ? part->unkE : values[frame + (u16) part->unkE],
                   (flags & 2) ? part->unk10 : values[frame + (u16) part->unk10],
-                  (flags & 1) ? part->unk12 : values[frame + (u16) part->unk12], &m);
+                  (flags & 1) ? part->unk12 : values[frame + (u16) part->unk12], &m.unk0);
     m.unk24.unk0 = ((flags & 0x20) ? part->unk8 : values[frame + (u16) part->unk8]) << 4;
     m.unk24.unk4 = ((flags & 0x10) ? part->unkA : values[frame + (u16) part->unkA]) << 4;
     m.unk24.unk8 = ((flags & 8) ? part->unkC : values[frame + (u16) part->unkC]) << 4;
     out = &D_800A0300[i];
     parent = &D_800A0300[i - 1];
-    func_80010820(parent->unk0);
-    func_8001006C(m.unk0, out->unk0, 4);
+    func_80010820(&parent->unk0);
+    func_8001006C(m.unk0.unk0, out->unk0.unk0, 4);
     out->unk24.unk0 += parent->unk24.unk0;
     out->unk24.unk4 += parent->unk24.unk4;
     out->unk24.unk8 += parent->unk24.unk8;
@@ -351,15 +349,15 @@ void func_80013CB8(s32 i, UnkStruct_80013CB8 *part, s16 *values, s32 frame) {
 
 INCLUDE_ASM("asm/nonmatchings/4214", func_80013ECC);
 
-s32 func_80013F08(UnkStruct_80013AF0 *inst) {
+s32 func_80013F08(UnkStruct_8003CF6C *inst) {
     SVECTOR p;
     SVECTOR *v;
     s32 frame;
-    UnkStruct_80017668 *model;
-    UnkStruct_80013CB8 *part;
+    UnkStruct_8003CDAC *model;
+    UnkStruct_8003A90C *part;
     UnkStruct_8001047C *screen;
     u8 *clip;
-    UnkStruct_8001428C *verts;
+    UnkStruct_8003CE88 *verts;
     s32 i;
 
     model = inst->unk0;
@@ -401,7 +399,7 @@ s32 func_80013F08(UnkStruct_80013AF0 *inst) {
             part++;
         }
     } else {
-        func_8001AE14(D_800A0300, &D_800A02E0, &D_800A02F0);
+        func_8001AE14(&D_800A0300[0].unk0, &D_800A02E0, &D_800A02F0);
 #if !VERSION_US
         D_800A02F0.unk4 -= D_800A02F0.unk4 / 16;
 #endif
@@ -414,22 +412,22 @@ s32 func_80013F08(UnkStruct_80013AF0 *inst) {
     return 1;
 }
 
-void func_80014164(UnkStruct_80014164 *where, UnkStruct_800188D0 *in, UnkStruct_800188D0 *out,
-                   UnkStruct_800188D0 *view) {
-    UnkStruct_800188D0 m;
-    UnkStruct_800188D0 t;
+void func_80014164(UnkStruct_8003B144 *where, UnkStruct_8009AA38 *in, UnkStruct_8009AA38 *out,
+                   UnkStruct_8009AA38 *view) {
+    UnkStruct_8009AA38 m;
+    UnkStruct_8009AA38 t;
 
-    func_80018DC0(where->unkC, where->unkE, 0, &m);
+    func_80018DC0(where->unkC, where->unkE, 0, &m.unk0);
     m.unk24.unk0 = where->unk0 << 4;
     m.unk24.unk4 = where->unk2 << 4;
     m.unk24.unk8 = where->unk4 << 4;
-    func_80010820(m.unk0);
-    func_8001006C(in->unk0, t.unk0, 4);
+    func_80010820(&m.unk0);
+    func_8001006C(in->unk0.unk0, t.unk0.unk0, 4);
     t.unk24.unk0 += m.unk24.unk0;
     t.unk24.unk4 += m.unk24.unk4;
     t.unk24.unk8 += m.unk24.unk8;
-    func_80010820(view->unk0);
-    func_8001006C(t.unk0, out->unk0, 4);
+    func_80010820(&view->unk0);
+    func_8001006C(t.unk0.unk0, out->unk0.unk0, 4);
     out->unk24.unk0 += view->unk24.unk0;
     out->unk24.unk4 += view->unk24.unk4;
     out->unk24.unk8 += view->unk24.unk8;
@@ -437,16 +435,16 @@ void func_80014164(UnkStruct_80014164 *where, UnkStruct_800188D0 *in, UnkStruct_
 
 #ifdef NON_MATCHING
 /* TODO */
-void func_8001428C(UnkStruct_80013AF0 *inst, UnkStruct_80014164 *where) {
-    UnkStruct_800188D0 m;
-    UnkStruct_800188D0 view;
-    UnkStruct_80017668 *model;
-    UnkStruct_80013CB8 *part;
+void func_8001428C(UnkStruct_8003CF6C *inst, UnkStruct_8003B144 *where) {
+    UnkStruct_8009AA38 m;
+    UnkStruct_8009AA38 view;
+    UnkStruct_8003CDAC *model;
+    UnkStruct_8003A90C *part;
     UnkStruct_8001047C *screen;
     u8 *clip;
     s32 i;
     s32 *src;
-    UnkStruct_800188D0 *mats;
+    UnkStruct_8009AA38 *mats;
     SVECTOR *normals;
 
     model = inst->unk0;
@@ -455,18 +453,18 @@ void func_8001428C(UnkStruct_80013AF0 *inst, UnkStruct_80014164 *where) {
     screen = D_8009F578;
     mats = D_800A0300;
     src = (s32 *) &D_8009AA38;
-    mats->unk0[0].unk4 = src[1];
-    mats->unk0[0].unk8 = src[2];
-    mats->unk0[1].unk0 = src[3];
-    mats->unk0[1].unk4 = src[4];
-    mats->unk0[1].unk8 = src[5];
-    mats->unk0[2].unk0 = src[6];
-    mats->unk0[2].unk4 = src[7];
-    mats->unk0[2].unk8 = src[8];
+    mats->unk0.unk0[0].unk4 = src[1];
+    mats->unk0.unk0[0].unk8 = src[2];
+    mats->unk0.unk0[1].unk0 = src[3];
+    mats->unk0.unk0[1].unk4 = src[4];
+    mats->unk0.unk0[1].unk8 = src[5];
+    mats->unk0.unk0[2].unk0 = src[6];
+    mats->unk0.unk0[2].unk4 = src[7];
+    mats->unk0.unk0[2].unk8 = src[8];
     mats->unk24.unk0 = src[9];
     mats->unk24.unk4 = src[10];
     mats->unk24.unk8 = src[11];
-    mats->unk0[0].unk0 = src[0];
+    mats->unk0.unk0[0].unk0 = src[0];
     part = model->unk14;
     D_8009F570 = D_8009FAE0;
     D_800A02F0 = D_800A02E0;
@@ -526,12 +524,12 @@ INCLUDE_ASM("asm/nonmatchings/4214", func_800164F4);
 
 #ifdef NON_MATCHING
 /* TODO */
-void func_80016A64(UnkStruct_80013AF0 *inst, s32 arg1, s32 groups) {
-    UnkStruct_80044610 rot[3];
+void func_80016A64(UnkStruct_8003CF6C *inst, s32 arg1, s32 groups) {
+    UnkStruct_800188D0 rot;
     UnkStruct_80015830 ctx;
-    UnkStruct_80017668 *model;
+    UnkStruct_8003CDAC *model;
     UnkStruct_8001484C *sizes;
-    UnkStruct_80015B68 *poly;
+    UnkStruct_8003A9A0 *poly;
     UnkStruct_800172A8 *colours;
     SVECTOR *normals;
     SVECTOR *verts;
@@ -554,13 +552,13 @@ void func_80016A64(UnkStruct_80013AF0 *inst, s32 arg1, s32 groups) {
     depth = ((flags & 8) == 0) << 8;
     if (flags & 0x40) {
         verts = D_8009F574;
-        func_80019470(&inst->unk4, rot);
-        func_80010820(rot);
+        func_80019470(&inst->unk4.unk0, &rot);
+        func_80010820(&rot);
         ctx.unk18.unk4 = D_8009F9E4->unk0.unk4 - inst->unk4.unk24.unk4;
         ctx.unk18.unk0 = D_8009F9E4->unk0.unk0 - inst->unk4.unk24.unk0;
         ctx.unk18.unk8 = D_8009F9E4->unk0.unk8 - inst->unk4.unk24.unk8;
         func_8001006C(&ctx.unk18, &ctx.unk18, 1);
-        func_80010820(inst->unk4.unk0);
+        func_80010820(&inst->unk4.unk0);
         ctx.unk24 = D_800A8EA4;
         ctx.unk18.unk8 >>= 2;
         ctx.unk18.unk0 >>= 2;
@@ -569,8 +567,8 @@ void func_80016A64(UnkStruct_80013AF0 *inst, s32 arg1, s32 groups) {
     }
     ctx.unk14 = arg1;
     for (n = model->unk24->unk0; n > 0; n--) {
-        if (((1 << poly->unk0_12) & groups) && func_80015B68(poly, &ctx, sizes, depth) != 0) {
-            if (poly->unk0_15) {
+        if (((1 << ((poly->unk0 >> 12) & 7)) & groups) && func_80015B68(poly, &ctx, sizes, depth) != 0) {
+            if (((poly->unk0 >> 15) & 1)) {
                 func_80016E6C(poly, &ctx, normals, verts);
             }
             func_80015F38(poly, &ctx, colours, normals);
@@ -620,44 +618,44 @@ void func_80016C88(SVECTOR *v, SVECTOR *n, UnkStruct_80044610 *eye, u8 *uv) {
 
 /* A reflecting polygon's reflection: a semi-transparent textured polygon
    over it, its texture coordinates from func_80016C88. */
-void func_80016E6C(UnkStruct_80015B68 *poly, UnkStruct_80015830 *ctx, SVECTOR *normals, SVECTOR *verts) {
-    UnkStruct_80016E6C *p;
+void func_80016E6C(UnkStruct_8003A9A0 *poly, UnkStruct_80015830 *ctx, SVECTOR *normals, SVECTOR *verts) {
+    UnkStruct_8009F9F0 *p;
     u32 tex;
 
     p = D_8009F9F0 < D_8009FA28 ? D_8009F9F0++ : D_8009F9F0;
-    p->addr = ctx->unk10;
+    p->ft.addr = ctx->unk10;
     tex = ctx->unk24;
-    p->unk8 = ctx->unk0[0];
-    p->unk10 = ctx->unk0[1];
-    p->unk18 = ctx->unk0[2];
-    func_80016C88(&verts[poly->unk4[0]], &normals[poly->unk8[0]], &ctx->unk18, p->unkC);
-    func_80016C88(&verts[poly->unk4[1]], &normals[poly->unk8[1]], &ctx->unk18, p->unk14);
-    p->unkE = tex >> 16;
-    p->unk16 = tex;
-    switch (poly->unk0_8) {
+    p->ft.unk8 = ctx->unk0[0];
+    p->ft.unk10 = ctx->unk0[1];
+    p->ft.unk18 = ctx->unk0[2];
+    func_80016C88(&verts[poly->unk4[0]], &normals[poly->unk8[0]], &ctx->unk18, p->ft.unkC);
+    func_80016C88(&verts[poly->unk4[1]], &normals[poly->unk8[1]], &ctx->unk18, p->ft.unk14);
+    p->ft.unkE = tex >> 16;
+    p->ft.unk16 = tex;
+    switch (((poly->unk0 >> 8) & 0xF)) {
     case 3:
-        p->len = 7;
-        p->unk4 = (ctx->unk15 << 24) | 0x24808080;
-        func_80016C88(&verts[poly->unk4[2]], &normals[poly->unk8[2]], &ctx->unk18, p->unk1C);
+        p->ft.len = 7;
+        p->ft.unk4 = (ctx->unk15 << 24) | 0x24808080;
+        func_80016C88(&verts[poly->unk4[2]], &normals[poly->unk8[2]], &ctx->unk18, p->ft.unk1C);
         break;
     case 4:
-        p->unk20 = ctx->unk0[3];
-        p->len = 9;
-        p->unk4 = (ctx->unk15 << 24) | 0x2C808080;
-        func_80016C88(&verts[poly->unk4[3]], &normals[poly->unk8[3]], &ctx->unk18, p->unk1C);
-        func_80016C88(&verts[poly->unk4[2]], &normals[poly->unk8[2]], &ctx->unk18, p->unk24);
+        p->ft.unk20 = ctx->unk0[3];
+        p->ft.len = 9;
+        p->ft.unk4 = (ctx->unk15 << 24) | 0x2C808080;
+        func_80016C88(&verts[poly->unk4[3]], &normals[poly->unk8[3]], &ctx->unk18, p->ft.unk1C);
+        func_80016C88(&verts[poly->unk4[2]], &normals[poly->unk8[2]], &ctx->unk18, p->ft.unk24);
         break;
     }
 }
 
 #ifdef NON_MATCHING
 /* TODO */
-void func_80017058(UnkStruct_80013AF0 *inst, u32 *mask, s32 groups) {
-    UnkStruct_80044610 rot[3];
+void func_80017058(UnkStruct_8003CF6C *inst, u32 *mask, s32 groups) {
+    UnkStruct_800188D0 rot;
     UnkStruct_80015830 ctx;
-    UnkStruct_80017668 *model;
+    UnkStruct_8003CDAC *model;
     UnkStruct_8001484C *sizes;
-    UnkStruct_80015B68 *poly;
+    UnkStruct_8003A9A0 *poly;
     UnkStruct_800172A8 *colours;
     SVECTOR *normals;
     SVECTOR *verts;
@@ -680,13 +678,13 @@ void func_80017058(UnkStruct_80013AF0 *inst, u32 *mask, s32 groups) {
     depth = ((flags & 8) == 0) << 8;
     if (flags & 0x40) {
         verts = D_8009F574;
-        func_80019470(&inst->unk4, rot);
-        func_80010820(rot);
+        func_80019470(&inst->unk4.unk0, &rot);
+        func_80010820(&rot);
         ctx.unk18.unk4 = D_8009F9E4->unk0.unk4 - inst->unk4.unk24.unk4;
         ctx.unk18.unk0 = D_8009F9E4->unk0.unk0 - inst->unk4.unk24.unk0;
         ctx.unk18.unk8 = D_8009F9E4->unk0.unk8 - inst->unk4.unk24.unk8;
         func_8001006C(&ctx.unk18, &ctx.unk18, 1);
-        func_80010820(inst->unk4.unk0);
+        func_80010820(&inst->unk4.unk0);
         ctx.unk24 = D_800A8EA4;
         ctx.unk18.unk8 >>= 2;
         ctx.unk18.unk0 >>= 2;
@@ -695,9 +693,9 @@ void func_80017058(UnkStruct_80013AF0 *inst, u32 *mask, s32 groups) {
     }
     ctx.unk14 = 0;
     for (n = model->unk24->unk0; n > 0; n--) {
-        if (((1 << poly->unk0_12) & groups) && (mask[n / 32] & (1 << (n & 31))) &&
+        if (((1 << ((poly->unk0 >> 12) & 7)) & groups) && (mask[n / 32] & (1 << (n & 31))) &&
             func_80015B68(poly, &ctx, sizes, depth) != 0) {
-            if (poly->unk0_15) {
+            if (((poly->unk0 >> 15) & 1)) {
                 func_80016E6C(poly, &ctx, normals, verts);
             }
             func_80015F38(poly, &ctx, colours, normals);
@@ -711,7 +709,7 @@ INCLUDE_ASM("asm/nonmatchings/4214", func_80017058);
 
 INCLUDE_ASM("asm/nonmatchings/4214", func_800172A8);
 
-u8 func_80017508(UnkStruct_80013AF0 *inst, u32 *flags, s32 arg2) {
+u8 func_80017508(UnkStruct_8003CF6C *inst, u32 *flags, s32 arg2) {
     u8 shown;
 
     if (inst->unk0 == NULL || (*flags & 0x20)) {
@@ -724,13 +722,13 @@ u8 func_80017508(UnkStruct_80013AF0 *inst, u32 *flags, s32 arg2) {
     return shown;
 }
 
-s32 func_800175A0(UnkStruct_80013AF0 *inst, s32 groups, UnkStruct_80014164 *where, u32 *mask) {
+s32 func_800175A0(UnkStruct_8003CF6C *inst, s32 groups, UnkStruct_8003B144 *where, u32 *mask) {
     func_8001428C(inst, where);
     func_80017058(inst, mask, groups);
     return 1;
 }
 
-void func_800175F8(UnkStruct_80013AF0 *inst, s32 frame) {
+void func_800175F8(UnkStruct_8003CF6C *inst, s32 frame) {
     if (inst->unk48 == frame) {
         return;
     }
@@ -740,9 +738,9 @@ void func_800175F8(UnkStruct_80013AF0 *inst, s32 frame) {
     inst->unk46 = inst->unk0->unk34->unk8[frame].unkE;
 }
 
-void func_80017668(UnkStruct_80013AF0 *inst, s32 i, UnkStruct_80044610 *out) {
-    UnkStruct_80017668 *model;
-    UnkStruct_8001428C *verts;
+void func_80017668(UnkStruct_8003CF6C *inst, s32 i, UnkStruct_80044610 *out) {
+    UnkStruct_8003CDAC *model;
+    UnkStruct_8003CE88 *verts;
     SVECTOR *v;
     u8 j;
 
@@ -784,7 +782,7 @@ void func_800177AC(UnkStruct_80044610 *pos) {
 
     D_8009F9E4->unk0 = *pos;
     D_8009F9E4->unk58.unk24 = *pos;
-    func_8001A81C(&D_8009F9E4->unk28, pos, &v);
+    func_8001A81C(&D_8009F9E4->unk28.unk0, pos, &v);
     v.unk0 = -v.unk0;
     v.unk4 = -v.unk4;
     v.unk8 = -v.unk8;
@@ -792,14 +790,14 @@ void func_800177AC(UnkStruct_80044610 *pos) {
 }
 
 void func_80017860(s32 rx, s32 ry, s32 rz) {
-    func_800188D0(rx, ry, rz, &D_8009F9E4->unk58);
+    func_800188D0(rx, ry, rz, &D_8009F9E4->unk58.unk0);
     func_80018860(&D_8009F9E4->unk58, &D_8009F9E4->unk28);
     D_8009F9E4->unk18 = rz;
     D_8009F9E4->unk1C = ry;
     D_8009F9E4->unk20 = rx;
 }
 
-void func_800178DC(UnkStruct_800188D0 *m, UnkStruct_800188D0 *out) {
+void func_800178DC(UnkStruct_8009AA38 *m, UnkStruct_8009AA38 *out) {
     UnkStruct_80044610 saved;
     UnkStruct_80017994 *view;
 
@@ -808,9 +806,9 @@ void func_800178DC(UnkStruct_800188D0 *m, UnkStruct_800188D0 *out) {
     m->unk24.unk0 -= view->unk58.unk24.unk0;
     m->unk24.unk4 -= view->unk58.unk24.unk4;
     m->unk24.unk8 -= view->unk58.unk24.unk8;
-    func_80010820(view->unk28.unk0);
+    func_80010820(&view->unk28.unk0);
     /* the rotation's three rows and the translation */
-    func_8001006C(m->unk0, out->unk0, 4);
+    func_8001006C(m->unk0.unk0, out->unk0.unk0, 4);
     m->unk24 = saved;
 }
 
@@ -1241,12 +1239,12 @@ u32 func_80018818(u32 divisor) {
     return quot;
 }
 
-void func_80018860(UnkStruct_800188D0 *m, UnkStruct_800188D0 *out) {
+void func_80018860(UnkStruct_8009AA38 *m, UnkStruct_8009AA38 *out) {
     UnkStruct_80044610 *t;
 
-    func_80019470(m, out->unk0);
+    func_80019470(&m->unk0, &out->unk0);
     t = &out->unk24;
-    func_8001A81C(out, &m->unk24, t);
+    func_8001A81C(&out->unk0, &m->unk24, t);
     t->unk0 = -t->unk0;
     t->unk4 = -t->unk4;
     t->unk8 = -t->unk8;
@@ -1557,16 +1555,16 @@ void func_800193F8(UnkStruct_80044610 *a, UnkStruct_800188D0 *m) {
     m->unk0[2] = *a;
 }
 
-void func_80019470(UnkStruct_800188D0 *m, UnkStruct_80044610 *out) {
-    out[0].unk0 = m->unk0[0].unk0;
-    out[0].unk4 = m->unk0[1].unk0;
-    out[0].unk8 = m->unk0[2].unk0;
-    out[1].unk0 = m->unk0[0].unk4;
-    out[1].unk4 = m->unk0[1].unk4;
-    out[1].unk8 = m->unk0[2].unk4;
-    out[2].unk0 = m->unk0[0].unk8;
-    out[2].unk4 = m->unk0[1].unk8;
-    out[2].unk8 = m->unk0[2].unk8;
+void func_80019470(UnkStruct_800188D0 *m, UnkStruct_800188D0 *out) {
+    out->unk0[0].unk0 = m->unk0[0].unk0;
+    out->unk0[0].unk4 = m->unk0[1].unk0;
+    out->unk0[0].unk8 = m->unk0[2].unk0;
+    out->unk0[1].unk0 = m->unk0[0].unk4;
+    out->unk0[1].unk4 = m->unk0[1].unk4;
+    out->unk0[1].unk8 = m->unk0[2].unk4;
+    out->unk0[2].unk0 = m->unk0[0].unk8;
+    out->unk0[2].unk4 = m->unk0[1].unk8;
+    out->unk0[2].unk8 = m->unk0[2].unk8;
 }
 
 UnkStruct_800194DC *func_800194DC(s32 count, s32 size, s32 arg2) {

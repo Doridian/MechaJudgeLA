@@ -1,16 +1,18 @@
-/* text0: what other objects use of it (docs/DECOMPILING.md, "Headers"). */
+/* text0 (the handwritten GTE code before 361C): what other objects use of
+   it (docs/DECOMPILING.md, "Headers"). */
 #ifndef OBJ_TEXT0_H
 #define OBJ_TEXT0_H
 
 #include "common.h"
 #include "psyq/libgte.h"
 #include "game/object.h"
-#include "4214.h"
 #include "game/model.h"
 
 /* SetGeomOffset(arg0, arg1), then SetGeomScreen(arg2). */
 void func_80010030(s32 arg0, s32 arg1, s32 arg2);
-/* n vectors through the GTE's rotation (handwritten). */
+/* n vectors through the GTE's rotation: in into out (2B10C's
+   func_8003AA94 and 4214's: 4, a matrix's rows and its translation after
+   them). */
 void func_8001006C(UnkStruct_80044610 *in, UnkStruct_80044610 *out, s32 n);
 void func_80010234(SVECTOR *in, UnkStruct_80044610 *out, s32 n);
 /* out = a x b (the GTE's outer product, at a 16th of the precision). */
@@ -27,9 +29,9 @@ void func_8001016C_de(SVECTOR *in, SVECTOR *out, s32 n);
 #endif
 void func_800101D4(SVECTOR *in, SVECTOR *out, s32 n);
 s32 func_8001047C(SVECTOR *in, UnkStruct_8001047C *out, u8 *flags, s32 n);
-/* m into the GTE's rotation (handwritten); func_80010820 the same from
-   a rotation's rows alone. */
-void func_80010750(UnkStruct_800188D0 *m);
-void func_80010820(UnkStruct_80044610 *rows);
+/* m into the GTE's rotation and translation (handwritten); func_80010820
+   the rotation alone (2B10C's func_8003AA94). */
+void func_80010750(UnkStruct_8009AA38 *m);
+void func_80010820(UnkStruct_800188D0 *arg0);
 
 #endif /* OBJ_TEXT0_H */

@@ -3,16 +3,23 @@
 #define OBJ_A874_H
 
 #include "common.h"
-#include "4214.h"
+#include "game/object.h"
 #include "psyq/libgte.h"
 
+s32 func_8001A074(s32 *vec);
+/* (2B10C's func_8003CF6C: of a difference of two places, compared with a
+   distance.) */
+s32 func_8001A100(UnkStruct_80044610 *arg0);
 /* v scaled to length 1.0 (0x10000). */
 void func_8001A180(UnkStruct_80044610 *v);
+void func_8001A578(s32 angle, s32 *vec);
 /* out = in turned by m's rotation (its transpose), 0x10000 = 1.0. */
 void func_8001A81C(UnkStruct_800188D0 *m, UnkStruct_80044610 *in, UnkStruct_80044610 *out);
 /* out = in turned by m's rotation (not its transpose: func_8001A81C). */
 void func_8001AE14(UnkStruct_800188D0 *m, UnkStruct_80044610 *in, UnkStruct_80044610 *out);
 /* n vertices turned and moved by m (39C00's func_80049980). */
-void func_8001AF84(UnkStruct_800188D0 *m, SVECTOR *in, SVECTOR *out, s32 n);
+void func_8001AF84(UnkStruct_8009AA38 *m, SVECTOR *in, SVECTOR *out, s32 n);
+/* A rectangle of a 15-bit colour (3803C's func_80047BE8, func_80047F30). */
+void func_8001C214(u16 colour, s32 x, s32 y, s32 w, s32 h, u8 arg5);
 
 #endif /* OBJ_A874_H */
