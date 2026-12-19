@@ -97,6 +97,8 @@ void func_80049734(UnkStruct_80019C38 *entry);
 void func_8004979C(UnkStruct_8009F77C *arg0);
 void func_800497A8(void);
 void func_800498F0(UnkStruct_800498F0 *obj);
+void func_80049980(UnkStruct_800498F0 *obj, s32 x, s32 z, s32 y, s32 arg4, s32 arg5, s32 arg6, s32 arg7,
+                   s32 arg8);
 UnkStruct_800498F0 *func_80049C38(UnkStruct_80049C38 *record, s32 arg1);
 s32 func_80049E88(UnkStruct_80049C38 *record, s32 arg1);
 void func_80049EA8(UnkStruct_80019C38 *entry);

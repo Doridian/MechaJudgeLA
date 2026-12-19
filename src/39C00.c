@@ -1,11 +1,15 @@
 #include "common.h"
+#include "psyq/libgte.h"
+#include "game/fixed.h"
 #include "39C00.h"
 #include "4214.h"
+#include "550BC.h"
 #include "5A31C.h"
 #include "A16C.h"
 
 /* Commons (every object reads them with lui/lw): their owners aren't known. */
-extern s32 D_8009FAA4; /* a time: what UnkStruct_800498F0's unk4 is compared with */
+extern s32 D_8009FAA4;
+extern s32 D_8009FA0C; /* 1: the screen is 640 wide (A16C's func_80019D90) */ /* a time: what UnkStruct_800498F0's unk4 is compared with */
 
 /* func_80049420's: the tFUN chunk's entries and how many. */
 static UnkStruct_80049420 *D_8009F770;
@@ -31,7 +35,6 @@ void func_80049410(void) {
     D_8009F774 = 0;
 }
 
-#ifdef NON_MATCHING
 void func_80049420(UnkStruct_80019C38 *entry) {
     UnkStruct_80019CA0 *chunk;
     u8 *text;
@@ -42,7 +45,8 @@ void func_80049420(UnkStruct_80019C38 *entry) {
     chunk = func_80019CA0(entry->unk0, entry->unk20, 0x7446554E, entry->unk1C);
     text = func_80019C38(entry->unk0, entry->unk20, 0x74455854, entry->unk1C);
     D_8009F770 = (UnkStruct_80049420 *) (chunk + 1);
-    D_8009F774 = i = (chunk->unk4 - sizeof(UnkStruct_80019CA0)) / sizeof(UnkStruct_80049420);
+    D_8009F774 = (chunk->unk4 - sizeof(UnkStruct_80019CA0)) / sizeof(UnkStruct_80049420);
+    i = D_8009F774;
     for (fun = D_8009F770; i > 0; i--, fun++) {
         fun->unk4 *= 5;
         if (fun->unk4 < 0) {
@@ -56,9 +60,6 @@ void func_80049420(UnkStruct_80019C38 *entry) {
         fun->unk10 = text + (s32) fun->unk10;
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/39C00", func_80049420);
-#endif
 
 void func_8004953C(s32 index, s32 arg1, s32 arg2) {
     UnkStruct_80049420 *fun;
@@ -179,16 +180,13 @@ void func_800497A8(void) {
 INCLUDE_ASM("asm/nonmatchings/39C00", func_800497A8);
 #endif
 
-#ifdef NON_MATCHING
 void func_800498F0(UnkStruct_800498F0 *obj) {
     UnkStruct_800498F0 *node;
-    UnkStruct_800498F0 **cell;
 
     if (obj->unk2 >= 0) {
-        cell = &D_8009F780[obj->unk2];
-        node = *cell;
+        node = D_8009F780[obj->unk2];
         if (node == obj) {
-            *cell = obj->unk40;
+            D_8009F780[obj->unk2] = obj->unk40;
         } else {
             while (node != NULL) {
                 if (node->unk40 == obj) {
@@ -201,13 +199,91 @@ void func_800498F0(UnkStruct_800498F0 *obj) {
     }
     func_800195D0(D_8009F784, obj);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/39C00", func_800498F0);
-#endif
 
 INCLUDE_ASM("asm/nonmatchings/39C00", func_80049980);
 
+#ifdef NON_MATCHING
+UnkStruct_800498F0 *func_80049C38(UnkStruct_80049C38 *record, s32 arg1) {
+    UnkStruct_800498F0 *obj;
+    s32 id;
+    s32 index;
+    s32 i;
+    s32 height;
+    s32 n;
+    s32 a;
+    s32 b;
+    s32 c;
+
+    if (record->unk18 < 0x40 && record->unk1A < 0x40) {
+        return NULL;
+    }
+    if (D_8009F780 == NULL) {
+        return NULL;
+    }
+    id = record->unk15;
+    index = id;
+    if (id >= 0) {
+        for (i = 0; i < D_8009F778->unk0; i++) {
+            if (D_8009F778->unk4[i].unk7 == id) {
+                break;
+            }
+        }
+        index = i;
+    }
+    obj = func_800195A4(D_8009F784);
+    if (obj == NULL) {
+        func_800497A8();
+        obj = func_800195A4(D_8009F784);
+        if (obj == NULL) {
+            return NULL;
+        }
+    }
+    obj->unk0 = index;
+    if (index < 0) {
+        obj->unkC = D_8009FAA4;
+        obj->unk10 = record->unk28;
+    }
+    obj->unk9 = record->unk23;
+    obj->unkA = record->unk24;
+    obj->unkB = record->unk25;
+    obj->unk8 = record->unk14;
+    if (arg1 >= 0) {
+        arg1 += D_8009FAA4;
+    }
+    obj->unk4 = arg1;
+    height = 0;
+    if (record->unk22 != -3) {
+        if (record->unk22 != 0) {
+            if (record->unk22 == 1) {
+                n = -2;
+            } else {
+                n = record->unk22 - 2;
+            }
+        } else {
+            n = -1;
+        }
+        height = func_80067684(record->unk8, n);
+    }
+    obj->unk2 = -1;
+    a = record->unk1C;
+    if (a < 0) {
+        a = func_80019668() & 0xFFF;
+    }
+    b = record->unk1E;
+    if (b < 0) {
+        b = func_80019668() & 0xFFF;
+    }
+    c = record->unk20;
+    if (c < 0) {
+        c = func_80019668() & 0xFFF;
+    }
+    func_80049980(obj, record->unk8[0], record->unk8[2], height + (record->unk16 << 4), record->unk18 << 4,
+                  record->unk1A << 4, a, b, c);
+    return obj;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/39C00", func_80049C38);
+#endif
 
 s32 func_80049E88(UnkStruct_80049C38 *record, s32 arg1) {
     return func_80049C38(record, arg1) != NULL;
@@ -227,7 +303,42 @@ s32 func_80049EF8(s32 arg0, s32 arg1, s32 arg2) {
            0;
 }
 
+#ifdef NON_MATCHING
+/* v[0] from the GTE's screen space to the screen (v[0].vz the depth: 1
+   if it is too near), v[1] (a size) scaled by the same depth. */
+s32 func_80049F4C(SVECTOR *v) {
+    s32 scale;
+    s32 x;
+    s32 y;
+    s32 offset;
+    s32 ret;
+
+    ret = 1;
+    if (v[0].vz > 0x40) {
+        offset = 0x500000;
+        scale = 0x10000000U / v[0].vz;
+        ret = 0;
+        x = v[0].vx << 13;
+        y = v[0].vy << 13;
+        x = MUL_FIXED16(x, scale);
+        y = MUL_FIXED16(y, scale);
+        if (D_8009FA0C == 1) {
+            offset = 0xA00000;
+        }
+        v[0].vx = (x + offset) >> 15;
+        v[0].vy = (0x780000 - y) >> 15;
+        x = v[1].vx << 13;
+        y = v[1].vy << 13;
+        x = MUL_FIXED16(x, scale);
+        y = MUL_FIXED16(y, scale);
+        v[1].vx = x >> 15;
+        v[1].vy = y >> 15;
+    }
+    return ret;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/39C00", func_80049F4C);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/39C00", func_8004A048);
 
