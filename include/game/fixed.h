@@ -1,0 +1,30 @@
+/* The game's fixed-point helpers (docs/DECOMPILING.md, "Headers"). */
+#ifndef GAME_FIXED_H
+#define GAME_FIXED_H
+
+#include "common.h"
+
+/* (a * b) >> 16 from the 64-bit product: inline asm in the original, the
+   same six instructions every time (mult; mflo $t0; mfhi $t1; the halves
+   joined), with $t0 and $t1 whatever the code around uses (39C00's
+   func_80049F4C; 1ADB4, 228E4, 280BC, 3F8F0, 41EA0, 48F14, ... have it). */
+#if defined(TARGET_PC) || defined(M2CTX) || defined(PERMUTER)
+#define MUL_FIXED16(a, b) ((s32) (((s64) (s32) (a) * (s32) (b)) >> 16))
+#else
+#define MUL_FIXED16(a, b)                                                           \
+    ({                                                                              \
+        s32 __r;                                                                    \
+        __asm__("mult\t%1, %2\n\t"                                                  \
+                "mflo\t$8\n\t"                                                      \
+                "mfhi\t$9\n\t"                                                      \
+                "sll\t$9, $9, 16\n\t"                                               \
+                "srl\t$8, $8, 16\n\t"                                               \
+                "or\t%0, $9, $8"                                                    \
+                : "=r"(__r)                                                         \
+                : "r"(a), "r"(b)                                                    \
+                : "$8", "$9", "hi", "lo");                                          \
+        __r;                                                                        \
+    })
+#endif
+
+#endif /* GAME_FIXED_H */

@@ -93,7 +93,7 @@ segments:
       - [0x3960, asm, 361C]
       - [0x4558, asm, 4214]
       - [0xA498, asm, A104]
-      - [0xA500, asm, A16C]
+      - [0xA500, c, A16C]
       - [0xABCC, asm, A7CC]
       - [0xAC74, asm, A874]
       - [0xCEB4, asm, CA7C]
@@ -111,8 +111,8 @@ segments:
       - [0x35308, c, 34DB0]
       - [0x35C50, asm, 356F8]
       - [0x3859C, asm, 3803C]
-      - [0x3A188, asm, 39C00]
-      - [0x3B818, asm, 3B290]
+      - [0x3A188, c, 39C00]
+      - [0x3B818, c, 3B290]
       - [0x3D60C, asm, 3D084]
       - [0x3FE78, asm, 3F8F0]
       - [0x42428, asm, 41EA0]
@@ -283,6 +283,11 @@ segments:
       - [0x90B28, sdata, libpad/padentry]
       - { type: sbss, vram: 0x800A0330, name: 361C }
       - { type: sbss, vram: 0x800A0378, name: 4214 }
+      - { type: .sbss, vram: 0x800A03B8, name: A16C }
+      - { type: sbss, vram: 0x800A03C0, name: 4214_800A03C0 }
+      - { type: .sbss, vram: 0x800A0588, name: 39C00 }
+      - { type: .sbss, vram: 0x800A05B0, name: 3B290 }
+      - { type: sbss, vram: 0x800A05B8, name: 4214_800A03C0_800A05B0_800A05B8 }
       - { type: sbss, vram: 0x800A08F8, name: libpad/padentry }
       - { type: bss, vram: 0x800A0900, name: 4214 }
       - { type: bss, vram: 0x800A4778, name: 74FE0 }
