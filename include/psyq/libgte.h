@@ -43,5 +43,6 @@ s32 RotAverageNclip4(SVECTOR *v0, SVECTOR *v1, SVECTOR *v2, SVECTOR *v3, s32 *sx
 MATRIX *RotMatrix(SVECTOR *r, MATRIX *m);
 s32 ratan2(s32 y, s32 x);
 s32 Lzc(s32 data);
+void SetColorMatrix(MATRIX *m);
 
 #endif /* PSYQ_LIBGTE_H */

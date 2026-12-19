@@ -37,6 +37,13 @@ UnkStruct_800194DC *D_8009FAAC;
         (dst)->unk24.unk8 = (src)[11];                                         \
     }
 
+/* Three blocks func_80013A14 allocates (0x400, 0x800 and 0x100 bytes). */
+u8 *D_8009FA1C;
+u8 *D_8009F578;
+u8 *D_8009F57C;
+/* Two bytes (func_80013AA0). */
+s16 D_8009F580;
+
 /* The list of func_80017994's (its first) and the next one's number. */
 UnkStruct_80017994 *D_8009F588;
 s32 D_8009F58C;
@@ -76,11 +83,28 @@ u16 *D_8009F5B0;
 /* A874's (its .sdata): the state of func_80019720. */
 s32 D_8009F214;
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_80013A14);
+void func_80013A14(void) {
+    MATRIX m;
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_80013AA0);
+    SetBackColor(0x40, 0x40, 0x40);
+    m.m[0][0] = m.m[1][0] = m.m[2][0] = 0x1000;
+    m.m[0][1] = m.m[0][2] = m.m[1][1] = m.m[1][2] = m.m[2][1] = m.m[2][2] = 0;
+    SetColorMatrix(&m);
+    D_8009FA1C = func_80017EBC(0x400, 2);
+    D_8009F578 = func_80017EBC(0x800, 2);
+    D_8009F57C = func_80017EBC(0x100, 2);
+    D_8009F580 = 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_80013AB4);
+void func_80013AA0(s32 arg0, s32 arg1) {
+    D_8009F580 = (arg1 << 8) | arg0;
+}
+
+void func_80013AB4(void) {
+    func_800181D4(D_8009FA1C);
+    func_800181D4(D_8009F578);
+    func_800181D4(D_8009F57C);
+}
 
 INCLUDE_ASM("asm/nonmatchings/4214", func_80013AF0);
 
