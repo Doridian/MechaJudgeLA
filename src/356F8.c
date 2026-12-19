@@ -540,11 +540,23 @@ s32 func_800458E8(s32 x, s32 z, UnkStruct_800458E8 *arg2, UnkStruct_80047088 *ob
 }
 
 void func_800460D4(UnkStruct_800458E8 *arg0) {
+#if VERSION_US
     if (arg0->unk2 != 0) {
         return;
     }
     func_8001A578(D_800A1920[0].unkC, arg0->unk4);
     if (D_8009F734 == 2) {
+#else
+    /* eu and de read D_8009F734 before the first call */
+    s32 mode;
+
+    if (arg0->unk2 != 0) {
+        return;
+    }
+    mode = D_8009F734;
+    func_8001A578(D_800A1920[0].unkC, arg0->unk4);
+    if (mode == 2) {
+#endif
         func_8001A578(D_800A1920[1].unkC, arg0->unkC);
         arg0->unk1 = CLAMP(CLAMP((arg0->unk4[0] >> 11) + 0x20, 0, 0x40) + CLAMP((arg0->unkC[0] >> 11) + 0x20, 0, 0x40), 0, 0x7F);
     } else {
