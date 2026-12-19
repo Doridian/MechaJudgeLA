@@ -7,7 +7,9 @@
 #include "39C00.h"
 #include "4214.h"
 #include "48F14.h"
+#include "5F2F0.h"
 #include "A16C.h"
+#include "A874.h"
 #include "EB18.h"
 
 /* Commons ($gp-relative, in the .sbss after 3D084's). */
@@ -288,13 +290,232 @@ void func_8005CEA8(UnkStruct_8005CEA8 *spark) {
     spark->unk0.unk8 = 0x10000;
 }
 
-INCLUDE_ASM("asm/nonmatchings/48F14", func_8005CED4);
+s32 func_8005CED4(UnkStruct_8005D3FC *shield, UnkStruct_80044610 *out, UnkStruct_8002AD58 *actor) {
+    UnkStruct_80044610 d;
+    s32 i;
 
+    for (i = 0; i < 12; i++) {
+        if (shield->unk58[i].unk19 & 1) {
+            out->unk0 = ((shield->unk58[i].unk0.unk0 >> 4) * shield->unk48) >> 8;
+            out->unk4 = ((shield->unk58[i].unk0.unk4 >> 4) * shield->unk48) >> 8;
+            out->unk8 = ((shield->unk58[i].unk0.unk8 >> 4) * shield->unk48) >> 8;
+            func_80010820(&shield->unk18.unk0);
+            func_8001006C(out, out, 1);
+            if (!(shield->unk0->unk18 & 4)) {
+                d.unk0 = actor->unk28.unk4.unk24.unk0 - shield->unk18.unk24.unk0;
+                d.unk4 = actor->unk28.unk4.unk24.unk4 - shield->unk18.unk24.unk4;
+                d.unk8 = actor->unk28.unk4.unk24.unk8 - shield->unk18.unk24.unk8;
+                if (func_8001AB00(out, &d) < 0) {
+                    return 0;
+                }
+            }
+            out->unk0 = shield->unk18.unk24.unk0 + out->unk0;
+            out->unk4 = shield->unk18.unk24.unk4 + out->unk4;
+            out->unk8 = shield->unk18.unk24.unk8 + out->unk8;
+            shield->unk58[i].unk19 &= ~1;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+#ifdef NON_MATCHING
+/* 130 differing words (us 130): the angles' folding branches */
+void func_8005D060(UnkStruct_8005D3FC *shield, UnkStruct_8005CEA8 *spark) {
+    UnkStruct_80044610 p;
+    UnkStruct_800188D0 m;
+    s32 from;
+    s8 other;
+    s16 a;
+    s16 t;
+    s32 wait;
+
+    if (D_8009FAA4 > spark->unk14) {
+        other = spark->unk18 ^ 1;
+        wait = (func_80019668() & 0x7F) + 0x3F;
+        spark->unk14 = D_8009FAA4 + wait;
+        p.unk0 = ((spark->unk0.unk0 >> 4) * shield->unk48) >> 8;
+        p.unk4 = ((spark->unk0.unk4 >> 4) * shield->unk48) >> 8;
+        p.unk8 = ((spark->unk0.unk8 >> 4) * shield->unk48) >> 8;
+        func_80010820(&shield->unk18.unk0);
+        func_8001006C(&p, &p, 1);
+        p.unk0 += shield->unk18.unk24.unk0;
+        p.unk4 += shield->unk18.unk24.unk4;
+        p.unk8 += shield->unk18.unk24.unk8;
+        from = func_80073500(&p, 0, 0x10, 0);
+        spark->unkC[spark->unk18] = spark->unkC[other] + (func_80019668() >> 22);
+        spark->unk10[spark->unk18] = spark->unk10[other] + (func_80019668() >> 22);
+        if (shield->unk0->unk18 & 4) {
+            a = spark->unkC[spark->unk18];
+            t = 0x400 - a;
+            if (t >= 0) {
+                t = a + 0x400;
+                if (t < 0) {
+                    spark->unkC[spark->unk18] = -0x400 - t;
+                }
+            } else {
+                spark->unkC[spark->unk18] = t + 0x400;
+            }
+        }
+        if (shield->unk0->unk18 & 1) {
+            a = spark->unk10[spark->unk18];
+            t = 0x200 - a;
+            if (t >= 0) {
+                t = a + 0x200;
+                if (t < 0) {
+                    spark->unk10[spark->unk18] = -0x200 - t;
+                }
+            } else {
+                spark->unk10[spark->unk18] = t + 0x200;
+            }
+        }
+        func_800188D0(spark->unkC[spark->unk18], spark->unk10[spark->unk18], 0, &m);
+        spark->unk0 = m.unk0[2];
+        p.unk0 = ((spark->unk0.unk0 >> 4) * shield->unk48) >> 8;
+        p.unk4 = ((spark->unk0.unk4 >> 4) * shield->unk48) >> 8;
+        p.unk8 = ((spark->unk0.unk8 >> 4) * shield->unk48) >> 8;
+        func_80010820(&shield->unk18.unk0);
+        func_8001006C(&p, &p, 1);
+        p.unk0 += shield->unk18.unk24.unk0;
+        p.unk4 += shield->unk18.unk24.unk4;
+        p.unk8 += shield->unk18.unk24.unk8;
+        func_8007377C(from, func_80073500(&p, 0, 0x10, 0), 8, 1, 0x30, 0x30, 0x40, 0x200, 0x3000, 0, 0, 0, 0, 1);
+        spark->unk18 = other;
+        if ((func_80019668() & 7) == 7) {
+            spark->unk19 |= 1;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/48F14", func_8005D060);
+#endif
 
+#ifdef NON_MATCHING
+/* 2 differing words (us 2): the order of an addu */
+UnkStruct_8005D3FC *func_8005D3FC(UnkStruct_8002AD58 *actor, s32 which) {
+    s32 j;
+    s32 i;
+
+    for (j = 0; j < 4; j++) {
+        if (D_800A22F0[j] == NULL) {
+            D_800A22F0[j] = func_80017EBC(sizeof(UnkStruct_8005D3FC), 2);
+            if (actor->unk16 == 1) {
+                if (((UnkStruct_80047088 *) actor)->unkAC[0].unk8A[which] > 0) {
+                    D_800A22F0[j]->unk0 = func_8006C84C(0x100, 9);
+                    D_800A22F0[j]->unk1AB[0] = 0x7F;
+                    D_800A22F0[j]->unk1AB[1] = 0x60;
+                    D_800A22F0[j]->unk1AB[2] = 0;
+                    D_800A22F0[j]->unk1A8[0] = 0x40;
+                    D_800A22F0[j]->unk1A8[1] = 0x40;
+                    D_800A22F0[j]->unk1A8[2] = 0x60;
+                } else {
+                    D_800A22F0[j]->unk0 = func_8006C84C(0x100, 9);
+                    D_800A22F0[j]->unk1AB[0] = 0x60;
+                    D_800A22F0[j]->unk1AB[1] = 0x30;
+                    D_800A22F0[j]->unk1AB[2] = 0;
+                    D_800A22F0[j]->unk1A8[0] = 0x40;
+                    D_800A22F0[j]->unk1A8[1] = 0x40;
+                    D_800A22F0[j]->unk1A8[2] = 0x40;
+                }
+            } else {
+                D_800A22F0[j]->unk0 = func_8006C84C(0x200, 0xD);
+                D_800A22F0[j]->unk1AB[0] = 0x7F;
+                D_800A22F0[j]->unk1AB[1] = 0x7F;
+                D_800A22F0[j]->unk1AB[2] = 0x7F;
+                D_800A22F0[j]->unk1A8[0] = 0x60;
+                D_800A22F0[j]->unk1A8[1] = 0x30;
+                D_800A22F0[j]->unk1A8[2] = 0;
+            }
+            D_800A22F0[j]->unk4 = actor;
+            D_800A22F0[j]->unk8 = actor->unk8;
+            D_800A22F0[j]->unk52 = 0;
+            D_800A22F0[j]->unkC = 0;
+            D_800A22F0[j]->unk4C = actor->unk28.unk46 * 2;
+            D_800A22F0[j]->unk48 = 0;
+            D_800A22F0[j]->unk4A = 0;
+            D_800A22F0[j]->unk50 = 0;
+            D_800A22F0[j]->unk14 = 0;
+            D_800A22F0[j]->unk54 = which;
+            D_800A22F0[j]->unk1AE = 0;
+            for (i = 0; i < 12; i++) {
+                func_8005CEA8(&D_800A22F0[j]->unk58[i]);
+            }
+            return D_800A22F0[j];
+        }
+    }
+    return NULL;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/48F14", func_8005D3FC);
+#endif
 
+#ifdef NON_MATCHING
+/* 18 differing words (us 18): which saved register holds actor and def */
+s32 func_8005D690(UnkStruct_8002AD58 *actor, UnkStruct_8005D724 *def, UnkStruct_8005D690 *arg2) {
+    s32 ret;
+    UnkStruct_8005D3FC *shield;
+    s32 i;
+
+    ret = 0;
+    shield = NULL;
+    for (i = 0; i < 4; i++) {
+        if (D_800A22F0[i] != NULL && D_800A22F0[i]->unk4 == actor) {
+            shield = D_800A22F0[i];
+            break;
+        }
+    }
+    if (shield == NULL) {
+        shield = func_8005D3FC(actor, 0);
+        if (shield == NULL) {
+            return 0;
+        }
+        shield->unk4C = def->unk2;
+        shield->unk4E = def->unk4;
+        if (shield->unk4E < shield->unk4C) {
+            shield->unk4E = shield->unk4C * 8 / 5;
+        }
+        shield->unk50 = def->unk0;
+    }
+    if (actor->unk16 == 1 && arg2 != NULL) {
+        UnkStruct_80047088 *player;
+
+        if (shield->unkC < D_8009FAA4) {
+            if (shield->unk52 & 1) {
+                shield->unk52 &= ~1;
+            } else {
+                shield->unk52 |= 1;
+            }
+        }
+        player = (UnkStruct_80047088 *) actor;
+        shield->unkC = D_8009FAA4 + 60;
+        if (shield->unk52 & 1) {
+            shield->unk10 = arg2->unkA;
+            if (player->unkAC->unk8A[shield->unk54] > 0) {
+                shield->unk52 |= 4;
+                shield->unk0->unk18 &= ~4;
+            } else {
+                shield->unk52 &= ~4;
+                shield->unk0->unk18 |= 4;
+            }
+            shield->unk4C = arg2->unkC.unk2;
+            shield->unk4E = arg2->unkC.unk4;
+            if (shield->unk4E < shield->unk4C) {
+                shield->unk4E = shield->unk4C * 8 / 5;
+            }
+            ret = 1;
+            shield->unk50 = arg2->unkC.unk0;
+        } else {
+            ret = 0;
+        }
+    } else {
+        shield->unkC = D_8009FAA4 + 120;
+        shield->unk52 |= 1;
+    }
+    return ret;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/48F14", func_8005D690);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/48F14", func_8005D8F4);
 

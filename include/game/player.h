@@ -30,7 +30,10 @@ typedef struct UnkStruct_800471C4 {
     /* its bars (48F14's func_8005A190 takes an index: 0 is all it is
        given) */
     UnkStruct_8005A0C4 unk54[1];
-    u8 unk68[0x3C];
+    u8 unk68[0x1C];
+    s16 unk84[3]; /* (48F14's func_8005D8F4 counts them down) */
+    s16 unk8A[3]; /* above 0: 48F14's shield is the stronger kind (func_8005D3FC) */
+    u8 unk90[0x14];
     u8 unkA4; /* the index of the name func_80047F30 shows (3803C's D_8009F348) */
     u8 unkA5[9];
     s16 unkAE; /* above 0: func_80047F30 shows the name */

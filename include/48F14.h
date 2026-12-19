@@ -82,7 +82,7 @@ typedef struct UnkStruct_8005CEA8 {
     s16 unkC[2]; /* two angles, unk18 the one in use */
     s16 unk10[2];
     s32 unk14; /* when it turns next (D_8009FAA4's) */
-    u8 unk18;
+    s8 unk18; /* 0 or 1 */
     u8 unk19; /* flags: 1 */
     u8 unk1A[2];
 } UnkStruct_8005CEA8;
@@ -112,6 +112,22 @@ typedef struct UnkStruct_8005D3FC {
     u8 unk1AF;
 } UnkStruct_8005D3FC;
 SIZE_CHECK(UnkStruct_8005D3FC, 0x1B0);
+
+/* What a shield is made with: how big and how fast (func_8005D690). */
+typedef struct UnkStruct_8005D724 {
+    u16 unk0; /* the shield's unk50 */
+    s16 unk2; /* its unk4C */
+    s16 unk4; /* its unk4E, at least unk2 * 8 / 5 */
+} UnkStruct_8005D724;
+SIZE_CHECK(UnkStruct_8005D724, 6);
+
+/* What func_8005D690 turns a player's shield on with: the part known. */
+typedef struct UnkStruct_8005D690 {
+    u8 unk0[0xA];
+    s16 unkA; /* the shield's unk10 */
+    UnkStruct_8005D724 unkC;
+} UnkStruct_8005D690;
+SIZE_CHECK(UnkStruct_8005D690, 0x12); /* (the part known) */
 
 /* An entry of D_800A2300 (func_80060838 makes them; func_8005FF70 finds
    one by its unk0): 0x30 bytes. */
@@ -160,6 +176,10 @@ void func_8005BD20(UnkStruct_8003BE2C *pool, s32 dt);
 void func_8005C0C0(UnkStruct_8003BE2C *pool, s32 dt);
 UnkStruct_8005CA04 *func_8005CB80(UnkStruct_8003BE2C *pool, UnkStruct_8002AD58 *actor);
 void func_8005CEA8(UnkStruct_8005CEA8 *spark);
+s32 func_8005CED4(UnkStruct_8005D3FC *shield, UnkStruct_80044610 *out, UnkStruct_8002AD58 *actor);
+void func_8005D060(UnkStruct_8005D3FC *shield, UnkStruct_8005CEA8 *spark);
+UnkStruct_8005D3FC *func_8005D3FC(UnkStruct_8002AD58 *actor, s32 which);
+s32 func_8005D690(UnkStruct_8002AD58 *actor, UnkStruct_8005D724 *def, UnkStruct_8005D690 *arg2);
 /* 1 while the shield stays */
 u8 func_8005D8F4(UnkStruct_8005D3FC *shield, s32 dt);
 void func_8005DFF0(UnkStruct_8005D3FC *shield);
