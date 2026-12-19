@@ -274,7 +274,7 @@ segments:
       - [0x8F0B0, data, libpress/libpress]
       - [0x8F238, data, libspu/s_ini]
       - [0x8FA14, .sdata, 4214]
-      - [0x8FA18, sdata, A874_8009F218]
+      - [0x8FA18, .sdata, A874]
       - [0x8FA28, sdata, CA7C]
       - [0x8FA68, sdata, 119FC]
       - [0x8FA84, sdata, 14FA8]

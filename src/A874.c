@@ -7,6 +7,40 @@
 #include "A16C.h"
 #include "A7CC.h"
 #include "psyq/libgte.h"
+#include "psyq/libgpu.h"
+#include "psyq/libetc.h"
+
+/* .sdata */
+/* A queue of 20 images for LoadImage (D_800A0520): where the next goes,
+   where the next to free is and where the next to load is
+   (func_8001B4A8). */
+s32 D_8009F218 = 0;
+s32 D_8009F21C = 0;
+s32 D_8009F220 = 0;
+s8 D_8009F224 = -1; /* the frame shown, D_800A06B0's index (func_8001BFE4) */
+u8 D_8009F225 = 0; /* how many drawing environments (func_8001BF78) */
+u8 D_8009F226 = 0xFF; /* the frame PutDispEnv was last given */
+
+/* .sbss, as commons for now (the asm's .sbss piece places them). */
+s32 D_8009F5C0; /* which view of two is drawn next: 0 or 1 (func_8001BBAC) */
+/* The two frames' buffers (func_8001B2C8): the primitives of 0x34 and 0x1C
+   bytes and the ordering tables. */
+UnkStruct_8009F9F0 *D_8009F5C8[2];
+UnkStruct_8009FA90 *D_8009F5D0[2];
+OTTag *D_8009F5D8[2];
+UnkStruct_8009F9F0 *D_8009F5E0; /* the current frame's: D_8009F5C8[D_8009F600] */
+UnkStruct_8009FA90 *D_8009F5E4; /* D_8009F5D0[D_8009F600] */
+s32 D_8009F5E8; /* D_800A0660's: where the next goes (func_8001BBEC) */
+s32 D_8009F5EC; /* where the next to free is (func_8001B4A8) */
+s32 D_8009F5F0; /* where the next to run is (func_8001B4A8) */
+s32 D_8009F5F4; /* how many 0x34-byte primitives a frame has */
+s32 D_8009F5F8; /* how many 0x1C-byte ones: 0x400 */
+s32 D_8009F5FC; /* the ordering tables' length, less 2 */
+s32 D_8009F600; /* the frame being built: 0 or 1 */
+u8 D_8009F608; /* func_8001C088's second argument (func_8001BFA8) */
+
+/* Commons. */
+s32 D_8009F9D4; /* 0x100, or 0 when func_8001C034 is not 0 */
 
 /* The length of (vec[0], vec[1]), approximated without a square root. */
 s32 func_8001A074(s32 *vec) {
@@ -508,50 +542,219 @@ INCLUDE_ASM("asm/nonmatchings/A874", func_8001B448);
 
 INCLUDE_ASM("asm/nonmatchings/A874", func_8001B4A8);
 
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001BBAC);
+void func_8001BBAC(void) {
+    func_8001B4A8(0);
+    if (++D_8009F5C0 >= 2) {
+        D_8009F5C0 = 0;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001BBEC);
+void func_8001BBEC(s32 arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4) {
+    s32 i;
 
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001BC44);
+    i = D_8009F5E8;
+    D_800A0660[i].unk8 = arg4;
+    D_800A0660[i].unk4 = arg0;
+    D_800A0660[i].unk0 = arg1;
+    D_800A0660[i].unkC = arg2;
+    D_800A0660[i].unk10 = arg3;
+    if (++D_8009F5E8 >= 4) {
+        D_8009F5E8 = 0;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001BC64);
+/* r, g and b as 0xRRGGBB. */
+s32 func_8001BC44(u8 r, u8 g, u8 b) {
+    return (r << 16) | (g << 8) | b;
+}
 
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001BCA4);
+/* A 0xRRGGBB colour's components times scale. */
+void func_8001BC64(u32 colour, s32 scale, UnkStruct_80044610 *out) {
+    out->unk0 = ((colour >> 16) & 0xFF) * scale;
+    out->unk4 = ((colour >> 8) & 0xFF) * scale;
+    out->unk8 = (colour & 0xFF) * scale;
+}
 
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001BCD0);
+/* A 0xRRGGBB colour's components, 0x10000 = 1. */
+void func_8001BCA4(u32 colour, UnkStruct_80044610 *out) {
+    out->unk0 = colour & 0xFF0000;
+    out->unk4 = ((colour >> 8) & 0xFF) << 16;
+    out->unk8 = (colour & 0xFF) << 16;
+}
 
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001BD2C);
+void func_8001BCD0(u32 colour, s32 scale, UnkStruct_80044610 *out) {
+    out->unk0 += ((colour >> 16) & 0xFF) * scale;
+    out->unk4 += ((colour >> 8) & 0xFF) * scale;
+    out->unk8 += (colour & 0xFF) * scale;
+}
 
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001BD70);
+void func_8001BD2C(u32 colour, UnkStruct_80044610 *out) {
+    out->unk0 += colour & 0xFF0000;
+    out->unk4 += ((colour >> 8) & 0xFF) << 16;
+    out->unk8 += (colour & 0xFF) << 16;
+}
 
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001BDE4);
+/* func_8001BCA4's components back to 0xRRGGBB, each at most 0xFF. */
+s32 func_8001BD70(UnkStruct_8001BD70 *c) {
+    u32 r;
+    u32 g;
+    u32 b;
 
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001BE40);
+    r = c->unk2;
+    if (r >> 8) {
+        r = 0xFF;
+    }
+    g = c->unk6;
+    if (g >> 8) {
+        g = 0xFF;
+    }
+    b = c->unkA;
+    if (b >> 8) {
+        b = 0xFF;
+    }
+    return func_8001BC44(r, g, b);
+}
 
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001BE48);
+/* A 15-bit colour as 0xRRGGBB. */
+s32 func_8001BDE4(u16 colour) {
+    u32 r;
+    u32 g;
+    u32 b;
 
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001BE50);
+    r = (colour >> 10) & 0x1F;
+    r = (r << 3) | (r >> 2);
+    g = (colour >> 5) & 0x1F;
+    g = (g << 3) | (g >> 2);
+    b = colour & 0x1F;
+    b = (b << 3) | (b >> 2);
+    return func_8001BC44(r, g, b);
+}
 
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001BE58);
+void func_8001BE40(void) {
+}
 
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001BE60);
+void func_8001BE48(void) {
+}
 
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001BE68);
+void func_8001BE50(void) {
+}
 
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001BF78);
+void func_8001BE58(void) {
+}
 
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001BFA8);
+void func_8001BE60(void) {
+}
 
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001BFD8);
+/* The display's set up: two frames of 320 by 240, one above the other. */
+s32 func_8001BE68(void) {
+    s32 i;
 
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001BFE4);
+    ResetGraph(0);
+    SetDispMask(0);
+    SetGraphDebug(0);
+    SetDefDrawEnv(&D_800A06E0[0], 0, 0, 320, 240);
+    SetDefDrawEnv(&D_800A06E0[1], 0, 256, 320, 240);
+    SetDefDispEnv(&D_800A06B0[0], 0, 0, 320, 240);
+    SetDefDispEnv(&D_800A06B0[1], 0, 256, 320, 240);
+    D_800A06E0[0].ofs[0] = 0;
+    D_800A06E0[0].ofs[1] = 0;
+    D_800A06E0[1].ofs[0] = 0;
+    D_800A06E0[1].ofs[1] = 256;
+    for (i = 0; i < D_8009F225; i++) {
+        D_800A06E0[i].dtd = 1;
+    }
+    SetDispMask(1);
+    D_8009F608 = 1;
+    return 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001C034);
+void func_8001BF78(void) {
+    SetVideoMode(0);
+    D_8009F225 = 2;
+    func_8001BE68();
+}
 
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001C040);
+void func_8001BFA8(void) {
+    func_8001C088((1 - D_8009F224) & 0xFF, D_8009F608);
+}
 
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001C088);
+void func_8001BFD8(u8 arg0) {
+    D_8009F608 = arg0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001C148);
+s32 func_8001BFE4(void) {
+    s32 ret;
 
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001C214);
+    if (D_8009F224 < 0) {
+        ret = 0xF;
+    } else {
+        D_8009F226 = D_8009F224;
+        PutDispEnv(&D_800A06B0[D_8009F224]);
+        ret = 0;
+    }
+    return ret;
+}
+
+u8 func_8001C034(void) {
+    return D_8009F224;
+}
+
+/* The drawing environments' background colour, 0xRRGGBB. */
+void func_8001C040(u32 colour) {
+    s32 i;
+
+    for (i = 0; i < D_8009F225; i++) {
+        D_800A06E0[i].r0 = colour >> 16;
+        D_800A06E0[i].g0 = colour >> 8;
+        D_800A06E0[i].b0 = colour;
+    }
+}
+
+void func_8001C088(s32 index, u8 isbg) {
+    s32 i;
+
+    D_8009F224 = index;
+    if (isbg) {
+        for (i = 0; i < D_8009F225; i++) {
+            D_800A06E0[i].isbg = 1;
+        }
+    } else {
+        for (i = 0; i < D_8009F225; i++) {
+            D_800A06E0[i].isbg = 0;
+        }
+    }
+    PutDrawEnv(&D_800A06E0[D_8009F224]);
+}
+
+/* A rectangle of a colour, semi-transparent with arg4, after a texture
+   page of 0. */
+void func_8001C148(u8 r, u8 g, u8 b, UnkStruct_8001C214 *rect, u8 arg4) {
+    UnkStruct_8009FA90 *p;
+
+    p = D_8009FA90 < D_8009F9C0 ? D_8009FA90++ : D_8009FA90;
+    setaddr(&p->tpage, 0);
+    setlen(&p->tpage, 1);
+    p->tpage.code[0] = 0xE1000000;
+    p = D_8009FA90 < D_8009F9C0 ? D_8009FA90++ : D_8009FA90;
+    p->tile.tag.code = 0x60;
+    setaddr(&p->tile, 0);
+    setlen(&p->tile, 3);
+    if (arg4) {
+        p->tile.tag.code = 0x62;
+    }
+    p->tile.tag.r0 = r;
+    p->tile.tag.g0 = g;
+    p->tile.tag.b0 = b;
+    p->tile.unk8.unk0[0] = rect->unk0[0];
+    p->tile.unk8.unk0[1] = rect->unk0[1];
+}
+
+void func_8001C214(u32 colour, s32 x, s32 y, s32 w, s32 h, u8 arg5) {
+    UnkStruct_8001C214 rect;
+
+    rect.rect.x = x >> 1;
+    rect.rect.y = y >> 1;
+    rect.rect.w = w >> 1;
+    rect.rect.h = h >> 1;
+    func_8001C148((colour >> 8) & 0x7C, (colour >> 3) & 0x7C, (colour & 0x1F) << 2, &rect, arg5);
+}

@@ -47,10 +47,27 @@ typedef union UnkStruct_8009F9F0 {
 } UnkStruct_8009F9F0;
 SIZE_CHECK(UnkStruct_8009F9F0, 0x34);
 
+/* A rectangle as A874's func_8001C214 builds it, and as func_8001C148
+   copies it, a word at a time. */
+typedef union UnkStruct_8001C214 {
+    RECT rect;
+    u32 unk0[2];
+} UnkStruct_8001C214;
+SIZE_CHECK(UnkStruct_8001C214, 0x8);
+
+/* A TILE (GPU code 0x60, 0x62 semi-transparent) as A874's func_8001C148
+   fills it. */
+typedef struct UnkStruct_8001C148 {
+    P_TAG tag;
+    UnkStruct_8001C214 unk8; /* where and how large */
+} UnkStruct_8001C148;
+SIZE_CHECK(UnkStruct_8001C148, 0x10);
+
 typedef union UnkStruct_8009FA90 {
     DR_TPAGE tpage;
     SPRT sprt;
     LINE_F2 f2;
+    UnkStruct_8001C148 tile; /* A874's func_8001C148 */
     u8 unk0[0x1C];
 } UnkStruct_8009FA90;
 SIZE_CHECK(UnkStruct_8009FA90, 0x1C);

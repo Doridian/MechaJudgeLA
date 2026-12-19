@@ -203,6 +203,12 @@ $(OBJ_DIR)/src/%.c.o: src/%.c
 $(OBJ_DIR)/src/3803C.c.o: CFLAGS = -quiet -G8
 $(OBJ_DIR)/src/3803C.c.o: MASPSX_FLAGS = --aspsx-version=2.56 --expand-div -G8 --use-comm-section --macro-inc
 
+# A874 at -G8: its .sbss has arrays of 8 bytes (D_8009F5C8, D_8009F5D0,
+# D_8009F5D8, two pointers each) that its code reaches $gp-relative, as
+# GCC places and maspsx reaches them only at -G8.
+$(OBJ_DIR)/src/A874.c.o: CFLAGS = -quiet -G8
+$(OBJ_DIR)/src/A874.c.o: MASPSX_FLAGS = --aspsx-version=2.56 --expand-div -G8 --use-comm-section --macro-inc
+
 $(BUILD_DIR)/$(BASENAME).$(VERSION).ld: $(LD_SCRIPT) $(TOOLS_DIR)/ld_shift.py
 	@mkdir -p $(dir $@)
 	$(PYTHON) $(TOOLS_DIR)/ld_shift.py $< $@ $(SHIFT_PAD)
