@@ -3,6 +3,7 @@
 #include "psyq/gte.h"
 #include "4214.h"
 #include "game/model.h"
+#include "A104.h"
 #include "A16C.h"
 #include "A874.h"
 #include "text0.h"
@@ -438,12 +439,28 @@ void func_8001428C(UnkStruct_80013AF0 *inst, UnkStruct_80014164 *where) {
     UnkStruct_8001047C *screen;
     u8 *clip;
     s32 i;
+    s32 *src;
+    UnkStruct_800188D0 *mats;
+    SVECTOR *normals;
 
     model = inst->unk0;
     func_800178DC(&inst->unk4, &view);
     clip = D_8009F57C;
     screen = D_8009F578;
-    COPY_MATRIX(&D_800A0300[0], (s32 *) &D_8009AA38);
+    mats = D_800A0300;
+    src = (s32 *) &D_8009AA38;
+    mats->unk0[0].unk4 = src[1];
+    mats->unk0[0].unk8 = src[2];
+    mats->unk0[1].unk0 = src[3];
+    mats->unk0[1].unk4 = src[4];
+    mats->unk0[1].unk8 = src[5];
+    mats->unk0[2].unk0 = src[6];
+    mats->unk0[2].unk4 = src[7];
+    mats->unk0[2].unk8 = src[8];
+    mats->unk24.unk0 = src[9];
+    mats->unk24.unk4 = src[10];
+    mats->unk24.unk8 = src[11];
+    mats->unk0[0].unk0 = src[0];
     part = model->unk14;
     D_8009F570 = D_8009FAE0;
     D_800A02F0 = D_800A02E0;
@@ -452,7 +469,7 @@ void func_8001428C(UnkStruct_80013AF0 *inst, UnkStruct_80014164 *where) {
     for (;;) {
         i = part->unk0;
         func_80013CB8(i, part, model->unk18, inst->unk48);
-        func_80014164(where, &D_800A0300[i], &m, &view);
+        func_80014164(where, &mats[i], &m, &view);
         func_80010750(&m);
         func_8001010C(&model->unk20->unk4[0]->unk4[part->unk1], &D_8009FAE0[part->unk1], part->unk2);
         func_8001047C(&model->unk1C->unk4[0]->unk4[part->unk3], &screen[part->unk3], &clip[part->unk3],
@@ -503,7 +520,41 @@ INCLUDE_ASM("asm/nonmatchings/4214", func_800164F4);
 
 INCLUDE_ASM("asm/nonmatchings/4214", func_80016A64);
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_80016C88);
+/* A corner's texture coordinates from its normal n and where the eye is
+   (16ths, in the model's space): the eye's direction (d) reflected about n
+   (r), turned by the light matrix and brought to 0x1000 long, its x and z
+   into uv[0] and uv[1] (an environment map). */
+void func_80016C88(SVECTOR *v, SVECTOR *n, UnkStruct_80044610 *eye, u8 *uv) {
+    SVECTOR d;
+    SVECTOR r;
+    SVECTOR t;
+    s32 dot;
+    s32 len;
+    s32 k;
+    s32 u;
+    s32 w;
+
+    d.vx = (eye->unk0 - (v->vx << 4)) >> 4;
+    d.vy = (eye->unk4 - (v->vy << 4)) >> 4;
+    d.vz = (eye->unk8 - (v->vz << 4)) >> 4;
+    dot = (d.vx * n->vx + d.vy * n->vy + d.vz * n->vz) >> 12;
+    r.vx = ((dot * n->vx) >> 11) - d.vx;
+    r.vy = ((dot * n->vy) >> 11) - d.vy;
+    r.vz = ((dot * n->vz) >> 11) - d.vz;
+    func_8001010C(&r, &t, 1);
+    w = 0x1000;
+    u = 0x1000;
+    len = (t.vx * t.vx + t.vy * t.vy + t.vz * t.vz) >> 12;
+    if (len > 0) {
+        k = func_80019904(len << 4) >> 4;
+        u = ((t.vx * k) >> 12) + 0x1000;
+        w = ((t.vz * k) >> 12) + 0x1000;
+    }
+    u = u < 0 ? 0 : u >= 0x1F80 ? 0x1F7F : u;
+    w = w < 0 ? 0 : w >= 0x1F80 ? 0x1F7F : w;
+    uv[0] = (u >> 6) + 1;
+    uv[1] = (w >> 6) + 0x7D;
+}
 
 INCLUDE_ASM("asm/nonmatchings/4214", func_80016E6C);
 
