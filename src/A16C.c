@@ -11,7 +11,13 @@ extern s32 D_8009FA0C;
 static UnkStruct_80019A74 *D_8009F5B8;
 static UnkStruct_80019A74 *D_8009F5BC;
 
+#if VERSION_US
 UnkStruct_8001996C *func_8001996C(UnkStruct_80019CA0 *chunks, s32 size) {
+#else
+/* eu's and de's take the pixels' depth (PDAT 8, PIX4 4, PX16 16) and a
+   LkUp chunk's data as well. */
+UnkStruct_8001996C *func_8001996C(UnkStruct_80019CA0 *chunks, s32 size, s32 *depth, u8 **lkup) {
+#endif
     UnkStruct_8001996C *ccb;
     u8 *pix;
     u8 *plut;
@@ -23,9 +29,14 @@ UnkStruct_8001996C *func_8001996C(UnkStruct_80019CA0 *chunks, s32 size) {
     pix = NULL;
     plut = NULL;
     p = chunks;
+#if !VERSION_US
+    *depth = 0;
+    *lkup = NULL;
+#endif
     do {
         chunk = p;
-        /* PDAT's and PIX4's data starts at the third word */
+        /* these chunks' data starts at the third word: PDAT, PIX4 (and
+           eu's and de's PX16, LkUp) */
         data = (u8 *) &p->unk8;
         switch (p->unk0) {
             case TAG_CCB:
@@ -34,10 +45,28 @@ UnkStruct_8001996C *func_8001996C(UnkStruct_80019CA0 *chunks, s32 size) {
             case TAG_PLUT:
                 plut = (u8 *) (p + 1);
                 break;
+#if VERSION_US
             case TAG_PDAT:
             case TAG_PIX4:
                 pix = data;
                 break;
+#else
+            case TAG_PDAT:
+                *depth = 8;
+                pix = data;
+                break;
+            case TAG_PIX4:
+                *depth = 4;
+                pix = data;
+                break;
+            case TAG_PX16:
+                *depth = 16;
+                pix = data;
+                break;
+            case TAG_LKUP:
+                *lkup = data;
+                break;
+#endif
         }
         p = (UnkStruct_80019CA0 *) ((u8 *) p + chunk->unk4);
     } while ((u8 *) p - (u8 *) chunks < size);
@@ -194,7 +223,11 @@ void func_80019D00(UnkStruct_80019A74 *entry) {
 }
 
 void func_80019D60(void) {
+#if VERSION_US
     func_80010030(0xA0, 0x78, 0x200);
+#else
+    func_80010030(0xA0, 0x80, 0x200);
+#endif
 }
 
 void func_80019D88(void) {
@@ -224,6 +257,9 @@ s32 func_80019D90(SVECTOR *arg0, s32 arg1) {
         return 0;
     }
     y = arg0->vy << 10;
+#if !VERSION_US
+    y -= y >> 4;
+#endif
     if (y < 0) {
         y = -y;
     }
@@ -255,6 +291,9 @@ s32 func_80019E70(SVECTOR *arg0, s32 arg1) {
         return 0;
     }
     y = arg0->vy << 10;
+#if !VERSION_US
+    y -= y >> 4;
+#endif
     if (y < 0) {
         y = -y;
     }

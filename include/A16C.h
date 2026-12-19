@@ -17,11 +17,16 @@ typedef struct UnkStruct_80019CA0 {
 } UnkStruct_80019CA0;
 SIZE_CHECK(UnkStruct_80019CA0, 0xC);
 
-/* The tags func_8001996C looks for (the four letters in the code). */
+/* The tags func_8001996C looks for (the four letters in the code; eu's
+   and de's two more). */
 #define TAG_CCB 0x43434220  /* "CCB " */
 #define TAG_PDAT 0x50444154 /* "PDAT" */
 #define TAG_PIX4 0x50495834 /* "PIX4" */
 #define TAG_PLUT 0x504C5554 /* "PLUT" */
+#if !VERSION_US
+#define TAG_LKUP 0x4C6B5570 /* "LkUp" */
+#define TAG_PX16 0x50583136 /* "PX16" */
+#endif
 
 /* What the objects' loaders (34DB0's func_8004488C and the like) pass to
    func_80019C38: the part known. */
@@ -56,7 +61,11 @@ typedef struct UnkStruct_80019A74 {
 } UnkStruct_80019A74;
 SIZE_CHECK(UnkStruct_80019A74, 0x20); /* (the part known) */
 
+#if VERSION_US
 UnkStruct_8001996C *func_8001996C(UnkStruct_80019CA0 *chunks, s32 size);
+#else
+UnkStruct_8001996C *func_8001996C(UnkStruct_80019CA0 *chunks, s32 size, s32 *depth, u8 **lkup);
+#endif
 /* The data of the first chunk tagged `tag`, NULL if there is none. */
 u8 *func_80019A20(u32 tag, UnkStruct_80019CA0 *chunks, s32 size);
 void func_80019A64(void);

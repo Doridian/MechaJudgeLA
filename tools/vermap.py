@@ -67,7 +67,7 @@ def us_name(us, ev, given, addr):
     if addr in given:
         return given[addr]
     s = us.sect(addr)
-    if s == "text":
+    if s in ("text", "text0"):
         return f"func_{addr:08X}"
     if s == "rdata":
         kinds = {t: kind for t, _, kind, _ in ev.ritems}
