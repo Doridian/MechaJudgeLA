@@ -23,9 +23,12 @@
 #include "text0.h"
 
 /* Commons ($gp-relative, in the .sbss after 3D084's). */
-/* one per player: a demo's run's unk2 << 16 (func_80059DB8) */
+#if VERSION_US
+/* one per player: a demo's run's unk2 << 16 (func_80059DB8); in eu and
+   de they are elsewhere, and func_80059DB8 reaches them with lui */
 s32 D_8009F7C0;
 s32 D_8009F7C4;
+#endif
 UnkStruct_80059BFC *D_8009F7D0; /* the demo (func_80059BFC) */
 UnkStruct_8005A654 **D_8009F7D8; /* the strips func_8005A414 loads */
 s32 D_8009F7DC; /* how many */
@@ -125,6 +128,8 @@ void func_80059BFC(s32 players, s32 seed, char *name) {
 void func_80059DB0(void) {
 }
 
+/* eu and de: D_8009F7C0 and D_8009F7C4 are not $gp-relative (above) */
+#if VERSION_US
 s32 func_80059DB8(void) {
     UnkStruct_80059BFC *demo;
     UnkStruct_80059DB8 *run;
@@ -155,9 +160,12 @@ s32 func_80059DB8(void) {
     run2->unk0--;
     return run2->unk1;
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/48F14", func_80059DB8);
+#endif
 
 #ifdef NON_MATCHING
-/* us: 82 words: the original indexes D_8009FA94 as words from its start ((player + 0x21) * 4), and lays the 15 to 18 branches out otherwise */
+/* 82 differing words (us 82, eu 82, de 82): the original indexes D_8009FA94 as words from its start ((player + 0x21) * 4), and lays the 15 to 18 branches out otherwise */
 s32 func_80059E9C(UnkStruct_800471C4 *counts, s32 which) {
     s32 *p;
 
@@ -571,7 +579,7 @@ s32 func_8005CED4(UnkStruct_8005D3FC *shield, UnkStruct_80044610 *out, UnkStruct
 }
 
 #ifdef NON_MATCHING
-/* 130 differing words (us 130): the angles' folding branches */
+/* 130 differing words (us 130, eu 130, de 130): the angles' folding branches */
 void func_8005D060(UnkStruct_8005D3FC *shield, UnkStruct_8005CEA8 *spark) {
     UnkStruct_80044610 p;
     UnkStruct_800188D0 m;
@@ -642,7 +650,7 @@ INCLUDE_ASM("asm/nonmatchings/48F14", func_8005D060);
 #endif
 
 #ifdef NON_MATCHING
-/* 2 differing words (us 2): the order of an addu */
+/* 2 differing words (us 2, eu 2, de 2): the order of an addu */
 UnkStruct_8005D3FC *func_8005D3FC(UnkStruct_8002AD58 *actor, s32 which) {
     s32 j;
     s32 i;
@@ -701,7 +709,7 @@ INCLUDE_ASM("asm/nonmatchings/48F14", func_8005D3FC);
 #endif
 
 #ifdef NON_MATCHING
-/* 18 differing words (us 18): which saved register holds actor and def */
+/* 18 differing words (us 18, eu 18, de 18): which saved register holds actor and def */
 s32 func_8005D690(UnkStruct_8002AD58 *actor, UnkStruct_800607B8 *def, UnkStruct_80060838 *arg2) {
     s32 ret;
     UnkStruct_8005D3FC *shield;
@@ -844,7 +852,7 @@ void func_8005E22C(void) {
 }
 
 #ifdef NON_MATCHING
-/* 71 differing words (us 71): the loop's registers and its counter's increment */
+/* 71 differing words (us 71, eu 71, de 71): the loop's registers and its counter's increment */
 void func_8005E2A0(UnkStruct_80044610 *from, UnkStruct_80044610 *out, s32 speed, s32 range, UnkStruct_80044610 *pos,
                    UnkStruct_80044610 *vel, s32 t) {
     UnkStruct_80044610 step;
@@ -1381,7 +1389,7 @@ void func_80060E74(UnkStruct_80019C38 *entry) {
 }
 
 #ifdef NON_MATCHING
-/* us: 38 words, a1/a2 and v1/a0 swapped (D_8009F9EC and the record, the counts and the kind) */
+/* 38 differing words (us 38, eu 38, de 38): a1/a2 and v1/a0 swapped (D_8009F9EC and the record, the counts and the kind) */
 void func_80061020(UnkStruct_8002AD58 *actor) {
     UnkStruct_80019C38 **p;
     UnkStruct_80060E74 *sac;
@@ -1525,7 +1533,7 @@ done:
 }
 
 #ifdef NON_MATCHING
-/* us: 8 words, the registers of the two counts' updates */
+/* 8 differing words (us 8, eu 8, de 8): the registers of the two counts' updates */
 void func_800614BC(UnkStruct_80019C38 *entry, s32 msg, s32 arg) {
     UnkStruct_80060E74 *sac = entry->unk4.unk1;
     u16 flags;
