@@ -24,7 +24,10 @@ SIZE_CHECK(UnkStruct_8005A0C4, 0x14);
 
 /* What a player's object's unkAC points to: the part known. */
 typedef struct UnkStruct_800471C4 {
-    u8 unk0[0x40];
+    /* counts for each sort of 48F14's makers' actors (their tACT records'
+       unk1D, 1 to 4): [0] by func_80061020, [1] by func_8006125C */
+    u16 unk0[4][2];
+    u8 unk10[0x30];
     s32 unk40; /* 0: 30BD0's func_80041880 counts the player's unkC4 */
     u8 unk44[0x10];
     /* its bars (48F14's func_8005A190 takes an index: 0 is all it is
@@ -50,7 +53,9 @@ SIZE_CHECK(UnkStruct_800471C4, 0x328); /* (the part known) */
 
 /* A player's object: the part known. */
 typedef struct UnkStruct_80047088 {
-    u8 unk0[0x1C];
+    u8 unk0[0x18];
+    u8 unk18; /* the actor's unk18 (48F14's func_80061020, func_8006125C) */
+    u8 unk19[3];
     s16 unk1C; /* what is left of unk1E (3803C's func_80047F30 draws the ratio) */
     s16 unk1E;
     u8 unk20[0x30];

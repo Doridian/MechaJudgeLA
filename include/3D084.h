@@ -39,11 +39,13 @@ SIZE_CHECK(UnkStruct_8004C920, 0x4C);
 /* What makes an actor (func_8004D444): its handler, which gets it with
    message 2 (as an UnkStruct_8003AA94), and what the actor is made from
    (48F14's makers, func_8005E47C to func_8005EE04). */
+struct UnkStruct_80060F34;
+
 typedef struct UnkStruct_8004D444 {
     s32 (*unk0)(s32, UnkStruct_8002AD58 *, uintptr_t, s32);
-    s32 unk4;
+    struct UnkStruct_80060F34 *unk4; /* (48F14's func_80060E74: a list of a chunk's) */
     UnkStruct_8002A5F4 *unk8;
-    s32 unkC;
+    UnkStruct_80019C38 *unkC; /* (48F14's func_80060E74: the entry of A16C's list) */
 } UnkStruct_8004D444;
 SIZE_CHECK(UnkStruct_8004D444, 0x10);
 

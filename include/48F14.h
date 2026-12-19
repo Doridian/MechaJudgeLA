@@ -5,6 +5,7 @@
 #include "common.h"
 #include "2B10C.h"
 #include "39C00.h"
+#include "3D084.h"
 #include "5CCC4.h"
 #include "A16C.h"
 #include "game/object.h"
@@ -23,14 +24,51 @@ typedef struct UnkStruct_8005A654 {
 } UnkStruct_8005A654;
 SIZE_CHECK(UnkStruct_8005A654, 8); /* (the part known) */
 
-struct UnkStruct_800614BC;
-
-/* D_8009F800: a count and up to 0x80 of them (func_80060E28). */
+/* D_8009F800: a count and up to 0x80 entries of A16C's list, each with
+   an UnkStruct_80060E74 (func_80060E28, func_80060E74). */
 typedef struct UnkStruct_80060E28 {
     s32 unk0;
-    struct UnkStruct_800614BC *unk4[0x80];
+    UnkStruct_80019C38 *unk4[0x80];
 } UnkStruct_80060E28;
 SIZE_CHECK(UnkStruct_80060E28, 0x204);
+
+/* An entry of an UnkStruct_80060F34: two words, the second the entry of
+   A16C's list the two find (func_80019BF0; 0: none). */
+typedef struct UnkStruct_80060FAC {
+    s32 unk0;
+    union {
+        s32 unk0;
+        UnkStruct_80019C38 *unk1;
+    } unk4;
+} UnkStruct_80060FAC;
+SIZE_CHECK(UnkStruct_80060FAC, 8);
+
+/* A count and its entries, from the third word of a chunk (tag
+   0x6152534C) on (func_80060E74). */
+typedef struct UnkStruct_80060F34 {
+    u32 unk0;
+    UnkStruct_80060FAC unk4[1]; /* (unk0 of them) */
+} UnkStruct_80060F34;
+SIZE_CHECK(UnkStruct_80060F34, 0xC);
+
+/* The data of a tSAC chunk (0x74534143), an entry's (func_80060E74): it
+   makes actors from the entry's tACT record, now and then
+   (func_800616A0). */
+typedef struct UnkStruct_80060E74 {
+    UnkStruct_80019CA0 unk0;
+    s16 unkC; /* how often (x 5 when loaded; negative: the first at once) */
+    s16 unkE; /* how many at most */
+    /* flags: 1, it waits; bits 8 to 11 and 12 to 15, how many to make
+       next time, of two sorts (func_800614BC, func_800616A0) */
+    u16 unk10;
+    s16 unk12; /* how many left (0: none) */
+    s16 unk14; /* how long until the next */
+    s16 unk16; /* how many made */
+    u8 *unk18; /* texts of the entry's (5A31C's func_80069D68 runs them) */
+    u8 *unk1C;
+    UnkStruct_8004D444 unk20; /* what makes the actor */
+} UnkStruct_80060E74;
+SIZE_CHECK(UnkStruct_80060E74, 0x30);
 
 /* An element of D_800A22A0's pool (0x38 bytes; func_8005BDE4 makes it,
    its handler is func_8005B934). */
@@ -236,5 +274,15 @@ u32 func_80060DD8(u32 state);
 void func_80060E28(void);
 void func_80060E50(void);
 void func_80061020(UnkStruct_8002AD58 *actor);
+void func_80060E74(UnkStruct_80019C38 *entry);
+void func_8006125C(UnkStruct_80019C38 *entry, s32 arg1);
+/* An entry's messages: 0x46, it waits (arg 0) or goes on (else); 0x47,
+   one more to make next time, of the sort arg says. */
+void func_800614BC(UnkStruct_80019C38 *entry, s32 msg, s32 arg);
+/* func_800614BC for the first entry whose tACT record's word is key. */
+void func_8006158C(s32 key, s32 msg, s32 arg);
+/* func_800614BC for every entry whose tACT record's unk1D is kind. */
+void func_80061600(s32 kind, s32 msg, s32 arg);
+void func_800616A0(s32 dt);
 
 #endif /* OBJ_48F14_H */

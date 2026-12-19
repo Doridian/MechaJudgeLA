@@ -83,7 +83,13 @@ extern s32 D_8009FACC; /* below 0x82: 356F8's func_80046C84's id (3803C's func_8
 
 /* What D_8009F9EC's unk134 points to: the part known. */
 typedef struct UnkStruct_80047F30 {
-    u8 unk0[0xA4];
+    u8 unk0[0x18];
+    s16 unk18; /* 48F14's func_80061020 clears it */
+    u8 unk1A[0xE];
+    /* as UnkStruct_800471C4's unk0 (48F14's func_80061020,
+       func_8006125C) */
+    u16 unk28[4][2];
+    u8 unk38[0x6C];
     s32 unkA4; /* unkA4 * unkA8: a bar's length in 0x10000ths (3803C's func_80047F30) */
     s32 unkA8;
 } UnkStruct_80047F30;
@@ -92,7 +98,9 @@ SIZE_CHECK(UnkStruct_80047F30, 0xAC); /* (the part known) */
 /* An object 3803C's func_80047F30 draws the bars of, when there is one:
    the part known. */
 typedef struct UnkStruct_8009F9EC {
-    u8 unk0[0x1C];
+    u8 unk0[0x18];
+    u8 unk18; /* as an actor's unk18 (48F14's func_80061020, func_8006125C) */
+    u8 unk19[3];
     s16 unk1C; /* what is left of unk1E */
     s16 unk1E;
     u8 unk20[0x114];
