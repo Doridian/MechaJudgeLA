@@ -5,6 +5,8 @@
 #include "4214.h"
 #include "550BC.h"
 #include "5A31C.h"
+#include "73BA8.h"
+#include "A874.h"
 #include "A16C.h"
 
 /* Commons (every object reads them with lui/lw): their owners aren't known. */
@@ -145,10 +147,10 @@ void func_8004979C(UnkStruct_8009F77C *arg0) {
     D_8009F77C = arg0;
 }
 
-#ifdef NON_MATCHING
 void func_800497A8(void) {
     s32 i;
     UnkStruct_800498F0 *obj;
+    UnkStruct_800498F0 *head;
     UnkStruct_800498F0 *prev;
 
     if (D_8009F780 == NULL) {
@@ -158,27 +160,26 @@ void func_800497A8(void) {
         obj = D_8009F780[i];
         while (obj != NULL && obj->unk4 >= 0 && !(obj->unk8 & 0x40)) {
             if (obj->unk4 <= D_8009FAA4) {
-                prev = D_8009F780[i];
-                if (obj == prev) {
-                    obj = obj->unk40;
-                    D_8009F780[i] = obj;
-                    func_800195D0(D_8009F784, prev);
+                head = D_8009F780[i];
+                if (obj == head) {
+                    D_8009F780[i] = obj->unk40;
+                    obj = D_8009F780[i];
+                    func_800195D0(D_8009F784, head);
                     continue;
+                } else {
+                    prev = head;
+                    while (prev->unk40 != obj) {
+                        prev = prev->unk40;
+                    }
+                    prev->unk40 = obj->unk40;
+                    func_800195D0(D_8009F784, obj);
+                    obj = prev;
                 }
-                while (prev->unk40 != obj) {
-                    prev = prev->unk40;
-                }
-                prev->unk40 = obj->unk40;
-                func_800195D0(D_8009F784, obj);
-                obj = prev;
             }
             obj = obj->unk40;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/39C00", func_800497A8);
-#endif
 
 void func_800498F0(UnkStruct_800498F0 *obj) {
     UnkStruct_800498F0 *node;
@@ -200,7 +201,74 @@ void func_800498F0(UnkStruct_800498F0 *obj) {
     func_800195D0(D_8009F784, obj);
 }
 
-INCLUDE_ASM("asm/nonmatchings/39C00", func_80049980);
+/* Puts obj in the grid's cell of (x, z) (each cell 0x20000 square), and
+   sets its corners: a rectangle w by h turned by (rx, ry, rz). */
+void func_80049980(UnkStruct_800498F0 *obj, s32 x, s32 z, s32 y, s32 w, s32 h, s32 rx, s32 ry, s32 rz) {
+    UnkStruct_800188D0 m;
+    SVECTOR v[5];
+    s32 cell;
+    UnkStruct_800498F0 *node;
+    s32 d;
+
+    cell = (z >> 17) + D_8009F78C * (x >> 17);
+    if (cell != obj->unk2) {
+        if (obj->unk2 >= 0) {
+            node = D_8009F780[obj->unk2];
+            if (node == obj) {
+                D_8009F780[obj->unk2] = obj->unk40;
+            } else {
+                while (node != NULL) {
+                    if (node->unk40 == obj) {
+                        node->unk40 = obj->unk40;
+                        break;
+                    }
+                    node = node->unk40;
+                }
+            }
+        }
+        obj->unk2 = cell;
+        if (obj->unk4 >= 0 || D_8009F780[cell] == NULL) {
+            obj->unk40 = D_8009F780[cell];
+            D_8009F780[cell] = obj;
+        } else {
+            node = D_8009F780[cell];
+            while (node->unk40 != NULL) {
+                node = node->unk40;
+            }
+            node->unk40 = obj;
+            obj->unk40 = NULL;
+        }
+    }
+    /* the larger of w and h */
+    d = h - w;
+    obj->unk14 = h - ((d >> 31) & d);
+    if (obj->unk8 & 4) {
+        obj->unk18[0].vx = (x & 0x1FFFF) >> 4;
+        obj->unk18[0].vz = (z & 0x1FFFF) >> 4;
+        obj->unk18[0].vy = y >> 4;
+        obj->unk18[1].vx = w >> 4;
+        obj->unk18[1].vy = h >> 4;
+        if (rx != 0) {
+            obj->unk18[1].vz = rx;
+            obj->unk8 |= 8;
+        } else {
+            obj->unk8 &= ~8;
+        }
+    } else {
+        m.unk24[1] = y;
+        m.unk24[0] = x & 0x1FFFF;
+        m.unk24[2] = z & 0x1FFFF;
+        func_800188D0(rx, ry, rz, &m);
+        v[2].vz = v[1].vz = (w / 2) >> 4;
+        v[3].vz = v[4].vz = -v[1].vz;
+        v[3].vx = v[2].vx = (h / 2) >> 4;
+        v[1].vx = v[4].vx = -v[2].vx;
+        v[1].vy = v[2].vy = v[3].vy = v[4].vy = 0;
+        v[0].vx = v[0].vy = v[0].vz = 0;
+        func_8001AF84(&m, v, obj->unk18, 5);
+    }
+    obj->unk12 = func_80083764(z, x, z - w / 2, z + w / 2, x - h / 2, x + h / 2);
+}
 
 #ifdef NON_MATCHING
 UnkStruct_800498F0 *func_80049C38(UnkStruct_80049C38 *record, s32 arg1) {

@@ -10,6 +10,19 @@
 void *func_80017EBC(s32 size, s32 arg1);
 void func_800181D4(void *block);
 
+/* A rotation (3x3 words, 4096 = 1.0: func_800188D0 makes it from three
+   angles of 4096 to the turn) and a translation. */
+typedef struct UnkStruct_800188D0 {
+    s32 unk0[3][3];
+    s32 unk24[3];
+} UnkStruct_800188D0;
+SIZE_CHECK(UnkStruct_800188D0, 0x30);
+
+/* Two values of the table at D_8009A234 for an angle (4096 to the turn):
+   the angle's and a quarter turn less's, signed by the quadrant. */
+void func_8001846C(s32 angle, s32 *arg1, s32 *arg2);
+void func_800188D0(s32 rx, s32 ry, s32 rz, UnkStruct_800188D0 *m);
+
 /* A pool of `count` blocks of `size` bytes (rounded up to 4), after this
    header in one block of func_80017EBC's (its second argument `arg2`):
    func_800195A4 takes a block from it (NULL if none is left),

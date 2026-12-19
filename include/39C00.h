@@ -4,6 +4,7 @@
 
 #include "common.h"
 #include "A16C.h"
+#include "psyq/libgte.h"
 
 /* An entry of a mission's tFUN chunk (the tag 0x7446554E): func_80049420
    scales unk4 and makes unkC and unk10, offsets into the tEXT chunk
@@ -80,7 +81,9 @@ typedef struct UnkStruct_800498F0 {
     u16 unk10;
     s16 unk12;
     s32 unk14;
-    u8 unk18[0x28];
+    /* without flag 4, the corners func_80049980 turns and moves (centre
+       first); with it, [0] the position and [1] the size and turn */
+    SVECTOR unk18[5];
     struct UnkStruct_800498F0 *unk40; /* the next in the cell */
 } UnkStruct_800498F0;
 SIZE_CHECK(UnkStruct_800498F0, 0x44);
