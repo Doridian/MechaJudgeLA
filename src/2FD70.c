@@ -2,6 +2,7 @@
 #include "game/object.h"
 #include "2FD70.h"
 #include "2B10C.h"
+#include "2FD30.h"
 #include "3B290.h"
 #include "34DB0.h"
 #include "4214.h"
@@ -25,7 +26,52 @@ UnkStruct_800194DC *D_8009F70C; /* a pool of 0x100 UnkStruct_8003FA34 */
 s32 D_8009F9B8;
 s32 D_8009FAA0;
 
+#ifdef NON_MATCHING
+/* 1 differing word (us 1, eu 1, de 1): 2B10C's func_8003B44C (a fake
+   with a second parameter) is called with only the object: no C passes
+   nothing in $a1 */
+/* Each frame: steps every object (2B10C's func_8003F2AC), stops those that
+   are done, then the rest of the frame. */
+void func_8003F570(s32 dt) {
+    s32 i;
+    UnkStruct_8003C14C *obj;
+    UnkStruct_8003C14C *prev;
+    UnkStruct_8003C14C *next;
+
+    func_8005E0AC(dt);
+    func_8003D240();
+    for (i = 0; i < 7; i++) {
+        prev = NULL;
+        for (obj = D_800A1070[i]; obj != NULL; obj = next) {
+            next = obj->unk0;
+            if (func_8003F2AC(obj, dt)) {
+                if (prev != NULL) {
+                    prev->unk0 = obj->unk0;
+                } else {
+                    D_800A1070[i] = obj->unk0;
+                }
+                obj->unk0 = NULL;
+                obj->unk24(0xA, obj, 0, 0);
+            } else {
+                prev = obj;
+            }
+        }
+    }
+    func_8003F530(dt);
+    func_8004C2B8((UnkStruct_8004C324 *) D_800A1070[4]);
+    func_8003F428(D_800A1070[5], dt);
+    if (D_8009F30C != NULL) {
+        func_8003FF7C();
+    }
+    while (D_8009F314 != NULL) {
+        obj = D_8009F314->unk0;
+        func_8003B44C(D_8009F314, 0);
+        D_8009F314 = obj;
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/2FD70", func_8003F570);
+#endif
 
 /* Passes where player `player` is (or D_8009F9A0) to each kind's lists. */
 void func_8003F6E4(s32 player) {

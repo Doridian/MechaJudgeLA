@@ -12,6 +12,8 @@
 s32 func_8005A6A4(s8 arg0, UnkStruct_80049C38 *record, UnkStruct_800498F0 **out);
 
 /* Sets up 48F14's pools (2FD70's func_8003F79C). */
+/* (2FD70's func_8003F570, each frame.) */
+void func_8005E0AC(s32 dt);
 /* (A place: 2FD70's func_8003F6E4, a player's.) */
 void func_8005E160(UnkStruct_80044610 *pos);
 void func_8005E1BC(void);

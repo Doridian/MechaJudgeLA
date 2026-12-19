@@ -31,6 +31,7 @@ typedef struct UnkStruct_8003FA34 {
 } UnkStruct_8003FA34;
 SIZE_CHECK(UnkStruct_8003FA34, 8);
 
+void func_8003F570(s32 dt);
 void func_8003F6E4(s32 player);
 void func_8003F79C(void);
 void func_8003F854(s32 table);
@@ -42,6 +43,7 @@ void func_8003FD6C(void);
 UnkStruct_8003FD74 *func_8003FD74(u8 index, s32 table, UnkStruct_8003BA50 *arg2, UnkStruct_8003D680 *arg3);
 void func_8003FE0C(UnkStruct_8003FD74 *p);
 void func_8003FE90(UnkStruct_8003FD74 *p);
+void func_8003FF7C(void);
 UnkStruct_8003C14C *func_800402DC(UnkStruct_8003BA50 *arg0, u8 index, UnkStruct_8003D680 *arg2, s32 table, UnkStruct_8003F428 *arg4);
 
 #endif /* OBJ_2FD70_H */
