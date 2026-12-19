@@ -615,10 +615,12 @@ void func_80070710(UnkStruct_80073590 *end) {
     func_800181D4(end);
 }
 
-/* Where an arc's end is (out), moved by up to its unk1A at random (flags 1,
-   8: arg3's place, 9: in the plane), relative to the arc's first end's
-   model with the arc's flags 8; with flags 2, now and then a player's
-   place instead, when the end is near it: that player's index, else -1. */
+/* Where an arc's end is (out): its place, or its model's point, moved by
+   up to unk1A at random (flags 1 or 8: across, its height from 550BC's
+   func_80067684; 8 with arg3: arg3's place; else in any direction), less
+   the arc's first end's model's place with the arc's flags 8.  With flags
+   2, now and then a player's place instead, when the end is near it: the
+   result is that player's index, else -1. */
 s16 func_80070730(UnkStruct_8007377C *arc, UnkStruct_80073590 *end, UnkStruct_80044610 *out, UnkStruct_80044610 *arg3) {
     VECTOR v;
     s32 w[4]; /* func_8001846C's two results, for two random angles */
