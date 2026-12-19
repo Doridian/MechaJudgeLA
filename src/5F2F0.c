@@ -619,7 +619,7 @@ INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80070730);
 INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80070E48);
 
 #ifdef NON_MATCHING
-/* 68 differing words (us 68, eu 69, de 69): the flags' registers and order */
+/* 69 differing words (us 69, eu 69, de 69): the flags' registers and order */
 u8 func_800718B8(UnkStruct_8007377C *arc, s32 index, s32 d0, s32 d1, s32 d2) {
     UnkStruct_80070E48 *strand;
     s32 a;
@@ -1049,7 +1049,7 @@ void func_80073BA8(UnkStruct_8007377C *arc) {
 }
 
 #ifdef NON_MATCHING
-/* 228 differing words (us 228, eu 229, de 229): one register more (s8) */
+/* 229 differing words (us 229, eu 229, de 229): one register more (s8) */
 s32 func_80073BBC(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3) {
     UnkStruct_80073F88 *record;
     UnkStruct_8003CF6C *model;
