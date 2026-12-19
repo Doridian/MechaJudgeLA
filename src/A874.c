@@ -599,7 +599,7 @@ void func_8001B448(void) {
 }
 
 #ifdef NON_MATCHING
-/* N differing words (us N, eu N, de N): */
+/* 385 differing words (us 385, eu N, de N): the registers allocated otherwise (top spilled, the frame 8 bytes larger) and the second sort loop laid out otherwise. */
 /* The frame's end (arg0 not 0) or a view's (two players: func_8001BBAC):
    the primitives built since the last are sorted into the frame's
    ordering table by the depths they hold in their tags, the queued images
@@ -668,36 +668,40 @@ void func_8001B4A8(s32 arg0) {
             }
         }
     }
-    n = (D_8009F5FC + (hi - 1) - lo) / D_8009F5FC;
+    n = ((hi - 1) - lo + D_8009F5FC) / D_8009F5FC;
     shift = 1;
     if (n != 0) {
         shift = 32 - Lzc(n);
     }
-    if (hi == -0x400000) {
-        top = 0;
-    } else {
+    if (hi != -0x400000) {
         top = ((hi - lo) >> shift) + 1;
+    } else {
+        top = 0;
     }
     ot = D_8009F5D8[D_8009F600];
     for (; p1C >= base1C; p1C--) {
         tag = p1C->tpage.tag;
-        d = tag & 0xFFFFFF;
-        if (d != 0) {
-            d = ((d - lo) >> shift) + 1;
+        hi = tag & 0xFFFFFF;
+        tag ^= hi;
+        if (hi != 0) {
+            hi = ((hi - lo) >> shift) + 1;
         }
-        e = ot[d];
-        p1C->tpage.tag = (tag & 0xFF000000) | (e & 0xFFFFFF);
-        ot[d] = (e & 0xFF000000) | ((u32) p1C & 0xFFFFFF);
+        e = ot[hi];
+        d = e & 0xFFFFFF;
+        p1C->tpage.tag = tag | d;
+        ot[hi] = (e ^ d) | ((u32) p1C & 0xFFFFFF);
     }
     for (; p34 >= base34; p34--) {
         tag = p34->g4.tag;
-        d = tag & 0xFFFFFF;
-        if (d != 0) {
-            d = ((d - lo) >> shift) + 1;
+        hi = tag & 0xFFFFFF;
+        tag ^= hi;
+        if (hi != 0) {
+            hi = ((hi - lo) >> shift) + 1;
         }
-        e = ot[d];
-        p34->g4.tag = (tag & 0xFF000000) | (e & 0xFFFFFF);
-        ot[d] = (e & 0xFF000000) | ((u32) p34 & 0xFFFFFF);
+        e = ot[hi];
+        d = e & 0xFFFFFF;
+        p34->g4.tag = tag | d;
+        ot[hi] = (e ^ d) | ((u32) p34 & 0xFFFFFF);
     }
     if (D_8009FA0C >= 2 || arg0 != 0) {
         x = 0;
@@ -707,7 +711,11 @@ void func_8001B4A8(s32 arg0) {
         rect.x = x;
         rect.y = y;
         rect.w = arg0 != 0 ? 0x140 : 0xA0;
-        rect.h = 0xF0;
+#if VERSION_US
+        rect.h = 240;
+#else
+        rect.h = 256;
+#endif
         SetDrawArea(&D_800A63E0[0].area, &rect);
         D_800A63E0[0].area.tag = (D_800A63E0[0].area.tag & 0xFF000000) | (ot[top + 1] & 0xFFFFFF);
         ot[top + 1] = (ot[top + 1] & 0xFF000000) | ((u32) &D_800A63E0[0] & 0xFFFFFF);
