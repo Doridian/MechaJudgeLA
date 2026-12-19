@@ -3,10 +3,13 @@
 #define OBJ_A874_H
 
 #include "common.h"
-#include "4214.h"
+#include "game/object.h"
 #include "psyq/libgte.h"
 
 /* n vertices turned and moved by m (39C00's func_80049980). */
-void func_8001AF84(UnkStruct_800188D0 *m, SVECTOR *in, SVECTOR *out, s32 n);
+void func_8001AF84(UnkStruct_8009AA38 *m, SVECTOR *in, SVECTOR *out, s32 n);
+/* (2B10C's func_8003CF6C: of a difference of two places, compared with a
+   distance.) */
+s32 func_8001A100(UnkStruct_80044610 *arg0);
 
 #endif /* OBJ_A874_H */

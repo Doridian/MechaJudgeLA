@@ -1,0 +1,15 @@
+/* 5F2F0: what other objects use of it (docs/DECOMPILING.md, "Headers"). */
+#ifndef OBJ_5F2F0_H
+#define OBJ_5F2F0_H
+
+#include "common.h"
+#include "game/object.h"
+
+void func_8006EAF0(UnkStruct_8003C2A4 *record);
+void func_8006F170(s32 arg0);
+void func_80070048(UnkStruct_8003C14C *list, s32 arg1);
+void func_800703A8(UnkStruct_8003C2A4 *record);
+void func_8007364C(s32 arg0);
+void func_80073F88(UnkStruct_8003C2A4 *record);
+
+#endif /* OBJ_5F2F0_H */

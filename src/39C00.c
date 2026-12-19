@@ -204,7 +204,7 @@ void func_800498F0(UnkStruct_800498F0 *obj) {
 /* Puts obj in the grid's cell of (x, z) (each cell 0x20000 square), and
    sets its corners: a rectangle w by h turned by (rx, ry, rz). */
 void func_80049980(UnkStruct_800498F0 *obj, s32 x, s32 z, s32 y, s32 w, s32 h, s32 rx, s32 ry, s32 rz) {
-    UnkStruct_800188D0 m;
+    UnkStruct_8009AA38 m;
     SVECTOR v[5];
     s32 cell;
     UnkStruct_800498F0 *node;
@@ -255,10 +255,10 @@ void func_80049980(UnkStruct_800498F0 *obj, s32 x, s32 z, s32 y, s32 w, s32 h, s
             obj->unk8 &= ~8;
         }
     } else {
-        m.unk24[1] = y;
-        m.unk24[0] = x & 0x1FFFF;
-        m.unk24[2] = z & 0x1FFFF;
-        func_800188D0(rx, ry, rz, &m);
+        m.unk24.unk4 = y;
+        m.unk24.unk0 = x & 0x1FFFF;
+        m.unk24.unk8 = z & 0x1FFFF;
+        func_800188D0(rx, ry, rz, &m.unk0);
         v[2].vz = v[1].vz = (w / 2) >> 4;
         v[3].vz = v[4].vz = -v[1].vz;
         v[3].vx = v[2].vx = (h / 2) >> 4;

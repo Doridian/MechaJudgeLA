@@ -9,5 +9,6 @@
 #
 # object  section  size    us          eu          de
 A16C      sbss     0x8     0x8009F5B8  0x800A03B8  0x8009F8F8
+2B10C     rdata    0xF0    0x80011510  0x80011798  0x80011568
 39C00     sbss     0x28    0x8009F770  0x800A0588  0x8009FAA8
 3B290     sbss     0x8     0x8009F798  0x800A05B0  0x8009FAD0

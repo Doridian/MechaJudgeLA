@@ -5,6 +5,9 @@
 #include "common.h"
 #include "game/object.h"
 
+struct UnkStruct_8004B244;
+struct UnkStruct_8004B310;
+
 /* A piece of D_8009F798's pool (200 of them, func_8004AB4C), in its
    kind's list (UnkStruct_8004C324's unk84): the part known. */
 typedef struct UnkStruct_8004AAD4 {
@@ -39,6 +42,10 @@ void func_8004AB4C(void);
 void func_8004ABBC(void);
 void func_8004AFC0(UnkStruct_8004C324 *obj, s32 arg1);
 void func_8004B180(UnkStruct_8004C324 *obj);
+/* (2B10C's func_8003AA94: a push, 0 or not, and its vector.) */
+s32 func_8004B244(struct UnkStruct_8004B310 *arg0, struct UnkStruct_8004B244 *arg1, UnkStruct_80044610 *out);
+void func_8004B310(struct UnkStruct_8004B310 *arg0, UnkStruct_80044610 *arg1, UnkStruct_80044610 *arg2, u8 arg3,
+                   u16 *arg4, s16 *arg5, s32 *arg6, UnkStruct_80044610 *arg7);
 void func_8004BEE8(UnkStruct_8004C324 *obj, s32 arg1);
 void func_8004C0C0(UnkStruct_8004C324 *obj);
 void func_8004C228(UnkStruct_8004C324 *obj, s32 arg1);
