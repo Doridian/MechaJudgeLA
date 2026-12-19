@@ -203,6 +203,10 @@ s32 func_8005D690(UnkStruct_8002AD58 *actor, UnkStruct_800607B8 *def, UnkStruct_
 u8 func_8005D8F4(UnkStruct_8005D3FC *shield, s32 dt);
 void func_8005DFF0(UnkStruct_8005D3FC *shield);
 void func_8005E074(UnkStruct_8005D3FC *shield);
+/* Where to aim from `from` at something at pos moving by vel (out: the
+   direction, 0x10000 long). */
+void func_8005E2A0(UnkStruct_80044610 *from, UnkStruct_80044610 *out, s32 speed, s32 range, UnkStruct_80044610 *pos,
+                   UnkStruct_80044610 *vel, s32 t);
 void func_8005E47C(UnkStruct_800607B8 *def, UnkStruct_80019CA0 *chunks, UnkStruct_80044610 *pos,
                    UnkStruct_80044610 *dir, UnkStruct_8002AD58 *owner, UnkStruct_8002AD58 *target, s32 flags,
                    u8 arg7, u8 arg8, s16 arg9, u8 arg10, s32 arg11);

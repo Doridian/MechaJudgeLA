@@ -671,7 +671,46 @@ void func_8005E22C(void) {
     }
 }
 
+#ifdef NON_MATCHING
+/* 71 differing words (us 71): the loop's registers and its counter's increment */
+void func_8005E2A0(UnkStruct_80044610 *from, UnkStruct_80044610 *out, s32 speed, s32 range, UnkStruct_80044610 *pos,
+                   UnkStruct_80044610 *vel, s32 t) {
+    UnkStruct_80044610 step;
+    UnkStruct_80044610 p;
+    s32 d;
+    s32 i;
+
+    step = *vel;
+    d = 0;
+    step.unk0 = (step.unk0 * t) >> 10;
+    step.unk4 = (step.unk4 * t) >> 10;
+    step.unk8 = (step.unk8 * t) >> 10;
+    i = ((t << 4) < speed) * 8;
+    p = *pos;
+    for (i++;; i++) {
+        d += speed << 6;
+        p.unk0 += step.unk0;
+        p.unk4 += step.unk4;
+        p.unk8 += step.unk8;
+        if (d >= func_8001A4E8(&p, from) || d >= range || i >= 9) {
+            break;
+        }
+    }
+    p.unk0 -= from->unk0;
+    p.unk4 -= from->unk4;
+    step.unk0 >>= 1;
+    step.unk4 >>= 1;
+    step.unk8 >>= 1;
+    p.unk4 -= step.unk4;
+    p.unk0 -= step.unk0;
+    p.unk8 -= from->unk8;
+    p.unk8 -= step.unk8;
+    func_8001A180(&p);
+    *out = p;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/48F14", func_8005E2A0);
+#endif
 
 void func_8005E47C(UnkStruct_800607B8 *def, UnkStruct_80019CA0 *chunks, UnkStruct_80044610 *pos,
                    UnkStruct_80044610 *dir, UnkStruct_8002AD58 *owner, UnkStruct_8002AD58 *target, s32 flags,

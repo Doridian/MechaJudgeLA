@@ -12,6 +12,8 @@ s32 func_8001A074(s32 *vec);
 s32 func_8001A100(UnkStruct_80044610 *arg0);
 /* v scaled to length 1.0 (0x10000). */
 void func_8001A180(UnkStruct_80044610 *v);
+/* An estimate of the distance from a to b (48F14's func_8005E2A0). */
+s32 func_8001A4E8(UnkStruct_80044610 *a, UnkStruct_80044610 *b);
 void func_8001A578(s32 angle, s32 *vec);
 /* out = in turned by m's rotation (its transpose), 0x10000 = 1.0. */
 void func_8001A81C(UnkStruct_800188D0 *m, UnkStruct_80044610 *in, UnkStruct_80044610 *out);
