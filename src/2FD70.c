@@ -11,7 +11,7 @@
    through $gp as the original does. */
 UnkStruct_8003FD74 *D_8009F30C;
 s32 D_8009F310;
-s32 D_8009F314;
+UnkStruct_8003C14C *D_8009F314; /* a list of objects */
 u8 D_8009F31C;
 /* (4214's .sbss piece) */
 UnkStruct_8003FA34 *D_8009F708;
@@ -39,13 +39,64 @@ void func_8003F79C(void) {
     func_8006EDC4();
     func_8005E1BC();
     D_8009F70C = func_800194DC(0x100, 8, 1);
-    D_8009F314 = 0;
+    D_8009F314 = NULL;
     for (i = 6; i >= 0; i--) {
         D_800A1070[i] = NULL;
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/2FD70", func_8003F854);
+/* Stops every object and frees the records of `table` (2: both), and the
+   rest. */
+void func_8003F854(s32 table) {
+    s32 i;
+    s32 j;
+    UnkStruct_8003C14C *obj;
+    UnkStruct_8003C14C *next;
+    UnkStruct_8003FD74 *p;
+    UnkStruct_8003FD74 *pnext;
+
+    for (i = 0; i < 7; i++) {
+        for (obj = D_800A1070[i]; obj != NULL; obj = next) {
+            next = obj->unk0;
+            obj->unk24(0xA, obj, 0, 0);
+        }
+    }
+    for (i = 6; i >= 0; i--) {
+        D_800A1070[i] = NULL;
+    }
+    for (obj = D_8009F314; obj != NULL; obj = next) {
+        next = obj->unk0;
+        obj->unk24(0xA, obj, 0, 0);
+    }
+    D_8009F314 = NULL;
+    for (j = 0; j < 2; j++) {
+        if (table == 2 || table == j) {
+            for (i = 0; i < 0x100; i++) {
+                if (D_800A7040[j][i] != NULL) {
+                    func_800181D4(D_800A7040[j][i]);
+                }
+                D_800A7040[j][i] = NULL;
+            }
+        }
+    }
+    for (i = 0; i < 0x100; i++) {
+        if (D_800A0C70[i] != NULL) {
+            func_800181D4(D_800A0C70[i]);
+        }
+        D_800A0C70[i] = NULL;
+    }
+    for (p = D_8009F30C; p != NULL; p = pnext) {
+        pnext = p->unk0;
+        if (p->unk18 != NULL) {
+            func_800181D4(p->unk18);
+        }
+        func_800181D4(p);
+    }
+    D_8009F30C = NULL;
+    func_8003D0AC();
+    func_8006EDF0();
+    func_8005E22C();
+}
 
 void func_8003FA34(UnkStruct_8003BA50 *arg0) {
     UnkStruct_8003FA34 *e;

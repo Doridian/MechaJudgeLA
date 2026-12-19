@@ -12,5 +12,7 @@ s32 func_8005A6A4(s8 arg0, UnkStruct_80049C38 *record, UnkStruct_800498F0 **out)
 
 /* Sets up 48F14's pools (2FD70's func_8003F79C). */
 void func_8005E1BC(void);
+/* Frees them (2FD70's func_8003F854). */
+void func_8005E22C(void);
 
 #endif /* OBJ_48F14_H */
