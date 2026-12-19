@@ -312,7 +312,7 @@ void func_80013C80(void) {
    original compares it and divides into a copy, this divides in place */
 void func_80013C80(void) {
     func_8001A81C(&D_8009F9E4->unk28, &D_8009A228, &D_800A02E0);
-    /* y less a 16th, as func_8001016C_eu does */
+    /* y less a 16th, as func_8001016C_eu and func_8001016C_de do */
     D_800A02E0.unk4 = D_800A02E0.unk4 * 15 / 16;
 }
 #else
@@ -381,8 +381,10 @@ s32 func_80013F08(UnkStruct_80013AF0 *inst) {
             func_80010750(&D_800A0300[i]);
 #if VERSION_US
             func_8001010C(&model->unk20->unk4[0]->unk4[part->unk1], &D_8009FAE0[part->unk1], part->unk2);
-#else
+#elif VERSION_EU
             func_8001016C_eu(&model->unk20->unk4[0]->unk4[part->unk1], &D_8009FAE0[part->unk1], part->unk2);
+#else
+            func_8001016C_de(&model->unk20->unk4[0]->unk4[part->unk1], &D_8009FAE0[part->unk1], part->unk2);
 #endif
             func_8001047C(&model->unk1C->unk4[0]->unk4[part->unk3], &screen[part->unk3], &clip[part->unk3],
                           part->unk4);
