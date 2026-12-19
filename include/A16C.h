@@ -75,7 +75,7 @@ UnkStruct_80019CA0 *func_80019CA0(UnkStruct_80019CA0 *chunks, u32 size, u32 tag,
 void func_80019D00(UnkStruct_80019C38 *entry);
 void func_80019D60(void);
 void func_80019D88(void);
-s32 func_80019D90(SVECTOR *arg0, s32 arg1);
+u8 func_80019D90(SVECTOR *arg0, s32 arg1);
 s32 func_80019E70(SVECTOR *arg0, s32 arg1);
 s32 func_80019F54(VECTOR *arg0);
 

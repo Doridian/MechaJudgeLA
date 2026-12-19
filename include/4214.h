@@ -170,6 +170,10 @@ s32 func_80013F08(UnkStruct_8003CF6C *inst);
 void func_80014164(UnkStruct_8003B144 *where, UnkStruct_8009AA38 *in, UnkStruct_8009AA38 *out,
                    UnkStruct_8009AA38 *view);
 void func_8001428C(UnkStruct_8003CF6C *inst, UnkStruct_8003B144 *where);
+/* A sprite at a point on the screen (5F2F0's func_80070158: c1 and c2
+   colours, the rest not known). */
+void func_80014490(SVECTOR *pos, u32 c1, u32 c2, u8 arg3, s32 size, s32 arg5, s32 arg6);
+void func_8001484C(SVECTOR *pos, u32 c1, u32 c2, u8 arg3, s32 size, s32 arg5, s32 arg6);
 /* A polygon onto the screen (into ctx): whether it shows. */
 s32 func_80015B68(UnkStruct_8003A9A0 *poly, UnkStruct_80015830 *ctx, UnkStruct_8001484C *sizes, s32 depth);
 /* A polygon's primitive. */

@@ -232,7 +232,7 @@ void func_80019D60(void) {
 void func_80019D88(void) {
 }
 
-s32 func_80019D90(SVECTOR *arg0, s32 arg1) {
+u8 func_80019D90(SVECTOR *arg0, s32 arg1) {
     s32 z;
     s32 limit;
     s32 x;
