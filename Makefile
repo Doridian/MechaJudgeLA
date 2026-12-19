@@ -85,7 +85,7 @@ C_OBJS   := $(sort $(filter %.c.o,$(O_FILES)))
 CDSECTOR_LIB = build/tools/libcdsector.so
 
 .PHONY: all setup toolchain check disc-check extract exe disc clean distclean selftest layout-check \
-	find-abs shift-check shift-build stamp \
+	find-abs shift-check shift-build stamp symbols \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
 	units-check offline-decomp-status
 
@@ -135,6 +135,18 @@ find-abs: $(ELF)
 # fc.<v>.yaml is what tools/layout.py writes
 layout-check:
 	$(PYTHON) $(TOOLS_DIR)/layout.py --check $(VERSION)
+	$(PYTHON) $(TOOLS_DIR)/objects.py --check
+	$(PYTHON) $(TOOLS_DIR)/vermap.py --check
+
+# Psy-Q's library names and objects from their signatures (tools/libmatch.py,
+# docs/LIBRARIES.md): symbol_addrs.<v>.txt below its marker, lib_objects.<v>.txt.
+# Then objects.py, vermap.py and layout.py for every version, and extract again.
+symbols:
+	$(TOOLS_DIR)/get_psyq_sigs.sh
+	for v in $(VERSIONS); do $(PYTHON) $(TOOLS_DIR)/gen_symbols.py $$v; done
+	$(PYTHON) $(TOOLS_DIR)/objects.py
+	$(PYTHON) $(TOOLS_DIR)/vermap.py
+	for v in $(VERSIONS); do $(PYTHON) $(TOOLS_DIR)/layout.py $$v; done
 
 # what CI checks without a disc
 selftest: $(CDSECTOR_LIB)

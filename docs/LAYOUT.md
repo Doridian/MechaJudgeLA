@@ -120,6 +120,65 @@ The upstream lane (`make verify-matching`, `config/us/`) is separate. It
 still checks upstream's 522 matching functions, against an executable
 that `layout.py --exe us` extracts.
 
+### Objects
+
+`tools/objects.py` cuts the executable into its translation units from
+the evidence in the code. It writes `objects.<v>.txt` (generated and
+committed; `make layout-check` runs `--check`), and `tools/layout.py`
+turns that into splat's subsegments, one per object and section. With
+the cut, all three executables still rebuild byte for byte, `find-abs`
+reports 0, and the shift check passes.
+
+us has 163 objects: 40 for the game's code (7 of them short runs of
+handwritten code), and the libraries' 119 from `lib_objects.us.txt`
+(docs/LIBRARIES.md) with the 4 holes in it. The game's cuts come from:
+
+- **`.rdata`**: each object's strings come before its jump tables, and
+  GCC aligns an object's jump tables to 8 while the linker aligns objects
+  to 4. So a string after a jump table, or two jump tables apart by 4
+  mod 8, is a boundary.
+- **The call and reference graph**: functions that share data or call
+  each other belong together. The cut with the best modularity is kept,
+  but only where both sides are clear.
+- **Handwritten code** (no GCC frame, `add`/`sub` where GCC writes
+  `addu`/`subu`): an object of its own.
+
+Steel Reign's method needed three changes for Future Cop, all in
+objects.py:
+
+- crt0 is a library object, so the game's first object is function 0;
+- `.sbss` and `.bss` are not laid out in object order here (taken as
+  evidence, they would forbid 1,300 of the 1,342 cuts), so they aren't
+  used;
+- where a run that looks handwritten sits inside what `.rdata` ties
+  together (us 0x80026D1C), `.rdata` wins.
+
+The cut is evidence, not proof: a boundary can still move when an
+object's C is written and matched. `--explain` prints the reason for
+each cut.
+
+eu's and de's objects are us's, mapped through the aligned functions
+("Versions", below). They have the same names (us's image offsets) in
+every version.
+
+### Versions
+
+The C is written once, with us's names, and builds all three versions.
+`tools/vermap.py` writes `vermap.eu.txt` and `vermap.de.txt`, splat
+symbol files that name each of eu's and de's functions and data after
+us's. The function lists are aligned on their bodies, with what the
+linker fills in masked:
+
+| | identical to us | changed in place | its own |
+| --- | ---: | ---: | ---: |
+| eu | about 1,700 | 68 | 3 |
+| de | about 1,700 | 62 | 1 |
+
+The data comes from what aligned instructions refer to. An answer that
+lands in another section is a changed instruction, not a move, and is
+ignored. What us doesn't have keeps its own address name with `_eu` or
+`_de` after it.
+
 ### The shifted build
 
 `make SHIFT=1` (`make shift-build`) links the same objects into

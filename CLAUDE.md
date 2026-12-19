@@ -47,6 +47,7 @@ make VERSION=<v> extract      # the disc cut into assets/, the executable split 
 make VERSION=<v>              # executable and disc rebuilt, both sha1-checked
 make VERSION=<v> check        # that, find-abs (0), the configs current
 make VERSION=<v> shift-check  # the shifted build played against the original (docs/LAYOUT.md)
+make symbols                  # Psy-Q's names and objects, then objects, vermaps, configs (docs/LIBRARIES.md)
 make selftest                 # what CI checks without a disc
 make verify-matching          # upstream's 522 units against the retail bytes (us)
 make units-check              # upstream's whole lane: inventory, units, data ranges, report, tests
@@ -106,7 +107,9 @@ under `nice -n 10`, headless.
   lanes, the matching passes), and the three releases compared.
 - docs/OFFLINE_DECOMP.md: upstream's offline candidate-search worker.
 - docs/LAYOUT.md: the discs, the executables' layout, postsplit, the
-  shift check and what depends on code addresses.
+  objects, the versions, the shift check and what depends on code
+  addresses.
+- docs/LIBRARIES.md: Psy-Q's objects, how they are found, the release.
 - `../FutureTankSR`: CLAUDE.md, docs/LAYOUT.md (disc and executable
   rebuild, objects, the shift check), docs/LIBRARIES.md,
   docs/DECOMPILING.md, docs/PORT.md, docs/NETPLAY.md, and their tools.

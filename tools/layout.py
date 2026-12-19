@@ -303,8 +303,12 @@ def config(v):
     a = analyse(v)
     off = lambda addr: addr - a["t_addr"] + 0x800  # noqa: E731
     objs = read_objects(v)
+    # splat groups the pieces by section (section_order); the head and
+    # text0 come before .rdata, so they are placed with it
+    head = (f"      - {{ start: 0x{off(a['head']):X}, type: data, name: head, linker_section_order: .rodata }}\n"
+            + f"      - {{ start: 0x{off(a['text0']):X}, type: asm, name: text0, linker_section_order: .rodata }}\n")
     if objs:
-        subs = "\n".join("      - " + x for x in subsegments(a, objs, data_split(v)))
+        subs = head + "\n".join("      - " + x for x in subsegments(a, objs, data_split(v)))
     else:
         # no objects.<v>.txt: one piece per section
         text = f"      - [0x{off(a['text']):X}, asm, text]\n"
@@ -312,10 +316,7 @@ def config(v):
         for addr in a["data_in_text"]:
             text += f"      - [0x{off(addr):X}, textbin, text_{addr:08X}]  # data, not code\n"
             text += f"      - [0x{off(addr + 8):X}, asm, text_{addr + 8:08X}]\n"
-        # splat groups the pieces by section (section_order); the head and
-        # text0 come before .rdata, so they are placed with it
-        subs = (f"      - {{ start: 0x{off(a['head']):X}, type: data, name: head, linker_section_order: .rodata }}\n"
-                + f"      - {{ start: 0x{off(a['text0']):X}, type: asm, name: text0, linker_section_order: .rodata }}\n"
+        subs = (head
                 + f"      - [0x{off(a['rodata']):X}, rodata, rodata]\n"
                 + text
                 + f"      - [0x{off(a['text_end']):X}, data, data]\n"

@@ -33,3 +33,4 @@ __pycache__/
 # drafts and working files kept across sessions (not tmpfs)
 /scratch/
 .claude/worktrees/
+tools/psyq_sigs/

@@ -1,0 +1,38 @@
+name: CI
+
+# What can be checked without a disc: the tools install, the toolchain
+# compiles, the sector framing's C and Python agree, the Python parses and
+# the disc-free tests pass.  The matching builds need the discs and run
+# locally (README, "Build").
+
+on:
+  push:
+    branches: ['main']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tools:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install tools
+        run: |
+          sudo add-apt-repository -y universe  # the MIPS binutils live there
+          sudo apt-get update
+          sudo apt-get install -y binutils-mips-linux-gnu build-essential python3-venv unzip
+
+      - name: make setup toolchain
+        run: make setup toolchain
+
+      - name: GCC (Psy-Q's) compiles
+        run: |
+          echo 'int f(int a) { return a * 3; }' > /tmp/t.c
+          .toolchain/gcc-2.7.2-psx/cc1 -quiet -O2 -G8 /tmp/t.c -o /tmp/t.s
+          cat /tmp/t.s
+
+      - name: Self-tests
+        run: make selftest

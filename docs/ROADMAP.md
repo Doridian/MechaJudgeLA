@@ -63,10 +63,11 @@ phase 4.
 - [x] `fc.<v>.sha1` for each disc; `make VERSION=<v> disc-check` unpacks
       Redump's zips from the top directory and checks them.
 - [x] The three executables compared (docs/RESEARCH.md).
-- [ ] Submodules as in FutureTankSR (asm-differ, m2c, decomp-permuter,
-      maspsx), `make setup` with one venv; the toolchain bootstrap kept.
-- [ ] A disc-free CI job: the tools install, the Python parses, the
-      disc-free tests pass.
+- [x] Submodules as in FutureTankSR (asm-differ, m2c, decomp-permuter,
+      at its commits), `make setup` with one venv; the toolchain bootstrap
+      kept (it pins maspsx and the five GCCs).
+- [x] A disc-free CI job (`.github/workflows/ci.yml`): the tools install,
+      the toolchain compiles, the Python parses, the disc-free tests pass.
 
 ## Phase 1: stage 1, the disc as named pieces, matching
 
@@ -107,9 +108,10 @@ point; upstream's `tools/extract_mode2.py` is replaced. docs/LAYOUT.md,
 - [ ] A Precinct Assault script with two pads played by hand, and runs
       past the stale code-pointer reads in eu and de (once those objects
       are typed, phase 4).
-- [ ] **Object boundaries** (`tools/objects.py`, `objects.<v>.txt`): from
+- [x] **Object boundaries** (`tools/objects.py`, `objects.<v>.txt`): from
       the evidence (rodata order, jump-table alignment, statics, the call
-      graph), eu and de mapped from us by function.
+      graph), eu and de mapped from us by function; the build cut into
+      them, all three matching (docs/LAYOUT.md, "Objects").
 
 ## Phase 3: the compiler and the libraries
 
@@ -117,12 +119,13 @@ point; upstream's `tools/extract_mode2.py` is replaced. docs/LAYOUT.md,
       the Cygnus 2.7.2-970404 lane, chosen per unit).
 - [ ] **One compiler setting per object**, proved on each object, as in
       FutureTankSR (docs/RESEARCH.md has the evidence so far).
-- [ ] **The libraries**: Psy-Q's release identified (the strings say
-      `sys.c` 1.135 of 1997-09-02), its functions matched with
-      lab313ru's signatures and named (`lib_objects.<v>.txt`, the names
-      below a marker in `symbol_addrs.<v>.txt`).
-- [ ] `vermap.eu.txt`, `vermap.de.txt`: us's names at eu's and de's
-      addresses.
+- [x] **The libraries**: Psy-Q 4.1 with newer libpad, libcd and
+      libpress objects, matched with lab313ru's signatures and named
+      (`make symbols`: `lib_objects.<v>.txt`, 300 names below a marker in
+      `symbol_addrs.<v>.txt`; docs/LIBRARIES.md). Four ranges no
+      signature explains.
+- [x] `vermap.eu.txt`, `vermap.de.txt`: us's names at eu's and de's
+      addresses (docs/LAYOUT.md, "Versions").
 
 ## Phase 4: decompilation
 
