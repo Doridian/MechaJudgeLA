@@ -650,6 +650,8 @@ void func_80016E6C(UnkStruct_80015B68 *poly, UnkStruct_80015830 *ctx, SVECTOR *n
     }
 }
 
+#ifdef NON_MATCHING
+/* TODO */
 void func_80017058(UnkStruct_80013AF0 *inst, u32 *mask, s32 groups) {
     UnkStruct_80044610 rot[3];
     UnkStruct_80015830 ctx;
@@ -703,6 +705,9 @@ void func_80017058(UnkStruct_80013AF0 *inst, u32 *mask, s32 groups) {
         poly++;
     }
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/4214", func_80017058);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/4214", func_800172A8);
 
@@ -719,9 +724,9 @@ u8 func_80017508(UnkStruct_80013AF0 *inst, u32 *flags, s32 arg2) {
     return shown;
 }
 
-s32 func_800175A0(UnkStruct_80013AF0 *inst, s32 arg1, UnkStruct_80014164 *where, s32 arg3) {
+s32 func_800175A0(UnkStruct_80013AF0 *inst, s32 groups, UnkStruct_80014164 *where, u32 *mask) {
     func_8001428C(inst, where);
-    func_80017058(inst, arg3, arg1);
+    func_80017058(inst, mask, groups);
     return 1;
 }
 
