@@ -12,6 +12,7 @@
 /* 5F2F0's .sdata, still in the asm: declared as commons so that they are
    reached through $gp, as the original does. */
 u32 D_8009F388; /* the colour of the beams' near ends (<< 8) */
+UnkStruct_8007377C *D_8009F38C; /* the arcs */
 
 void func_8006EAF0(UnkStruct_8003C590 *record) {
     UnkStruct_8003C590 *copy;
@@ -543,14 +544,13 @@ void func_800703A8(UnkStruct_800703A8 *record) {
 }
 
 #ifdef NON_MATCHING
-/* 90 differing words (us 90, eu 90, de 90): the record's and the angles' registers */
+/* 65 differing words (us 65, eu 65, de 65): the angles' branches laid out otherwise, the last stores' registers */
 UnkStruct_8007043C *func_8007043C(UnkStruct_800703A8 *record) {
     UnkStruct_800188D0 m;
     UnkStruct_8007043C *obj;
     s32 n;
     s32 ry;
     s32 rx;
-    s16 a;
 
     obj = func_80017EBC(sizeof(UnkStruct_8007043C), 1);
     if (obj == NULL) {
@@ -576,14 +576,14 @@ UnkStruct_8007043C *func_8007043C(UnkStruct_800703A8 *record) {
     obj->unk75[2] = record->unk47[2];
     obj->unk8C = record->unk56;
     obj->unk8E = record->unk36;
-    a = record->unk4A;
-    rx = a;
-    if (a < 0) {
+    n = record->unk4A;
+    rx = n;
+    if (n < 0) {
         rx = (u32) func_80019668() % -record->unk4A;
     }
-    a = record->unk4C;
-    ry = a;
-    if (a < 0) {
+    n = record->unk4C;
+    ry = n;
+    if (n < 0) {
         ry = (u32) func_80019668() % -record->unk4C;
     }
     func_800188D0(rx, -ry, 0, &m);
@@ -611,8 +611,8 @@ void func_800706C4(UnkStruct_80019C38 *arg0) {
     func_800181D4(arg0);
 }
 
-void func_80070710(void *block) {
-    func_800181D4(block);
+void func_80070710(UnkStruct_80073590 *end) {
+    func_800181D4(end);
 }
 
 INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80070730);
@@ -621,7 +621,24 @@ INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80070E48);
 
 INCLUDE_ASM("asm/nonmatchings/5F2F0", func_800718B8);
 
-INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80071A68);
+void func_80071A68(UnkStruct_8007377C *arc) {
+    s32 i;
+
+    if (arc->unk4 != NULL) {
+        func_80070710(arc->unk4);
+    }
+    if (arc->unk8 != NULL) {
+        func_80070710(arc->unk8);
+    }
+    for (i = 0; i < arc->unkC; i++) {
+        if (arc->unk10[i].unk4 != NULL) {
+            func_800181D4(arc->unk10[i].unk4);
+        }
+        func_800181D4(arc->unk10[i].unk0);
+    }
+    func_800181D4(arc->unk10);
+    func_800181D4(arc);
+}
 
 INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80071B40);
 
@@ -629,26 +646,263 @@ INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80071FA4);
 
 INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80072F7C);
 
-INCLUDE_ASM("asm/nonmatchings/5F2F0", func_800734B0);
+void func_800734B0(void) {
+    D_8009F38C = NULL;
+}
 
-INCLUDE_ASM("asm/nonmatchings/5F2F0", func_800734BC);
+void func_800734BC(void) {
+    UnkStruct_8007377C *arc;
+    UnkStruct_8007377C *next;
 
-INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80073500);
+    arc = D_8009F38C;
+    while (arc != NULL) {
+        next = arc->unk0;
+        func_80073BA8(arc);
+        arc = next;
+    }
+    D_8009F38C = NULL;
+}
 
+UnkStruct_80073590 *func_80073500(UnkStruct_80044610 *pos, s16 arg1, s16 arg2, u16 flags) {
+    UnkStruct_80073590 *end;
+
+    end = func_80017EBC(sizeof(UnkStruct_80073590), 1);
+    if (end == NULL) {
+        return NULL;
+    }
+    end->unk18 = flags;
+    end->unk1A = arg1;
+    end->unk0 = NULL;
+    end->unk4 = NULL;
+    end->unk1C = arg2;
+    end->unkC.unk1 = *pos;
+    return end;
+}
+
+#ifdef NON_MATCHING
+/* 4 differing words (us 4, eu 4, de 4): two saved registers swapped */
+UnkStruct_80073590 *func_80073590(UnkStruct_8002AD58 *actor, UnkStruct_8003CF6C *model, s8 index, s16 arg3, s16 arg4,
+                                  u16 flags) {
+    UnkStruct_80073590 *end;
+
+    end = func_80017EBC(sizeof(UnkStruct_80073590), 1);
+    if (end == NULL) {
+        return NULL;
+    }
+    end->unk18 = flags;
+    end->unk1A = arg3;
+    end->unk1C = arg4;
+    if (model == NULL && actor != NULL) {
+        model = &actor->unk28;
+    }
+    end->unk0 = model;
+    end->unkC.unk0 = index;
+    end->unk4 = actor;
+    if (actor != NULL) {
+        end->unk8 = actor->unk8;
+        if (model == NULL) {
+            end->unk0 = &actor->unk28;
+        }
+    }
+    return end;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80073590);
+#endif
 
+#ifdef NON_MATCHING
+/* 11 differing words (us 11, eu 11, de 11): prev and next in each other's registers */
+void func_8007364C(s32 dt) {
+    UnkStruct_8007377C *arc;
+    UnkStruct_8007377C *next;
+    UnkStruct_8007377C *prev;
+    u16 flags;
+
+    prev = NULL;
+    for (arc = D_8009F38C; arc != NULL; arc = next) {
+        flags = arc->unkE;
+        next = arc->unk0;
+        if (flags & 0x1000) {
+            if (prev != NULL) {
+                prev->unk0 = next;
+            } else {
+                D_8009F38C = next;
+            }
+            arc->unk0 = NULL;
+            func_80071A68(arc);
+        } else if (flags & 0x800) {
+            func_80071B40(arc, dt);
+            prev = arc;
+        } else {
+            arc->unkE = flags | 0x800;
+            prev = arc;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/5F2F0", func_8007364C);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80073700);
+void func_80073700(UnkStruct_80044610 *pos) {
+    UnkStruct_8007377C *arc;
+
+    for (arc = D_8009F38C; arc != NULL; arc = arc->unk0) {
+        if (arc->unk4 != NULL || arc->unk8 != NULL) {
+            func_80071FA4(arc, pos);
+        } else {
+            func_80072F7C(arc, pos);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/5F2F0", func_8007377C);
 
-INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80073BA8);
+void func_80073BA8(UnkStruct_8007377C *arc) {
+    arc->unkE |= 0x1000;
+}
 
+#ifdef NON_MATCHING
+/* 228 differing words (us 228, eu 228, de 228): one register more (s8) */
+s32 func_80073BBC(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3) {
+    UnkStruct_80073F88 *record;
+    UnkStruct_8003CF6C *model;
+    UnkStruct_8002AD58 *actor;
+    UnkStruct_80073590 *a;
+    UnkStruct_80073590 *b;
+    UnkStruct_80074024 *copy;
+    u16 fa;
+    u16 fb;
+    u16 flags;
+    u16 size;
+
+    if (func_8003C7B8(msg, obj, arg2, arg3) != 0) {
+        return 0;
+    }
+    switch ((u32) msg) {
+        case 0:
+            model = NULL;
+            if (obj->unk1C != NULL) {
+                model = obj->unk1C->unk34;
+            }
+            record = (UnkStruct_80073F88 *) obj->unk20;
+            size = obj->unk12;
+            fa = fb = record->unk4A & 1;
+            if (record->unk4A & 0x20) {
+                fa = fb = (record->unk4A & 1) | 8;
+            }
+            if (record->unk0.unk32 & 0x80) {
+                fb |= 0x10;
+            }
+            if (record->unk4A & 4) {
+                fa |= 2;
+            }
+            flags = 2;
+            if (record->unk4A & 2) {
+                flags = 0x2002;
+            }
+            if (record->unk4A & 0x40) {
+                flags |= 0x20;
+            }
+            if (model != NULL) {
+                actor = NULL;
+                if (obj->unk1C != NULL && obj->unk1C->unk38 == 0) {
+                    actor = obj->unk1C->unk4.unk1.unk0;
+                }
+                if (obj->unk1A & 0x100) {
+                    flags |= 8;
+                }
+                a = func_80073590(actor, model, obj->unkE, size, (record->unk4A & 8) ? 0 : record->unk48, fa);
+                b = func_80073590(actor, model, obj->unkE, 0, record->unk48, fb);
+            } else {
+                b = func_80073500(&obj->unk34.unk24, 0, record->unk48, fb);
+                a = func_80073500(&obj->unk34.unk24, size, (record->unk4A & 8) ? 0 : record->unk48, fa);
+            }
+            if (b == NULL) {
+                if (a != NULL) {
+                    func_80070710(a);
+                }
+                ((UnkStruct_80074024 *) obj)->unk64 = NULL;
+                return 0;
+            }
+            if (a == NULL) {
+                func_80070710(b);
+                ((UnkStruct_80074024 *) obj)->unk64 = NULL;
+                return 0;
+            }
+            if (((UnkStruct_80074024 *) obj)->unk64 != NULL) {
+                func_80073BA8(((UnkStruct_80074024 *) obj)->unk64);
+            }
+            ((UnkStruct_80074024 *) obj)->unk64 =
+                func_8007377C(b, a, record->unk36, record->unk38, record->unk3B, record->unk3C, record->unk3D,
+                              record->unk3E, record->unk40, record->unk42, record->unk44, 0, record->unk0.unk2E, flags);
+            return ((UnkStruct_80074024 *) obj)->unk64 != NULL;
+        case 2:
+            copy = func_80017EBC(sizeof(UnkStruct_80074024), 1);
+            if (copy == NULL) {
+                return 0;
+            }
+            *copy = *(UnkStruct_80074024 *) obj;
+            return (s32) copy;
+        case 10:
+            if (((UnkStruct_80074024 *) obj)->unk64 != NULL) {
+                func_80073BA8(((UnkStruct_80074024 *) obj)->unk64);
+            }
+            func_800181D4(obj);
+            return 0;
+        case 7:
+            if (((UnkStruct_80073F88 *) obj->unk20)->unk4A & 0x10) {
+                obj->unkF |= 1;
+                return 1;
+            }
+        case 6:
+            return (((UnkStruct_80073F88 *) obj->unk20)->unk4A & 0x10) != 0;
+        case 1:
+        case 3:
+        case 4:
+        case 9:
+            return 0;
+        default:
+            return func_8003C980(msg, obj, arg2, arg3);
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80073BBC);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80073F88);
+void func_80073F88(UnkStruct_80073F88 *record) {
+    UnkStruct_80073F88 *copy;
 
-INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80074024);
+    if (func_8003C2A4(&record->unk0) != 0) {
+        return;
+    }
+    copy = func_80017EBC(sizeof(UnkStruct_80073F88), 2);
+    if (copy == NULL) {
+        return;
+    }
+    *copy = *record;
+    func_8003C404(&copy->unk0);
+}
 
-INCLUDE_ASM("asm/nonmatchings/5F2F0", func_800740B8);
+UnkStruct_80074024 *func_80074024(UnkStruct_80073F88 *record) {
+    UnkStruct_80074024 *obj;
+    s32 size;
+
+    obj = func_80017EBC(sizeof(UnkStruct_80074024), 1);
+    if (obj == NULL) {
+        return NULL;
+    }
+    func_8003C14C(&obj->unk0, &record->unk0);
+    obj->unk0.unk24 = func_80073BBC;
+    obj->unk64 = NULL;
+    size = record->unk38 * record->unk36;
+    record->unk4A |= 0x10;
+    obj->unk0.unk8 = 0;
+    obj->unk0.unkA = size * 2;
+    return obj;
+}
+
+void func_800740B8(UnkStruct_80019C38 *arg0) {
+    /* the chunk's data starts 4 bytes into the record */
+    func_80073F88((UnkStruct_80073F88 *) (func_80019C38(arg0->unk0, arg0->unk20, 0x74414354, arg0->unk1C) - 4));
+    func_800181D4(arg0);
+}

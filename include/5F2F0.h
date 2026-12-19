@@ -134,6 +134,104 @@ typedef struct UnkStruct_8007043C {
 } UnkStruct_8007043C;
 SIZE_CHECK(UnkStruct_8007043C, 0x9C);
 
+/* An end of an UnkStruct_8007377C, 0x20 bytes: a point of an actor's
+   model (func_80073590), or a place (func_80073500). */
+typedef struct UnkStruct_80073590 {
+    UnkStruct_8003CF6C *unk0; /* the model, or NULL */
+    UnkStruct_8002AD58 *unk4; /* the actor it is of, or NULL */
+    s32 unk8; /* the actor's unk8 (it may go meanwhile: func_80071B40) */
+    union {
+        s8 unk0; /* with unk0: the model's point (2B10C's func_8003D0F0) */
+        UnkStruct_80044610 unk1; /* else, or once the actor is gone: the place */
+    } unkC;
+    u16 unk18; /* flags: 1, 2, 8, 0x10 (func_80070730) */
+    s16 unk1A; /* how far from the point (< 0: x the model's unk46 / -4096) */
+    s16 unk1C;
+    u8 unk1E[2];
+} UnkStruct_80073590;
+SIZE_CHECK(UnkStruct_80073590, 0x20);
+
+/* A strand's points' velocities (func_80071B40). */
+typedef struct UnkStruct_80071B40 {
+    s16 unk0;
+    s16 unk2;
+    s16 unk4;
+} UnkStruct_80071B40;
+SIZE_CHECK(UnkStruct_80071B40, 6);
+
+/* One of an UnkStruct_8007377C's strands, 0x10 bytes. */
+typedef struct UnkStruct_80070E48 {
+    UnkStruct_80044610 *unk0; /* unk8 + 1 points */
+    UnkStruct_80071B40 *unk4; /* their velocities, with the arc's unk14 */
+    u16 unk8; /* how many segments */
+    u8 unkA[2];
+    u8 unkC; /* three values counted down (func_800718B8) */
+    u8 unkD;
+    u8 unkE;
+    u8 unkF;
+} UnkStruct_80070E48;
+SIZE_CHECK(UnkStruct_80070E48, 0x10);
+
+/* An arc, 0x2C bytes, between two ends (func_8007377C makes it, in the
+   list D_8009F38C): unkC strands of points between them. */
+typedef struct UnkStruct_8007377C {
+    struct UnkStruct_8007377C *unk0; /* the next in D_8009F38C */
+    UnkStruct_80073590 *unk4; /* its ends */
+    UnkStruct_80073590 *unk8;
+    s16 unkC; /* how many strands */
+    /* flags: 1 (and 0x2000), 2, 8, 0x20, 0x800 (it has had a step),
+       0x1000 (it goes: func_80073BA8), 0x4000, 0x8000 */
+    u16 unkE;
+    UnkStruct_80070E48 *unk10; /* the strands */
+    s16 unk14; /* not 0: the points move (UnkStruct_80070E48's unk4) */
+    s16 unk16;
+    u16 unk18; /* counted down from unk28 (with flags 2) */
+    u8 unk1A; /* a colour, r, g, b */
+    u8 unk1B;
+    u8 unk1C;
+    u8 unk1D;
+    s16 unk1E; /* how fast each fades (x 4096) */
+    s16 unk20;
+    s16 unk22;
+    u16 unk24;
+    u8 unk26;
+    u8 unk27;
+    u16 unk28;
+    u8 unk2A[2];
+} UnkStruct_8007377C;
+SIZE_CHECK(UnkStruct_8007377C, 0x2C);
+
+/* A tACT record of kind 0x58, 0x4C bytes (func_80073F88 keeps a copy,
+   func_80074024 makes the object): an arc from the object (func_80073BBC). */
+typedef struct UnkStruct_80073F88 {
+    UnkStruct_8003C2A4 unk0;
+    u8 unk34[2];
+    u16 unk36; /* the arc's segments */
+    u16 unk38; /* its strands */
+    u8 unk3A;
+    u8 unk3B; /* its colour */
+    u8 unk3C;
+    u8 unk3D;
+    s16 unk3E; /* how many steps it fades in */
+    s16 unk40; /* the arc's unk16 */
+    s16 unk42; /* the arc's unk14 */
+    s16 unk44; /* the arc's unk28 */
+    u8 unk46[2];
+    s16 unk48; /* its ends' unk1C */
+    u16 unk4A; /* flags: 1, 2, 4, 8, 0x10, 0x20, 0x40 */
+} UnkStruct_80073F88;
+SIZE_CHECK(UnkStruct_80073F88, 0x4C);
+
+/* The object of kind 0x58, 0x68 bytes: func_80074024 makes it; its
+   handler func_80073BBC makes its arc. */
+typedef struct UnkStruct_80074024 {
+    UnkStruct_8003C14C unk0;
+    UnkStruct_8007377C *unk64; /* its arc */
+} UnkStruct_80074024;
+SIZE_CHECK(UnkStruct_80074024, 0x68);
+
+extern UnkStruct_8007377C *D_8009F38C;
+
 void func_8006EAF0(UnkStruct_8003C590 *record);
 UnkStruct_8006EB80 *func_8006EB80(UnkStruct_8003C590 *record);
 void func_8006ED78(UnkStruct_80019C38 *arg0);
@@ -158,9 +256,27 @@ void func_80070158(UnkStruct_8003C14C *list, UnkStruct_80044610 *pos);
 void func_800703A8(UnkStruct_800703A8 *record);
 UnkStruct_8007043C *func_8007043C(UnkStruct_800703A8 *record);
 void func_800706C4(UnkStruct_80019C38 *arg0);
-void func_80070710(void *block);
-void func_8007364C(s32 arg0);
+void func_80070710(UnkStruct_80073590 *end);
+void func_80070730(UnkStruct_8007377C *arc, UnkStruct_80073590 *end, UnkStruct_80044610 *out, UnkStruct_80044610 *arg3);
+void func_80070E48(UnkStruct_8007377C *arc, UnkStruct_80070E48 *strand, s32 arg2);
+u8 func_800718B8(UnkStruct_8007377C *arc, s32 index, s32 d0, s32 d1, s32 d2);
+void func_80071A68(UnkStruct_8007377C *arc);
+void func_80071B40(UnkStruct_8007377C *arc, s32 dt);
+void func_80071FA4(UnkStruct_8007377C *arc, UnkStruct_80044610 *pos);
+void func_80072F7C(UnkStruct_8007377C *arc, UnkStruct_80044610 *pos);
+void func_800734B0(void);
+void func_800734BC(void);
+UnkStruct_80073590 *func_80073500(UnkStruct_80044610 *pos, s16 arg1, s16 arg2, u16 flags);
+UnkStruct_80073590 *func_80073590(UnkStruct_8002AD58 *actor, UnkStruct_8003CF6C *model, s8 index, s16 arg3, s16 arg4,
+                                  u16 flags);
+void func_8007364C(s32 dt);
 void func_80073700(UnkStruct_80044610 *pos);
-void func_80073F88(UnkStruct_8003C2A4 *record);
+UnkStruct_8007377C *func_8007377C(UnkStruct_80073590 *a, UnkStruct_80073590 *b, s16 segments, s16 count, u8 r, u8 g,
+                                  u8 b2, s16 fade, s16 arg8, s16 arg9, s16 arg10, u8 arg11, s16 arg12, u16 flags);
+void func_80073BA8(UnkStruct_8007377C *arc);
+s32 func_80073BBC(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3);
+void func_80073F88(UnkStruct_80073F88 *record);
+UnkStruct_80074024 *func_80074024(UnkStruct_80073F88 *record);
+void func_800740B8(UnkStruct_80019C38 *arg0);
 
 #endif /* OBJ_5F2F0_H */
