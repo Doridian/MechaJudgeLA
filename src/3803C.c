@@ -100,8 +100,6 @@ void func_80047868(void) {
 
 INCLUDE_ASM("asm/nonmatchings/3803C", func_80047888);
 
-#ifdef NON_MATCHING
-/* 124 differing words (us 124, eu 124, de 124): the stores of both quads in another order */
 void func_80047BE8(s32 x, s32 y, s32 len, s32 r, s32 g, s32 b, s32 blink) {
     POLY_G4 *p;
     s32 r4;
@@ -128,7 +126,6 @@ void func_80047BE8(s32 x, s32 y, s32 len, s32 r, s32 g, s32 b, s32 blink) {
     p = &(D_8009F9F0 >= D_8009FA28 ? D_8009F9F0 : D_8009F9F0++)->g4;
     p->x0 = x;
     p->x2 = x;
-    x += 4;
     setlen(p, 8);
     p->code = 0x38;
     p->y0 = y - len;
@@ -137,29 +134,30 @@ void func_80047BE8(s32 x, s32 y, s32 len, s32 r, s32 g, s32 b, s32 blink) {
     setRGB1(p, r, g, b);
     setRGB3(p, r, g, b);
     setRGB2(p, r4, g4, b4);
-    p->x1 = x;
-    p->x3 = x;
+    p->x1 = x + 4;
+    p->x3 = x + 4;
     p->y3 = y;
     p->y2 = y;
     setaddr(p, 0);
+    x += 4;
 
     p = &(D_8009F9F0 >= D_8009FA28 ? D_8009F9F0 : D_8009F9F0++)->g4;
     p->x0 = x;
     p->x2 = x;
-    p->x1 = x + 4;
-    p->x3 = x + 4;
-    x -= 2;
     setlen(p, 8);
     p->code = 0x38;
     p->y0 = y - len;
     p->y1 = y - len;
+    p->x1 = x + 4;
+    p->x3 = x + 4;
+    p->y3 = y;
+    p->y2 = y;
     setRGB0(p, r, g, b);
     setRGB1(p, r4, g4, b4);
     setRGB3(p, r4, g4, b4);
     setRGB2(p, r, g, b);
-    p->y3 = y;
-    p->y2 = y;
     setaddr(p, 0);
+    x -= 2;
 
     func_8001C214(0x7FFF, x * 2, y * 2 - 0x60, 8, 2, 0);
     func_8001C214(0x7FFF, x * 2, y * 2 - 0x30, 8, 2, 0);
@@ -168,9 +166,6 @@ void func_80047BE8(s32 x, s32 y, s32 len, s32 r, s32 g, s32 b, s32 blink) {
     func_8001C214(0x7FFF, x * 2, y * 2 - 0x48, 4, 2, 0);
     func_8001C214(0x7FFF, x * 2, y * 2 - 0x18, 4, 2, 0);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/3803C", func_80047BE8);
-#endif
 
 #ifdef NON_MATCHING
 /* 294 differing words (us 294, eu 298, de 298): the registers, and a word longer */
