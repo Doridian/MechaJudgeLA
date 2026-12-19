@@ -8,3 +8,4 @@
 # link order.
 #
 # object  section  size    us          eu          de
+A16C      sbss     0x8     0x8009F5B8  0x800A03B8  0x8009F8F8

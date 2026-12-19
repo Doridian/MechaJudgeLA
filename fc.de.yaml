@@ -93,7 +93,7 @@ segments:
       - [0x3674, asm, 361C]
       - [0x426C, asm, 4214]
       - [0xA1AC, asm, A104]
-      - [0xA214, asm, A16C]
+      - [0xA214, c, A16C]
       - [0xA8E0, asm, A7CC]
       - [0xA988, asm, A874]
       - [0xCBC8, asm, CA7C]
@@ -283,6 +283,8 @@ segments:
       - [0x9006C, sdata, libpad/padentry]
       - { type: sbss, vram: 0x8009F870, name: 361C }
       - { type: sbss, vram: 0x8009F8B8, name: 4214 }
+      - { type: .sbss, vram: 0x8009F8F8, name: A16C }
+      - { type: sbss, vram: 0x8009F900, name: 4214_8009F900 }
       - { type: sbss, vram: 0x8009FE18, name: libpad/padentry }
       - { type: bss, vram: 0x8009FE20, name: 4214 }
       - { type: bss, vram: 0x800A3C98, name: 74FE0 }
