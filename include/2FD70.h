@@ -14,16 +14,18 @@ typedef struct UnkStruct_8003FD74 {
     u8 unk5[3];
     s32 unk8; /* its table */
     u8 unkC[4];
-    UnkStruct_8003BA50 *unk10;
+    UnkStruct_8003BA50 *unk10; /* what it is attached to */
     s32 unk14; /* unk10's unk8 */
     UnkStruct_8003D680 *unk18;
-    u8 unk1C; /* flags: 1 */
+    u8 unk1C; /* flags: 1, made (func_8003FE0C) */
     u8 unk1D[3];
 } UnkStruct_8003FD74;
 SIZE_CHECK(UnkStruct_8003FD74, 0x20);
 
-void func_8003FD74(u8 index, s32 table, UnkStruct_8003BA50 *arg2, UnkStruct_8003D680 *arg3);
 
-void func_800402DC(UnkStruct_8003BA50 *arg0, u8 kind, s32 arg2, s32 arg3, s32 arg4);
+void func_8003FD6C(void);
+UnkStruct_8003FD74 *func_8003FD74(u8 index, s32 table, UnkStruct_8003BA50 *arg2, UnkStruct_8003D680 *arg3);
+void func_8003FE0C(UnkStruct_8003FD74 *p);
+UnkStruct_8003C14C *func_800402DC(UnkStruct_8003BA50 *arg0, u8 index, UnkStruct_8003D680 *arg2, s32 table, UnkStruct_8003F428 *arg4);
 
 #endif /* OBJ_2FD70_H */
