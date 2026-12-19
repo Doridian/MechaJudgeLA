@@ -67,6 +67,9 @@ SIZE_CHECK(UnkStruct_8009FA90, 0x1C);
 extern UnkStruct_8009FA90 *D_8009F9C0;
 extern UnkStruct_8009F9F0 *D_8009F9F0;
 extern UnkStruct_8009F9F0 *D_8009FA28;
+/* A frame count (30BD0's func_800437E8 steps a quarter of its particles'
+   colours each frame by it). */
+extern s32 D_8009FA50;
 extern UnkStruct_8009FA90 *D_8009FA90;
 
 #endif /* OBJ_4214_H */
