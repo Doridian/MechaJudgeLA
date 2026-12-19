@@ -410,4 +410,38 @@ INCLUDE_ASM("asm/nonmatchings/39C00", func_80049F4C);
 
 INCLUDE_ASM("asm/nonmatchings/39C00", func_8004A048);
 
-INCLUDE_ASM("asm/nonmatchings/39C00", func_8004A924);
+/* The objects of the 5 by 5 cells from (x, z) whose unk12 has a bit of
+   their cell's mask: func_8004A048 for each.  Every 1200 of D_8009FAA4 the
+   grid is cleared of the objects whose time is up first. */
+void func_8004A924(s32 x, s32 z, UnkStruct_8004A924 *masks) {
+    s32 i;
+    s32 j;
+    s32 mask;
+    UnkStruct_800498F0 *obj;
+    UnkStruct_8004A924 *p;
+
+    if (D_8009F780 == NULL) {
+        return;
+    }
+    if (D_8009F794 + 1200 < D_8009FAA4) {
+        func_800497A8();
+        D_8009F794 = D_8009FAA4;
+    }
+    p = masks;
+    for (j = 0; j < 5; j++) {
+        for (i = 0; i < 5; i++) {
+            mask = p->unk0;
+            p++;
+            if (mask == 0) {
+                continue;
+            }
+            for (obj = D_8009F780[x + i + D_8009F78C * (z + j)]; obj != NULL; obj = obj->unk40) {
+                if (obj->unk4 < 0 || D_8009FAA4 < obj->unk4) {
+                    if (mask & obj->unk12) {
+                        func_8004A048(obj, x + i, z + j);
+                    }
+                }
+            }
+        }
+    }
+}
