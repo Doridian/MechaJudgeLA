@@ -1,4 +1,5 @@
 #include "common.h"
+#include "psyq/libc.h"
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
 #include "game/object.h"
@@ -16,10 +17,15 @@
 #include "5F2F0.h"
 #include "A16C.h"
 #include "A874.h"
+#include "CA7C.h"
 #include "EB18.h"
 #include "text0.h"
 
 /* Commons ($gp-relative, in the .sbss after 3D084's). */
+/* one per player: a demo's run's unk2 << 16 (func_80059DB8) */
+s32 D_8009F7C0;
+s32 D_8009F7C4;
+UnkStruct_80059BFC *D_8009F7D0; /* the demo (func_80059BFC) */
 UnkStruct_8005A654 **D_8009F7D8; /* the strips func_8005A414 loads */
 s32 D_8009F7DC; /* how many */
 s32 D_8009F7F8;
@@ -35,6 +41,7 @@ UnkStruct_800A2300 D_800A2300[1];
 
 /* A bar as it starts. */
 extern UnkStruct_8005A0C4 D_8009AFA0;
+extern char D_80011B00[]; /* "%s_%c%d.dem" (48F14's .rodata) */
 
 INCLUDE_ASM("asm/nonmatchings/48F14", func_80058714);
 
@@ -56,14 +63,107 @@ INCLUDE_ASM("asm/nonmatchings/48F14", func_800597C0);
 
 INCLUDE_ASM("asm/nonmatchings/48F14", func_80059ABC);
 
-INCLUDE_ASM("asm/nonmatchings/48F14", func_80059BA0);
+UnkStruct_80059BFC *func_80059BA0(char *name) {
+    UnkStruct_80059BFC *buf;
+    s32 size;
 
+    if (func_8001E110(name, D_8009F238, (void **) &buf, &size, 0) <= 0) {
+        if (buf != NULL) {
+            func_800181D4(buf);
+        }
+        return NULL;
+    }
+    return buf;
+}
+
+#ifdef NON_MATCHING
+/* us: 20 words, the demo and its runs in a1/a2 swapped */
+void func_80059BFC(s32 players, s32 seed, char *name) {
+    char path[0x100];
+    s32 len;
+    s32 mis;
+    s32 i;
+    UnkStruct_80059DB8 *run;
+    UnkStruct_80059BFC *demo;
+
+    func_800197A8(seed);
+    if (D_8009FA84 <= 0) {
+        return;
+    }
+    len = strlen(name);
+    mis = 0;
+    if (name[len - 4] == '.' && name[len - 3] == 'm' && name[len - 2] == 'i' && name[len - 1] == 's') {
+        mis = 1;
+        name[len - 4] = '\0';
+    }
+    sprintf(path, D_80011B00, name, players + '@', D_8009FA84);
+    if (mis) {
+        name[len - 4] = '.';
+    }
+    demo = D_8009F7D0 = func_80059BA0(path);
+    run = (UnkStruct_80059DB8 *) (demo + 1);
+    if (demo != NULL) {
+        D_8009FA94->unk8 = demo->unk1;
+        D_8009FA94->unk98 = demo->unk1;
+        D_8009FA94->unk28[0] = demo->unk2[0];
+        D_8009FA94->unk28[1] = demo->unk2[1];
+        D_8009FA94->unk28[2] = demo->unk2[2];
+        D_8009FA94->unk28[3] = demo->unk2[3];
+        D_8009FA94->unk28[4] = demo->unk2[4];
+        D_8009FA94->unk28[5] = demo->unk2[5];
+        for (i = 0; i < players; i++) {
+            demo->unkC[i] = run;
+            demo->unk14[i] = run;
+            run += demo->unk8[i];
+        }
+        D_8009F7D0->unk1C = (UnkStruct_80059DB8_2 *) run;
+        D_8009F7D0->unk20 = (UnkStruct_80059DB8_2 *) run;
+        return;
+    }
+    D_8009FA84 = 0;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/48F14", func_80059BFC);
+#endif
 
 void func_80059DB0(void) {
 }
 
+#ifdef NON_MATCHING
+/* us: 46 words, the original keeps a second copy of D_8009F7D0 for the loop's count (one word more; the rest is branches) */
+s32 func_80059DB8(void) {
+    UnkStruct_80059BFC *demo;
+    UnkStruct_80059DB8 *run;
+    UnkStruct_80059DB8_2 *run2;
+    s32 i;
+
+    if (D_8009F7C0 != 0 || D_8009F7C4 != 0) {
+        return -1;
+    }
+    demo = D_8009F7D0;
+    for (i = 0; i < demo->unk0; i++) {
+        run = demo->unk14[i];
+        if (run->unk0 == 0) {
+            run++;
+            if (run->unk0 == 0) {
+                return -1;
+            }
+            demo->unk14[i] = run;
+        }
+        run->unk0--;
+        (&D_8009F7C0)[i] = run->unk2 << 16; /* (D_8009F7C4 the second) */
+    }
+    run2 = demo->unk20;
+    if (run2->unk0 == 0) {
+        run2++;
+        demo->unk20 = run2;
+    }
+    run2->unk0--;
+    return run2->unk1;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/48F14", func_80059DB8);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/48F14", func_80059E9C);
 

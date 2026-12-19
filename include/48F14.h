@@ -24,6 +24,36 @@ typedef struct UnkStruct_8005A654 {
 } UnkStruct_8005A654;
 SIZE_CHECK(UnkStruct_8005A654, 8); /* (the part known) */
 
+/* A demo's runs, one list per player: unk0 calls of unk2 (func_80059DB8
+   puts it in D_8009F7C0's high half); unk0 0, the end. */
+typedef struct UnkStruct_80059DB8 {
+    u16 unk0;
+    u16 unk2;
+} UnkStruct_80059DB8;
+SIZE_CHECK(UnkStruct_80059DB8, 4);
+
+/* A demo's runs of what func_80059DB8 returns: unk0 calls of unk1;
+   unk0 0, the end. */
+typedef struct UnkStruct_80059DB8_2 {
+    u8 unk0;
+    u8 unk1;
+} UnkStruct_80059DB8_2;
+SIZE_CHECK(UnkStruct_80059DB8_2, 2);
+
+/* A demo, a file "%s_%c%d.dem" (func_80059BFC, D_8009F7D0): the runs
+   follow, unk8[i] of each player's, then the others. */
+typedef struct UnkStruct_80059BFC {
+    s8 unk0; /* the players */
+    s8 unk1; /* (D_8009FA94's unk8 and unk98) */
+    s8 unk2[6]; /* (D_8009FA94's unk28) */
+    s16 unk8[2];
+    UnkStruct_80059DB8 *unkC[2];  /* each player's first run */
+    UnkStruct_80059DB8 *unk14[2]; /* each player's run now */
+    UnkStruct_80059DB8_2 *unk1C;  /* the first of the others */
+    UnkStruct_80059DB8_2 *unk20;  /* the one now */
+} UnkStruct_80059BFC;
+SIZE_CHECK(UnkStruct_80059BFC, 0x24);
+
 /* D_8009F800: a count and up to 0x80 entries of A16C's list, each with
    an UnkStruct_80060E74 (func_80060E28, func_80060E74). */
 typedef struct UnkStruct_80060E28 {
@@ -194,7 +224,15 @@ typedef struct UnkStruct_800A2300 {
 } UnkStruct_800A2300;
 SIZE_CHECK(UnkStruct_800A2300, 0x30);
 
+UnkStruct_80059BFC *func_80059BA0(char *name);
+/* Loads the demo of `players` players for the mission `name` (a ".mis"
+   dropped), number D_8009FA84, into D_8009F7D0. */
+void func_80059BFC(s32 players, s32 seed, char *name);
 void func_80059DB0(void);
+/* The demo's next: -1 at its end, or if D_8009F7C0 or D_8009F7C4 is
+   not 0 yet; else each player's run into them, and the other run's
+   unk1. */
+s32 func_80059DB8(void);
 void func_8005A044(void);
 void func_8005A068(void);
 void func_8005A070(UnkStruct_800471C4 *player);

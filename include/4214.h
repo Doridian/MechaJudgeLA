@@ -110,9 +110,12 @@ SIZE_CHECK(UnkStruct_8009F9EC, 0x138); /* (the part known) */
 
 /* What 3803C's func_80047F30 shows (228E4 changes it): the part known. */
 typedef struct UnkStruct_8009FA94 {
-    u8 unk0[0xC];
+    u8 unk0[8];
+    s32 unk8; /* (48F14's func_80059BFC: the demo's unk1) */
     s32 unkC; /* 2: 3D084's func_8004CAE4 allows 300 actors */
-    u8 unk10[0x3C];
+    u8 unk10[0x18];
+    s32 unk28[6]; /* (48F14's func_80059BFC: the demo's unk2 to unk7) */
+    u8 unk40[0xC];
     s32 unk4C; /* shown from 1 ("L%02d") */
     u8 unk50[0xC];
     s32 unk5C; /* 1: func_80047F30 shows the numbers (and 3D084's func_8004CAE4 allows 254 actors) */
@@ -122,11 +125,16 @@ typedef struct UnkStruct_8009FA94 {
     u8 unk7C[8];
     s32 unk84; /* unk84 + unk88 below 4: the first number blinks */
     s32 unk88;
+    u8 unk8C[0xC];
+    s32 unk98; /* (48F14's func_80059BFC: the demo's unk1) */
 } UnkStruct_8009FA94;
-SIZE_CHECK(UnkStruct_8009FA94, 0x8C); /* (the part known) */
+SIZE_CHECK(UnkStruct_8009FA94, 0x9C); /* (the part known) */
 
 extern UnkStruct_8009F9EC *D_8009F9EC;
 extern UnkStruct_8009FA94 *D_8009FA94;
+/* Above 0: the number of the demo 48F14's func_80059BFC loads
+   ("%s_%c%d.dem"); it clears it if there is none. */
+extern s32 D_8009FA84;
 
 /* A pool of `count` blocks of `size` bytes (rounded up to 4), after this
    header in one block of func_80017EBC's (its second argument `arg2`):
