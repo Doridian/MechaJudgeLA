@@ -811,7 +811,94 @@ void func_80073700(UnkStruct_80044610 *pos) {
     }
 }
 
+#ifdef NON_MATCHING
+/* 241 differing words (us 241, eu 241, de 241): the registers of r, g, b and flags */
+UnkStruct_8007377C *func_8007377C(UnkStruct_80073590 *a, UnkStruct_80073590 *b, s32 segments, s32 count, u8 r, u8 g,
+                                  u8 b2, s16 fade, s16 arg8, s16 arg9, s16 arg10, u8 arg11, s16 arg12, u16 flags) {
+    UnkStruct_8007377C *arc;
+    s32 i;
+    s32 j;
+
+    arc = func_80017EBC(sizeof(UnkStruct_8007377C), 1);
+    if (arc != NULL) {
+        arc->unk0 = NULL;
+        arc->unk4 = a;
+        arc->unkC = count;
+        arc->unk8 = b;
+        if (flags & 1) {
+            flags |= 0x2000;
+        }
+        arc->unkE = flags;
+        arc->unk28 = arg10;
+        arc->unk14 = arg9;
+        arc->unk16 = arg8;
+        arc->unk26 = arg11;
+        arc->unk1A = r;
+        arc->unk1B = g;
+        arc->unk1C = b2;
+        arc->unk24 = arg12;
+        if (fade < 0x10) {
+            arc->unk1E = 0;
+            arc->unk20 = 0;
+            arc->unk22 = 0;
+        } else {
+            arc->unk1E = (r << 12) / fade;
+            arc->unk20 = (g << 12) / fade;
+            arc->unk22 = (b2 << 12) / fade;
+        }
+        arc->unk10 = func_80017EBC(count * sizeof(UnkStruct_80070E48), 1);
+        if (arc->unk10 != NULL) {
+            if (arc->unk4 != NULL && arc->unk4->unk0 == NULL) {
+                arc->unkE &= ~8;
+            }
+            for (i = 0; i < count; i++) {
+                arc->unk10[i].unk4 = NULL;
+                arc->unk10[i].unk0 = NULL;
+            }
+            for (i = 0; i < count; i++) {
+                if (arc->unk14 != 0) {
+                    arc->unk10[i].unk4 = func_80017EBC((segments + 1) * sizeof(UnkStruct_80071B40), 1);
+                    if (arc->unk10[i].unk4 == NULL) {
+                        goto fail;
+                    }
+                }
+                arc->unk10[i].unk0 = func_80017EBC((segments + 1) * sizeof(UnkStruct_80044610), 1);
+                if (arc->unk10[i].unk0 == NULL) {
+                    goto fail;
+                }
+                arc->unk10[i].unk8 = segments;
+            }
+            arc->unk18 = arc->unk28;
+            for (i = 0; i < arc->unkC; i++) {
+                func_80070E48(arc, &arc->unk10[i], 1);
+            }
+            arc->unk0 = D_8009F38C;
+            D_8009F38C = arc;
+            return arc;
+        fail:
+            for (j = 0; j <= i; j++) {
+                if (arc->unk10[j].unk4 != NULL) {
+                    func_800181D4(arc->unk10[j].unk4);
+                }
+                if (arc->unk10[j].unk0 != NULL) {
+                    func_800181D4(arc->unk10[j].unk0);
+                }
+            }
+            func_800181D4(arc->unk10);
+        }
+        func_800181D4(arc);
+    }
+    if (a != NULL) {
+        func_80070710(a);
+    }
+    if (b != NULL) {
+        func_80070710(b);
+    }
+    return NULL;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/5F2F0", func_8007377C);
+#endif
 
 void func_80073BA8(UnkStruct_8007377C *arc) {
     arc->unkE |= 0x1000;

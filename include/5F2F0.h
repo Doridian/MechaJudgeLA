@@ -271,7 +271,7 @@ UnkStruct_80073590 *func_80073590(UnkStruct_8002AD58 *actor, UnkStruct_8003CF6C 
                                   u16 flags);
 void func_8007364C(s32 dt);
 void func_80073700(UnkStruct_80044610 *pos);
-UnkStruct_8007377C *func_8007377C(UnkStruct_80073590 *a, UnkStruct_80073590 *b, s16 segments, s16 count, u8 r, u8 g,
+UnkStruct_8007377C *func_8007377C(UnkStruct_80073590 *a, UnkStruct_80073590 *b, s32 segments, s32 count, u8 r, u8 g,
                                   u8 b2, s16 fade, s16 arg8, s16 arg9, s16 arg10, u8 arg11, s16 arg12, u16 flags);
 void func_80073BA8(UnkStruct_8007377C *arc);
 s32 func_80073BBC(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3);
