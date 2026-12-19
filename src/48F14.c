@@ -156,7 +156,60 @@ s32 func_80059DB8(void) {
     return run2->unk1;
 }
 
+#ifdef NON_MATCHING
+/* us: 82 words: the original indexes D_8009FA94 as words from its start ((player + 0x21) * 4), and lays the 15 to 18 branches out otherwise */
+s32 func_80059E9C(UnkStruct_800471C4 *counts, s32 which) {
+    s32 *p;
+
+    if (which < 15) {
+        switch (which) {
+        case 12:
+            if (counts != NULL) {
+                p = &D_8009FA94->unk84[counts->unkC1];
+            } else {
+                p = &D_8009FA94->unk84[1];
+            }
+            break;
+        case 13:
+            if (counts != NULL) {
+                p = &D_8009FA94->unk64[counts->unkC1];
+            } else {
+                p = &D_8009FA94->unk64[1];
+            }
+            break;
+        case 14:
+            if (counts != NULL) {
+                p = &D_8009FA94->unk7C[counts->unkC1];
+            } else {
+                p = &D_8009FA94->unk7C[1];
+            }
+            break;
+        default:
+            if (counts != NULL) {
+                return counts->unk0[which];
+            }
+            return D_8009F9EC->unk134->unk28[which];
+        }
+        return *p;
+    }
+    if (which < 19) {
+        if (which >= 17) {
+            if (counts == NULL) {
+                return 0;
+            }
+        } else if (counts == NULL) {
+            return D_8009F9EC->unk134->unk48[which - 15];
+        }
+        return counts->unk20[which - 15];
+    }
+    if (counts == NULL) {
+        counts = D_8009FA58[0]->unkAC;
+    }
+    return counts->unk20[2] + counts->unk20[3];
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/48F14", func_80059E9C);
+#endif
 
 void func_8005A044(void) {
     s32 i;
@@ -1362,34 +1415,34 @@ void func_80061020(UnkStruct_8002AD58 *actor) {
         switch (rec->unk1D) {
         case 1:
             if (counts != NULL) {
-                counts->unk0[0][0]++;
+                counts->unk0[0]++;
                 goto clear;
             }
             if (D_8009F9EC != NULL) {
-                D_8009F9EC->unk134->unk28[0][0]++;
+                D_8009F9EC->unk134->unk28[0]++;
             }
             break;
         case 2:
             if (counts != NULL) {
-                counts->unk0[1][0]++;
+                counts->unk0[2]++;
                 goto clear;
             }
             if (D_8009F9EC != NULL) {
-                D_8009F9EC->unk134->unk28[1][0]++;
+                D_8009F9EC->unk134->unk28[2]++;
             }
             break;
         case 3:
             if (counts != NULL) {
-                counts->unk0[2][0]++;
+                counts->unk0[4]++;
                 goto clear;
             }
             if (D_8009F9EC != NULL) {
-                D_8009F9EC->unk134->unk28[2][0]++;
+                D_8009F9EC->unk134->unk28[4]++;
             }
             break;
         case 4:
             if (counts != NULL) {
-                counts->unk0[3][0]++;
+                counts->unk0[6]++;
             clear:
                 if (D_8009F9EC != NULL) {
                     D_8009F9EC->unk134->unk18 = 0;
@@ -1397,7 +1450,7 @@ void func_80061020(UnkStruct_8002AD58 *actor) {
                 break;
             }
             if (D_8009F9EC != NULL) {
-                D_8009F9EC->unk134->unk28[3][0]++;
+                D_8009F9EC->unk134->unk28[6]++;
             }
             break;
         }
@@ -1438,30 +1491,30 @@ void func_8006125C(UnkStruct_80019C38 *entry, s32 arg1) {
         switch (rec->unk1D) {
         case 1:
             if (counts != NULL) {
-                counts->unk0[0][1]++;
+                counts->unk0[1]++;
             } else {
-                D_8009F9EC->unk134->unk28[0][1]++;
+                D_8009F9EC->unk134->unk28[1]++;
             }
             break;
         case 2:
             if (counts != NULL) {
-                counts->unk0[1][1]++;
+                counts->unk0[3]++;
             } else {
-                D_8009F9EC->unk134->unk28[1][1]++;
+                D_8009F9EC->unk134->unk28[3]++;
             }
             break;
         case 3:
             if (counts != NULL) {
-                counts->unk0[2][1]++;
+                counts->unk0[5]++;
             } else {
-                D_8009F9EC->unk134->unk28[2][1]++;
+                D_8009F9EC->unk134->unk28[5]++;
             }
             break;
         case 4:
             if (counts != NULL) {
-                counts->unk0[3][1]++;
+                counts->unk0[7]++;
             } else {
-                D_8009F9EC->unk134->unk28[3][1]++;
+                D_8009F9EC->unk134->unk28[7]++;
             }
             break;
         }

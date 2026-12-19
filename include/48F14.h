@@ -286,6 +286,9 @@ void func_80059DB0(void);
    not 0 yet; else each player's run into them, and the other run's
    unk1. */
 s32 func_80059DB8(void);
+/* A player's count number `which` (counts: a player's unkAC), or
+   D_8009F9EC's if NULL. */
+s32 func_80059E9C(UnkStruct_800471C4 *counts, s32 which);
 void func_8005A044(void);
 void func_8005A068(void);
 void func_8005A070(UnkStruct_800471C4 *player);

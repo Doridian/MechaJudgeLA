@@ -87,9 +87,11 @@ typedef struct UnkStruct_80047F30 {
     s16 unk18; /* 48F14's func_80061020 clears it */
     u8 unk1A[0xE];
     /* as UnkStruct_800471C4's unk0 (48F14's func_80061020,
-       func_8006125C) */
-    u16 unk28[4][2];
-    u8 unk38[0x6C];
+       func_8006125C, func_80059E9C) */
+    u16 unk28[12];
+    u8 unk40[8];
+    s32 unk48[2]; /* as UnkStruct_800471C4's unk20 (48F14's func_80059E9C) */
+    u8 unk50[0x54];
     s32 unkA4; /* unkA4 * unkA8: a bar's length in 0x10000ths (3803C's func_80047F30) */
     s32 unkA8;
 } UnkStruct_80047F30;
@@ -122,9 +124,8 @@ typedef struct UnkStruct_8009FA94 {
     u8 unk60[4];
     s32 unk64[2]; /* one per player ("%03ld") */
     s32 unk6C[2][2]; /* two per player ("%02ld/%02ld") */
-    u8 unk7C[8];
-    s32 unk84; /* unk84 + unk88 below 4: the first number blinks */
-    s32 unk88;
+    s32 unk7C[2]; /* one per player (48F14's func_80059E9C) */
+    s32 unk84[2]; /* one per player: their sum below 4, the first number blinks */
     u8 unk8C[0xC];
     s32 unk98; /* (48F14's func_80059BFC: the demo's unk1) */
 } UnkStruct_8009FA94;

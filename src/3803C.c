@@ -221,7 +221,7 @@ void func_80047F30(UnkStruct_80047088 *obj) {
             sprintf(buf, "%03ld", n);
             blink = 0;
             if (n >= 30 && (D_8009FAA4 & 0x80)) {
-                blink = D_8009FA94->unk84 + D_8009FA94->unk88 < 4;
+                blink = D_8009FA94->unk84[0] + D_8009FA94->unk84[1] < 4;
             }
             wide = 0;
             if (n >= 1000) {
@@ -242,7 +242,7 @@ void func_80047F30(UnkStruct_80047088 *obj) {
                     sprintf(buf, "%03ld", n);
                     blink = 0;
                     if (n >= 30 && (D_8009FAA4 & 0x80)) {
-                        blink = D_8009FA94->unk84 + D_8009FA94->unk88 < 4;
+                        blink = D_8009FA94->unk84[0] + D_8009FA94->unk84[1] < 4;
                     }
                     wide = 0;
                     if (n >= 1000) {
