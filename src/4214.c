@@ -184,8 +184,6 @@ void func_80013CB8(s32 i, UnkStruct_80013CB8 *part, s16 *values, s32 frame) {
 
 INCLUDE_ASM("asm/nonmatchings/4214", func_80013ECC);
 
-#ifdef NON_MATCHING
-/* TODO */
 s32 func_80013F08(UnkStruct_80013AF0 *inst) {
     SVECTOR p;
     SVECTOR *v;
@@ -233,15 +231,12 @@ s32 func_80013F08(UnkStruct_80013AF0 *inst) {
         func_8001AE14(D_800A0300, &D_800A02E0, &D_800A02F0);
         func_80013ECC(&D_800A02F0);
         verts = model->unk1C->unk4[frame];
-        D_8009F574 = v = verts->unk4;
         D_8009F570 = model->unk20->unk4[frame]->unk4;
+        D_8009F574 = v = verts->unk4;
         func_8001047C(v, screen, clip, verts->unk0);
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/4214", func_80013F08);
-#endif
 
 void func_80014164(UnkStruct_80014164 *where, UnkStruct_800188D0 *in, UnkStruct_800188D0 *out,
                    UnkStruct_800188D0 *view) {
