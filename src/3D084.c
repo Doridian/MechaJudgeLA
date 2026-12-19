@@ -691,7 +691,7 @@ void func_8004ED18(s32 arg1, s32 arg2, s32 arg3) {
 }
 
 #ifdef NON_MATCHING
-/* 7 differing words (us 7, eu 7, de 7): obj and D_800A6F60's address in each other's registers (s2, s3) */
+/* 7 differing words (us 7, eu 12, de 12): obj and D_800A6F60's address in each other's registers (s2, s3) */
 void func_8004EDC8(UnkStruct_80047088 *obj) {
     UnkStruct_80044610 pos;
     UnkStruct_8003BA50 **cursor;
