@@ -570,7 +570,7 @@ void func_80041728(UnkStruct_80041B6C *obj) {
 }
 
 #ifdef NON_MATCHING
-/* 125 differing words (us 125, eu 125, de 125): a draft */
+/* 2 differing words (us 2, eu 2, de 2): D_8009FA58's address built through v0 (fake: a do-while(0) around the countdown) */
 /* Message 6: runs its commands, waits, or moves it towards unkCA. */
 s32 func_80041880(UnkStruct_80041B6C *obj, s32 dt) {
     s32 i;
@@ -601,17 +601,21 @@ s32 func_80041880(UnkStruct_80041B6C *obj, s32 dt) {
             }
             obj->unkC0 = -1;
         }
-    } else if (obj->unkC0 > 0) {
-        obj->unkC0 -= dt;
-        if (obj->unkC0 > 0) {
-            return 0;
-        }
-        obj->unkC0 = -1;
-    } else if (obj->unkC0 == 0) {
-        if (!found) {
-            return 0;
-        }
-        obj->unkC0 = -1;
+    } else {
+        do {
+            if (obj->unkC0 > 0) {
+                obj->unkC0 -= dt;
+                if (obj->unkC0 > 0) {
+                    return 0;
+                }
+                obj->unkC0 = -1;
+            } else if (obj->unkC0 == 0) {
+                if (!found) {
+                    return 0;
+                }
+                obj->unkC0 = -1;
+            }
+        } while (0);
     }
     obj->unk0.unk21 = obj->unkCC;
     cur = obj->unkCA;
