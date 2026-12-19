@@ -885,10 +885,28 @@ s32 func_8001BE68(void) {
     ResetGraph(0);
     SetDispMask(0);
     SetGraphDebug(0);
+#if VERSION_US
     SetDefDrawEnv(&D_800A06E0[0], 0, 0, 320, 240);
     SetDefDrawEnv(&D_800A06E0[1], 0, 256, 320, 240);
     SetDefDispEnv(&D_800A06B0[0], 0, 0, 320, 240);
     SetDefDispEnv(&D_800A06B0[1], 0, 256, 320, 240);
+#else
+    /* PAL: 256 lines, shown from the 22nd */
+    SetDefDrawEnv(&D_800A06E0[0], 0, 0, 320, 256);
+    SetDefDrawEnv(&D_800A06E0[1], 0, 256, 320, 256);
+    setRECT(&D_800A06B0[0].disp, 0, 0, 320, 256);
+    setRECT(&D_800A06B0[0].screen, 0, 22, 0, 256);
+    D_800A06B0[0].isrgb24 = 0;
+    D_800A06B0[0].isinter = 0;
+    D_800A06B0[0].pad0 = 0;
+    D_800A06B0[0].pad1 = 0;
+    setRECT(&D_800A06B0[1].disp, 0, 256, 320, 256);
+    setRECT(&D_800A06B0[1].screen, 0, 22, 0, 256);
+    D_800A06B0[1].isrgb24 = 0;
+    D_800A06B0[1].isinter = 0;
+    D_800A06B0[1].pad0 = 0;
+    D_800A06B0[1].pad1 = 0;
+#endif
     D_800A06E0[0].ofs[0] = 0;
     D_800A06E0[0].ofs[1] = 0;
     D_800A06E0[1].ofs[0] = 0;
@@ -902,7 +920,11 @@ s32 func_8001BE68(void) {
 }
 
 void func_8001BF78(void) {
-    SetVideoMode(0);
+#if VERSION_US
+    SetVideoMode(0); /* NTSC */
+#else
+    SetVideoMode(1); /* PAL */
+#endif
     D_8009F225 = 2;
     func_8001BE68();
 }
