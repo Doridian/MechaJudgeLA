@@ -239,23 +239,6 @@ typedef struct UnkStruct_80041E0C {
 } UnkStruct_80041E0C;
 SIZE_CHECK(UnkStruct_80041E0C, 0x34); /* (the part known) */
 
-/* An actor kind of 30BD0's (UnkStruct_8002AD58), 0xD0 bytes: its handler
-   is func_800426A8, which func_80042504 sets up from an
-   UnkStruct_80042504; it puts itself in a player's unk300 or both
-   (func_800423F0), and commands 0x4B and 0x4C change unkA4 and unkA8
-   (func_800425BC). */
-typedef struct UnkStruct_800426A8 {
-    UnkStruct_8002AD58 unk0;
-    s8 unkA0; /* which player's unk300: 0, 1, else both (func_800423F0) */
-    u8 unkA1; /* 1: not in their unk300 yet */
-    u8 unkA2;
-    u8 unkA3;
-    s32 unkA4; /* eight fields of three bits (command 0x4B: the field, the value) */
-    u8 unkA8[8]; /* their low five bits: command 0x4C (the byte, the value) */
-    s32 unkB0[8];
-} UnkStruct_800426A8;
-SIZE_CHECK(UnkStruct_800426A8, 0xD0);
-
 /* What an UnkStruct_800426A8 is made from (func_80042504). */
 typedef struct UnkStruct_80042504 {
     UnkStruct_8002A5F4 unk0;
@@ -265,7 +248,7 @@ typedef struct UnkStruct_80042504 {
     u8 unk27; /* its unkA3 */
     s32 unk28; /* its unkA4 */
     u8 unk2C[8]; /* its unkA8 */
-    s32 unk34[8]; /* its unkB0 */
+    UnkStruct_8004EDC8 unk34[8]; /* its unkB0 */
 } UnkStruct_80042504;
 SIZE_CHECK(UnkStruct_80042504, 0x54);
 

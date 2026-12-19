@@ -22,9 +22,9 @@ typedef struct UnkStruct_800471C4 {
     u8 unkB0[0x11];
     s8 unkC1; /* the player: 0 or 1 */
     u8 unkC2[0x23E];
-    /* an actor of 30BD0's (handler func_800426A8): func_800423F0 sets it,
-       func_80042470 clears it */
-    UnkStruct_8002AD58 *unk300;
+    /* an actor of 30BD0's (UnkStruct_800426A8): func_800423F0 sets it,
+       func_80042470 clears it; 3D084's func_8004EDC8 shows its places */
+    struct UnkStruct_800426A8 *unk300;
     u8 unk304[0x22];
     s16 unk326; /* above 0: func_80047F30's bar blinks blue */
 } UnkStruct_800471C4;

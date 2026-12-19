@@ -177,15 +177,18 @@ $(OBJ_DIR)/%.s.o: %.s
 
 # C (src/<object>.c, docs/DECOMPILING.md): cpp, cc1, maspsx, as.  The
 # functions not yet C are INCLUDE_ASM'd from asm/nonmatchings/; as --MD
-# lists them, cpp -MMD the headers.  GCC puts read-only data in .rdata,
+# lists them, cpp -MMD the headers (as's list goes in place only once the
+# object is built: a failed compile's names stdin, which make can't
+# make).  GCC puts read-only data in .rdata,
 # which maspsx calls .rodata, as splat's linker script does.
 $(OBJ_DIR)/src/%.c.o: src/%.c
 	@mkdir -p $(dir $@)
 	$(CPP) $(CPPFLAGS) -MMD -MP -MT $@ -MF $(@:.o=.d) $< \
 		| $(CC1) $(CFLAGS) $(OPT_FLAGS) -o - \
 		| $(MASPSX) $(MASPSX_FLAGS) \
-		| $(AS) $(ASFLAGS) --MD $(@:.o=.asd) -o $@
-	@sed -i -e 's/ stdin\b//' $(@:.o=.asd)
+		| $(AS) $(ASFLAGS) --MD $(@:.o=.asd.tmp) -o $@ \
+		|| { rm -f $@ $(@:.o=.asd.tmp); exit 1; }
+	@sed -e 's/ stdin\b//' $(@:.o=.asd.tmp) > $(@:.o=.asd) && rm -f $(@:.o=.asd.tmp)
 	@tr ' \\' '\n\n' < $(@:.o=.asd) | grep -v ':$$' | grep . | sed 's/$$/:/' >> $(@:.o=.asd)
 
 -include $(C_OBJS:.o=.d) $(C_OBJS:.o=.asd)

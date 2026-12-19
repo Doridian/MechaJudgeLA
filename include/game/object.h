@@ -5,6 +5,7 @@
 #define GAME_OBJECT_H
 
 #include "common.h"
+#include "psyq/libgte.h"
 
 /* A record of a mission file's tACT chunks (the tag 0x74414354, "TCAt" in
    the file's byte order: 7,585 of them in CW/'s missions), as far as
@@ -20,11 +21,13 @@ typedef struct UnkStruct_80044610 {
 } UnkStruct_80044610;
 SIZE_CHECK(UnkStruct_80044610, 0xC);
 
-/* Nine words: 4214's func_800188D0 fills one from two angles (2B10C's
-   func_8003C2A4 reads its last three), D_8009AA38 starts with the one
-   whose diagonal is 0x10000 (func_8003C14C copies it to a new object). */
+/* A rotation: three rows of three words, 0x10000 = 1.0 (4214's
+   func_800188D0 fills one from angles; 2B10C's func_8003C2A4 reads its
+   last row), each row a vector as 4214's func_800192AC builds them (cross
+   products, copied whole); D_8009AA38 starts with the one whose diagonal
+   is 0x10000 (func_8003C14C copies it to a new object). */
 typedef struct UnkStruct_800188D0 {
-    s32 unk0[3][3];
+    UnkStruct_80044610 unk0[3];
 } UnkStruct_800188D0;
 SIZE_CHECK(UnkStruct_800188D0, 0x24);
 
@@ -80,19 +83,11 @@ typedef struct UnkStruct_8003F428 {
 } UnkStruct_8003F428;
 SIZE_CHECK(UnkStruct_8003F428, 8); /* (the part known) */
 
-/* A point of three halves (func_8003CE30 scales each by 16). */
-typedef struct UnkStruct_8003CED8 {
-    s16 unk0;
-    s16 unk2;
-    s16 unk4;
-    s16 unk6;
-} UnkStruct_8003CED8;
-SIZE_CHECK(UnkStruct_8003CED8, 8);
-
 /* A count and its points. */
 typedef struct UnkStruct_8003CE88 {
     s32 unk0;
-    UnkStruct_8003CED8 unk4[1]; /* (unk0 of them, or unk0 of them per frame) */
+    SVECTOR unk4[1]; /* (unk0 of them, or unk0 of them per frame; func_8003CE30
+                        scales each by 16) */
 } UnkStruct_8003CE88;
 SIZE_CHECK(UnkStruct_8003CE88, 0xC);
 
@@ -107,7 +102,8 @@ SIZE_CHECK(UnkStruct_8003CEA4, 8);
    key is in. */
 typedef struct UnkStruct_8003A90C {
     u8 unk0; /* its depth: under the last group of depth unk0 - 1 (func_8003AA94) */
-    u8 unk1[2];
+    u8 unk1; /* its first normal (4214's func_80013F08) */
+    u8 unk2; /* how many normals */
     u8 unk3; /* the first key */
     u8 unk4; /* how many keys */
     u8 unk5[2];
@@ -124,8 +120,13 @@ typedef struct UnkStruct_8003A90C {
 } UnkStruct_8003A90C;
 SIZE_CHECK(UnkStruct_8003A90C, 0x14);
 
-/* A face of a mesh: what kind (bits 8 to 11 of unk0: 4, four points) and
-   its points' indices (func_8003A960). */
+/* A face of a mesh: what kind (bits 8 to 11 of unk0: 3 and 4, three and
+   four points; 5 to 8 others, 4214's func_80015B68), its group (bits 12
+   to 14: 4214's func_80016A64 draws the groups its argument has bits
+   for), whether it reflects (bit 15: 4214's func_80016E6C), how 4214's
+   func_80015F38 draws it (bits 0 to 7) and where its colours are (bits
+   16 to 31, a byte offset into the mesh's unk28), and its points'
+   indices (func_8003A960) and its normals' (unk8). */
 typedef struct UnkStruct_8003A9A0 {
     u32 unk0;
     u8 unk4[4];
@@ -150,11 +151,13 @@ typedef struct UnkStruct_8003CDAC {
     UnkStruct_8003A90C *unk14; /* its groups of faces (func_8003A960) */
     s16 *unk18; /* the groups' values; a model's unk48 is where its frame's start (func_8003AA94) */
     UnkStruct_8003CEA4 *unk1C; /* else unk30's indices into these */
-    u8 unk20[4];
+    UnkStruct_8003CEA4 *unk20; /* the normals, as unk1C (4214's func_80013F08) */
     UnkStruct_8003A960 *unk24; /* its faces */
-    u8 unk28[8];
+    struct UnkStruct_800172A8 *unk28; /* the faces' colours (4214's func_80015F38) */
+    struct UnkStruct_80017058 *unk2C; /* sizes, a run per frame (4214's func_80016A64) */
     u8 unk30[4]; /* an index per point, 0xFF: none */
-    UnkStruct_8003CED8 *unk34; /* two per frame: func_8003D0F0 takes the second */
+    struct UnkStruct_80013F08 *unk34; /* a point and a size per frame (func_8003D0F0,
+                                         4214's func_800175F8) */
     UnkStruct_8003CE88 *unk38; /* unk0 points per frame */
 } UnkStruct_8003CDAC;
 SIZE_CHECK(UnkStruct_8003CDAC, 0x3C); /* (the part known) */
@@ -166,8 +169,9 @@ typedef struct UnkStruct_8003CF6C {
     UnkStruct_8003CDAC *unk0; /* what it is made of, or NULL */
     UnkStruct_8009AA38 unk4;
     UnkStruct_80044610 unk34; /* its point when unk0 is NULL (func_8003D0F0) */
-    s32 unk40; /* a distance (func_8003CF6C) */
-    u8 unk44[4];
+    s32 unk40; /* a distance (func_8003CF6C): its frame's radius (4214's func_800175F8) */
+    u16 unk44;
+    u16 unk46;
     s16 unk48; /* the frame of unk0 */
     u8 unk4A; /* flags: 0x10 (func_8003CF6C) */
     u8 unk4B;
@@ -200,7 +204,7 @@ SIZE_CHECK(UnkStruct_8003B144, 0x14);
    D_800A0C70 (unk20); an UnkStruct_8003C980 can be attached to one
    (func_8003D680, func_8003C980, func_8003B6A4): the part known. */
 typedef struct UnkStruct_8002AD58 {
-    s32 unk0;
+    struct UnkStruct_8002AD58 *unk0; /* the next in 3D084's list (D_8009FA40) */
     /* its kind's handler (2B10C's func_8003B2D0 for one kind): a message,
        itself, what goes with the message (a number or a pointer: 0xE, an
        UnkStruct_8003C9FC; 2, its definition), an argument */
@@ -212,10 +216,11 @@ typedef struct UnkStruct_8002AD58 {
         u8 unk0; /* func_8003AA94 clears it */
         u8 unk1;
     } unkC[4];
-    s16 unk14; /* flags: 0x800 (func_8003AA94) */
+    u16 unk14; /* flags: 0x800 (func_8003AA94); what 3D084's func_8004D69C
+                  and func_8004DC64 look it up by */
     u8 unk16; /* a kind, 1 to 0x22 (func_8003BF50; func_8003AA94 makes kind 4; 30BD0's func_80041DC4: 0x22) */
-    u8 unk17;
-    u8 unk18;
+    u8 unk17; /* 3D084's func_8004DD68 sends to the actors with the same */
+    u8 unk18; /* 3D084's func_8004DDF4 sends to the actors with the same */
     u8 unk19; /* at most 0xF */
     u16 unk1A;
     s16 unk1C;
@@ -229,18 +234,17 @@ typedef struct UnkStruct_8002AD58 {
     s32 unk24;
     UnkStruct_8003CF6C unk28; /* its model: an attached UnkStruct_8003C980's unk34 */
     s32 unk74;
-    s32 unk78; /* two of three words: an angle (func_8002AD58) */
-    s32 unk7C;
-    s32 unk80;
+    UnkStruct_80044610 unk78; /* where it faces (3D084's func_8004E5F0; a player's: its unkA0) */
     s32 unk84;
-    s32 unk88;
+    s32 unk88; /* 3D084's func_8004EC74 sends 0xD while it isn't 0 */
     u8 unk8C[4];
     s16 unk90; /* 0x7F00 (func_8002A5F4) */
     u8 unk92; /* both 0 or not (func_8003B2D0) */
     u8 unk93;
     s32 unk94;
-    s32 unk98;
-    s32 unk9C;
+    u8 *unk98; /* a text of the mission's tEXT chunk, run when it goes
+                  (3D084's func_8004D958, 5A31C's func_80069D68) */
+    u8 *unk9C; /* another (3D084's func_8004DEE0) */
 } UnkStruct_8002AD58;
 SIZE_CHECK(UnkStruct_8002AD58, 0xA0);
 
@@ -368,5 +372,37 @@ typedef struct UnkStruct_8003C14C {
     UnkStruct_8009AA38 unk34; /* its matrix (set from D_8009AA38) and ... */
 } UnkStruct_8003C14C;
 SIZE_CHECK(UnkStruct_8003C14C, 0x64);
+
+/* A place on 3D084's map (func_8004EDC8 shows it), a 0x200th of a
+   position's; 30BD0's func_80042504 copies it as a word. */
+typedef union UnkStruct_8004EDC8 {
+    struct {
+        s16 unk0; /* z / 0x200 */
+        s16 unk2; /* x / 0x200 */
+    } unk0;
+    s32 unk1;
+} UnkStruct_8004EDC8;
+SIZE_CHECK(UnkStruct_8004EDC8, 4);
+
+/* An actor kind of 30BD0's, 0xD0 bytes: its handler is func_800426A8,
+   which func_80042504 sets up from an UnkStruct_80042504; it puts itself
+   in a player's unk300 or both (func_800423F0), and commands 0x4B and
+   0x4C change unkA4 and unkA8 (func_800425BC).  3D084's func_8004EDC8
+   shows its eight places on the map. */
+typedef struct UnkStruct_800426A8 {
+    UnkStruct_8002AD58 unk0;
+    s8 unkA0; /* which player's unk300: 0, 1, else both (func_800423F0) */
+    u8 unkA1; /* 1: not in their unk300 yet */
+    u8 unkA2;
+    u8 unkA3;
+    /* eight fields of three bits, one per place (command 0x4B: the field,
+       the value; 4: shown) */
+    u32 unkA4;
+    /* as an actor's unk23: a colour of D_800A6F60 (the low five bits:
+       command 0x4C, the byte and the value), 3 bits more */
+    u8 unkA8[8];
+    UnkStruct_8004EDC8 unkB0[8];
+} UnkStruct_800426A8;
+SIZE_CHECK(UnkStruct_800426A8, 0xD0);
 
 #endif /* GAME_OBJECT_H */
