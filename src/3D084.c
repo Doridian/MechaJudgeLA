@@ -1,4 +1,6 @@
 #include "common.h"
+#include "psyq/libgte.h"
+#include "game/fixed.h"
 #include "1ADB4.h"
 #include "2B10C.h"
 #include "2FD70.h"
@@ -459,11 +461,206 @@ void func_8004DEE0(UnkStruct_8003BA50 *actor) {
     }
 }
 
+/* Lists in D_800A8F90 the actors near the first player (or D_8009F9A0),
+   closest first by radius: the list full, it starts again 0x4000 closer
+   (down to 0x20000).  Near ones get 0x20000000; within 0x22000, their
+   sound (356F8's func_80045678, kind unk21) follows them, and every 300
+   frames the nearest with 0x100000 (not of kind 0x24) runs its unk9C. */
+/* Lists in D_800A8F90 the actors near the first player (or D_8009F9A0),
+   closest first by radius: the list full, it starts again 0x4000 closer
+   (down to 0x20000).  Near ones get 0x20000000; within 0x22000, their
+   sound (356F8's func_80045678, kind unk21) follows them, and every 300
+   frames the nearest with 0x100000 (not of kind 0x24) runs its unk9C. */
+/* Lists in D_800A8F90 the actors near the first player (or D_8009F9A0),
+   closest first by radius: the list full, it starts again 0x4000 closer
+   (down to 0x20000).  Near ones get 0x20000000; within 0x22000, their
+   sound (356F8's func_80045678, kind unk21) follows them, and every 300
+   frames the nearest with 0x100000 (not of kind 0x24) runs its unk9C. */
+/* Lists in D_800A8F90 the actors near the first player (or D_8009F9A0),
+   closest first by radius: the list full, it starts again 0x4000 closer
+   (down to 0x20000).  Near ones get 0x20000000; within 0x22000, their
+   sound (356F8's func_80045678, kind unk21) follows them, and every 300
+   frames the nearest with 0x100000 (not of kind 0x24) runs its unk9C. */
+#ifdef NON_MATCHING
+/* 148 differing words (us 148, eu 148, de 148): the distance's abs and min scheduled apart, one word shorter, the rest one word off */
+void func_8004DF28(void) {
+    UnkStruct_8003BA50 *nearest;
+    UnkStruct_8003BA50 *actor;
+    UnkStruct_8003BA50 **cursor;
+    s32 x;
+    s32 z;
+    s32 best;
+    s32 check;
+    s32 radius;
+    s32 n;
+    s32 dx;
+    s32 dz;
+    s32 m;
+
+    nearest = NULL;
+    x = ((UnkStruct_8003BA50 *) D_8009FA58[0])->unk28.unk4.unk24.unk0;
+    z = ((UnkStruct_8003BA50 *) D_8009FA58[0])->unk28.unk4.unk24.unk8;
+    best = 0x40000000;
+    if (D_8009F9A0 != NULL) {
+        x = D_8009F9A0->unk28.unk4.unk24.unk0;
+        z = D_8009F9A0->unk28.unk4.unk24.unk8;
+    }
+    check = 0;
+    radius = 0x38000;
+again:
+    if (D_8009F7A4 <= D_8009FAA4) {
+        check = 1;
+        D_8009F7A4 = D_8009FAA4 + 300;
+    }
+    cursor = D_800A8F90.unk8;
+    n = 0;
+    for (actor = D_8009FA40; actor != NULL; actor = actor->unk0) {
+        if (actor->unk8 == 0) {
+            continue;
+        }
+        dx = actor->unk28.unk4.unk24.unk0 - x;
+        m = dx >> 31;
+        dx = (m + dx) ^ m;
+        dz = actor->unk28.unk4.unk24.unk8 - z;
+        m = dz >> 31;
+        dz = (m + dz) ^ m;
+        m = dx;
+        if (dz < dx) {
+            m = dz;
+        }
+        dx = dx + dz - m / 2;
+        if ((actor->unk24 & 8) || dx < radius) {
+            actor->unk24 = (actor->unk24 | 0x20000000) & ~0x02000000;
+            if (dx < 0x22000) {
+                if (check && (actor->unk24 & 0x100000) && actor->unk16 != 0x24 && dx < best) {
+                    best = dx;
+                    nearest = actor;
+                }
+                if (actor->unk21 != 0) {
+                    if (!(actor->unk24 & 0x400000)) {
+                        /* (a fifth argument, -1, that func_80045678 doesn't take) */
+                        actor->unk22 = ((s32 (*)(s32, s32, s32, s32, s32)) func_80045678)(
+                            actor->unk21, actor->unk8, actor->unk28.unk4.unk24.unk0, actor->unk28.unk4.unk24.unk8, -1);
+                        if (actor->unk22 >= 0) {
+                            actor->unk24 |= 0x400000;
+                        }
+                    } else {
+                        func_8004572C(actor->unk8, actor->unk28.unk4.unk24.unk0, actor->unk28.unk4.unk24.unk8, -1, actor->unk22);
+                    }
+                }
+            } else if (actor->unk24 & 0x400000) {
+                func_800457B8(actor->unk8, actor->unk22);
+                actor->unk24 &= ~0x400000;
+            }
+            if (n >= D_800A8F90.unk4) {
+                radius -= 0x4000;
+                if (radius > 0x20000) {
+                    goto again;
+                }
+                break;
+            }
+            n++;
+            *cursor++ = actor;
+        } else {
+            actor->unk24 &= ~0x20000000;
+            if (actor->unk24 & 0x400000) {
+                func_800457B8(actor->unk8, actor->unk22);
+                actor->unk24 &= ~0x400000;
+            }
+        }
+    }
+    D_800A8F90.unk0 = n;
+    if (nearest != NULL) {
+        func_8004DEE0(nearest);
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/3D084", func_8004DF28);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/3D084", func_8004E248);
 
+/* How far other is from actor (x and z), if below range, and, with
+   cosmin above -0x10000, in front of it: the cosine of the angle to it at
+   least cosmin; else -1. */
+/* How far other is from actor (x and z), if below range, and, with
+   cosmin above -0x10000, in front of it: the cosine of the angle to it at
+   least cosmin; else -1. */
+/* How far other is from actor (x and z), if below range, and, with
+   cosmin above -0x10000, in front of it: the cosine of the angle to it at
+   least cosmin; else -1. */
+/* How far other is from actor (x and z), if below range, and, with
+   cosmin above -0x10000, in front of it: the cosine of the angle to it at
+   least cosmin; else -1. */
+#ifdef NON_MATCHING
+/* 5 differing words (us 5, eu 5, de 5): fz and the first product in each other's registers (a0, v1) */
+s32 func_8004E5F0(UnkStruct_8003BA50 *actor, UnkStruct_8003BA50 *other, s32 range, s32 cosmin) {
+    s32 dx;
+    s32 dz;
+    s32 dist;
+    s32 fx;
+    s32 fz;
+    s32 dot;
+    s32 c;
+    s32 d;
+
+    dx = other->unk28.unk4.unk24.unk0 - actor->unk28.unk4.unk24.unk0;
+    if (range >= dx) {
+        if (dx < -range) {
+            return -1;
+        }
+        dz = other->unk28.unk4.unk24.unk8 - actor->unk28.unk4.unk24.unk8;
+        if (dz > range) {
+            return -1;
+        }
+        if (dz < -range) {
+            return -1;
+        }
+        dist = SquareRoot12(MUL_FIXED16(dx, dx) + MUL_FIXED16(dz, dz)) * 4;
+        if (dist < range) {
+            if (cosmin <= -0x10000 || dist < 9) {
+                return dist;
+            }
+            if (actor->unk16 == 1) {
+                /* a player's object */
+                fx = ((UnkStruct_80047088 *) actor)->unkA0.unk0;
+                fz = ((UnkStruct_80047088 *) actor)->unkA0.unk8;
+            } else {
+                fx = actor->unk78.unk0;
+                fz = actor->unk78.unk8;
+            }
+            dot = MUL_FIXED16(fx, dx) + MUL_FIXED16(fz, dz);
+            if (dot > 0) {
+                if (dist > 0) {
+                    d = dist >> 1;
+                    goto pos;
+                }
+                d = -dist;
+                d >>= 1;
+                goto neg;
+            }
+            if (dist > 0) {
+                d = dist >> 1;
+                dot = -dot;
+            neg:
+                c = -MULU_FIXED16(dot, 0x80000000U / d);
+            } else {
+                dot = -dot;
+                d = -dist;
+                d >>= 1;
+            pos:
+                c = MULU_FIXED16(dot, 0x80000000U / d);
+            }
+            if (c >= cosmin) {
+                return dist;
+            }
+        }
+    }
+    return -1;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/3D084", func_8004E5F0);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/3D084", func_8004E80C);
 
@@ -493,7 +690,67 @@ void func_8004ED18(s32 arg1, s32 arg2, s32 arg3) {
     }
 }
 
+#ifdef NON_MATCHING
+/* 7 differing words (us 7, eu 7, de 7): obj and D_800A6F60's address in each other's registers (s2, s3) */
+void func_8004EDC8(UnkStruct_80047088 *obj) {
+    UnkStruct_80044610 pos;
+    UnkStruct_8003BA50 **cursor;
+    UnkStruct_8003BA50 *actor;
+    UnkStruct_8004EDC8 *marks;
+    DR_TPAGE *p;
+    s32 size;
+    s32 blink;
+    s32 n;
+    u32 bits;
+    u32 c;
+    s32 k;
+
+    func_8005A9C4();
+    size = 0x5C;
+    if (obj->unkAC->unkC1 == 0) {
+        size = 0xC;
+    }
+    cursor = D_800A8F90.unk8;
+    p = &(D_8009FA90 < D_8009F9C0 ? D_8009FA90++ : D_8009FA90)->tpage;
+    p->code[0] = 0xE100069E;
+    setaddr(p, 0);
+    setlen(p, 1);
+    blink = D_8009FAA4 & 0x80;
+    for (n = D_800A8F90.unk0; n > 0; n--) {
+        actor = *cursor++;
+        if (actor->unk8 > 0) {
+            c = actor->unk23;
+            if (c != 0) {
+                k = c & 0x1F;
+                if (!(actor->unk24 & 0x30) && (k < 0x17 || blink)) {
+                    func_8005B088(&actor->unk28.unk4.unk24, D_800A6F60[k], size, c >> 5);
+                }
+            }
+        }
+    }
+    marks = obj->unkAC->unk300;
+    if (marks != NULL) {
+        bits = marks->unkA4;
+        if (bits & 0x924924) {
+            for (n = 0; n < 8; n++) {
+                pos.unk4 = 0;
+                if (bits & 4) {
+                    c = marks->unkA8[n];
+                    pos.unk0 = marks->unkB0[n].unk2 << 9;
+                    k = c & 0x1F;
+                    pos.unk8 = marks->unkB0[n].unk0 << 9;
+                    if (k < 0x17 || blink) {
+                        func_8005B088(&pos, D_800A6F60[k], size, c >> 5);
+                    }
+                }
+                bits >>= 3;
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/3D084", func_8004EDC8);
+#endif
 
 void func_8004EFD4(void) {
     D_8009F7B0 = NULL;
@@ -506,10 +763,47 @@ void func_8004EFE0(void) {
     D_8009F7B0 = NULL;
 }
 
-INCLUDE_ASM("asm/nonmatchings/3D084", func_8004F00C);
+/* Four levels from four corners' (no caller): the first, the means of it
+   and the second and of it and the third, the mean of all four; then each
+   is meant to become (x + 7) / 16, at most 15, but the unsigned shift makes
+   it 15 or 16. */
+void func_8004F00C(u32 a, u32 b, u32 c, u32 d, u32 *out) {
+    u32 i;
+
+    out[0] = a;
+    out[1] = (a + b + 1) >> 1;
+    out[2] = (a + c + 1) >> 1;
+    out[3] = (c + d + a + b + 2) >> 2;
+    for (i = 0; i < 4; i++) {
+        u32 v = ((out[i] + 7) >> 4) - 15;
+
+        out[i] = ((v >> 31) & v) + 15;
+    }
+}
 
 void func_8004F08C(void) {
     s32 unused[4];
 }
 
+#ifdef NON_MATCHING
+/* 19 differing words (us 19, eu 19, de 19): the clamps of x and z, unused, left out (the original keeps them) */
+u8 *func_8004F09C(UnkStruct_80044610 *pos) {
+    s32 x;
+    s32 z;
+
+    if (D_8009F7B0 == NULL) {
+        return NULL;
+    }
+    x = (pos->unk8 >> 14) + D_8009F7B0->unk4;
+    z = (pos->unk0 >> 14) + D_8009F7B0->unk0;
+    if (x < 0) {
+        x = 0;
+    }
+    if (z < 0) {
+        z = 0;
+    }
+    return D_8009F7B0->unk8;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/3D084", func_8004F09C);
+#endif

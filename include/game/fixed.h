@@ -27,4 +27,25 @@
     })
 #endif
 
+/* The same with multu: the unsigned product's bits 16 to 47 (3D084's
+   func_8004E5F0). */
+#if defined(TARGET_PC) || defined(M2CTX) || defined(PERMUTER)
+#define MULU_FIXED16(a, b) ((u32) (((u64) (u32) (a) * (u32) (b)) >> 16))
+#else
+#define MULU_FIXED16(a, b)                                                          \
+    ({                                                                              \
+        u32 __r;                                                                    \
+        __asm__("multu\t%1, %2\n\t"                                                 \
+                "mflo\t$8\n\t"                                                      \
+                "mfhi\t$9\n\t"                                                      \
+                "sll\t$9, $9, 16\n\t"                                               \
+                "srl\t$8, $8, 16\n\t"                                               \
+                "or\t%0, $9, $8"                                                    \
+                : "=r"(__r)                                                         \
+                : "r"(a), "r"(b)                                                    \
+                : "$8", "$9", "hi", "lo");                                          \
+        __r;                                                                        \
+    })
+#endif
+
 #endif /* GAME_FIXED_H */

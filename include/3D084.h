@@ -70,6 +70,21 @@ typedef struct UnkStruct_8004F09C {
 } UnkStruct_8004F09C;
 SIZE_CHECK(UnkStruct_8004F09C, 0xC); /* (the part known) */
 
+/* What a player's UnkStruct_800471C4's unk300 points to (func_8004EDC8):
+   eight places, three bits each in unkA4 (4: shown). */
+typedef struct UnkStruct_8004EDC8 {
+    u8 unk0[0xA4];
+    u32 unkA4;
+    u8 unkA8[8]; /* as an actor's unk23: a colour of D_800A6F60 (the low 5 bits), 3 bits more */
+    struct {
+        s16 unk0; /* z / 0x200 */
+        s16 unk2; /* x / 0x200 */
+    } unkB0[8];
+} UnkStruct_8004EDC8;
+SIZE_CHECK(UnkStruct_8004EDC8, 0xD0); /* (the part known) */
+
+/* If set, func_8004DF28 measures from it, not from the first player. */
+extern UnkStruct_8003BA50 *D_8009F9A0;
 extern UnkStruct_80019CA0 *D_8009F9F4; /* func_8004D924's entry's */
 extern UnkStruct_8004D9EC D_800A2090[16];
 extern s32 D_800A6F60[32]; /* colours (func_8004CAE4, func_8004CC68) */
@@ -103,11 +118,15 @@ void func_8004DD68(s32 key, s32 what, s32 arg);
 void func_8004DDF4(s32 key, s32 what, s32 arg);
 s32 func_8004DE80(s32 key, uintptr_t arg);
 void func_8004DEE0(UnkStruct_8003BA50 *actor);
+void func_8004DF28(void);
+s32 func_8004E5F0(UnkStruct_8003BA50 *actor, UnkStruct_8003BA50 *other, s32 range, s32 cosmin);
 void func_8004EC74(void);
 void func_8004ED18(s32 arg1, s32 arg2, s32 arg3);
 void func_8004EDC8(UnkStruct_80047088 *obj);
 void func_8004EFD4(void);
 void func_8004EFE0(void);
+void func_8004F00C(u32 a, u32 b, u32 c, u32 d, u32 *out);
 void func_8004F08C(void);
+u8 *func_8004F09C(UnkStruct_80044610 *pos);
 
 #endif /* OBJ_3D084_H */

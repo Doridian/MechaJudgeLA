@@ -19,7 +19,9 @@ typedef struct UnkStruct_800471C4 {
     s16 unkAE; /* above 0: func_80047F30 shows the name */
     u8 unkB0[0x11];
     s8 unkC1; /* the player: 0 or 1 */
-    u8 unkC2[0x264];
+    u8 unkC2[0x23E];
+    struct UnkStruct_8004EDC8 *unk300; /* eight places 3D084's func_8004EDC8 shows */
+    u8 unk304[0x22];
     s16 unk326; /* above 0: func_80047F30's bar blinks blue */
 } UnkStruct_800471C4;
 SIZE_CHECK(UnkStruct_800471C4, 0x328); /* (the part known) */

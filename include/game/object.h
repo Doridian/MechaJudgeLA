@@ -224,7 +224,8 @@ typedef struct UnkStruct_8003BA50 {
     u8 unk23;
     s32 unk24; /* flags: 0x4000, 0x40000; func_8003AA94 sets 0x120001D, clears 0x402000 */
     UnkStruct_8003CF6C unk28; /* its model: an attached UnkStruct_8003C980's unk34 */
-    u8 unk74[0x10];
+    s32 unk74;
+    UnkStruct_80044610 unk78; /* where it faces (3D084's func_8004E5F0; a player's: its unkA0) */
     s32 unk84;
     s32 unk88; /* 3D084's func_8004EC74 sends 0xD while it isn't 0 */
     u8 unk8C[4];
