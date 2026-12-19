@@ -29,7 +29,7 @@ void func_8006EAF0(UnkStruct_8003C590 *record) {
 }
 
 #ifdef NON_MATCHING
-/* 7 differing words (us 7, eu 7, de 7): the constants' registers */
+/* 7 differing words (us 7, eu 7, de 7): three registers rotated */
 UnkStruct_8006EB80 *func_8006EB80(UnkStruct_8003C590 *record) {
     s16 size;
     UnkStruct_8006EB80 *obj;
@@ -619,7 +619,71 @@ INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80070730);
 
 INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80070E48);
 
+#ifdef NON_MATCHING
+/* 68 differing words (us 68, eu 68, de 68): the flags' registers and order */
+u8 func_800718B8(UnkStruct_8007377C *arc, s32 index, s32 d0, s32 d1, s32 d2) {
+    UnkStruct_80070E48 *strand;
+    s32 a;
+    s32 b;
+    s32 c;
+    s32 alive;
+    u8 go;
+
+    strand = &arc->unk10[index];
+    if (strand->unkE != 0) {
+        if (strand->unkE < d2) {
+            strand->unkE = 0;
+        } else {
+            strand->unkE -= d2;
+        }
+    }
+    if (strand->unkD != 0) {
+        if (strand->unkD < d1) {
+            strand->unkD = 0;
+        } else {
+            strand->unkD -= d1;
+        }
+    }
+    if (strand->unkC != 0) {
+        if (strand->unkC < d0) {
+            strand->unkC = 0;
+        } else {
+            strand->unkC -= d0;
+        }
+    }
+    a = 0;
+    if (d0 != 0) {
+        a = strand->unkC != 0;
+    }
+    b = 0;
+    if (d1 != 0) {
+        b = strand->unkD != 0;
+    }
+    c = 0;
+    if (d2 != 0) {
+        c = strand->unkE != 0;
+    }
+    alive = c | (a | b);
+    if (arc->unkE & 0x8000) {
+        if ((func_80019668() & 1) || !(arc->unkE & 2)) {
+            go = 1;
+            if (arc->unkE & 0x2000) {
+                go = alive ^ 1;
+            }
+            if (go) {
+                if (arc->unk26 <= 0 || --arc->unk26 > 0) {
+                    func_80070E48(arc, strand, 1);
+                } else {
+                    arc->unkE = (arc->unkE & ~2) | 1;
+                }
+            }
+        }
+    }
+    return alive;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/5F2F0", func_800718B8);
+#endif
 
 void func_80071A68(UnkStruct_8007377C *arc) {
     s32 i;
@@ -679,9 +743,7 @@ UnkStruct_80073590 *func_80073500(UnkStruct_80044610 *pos, s16 arg1, s16 arg2, u
     return end;
 }
 
-#ifdef NON_MATCHING
-/* 4 differing words (us 4, eu 4, de 4): two saved registers swapped */
-UnkStruct_80073590 *func_80073590(UnkStruct_8002AD58 *actor, UnkStruct_8003CF6C *model, s8 index, s16 arg3, s16 arg4,
+UnkStruct_80073590 *func_80073590(UnkStruct_8002AD58 *actor, UnkStruct_8003CF6C *model, s32 index, s16 arg3, s16 arg4,
                                   u16 flags) {
     UnkStruct_80073590 *end;
 
@@ -706,12 +768,7 @@ UnkStruct_80073590 *func_80073590(UnkStruct_8002AD58 *actor, UnkStruct_8003CF6C 
     }
     return end;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80073590);
-#endif
 
-#ifdef NON_MATCHING
-/* 11 differing words (us 11, eu 11, de 11): prev and next in each other's registers */
 void func_8007364C(s32 dt) {
     UnkStruct_8007377C *arc;
     UnkStruct_8007377C *next;
@@ -725,6 +782,8 @@ void func_8007364C(s32 dt) {
         if (flags & 0x1000) {
             if (prev != NULL) {
                 prev->unk0 = next;
+            } else if (arc != NULL) { /* fake: arc is never NULL here; both branches the same */
+                D_8009F38C = next;
             } else {
                 D_8009F38C = next;
             }
@@ -739,9 +798,6 @@ void func_8007364C(s32 dt) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/5F2F0", func_8007364C);
-#endif
 
 void func_80073700(UnkStruct_80044610 *pos) {
     UnkStruct_8007377C *arc;

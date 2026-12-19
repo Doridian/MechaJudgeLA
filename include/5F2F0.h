@@ -194,7 +194,7 @@ typedef struct UnkStruct_8007377C {
     s16 unk20;
     s16 unk22;
     u16 unk24;
-    u8 unk26;
+    s8 unk26; /* how many times more a strand is made again (func_800718B8), 0: for ever */
     u8 unk27;
     u16 unk28;
     u8 unk2A[2];
@@ -267,7 +267,7 @@ void func_80072F7C(UnkStruct_8007377C *arc, UnkStruct_80044610 *pos);
 void func_800734B0(void);
 void func_800734BC(void);
 UnkStruct_80073590 *func_80073500(UnkStruct_80044610 *pos, s16 arg1, s16 arg2, u16 flags);
-UnkStruct_80073590 *func_80073590(UnkStruct_8002AD58 *actor, UnkStruct_8003CF6C *model, s8 index, s16 arg3, s16 arg4,
+UnkStruct_80073590 *func_80073590(UnkStruct_8002AD58 *actor, UnkStruct_8003CF6C *model, s32 index, s16 arg3, s16 arg4,
                                   u16 flags);
 void func_8007364C(s32 dt);
 void func_80073700(UnkStruct_80044610 *pos);
