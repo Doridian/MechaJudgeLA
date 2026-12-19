@@ -108,11 +108,11 @@ typedef struct UnkStruct_800A098C {
     UnkStruct_800AACC8 *unk4; /* 356F8's voice for it */
     s32 unk8; /* the volume */
     s32 unkC; /* the side, 0x40 the middle */
-    s32 unk10;
-    s32 unk14;
-    u8 unk18;
+    u8 *unk10; /* the data to send next (func_80022D84), NULL for none */
+    u32 unk14; /* its size */
+    u8 unk18; /* 1: the last (func_80022B28) */
     u8 unk19[3];
-    s32 unk1C; /* -1 at the start */
+    u32 unk1C; /* where the last ends in the buffers, -1 at the start */
     s32 unk20; /* where its buffers are in the SPU's memory */
 } UnkStruct_800A098C;
 SIZE_CHECK(UnkStruct_800A098C, 0x24);
@@ -128,14 +128,14 @@ typedef struct UnkStruct_800A0968 {
     u8 unk12[2];
     s32 unk14; /* how many channels (key 10) */
     s32 unk18; /* the pitch: the rate against 44100 Hz, 0x1000 the same */
-    s32 unk1C; /* the rate (key 1), 44100 by default */
-    s32 unk20;
+    u32 unk1C; /* the rate (key 1), 44100 by default */
+    s32 unk20; /* the channel to send to next */
     UnkStruct_800A098C unk24[2];
-    s32 unk6C; /* a buffer's size (key 2), 0x400 by default */
-    s32 unk70; /* how many buffers (key 3), 5 by default */
-    s32 unk74;
-    s32 unk78;
-    s32 unk7C;
+    u32 unk6C; /* a buffer's size (key 2), 0x400 by default */
+    u32 unk70; /* how many buffers (key 3), 5 by default */
+    u32 unk74; /* how many buffers are free */
+    u32 unk78; /* where the next is sent, in the buffers */
+    u32 unk7C; /* where the SPU plays, in the buffers (its interrupt's address) */
     volatile s32 unk80; /* set from the SPU's interrupt */
     s32 unk84;
     s32 unk88; /* when it times out (D_8009FA2C), -1 once it has */

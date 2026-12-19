@@ -60,6 +60,8 @@ void func_80022D84(void);
 void func_80022F44(void);
 void func_80022F7C(void);
 void func_80022FA8(void);
+void func_80022D1C(u8 *data, u32 mode, s32 size);
+void func_80023204(s32 arg0);
 void func_800227BC(s32 index, s32 volume, s32 side);
 s32 func_800220C4(s32 arg0, s32 index, UnkStruct_80021F98 *req, u32 addr);
 void func_800221E4(s32 count, s32 *voices);
@@ -969,15 +971,132 @@ void func_80022CA8(void) {
     }
 }
 
+#ifdef NON_MATCHING
+/* 3 differing words (us 3, eu 3, de 3): the buffer's size is loaded into another register */
+void func_80022D1C(u8 *data, u32 mode, s32 size) {
+    switch (mode) {
+    case 0:
+        data[1] |= 4;
+        break;
+    case 1:
+        {
+            u8 *p = data + (D_800A0968.unk6C - 0xF);
+            *p |= 1;
+        }
+        break;
+    case 3:
+        data[size - 0xF] = 1;
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/119FC", func_80022D1C);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80022D84);
+/* Sends the next channel's data to its buffer. */
+void func_80022D84(void) {
+    UnkStruct_800A8EA8 transfer;
+    s32 mode;
+    s32 i;
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80022F44);
+    i = D_800A0968.unk20;
+    if (i != 0 || (D_800A0968.unk24[0].unk10 != NULL && D_800A0968.unk74 != 0)) {
+        if (D_800A0968.unk8 != 0 && i == 0 && D_800A0968.unk74 == D_800A0968.unk70) {
+            D_800A0968.unk78 = D_800A0968.unk7C + D_800A0968.unk6C;
+            if (D_800A0968.unk78 == D_800A0968.unk74 * D_800A0968.unk6C) {
+                D_800A0968.unk78 = 0;
+            }
+            D_800A0968.unk74--;
+        }
+        D_800A0968.unk80 = 0;
+        if (i == 0) {
+            D_800A0968.unk74--;
+        }
+        mode = 3;
+        if (D_800A0968.unk24[i].unk18 == 0) {
+            mode = 0;
+            if (D_800A0968.unk78 != 0) {
+                mode = 2;
+                if (D_800A0968.unk78 == (D_800A0968.unk70 - 1) * D_800A0968.unk6C) {
+                    mode = 1;
+                }
+            }
+        }
+        func_80022D1C(D_800A0968.unk24[i].unk10, mode, D_800A0968.unk24[i].unk14);
+        transfer.unk0 = D_800A0968.unk24[i].unk20 + D_800A0968.unk78;
+        transfer.unk4 = D_800A0968.unk24[i].unk14;
+        transfer.unk8 = D_800A0968.unk24[i].unk10;
+        transfer.unkC = func_80023204;
+        transfer.unk10 = D_800A0968.unk10;
+        if (mode == 3) {
+            transfer.unk10 |= 0x80000000;
+        }
+        transfer.unk14 = 1;
+        func_800212F8(&transfer);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80022F7C);
+void func_80022F44(void) {
+    SpuSetIRQAddr(D_800A0968.unk24[0].unk20 + D_800A0968.unk7C);
+    SpuSetIRQ(1);
+}
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80022FA8);
+void func_80022F7C(void) {
+    D_800A0968.unk88 = -1;
+    SpuSetIRQ(0);
+}
+
+/* The SPU's interrupt (func_800228F4): a buffer has been played. */
+void func_80022FA8(void) {
+    func_80022F7C();
+    if (D_800A0968.unk90 == 0) {
+        D_800A0968.unk90 = 1;
+        if (D_800A0968.unk4 != 0) {
+            if (D_800A0968.unk84 != 0) {
+                if (D_8009F634 != NULL) {
+                    D_8009F634(6);
+                }
+            } else {
+                if (D_800A0968.unk74 < D_800A0968.unk70) {
+                    D_800A0968.unk74++;
+                }
+                if (D_800A0968.unk80 != 0) {
+                    if (D_800A0968.unk24[0].unk10 == NULL) {
+                        if (D_8009F634 != NULL) {
+                            D_8009F634(3);
+                        }
+                        if (D_800A0968.unk24[0].unk10 == NULL && D_800A0968.unk74 == D_800A0968.unk70 - 1) {
+                            if (D_8009F634 != NULL) {
+                                D_8009F634(4);
+                            }
+                        }
+                    }
+                    if (D_800A0968.unk24[0].unk10 != NULL) {
+                        D_800A0968.unk20 = 0;
+                        func_80022D84();
+                    }
+                }
+                if (D_800A0968.unk24[0].unk18 != 0 && D_800A0968.unk24[0].unk1C == D_800A0968.unk7C) {
+                    D_800A0968.unk84 = 1;
+                    D_800A0968.unk7C = D_800A0968.unk24[0].unk1C + (D_800A0968.unk24[0].unk14 - 0x10);
+                    D_800A0968.unk88 = D_8009FA2C + ((D_800A0968.unk24[0].unk14 * 3 + (D_800A0968.unk24[0].unk14 >> 1)) * 300 / D_800A0968.unk1C + 10) * 3;
+                } else {
+                    D_800A0968.unk7C += D_800A0968.unk6C;
+                    if (D_800A0968.unk7C >= D_800A0968.unk70 * D_800A0968.unk6C) {
+                        D_800A0968.unk7C = 0;
+                    }
+                    D_800A0968.unk88 = D_8009FA2C + D_800A0968.unk8C;
+                }
+                if (D_800A0968.unk88 < 0x14) {
+                    D_800A0968.unk88 = 0x14;
+                }
+                SpuSetIRQAddr(D_800A0968.unk24[0].unk20 + D_800A0968.unk7C);
+                SpuSetIRQ(1);
+            }
+        }
+        D_800A0968.unk90 = 0;
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/119FC", func_80023204);
 
