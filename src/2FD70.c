@@ -83,7 +83,7 @@ void func_8003F6E4(s32 player) {
     func_8006E988(D_800A1070[2], &pos);
     func_800445B0(D_800A1070[3], &pos);
     func_80070158(D_800A1070[1], &pos);
-    func_80074104(D_800A1070[5], &pos);
+    func_80074104((UnkStruct_800762B0 *) D_800A1070[5], &pos);
 }
 
 void func_8003F79C(void) {

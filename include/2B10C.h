@@ -145,7 +145,7 @@ void func_8003BC0C(UnkStruct_8002AD58 *arg0);
 void func_8003BC7C(UnkStruct_8003BC7C *record);
 void func_8003BDA0(UnkStruct_80019C38 *arg0);
 void func_8003BDEC(UnkStruct_8003BE2C *pool);
-s32 func_8003BE2C(UnkStruct_8003BE2C *pool, s32 size, s32 count);
+u8 func_8003BE2C(UnkStruct_8003BE2C *pool, s32 size, s32 count);
 UnkStruct_8003BEF0 *func_8003BEF0(UnkStruct_8003BE2C *pool);
 void func_8003BF1C(UnkStruct_8003BE2C *pool, UnkStruct_8003BEF0 *prev, UnkStruct_8003BEF0 *elem);
 s32 func_8003BF50(UnkStruct_8002AD58 *arg0);
