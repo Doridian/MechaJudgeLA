@@ -118,17 +118,23 @@ def prelink(v, out, paths):
     where = {(obj, sec): addr for obj, sec, addr, _ in layout.data_split(v)}
     spans = [(addr, addr + size) for _, _, addr, size in layout.data_split(v)]
     c_syms = []
+    # a C object's statics: what its INCLUDE_ASM functions refer to by name
+    # binds to them in the object itself (another object's asm can't refer
+    # to them: its link fails)
+    statics = set()
     for obj, p in zip(objs, paths):
         for sec, off, name in sections(p)[1]:
             if (obj, sec) in where and name in defined:
                 c_syms.append((where[(obj, sec)] + off, name))
+            elif (obj, sec) in where:
+                statics.add(name)
     c_syms.sort()
     src = os.path.join(ROOT, f"undefined_syms_auto.{v}.txt")
     lines = open(src).read().splitlines(keepends=True)
     keep = []
     for line in lines:
         m = re.match(r"\s*(\w+)\s*=\s*(0x[0-9A-Fa-f]+)\s*;", line)
-        if m and m.group(1) in defined:
+        if m and (m.group(1) in defined or m.group(1) in statics):
             continue
         if m and any(b <= int(m.group(2), 16) < e for b, e in spans):
             # a reference from asm/ into the middle of C data: relative to the

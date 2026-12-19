@@ -8,8 +8,8 @@
 extern s32 D_8009FA0C;
 
 /* func_80019A74's list: its first and last entry. */
-static UnkStruct_80019A74 *D_8009F5B8;
-static UnkStruct_80019A74 *D_8009F5BC;
+static UnkStruct_80019C38 *D_8009F5B8;
+static UnkStruct_80019C38 *D_8009F5BC;
 
 #if VERSION_US
 UnkStruct_8001996C *func_8001996C(UnkStruct_80019CA0 *chunks, s32 size) {
@@ -95,7 +95,7 @@ void func_80019A64(void) {
     D_8009F5BC = NULL;
 }
 
-void func_80019A74(UnkStruct_80019A74 *entry) {
+void func_80019A74(UnkStruct_80019C38 *entry) {
     entry->unkC = NULL;
     entry->unk10 = NULL;
     if (D_8009F5BC != NULL) {
@@ -108,8 +108,8 @@ void func_80019A74(UnkStruct_80019A74 *entry) {
     }
 }
 
-s32 func_80019AA8(UnkStruct_80019A74 *entry) {
-    UnkStruct_80019A74 *node;
+u8 func_80019AA8(UnkStruct_80019C38 *entry) {
+    UnkStruct_80019C38 *node;
 
     for (node = D_8009F5B8; node != NULL; node = node->unkC) {
         if (node->unk18 == entry->unk18 && node->unk1C == entry->unk1C) {
@@ -119,7 +119,7 @@ s32 func_80019AA8(UnkStruct_80019A74 *entry) {
     return node != NULL;
 }
 
-void func_80019AF8(UnkStruct_80019A74 *entry) {
+void func_80019AF8(UnkStruct_80019C38 *entry) {
     if (entry->unk8 != NULL) {
         entry->unk8(entry);
     }
@@ -143,8 +143,8 @@ void func_80019AF8(UnkStruct_80019A74 *entry) {
 }
 
 void func_80019BA4(void) {
-    UnkStruct_80019A74 *node;
-    UnkStruct_80019A74 *entry;
+    UnkStruct_80019C38 *node;
+    UnkStruct_80019C38 *entry;
 
     node = D_8009F5B8;
     while (node != NULL) {
@@ -156,8 +156,8 @@ void func_80019BA4(void) {
     D_8009F5BC = NULL;
 }
 
-UnkStruct_80019A74 *func_80019BF0(s32 arg0, s32 arg1) {
-    UnkStruct_80019A74 *node;
+UnkStruct_80019C38 *func_80019BF0(s32 arg0, s32 arg1) {
+    UnkStruct_80019C38 *node;
 
     for (node = D_8009F5B8; node != NULL; node = node->unkC) {
         if (node->unk18 == arg0 && node->unk1C == arg1) {
@@ -211,8 +211,8 @@ UnkStruct_80019CA0 *func_80019CA0(UnkStruct_80019CA0 *chunks, u32 size, u32 tag,
 INCLUDE_ASM("asm/nonmatchings/A16C", func_80019CA0);
 #endif
 
-void func_80019D00(UnkStruct_80019A74 *entry) {
-    UnkStruct_80019A74 *node;
+void func_80019D00(UnkStruct_80019C38 *entry) {
+    UnkStruct_80019C38 *node;
 
     for (node = D_8009F5B8; node != NULL; node = node->unkC) {
         if (node->unk18 == entry->unk18 && node->unk1C == entry->unk1C) {

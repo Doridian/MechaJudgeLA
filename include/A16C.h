@@ -28,16 +28,6 @@ SIZE_CHECK(UnkStruct_80019CA0, 0xC);
 #define TAG_PX16 0x50583136 /* "PX16" */
 #endif
 
-/* What the objects' loaders (34DB0's func_8004488C and the like) pass to
-   func_80019C38: the part known. */
-typedef struct UnkStruct_80019C38 {
-    UnkStruct_80019CA0 *unk0; /* the chunks */
-    u8 unk4[0x18];
-    s32 unk1C; /* the chunk's third word */
-    u32 unk20; /* the chunks' size */
-} UnkStruct_80019C38;
-SIZE_CHECK(UnkStruct_80019C38, 0x24); /* (the part known) */
-
 /* The data of a CCB chunk: func_8001996C points it at the data of the
    PDAT or PIX4 chunk and of the PLUT chunk next to it. */
 typedef struct UnkStruct_8001996C {
@@ -47,19 +37,23 @@ typedef struct UnkStruct_8001996C {
 } UnkStruct_8001996C;
 SIZE_CHECK(UnkStruct_8001996C, 0x30); /* (the part known) */
 
-/* An entry of the list func_80019A74 appends to, func_80019AF8 removes
-   (calling its unk8 first) and frees, func_80019BF0 finds by unk18 and
-   unk1C: the part known. */
-typedef struct UnkStruct_80019A74 {
-    u8 unk0[8];
-    void (*unk8)(struct UnkStruct_80019A74 *);
-    struct UnkStruct_80019A74 *unkC;  /* the next */
-    struct UnkStruct_80019A74 *unk10; /* the previous */
+/* An entry of the list func_80019A74 appends to: func_80019AF8 calls its
+   unk8 (if any), removes it and frees it; func_80019BF0 finds an entry by
+   unk18 and unk1C.  An entry has chunks of a mission file, which the
+   objects' loaders read (func_80019C38; 34DB0's func_8004488C).  The part
+   known. */
+typedef struct UnkStruct_80019C38 {
+    UnkStruct_80019CA0 *unk0; /* the chunks */
+    u8 unk4[4];
+    void (*unk8)(struct UnkStruct_80019C38 *);
+    struct UnkStruct_80019C38 *unkC;  /* the next */
+    struct UnkStruct_80019C38 *unk10; /* the previous */
     u8 unk14[4];
     s32 unk18;
-    s32 unk1C;
-} UnkStruct_80019A74;
-SIZE_CHECK(UnkStruct_80019A74, 0x20); /* (the part known) */
+    s32 unk1C; /* the chunks' third word (func_80019C38) */
+    u32 unk20; /* the chunks' size */
+} UnkStruct_80019C38;
+SIZE_CHECK(UnkStruct_80019C38, 0x24); /* (the part known) */
 
 #if VERSION_US
 UnkStruct_8001996C *func_8001996C(UnkStruct_80019CA0 *chunks, s32 size);
@@ -69,16 +63,16 @@ UnkStruct_8001996C *func_8001996C(UnkStruct_80019CA0 *chunks, s32 size, s32 *dep
 /* The data of the first chunk tagged `tag`, NULL if there is none. */
 u8 *func_80019A20(u32 tag, UnkStruct_80019CA0 *chunks, s32 size);
 void func_80019A64(void);
-void func_80019A74(UnkStruct_80019A74 *entry);
-s32 func_80019AA8(UnkStruct_80019A74 *entry);
-void func_80019AF8(UnkStruct_80019A74 *entry);
+void func_80019A74(UnkStruct_80019C38 *entry);
+u8 func_80019AA8(UnkStruct_80019C38 *entry);
+void func_80019AF8(UnkStruct_80019C38 *entry);
 void func_80019BA4(void);
-UnkStruct_80019A74 *func_80019BF0(s32 arg0, s32 arg1);
+UnkStruct_80019C38 *func_80019BF0(s32 arg0, s32 arg1);
 /* The data of the chunk with the tag `tag` and the third word `arg3`
    (0x74414354: tACT, game/object.h); NULL if arg3 is 0. */
 u8 *func_80019C38(UnkStruct_80019CA0 *chunks, u32 size, u32 tag, s32 arg3);
 UnkStruct_80019CA0 *func_80019CA0(UnkStruct_80019CA0 *chunks, u32 size, u32 tag, s32 arg3);
-void func_80019D00(UnkStruct_80019A74 *entry);
+void func_80019D00(UnkStruct_80019C38 *entry);
 void func_80019D60(void);
 void func_80019D88(void);
 s32 func_80019D90(SVECTOR *arg0, s32 arg1);
