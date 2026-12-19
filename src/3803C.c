@@ -168,7 +168,7 @@ void func_80047BE8(s32 x, s32 y, s32 len, s32 r, s32 g, s32 b, s32 blink) {
 }
 
 #ifdef NON_MATCHING
-/* 19 differing words (us 19, eu 19, de 19): blink and left in each other's registers */
+/* 19 differing words (us 19, eu 23, de 23): blink and left in each other's registers */
 void func_80047F30(UnkStruct_80047088 *obj) {
     char buf[0x20];
     UnkStruct_800471C4 *player;
