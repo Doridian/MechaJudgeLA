@@ -47,12 +47,14 @@ typedef struct UnkStruct_8001428C {
     s32 unk0;
     SVECTOR unk4[1];
 } UnkStruct_8001428C;
+SIZE_CHECK(UnkStruct_8001428C, 0xC); /* (the part known: unk4 goes on) */
 
 /* A model's vertices (unk1C) or normals (unk20), a run per frame. */
 typedef struct UnkStruct_80014490 {
     s32 unk0;
     UnkStruct_8001428C *unk4[1];
 } UnkStruct_80014490;
+SIZE_CHECK(UnkStruct_80014490, 0x8); /* (the part known: unk4 goes on) */
 
 /* What a model has for each frame: a point (func_80013F08 asks
    func_80019E70 whether it shows) and its size (func_800175F8). */
@@ -70,6 +72,7 @@ typedef struct UnkStruct_80013F08 {
     s32 unk4;
     UnkStruct_800175F8 unk8[1];
 } UnkStruct_80013F08;
+SIZE_CHECK(UnkStruct_80013F08, 0x18); /* (the part known: unk8 goes on) */
 
 /* A model. */
 typedef struct UnkStruct_80017668 {
