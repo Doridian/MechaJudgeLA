@@ -118,7 +118,7 @@ point; upstream's `tools/extract_mode2.py` is replaced. docs/LAYOUT.md,
 - [x] Candidate compilers (upstream's research: GCC 2.7.2 PSX `-O2` and
       the Cygnus 2.7.2-970404 lane, chosen per unit).
 - [x] **One compiler setting for the game**: Sony's GCC 2.7.2-970404
-      (`gcc-2.7.2-cdk`) `-O2 -G4`, ASPSX 2.56, matching 371 of upstream's
+      (`gcc-2.7.2-cdk`) `-O2 -G8`, ASPSX 2.56, matching 371 of upstream's
       435 game units with no per-unit flags (docs/DECOMPILING.md, "The
       compiler"); each object confirms it as it is decompiled.
 - [x] **The libraries**: Psy-Q 4.1 with newer libpad, libcd and

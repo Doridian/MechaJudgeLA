@@ -21,6 +21,8 @@ void func_8001A81C(UnkStruct_800188D0 *m, UnkStruct_80044610 *in, UnkStruct_8004
 void func_8001AE14(UnkStruct_800188D0 *m, UnkStruct_80044610 *in, UnkStruct_80044610 *out);
 /* n vertices turned and moved by m (39C00's func_80049980). */
 void func_8001AF84(UnkStruct_8009AA38 *m, SVECTOR *in, SVECTOR *out, s32 n);
+void func_8001BFA8(void);
+void func_8001BFE4(void);
 /* A rectangle of a 15-bit colour (3803C's func_80047BE8, func_80047F30). */
 void func_8001C214(u16 colour, s32 x, s32 y, s32 w, s32 h, u8 arg5);
 

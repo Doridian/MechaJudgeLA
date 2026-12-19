@@ -98,6 +98,12 @@ compiler", has the table.  34DB0, the first object decompiled with it,
 matches whole, including `func_80044AE8`, one of the units upstream
 matched with 2.6.3 only.
 
+Later (2026-12-19), `-G8` replaced `-G4`: three objects' data (3803C's
+and EB18's short strings, 119FC's 8-byte `D_8009F640`) sits in the
+original's `.sdata`, which only `-G8` gives, and every object in C
+matches at `-G8` in us, eu and de; the two units only `-G4` matched are
+119FC's, which matches whole at `-G8`.
+
 ## Cross-project executable comparison
 
 `tools/cross_corpus_matches.py` compares audited Future Cop function ranges

@@ -50,4 +50,62 @@ s32 SpuIsTransferCompleted(s32 flag);
 s32 SsVoKeyOn(s32 vab_pro, s32 pitch, u16 voll, u16 volr);
 s32 SsVoKeyOff(s32 vab_pro, s32 pitch);
 
+/* LIBSPU's attributes (libspu.h's SpuVolume, SpuVoiceAttr, SpuExtAttr,
+   SpuCommonAttr) and the functions 119FC calls. */
+typedef struct SpuVolume {
+    s16 left;
+    s16 right;
+} SpuVolume;
+
+typedef struct SpuVoiceAttr {
+    u32 voice; /* the voices, a bit each */
+    u32 mask; /* the fields set, SPU_VOICE_* */
+    SpuVolume volume;
+    SpuVolume volmode;
+    SpuVolume volumex;
+    u16 pitch;
+    u16 note;
+    u16 sample_note;
+    s16 envx;
+    u32 addr;
+    u32 loop_addr;
+    s32 a_mode;
+    s32 s_mode;
+    s32 r_mode;
+    u16 ar;
+    u16 dr;
+    u16 sr;
+    u16 rr;
+    u16 sl;
+    u16 adsr1;
+    u16 adsr2;
+} SpuVoiceAttr;
+
+typedef struct SpuExtAttr {
+    SpuVolume volume;
+    s32 reverb;
+    s32 mix;
+} SpuExtAttr;
+
+typedef struct SpuCommonAttr {
+    u32 mask; /* the fields set, SPU_COMMON_* */
+    SpuVolume mvol;
+    SpuVolume mvolmode;
+    SpuVolume mvolx;
+    SpuExtAttr cd;
+    SpuExtAttr ext;
+} SpuCommonAttr;
+
+void SpuStart(void);
+u32 SpuMallocWithStartAddr(u32 addr, s32 size);
+void SpuSetKey(s32 on_off, u32 voice_bit);
+u32 SpuSetIRQ(s32 on_off);
+u32 SpuSetIRQAddr(u32 addr);
+void (*SpuSetIRQCallback(void (*func)(void)))(void);
+s32 SpuGetTransferMode(void);
+void (*SpuSetTransferCallback(void (*func)(void)))(void);
+void SpuSetCommonAttr(SpuCommonAttr *attr);
+void SpuSetVoiceAttr(SpuVoiceAttr *arg);
+void SpuNSetVoiceAttr(s32 vNum, SpuVoiceAttr *arg);
+
 #endif /* PSYQ_LIBSND_H */
