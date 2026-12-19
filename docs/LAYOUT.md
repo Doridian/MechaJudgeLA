@@ -207,6 +207,52 @@ or, better, keeps the original's values in the objects' fields
 fields belong to get their struct types in phase 4. When they do, the
 stale fields get named members, typed as what the reuse makes them.
 
+#### Test beds
+
+No TAS of Future Cop exists to use as input. TASVideos doesn't list the
+game; its one forum thread (2011) found that PCSX-rr and PSXjin couldn't
+run it. What the game does carry is its own recordings of play, which
+make better test beds than any hand-written script. Each disc has four
+(us's and de's are the same bytes, eu's differ):
+
+| file | what |
+| --- | --- |
+| `CW/M2C_A1.DEM` | a Crime War mission |
+| `CW/M3B_B1.DEM` | a Crime War mission |
+| `PA/CONFT_A1.DEM` | a two-player Precinct Assault match, split screen |
+| `PA/SLIM_B1.DEM` | a two-player Precinct Assault match, split screen |
+
+Their format isn't decoded yet; at a glance, a short header and then
+pairs of a count and a pad word (phase 5). The executable names them with `%s_%c%d.dem`. Left at the main
+menu, the game plays its attract loop: the intro movie again, then the
+four demos in turn with the menu in between, then the credits.
+`tools/inputs/attract.<v>.txt` only gets to the main menu (eu's picks
+French first) and lets that loop run, so the shift check covers more
+levels, two-player Precinct Assault and the credits.
+
+| | attract loop | checked |
+| --- | --- | --- |
+| us | demos from about 9000, 14500, 19500, 25000; credits by 30000 | all of it, 1-30000 |
+| eu | demos from about 8100, 12600, 17500, 22000; credits by 26500 | 1-9000 |
+| de | demos from about 7200, 12000, 16500, 21900; credits by 24000 | 1-9000 |
+
+In eu and de the first demo reaches the stale pool-object byte above
+(eu at frame 9068, in `func_80076168_eu`), so their checks end at 9000.
+us's demos never read it. The original's own two runs are the same to the
+end in all three, so the demos replay deterministically. The us run also
+shows the heap allocator's `free()` (`func_8008CB40`) copying a free
+block's size, which is smaller in the shifted build by the shift in 8-byte
+units. shift_check counts that as a value made from an address.
+
+`make shift-check` plays both scripts (`SHIFT_INPUTS`, default
+`mission1 attract`).
+
+For the port, the demos are the natural first regression test. The
+game's own code replays them with no input from outside, so a port that
+plays them to the same frames is right, and the PlayStation's runs (frame
+hashes from `psx_run`) are the oracle. For online matches, the
+Precinct Assault demos are two-player input streams with known results.
+
 #### The emulator's debugging switches
 
 `build/tools/psx_run` takes, beyond the checkpoints and input:

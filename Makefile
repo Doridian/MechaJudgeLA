@@ -200,8 +200,13 @@ $(CDSECTOR_LIB): $(TOOLS_DIR)/src/cdsector.c
 PSX_CORE   = build/tools/pcsx_rearmed/pcsx_rearmed_libretro.so
 PSX_RUN    = build/tools/psx_run
 
+# the scripts played: a mission played by hand, and the game's own demos
+SHIFT_INPUTS ?= mission1 attract
+
 shift-check: shift-build $(PSX_RUN)
-	$(PYTHON) $(TOOLS_DIR)/shift_check.py $(VERSION) $(SHIFT_CHECK_FLAGS)
+	set -e; for i in $(SHIFT_INPUTS); do \
+	  $(PYTHON) $(TOOLS_DIR)/shift_check.py $(VERSION) --input $(TOOLS_DIR)/inputs/$$i.$(VERSION).txt $(SHIFT_CHECK_FLAGS); \
+	done
 
 shift-build:
 	$(MAKE) VERSION=$(VERSION) SHIFT=0

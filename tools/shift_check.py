@@ -164,9 +164,12 @@ class Shift:
         byte was overwritten (a string's terminator over a stale pointer)."""
         if (b - a) & 0xFFFFFFFF in self.deltas:
             return True
-        # by how far something moved, in units of 2-16 bytes (the BIOS's
-        # heap counts in 8-byte units)
-        if any((b - a) & 0xFFFFFFFF == d >> k for d in self.deltas for k in range(1, 5) if d >> k):
+        # by how far something moved, in units of 2-16 bytes, either way
+        # (the heap counts in 8-byte units, and the shifted build's heap,
+        # from the bss's end to the stack, is smaller: Future Cop's free()
+        # copies a free block's size, func_8008CB40 in us)
+        if any((b - a) & 0xFFFFFFFF in (d >> k, -(d >> k) & 0xFFFFFFFF)
+               for d in self.deltas for k in range(1, 5) if d >> k):
             return True
         # a moved address whose low half was overwritten (an object reused
         # without clearing it: Future Cop's pools, docs/LAYOUT.md)

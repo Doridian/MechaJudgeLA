@@ -100,8 +100,13 @@ point; upstream's `tools/extract_mode2.py` is replaced. docs/LAYOUT.md,
       three versions. Each check ends where the game reads a stale byte
       of a code pointer (docs/LAYOUT.md, "What depends on code
       addresses"), 5277 frames into us's run.
-- [ ] A Precinct Assault script with two pads, and longer runs (a TAS or
-      the game's own demo recordings, `.DEM`, as input).
+- [x] The game's own demo recordings as a test bed (no TAS exists): the
+      attract loop, two Crime War missions and two two-player Precinct
+      Assault matches, passes in full in us (docs/LAYOUT.md, "Test
+      beds").
+- [ ] A Precinct Assault script with two pads played by hand, and runs
+      past the stale code-pointer reads in eu and de (once those objects
+      are typed, phase 4).
 - [ ] **Object boundaries** (`tools/objects.py`, `objects.<v>.txt`): from
       the evidence (rodata order, jump-table alignment, statics, the call
       graph), eu and de mapped from us by function.

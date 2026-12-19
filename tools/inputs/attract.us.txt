@@ -1,0 +1,13 @@
+# Controller 1 for tools/shift_check.py (us, NTSC: 60 frames a second),
+# from power-on with blank memory cards: START through the legal screen
+# and the intro movie to the main menu, then nothing.  Left alone, the
+# game plays its attract loop: the intro movie again, then its own
+# recordings of play (the disc's CW/*.DEM and PA/*.DEM, docs/LAYOUT.md
+# "Test beds"), with the title and the main menu in between: two Crime
+# War missions (from about 9000 and 14500), two two-player Precinct
+# Assault matches in split screen (from about 19500 and 25000), then the
+# credits by 30000.  The shift check passes all of it.
+#
+# frames: 1500,3000,4500,6000,7500,9000,10500,12000,13500,15000,16500,18000,19500,21000,22500,24000,25500,27000,28500,30000
+300  - every 60 START
+700

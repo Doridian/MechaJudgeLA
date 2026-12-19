@@ -1,0 +1,22 @@
+# Controller 1 for tools/shift_check.py (eu, PAL: 50 frames a second),
+# from power-on with blank memory cards: French at the language menu
+# (DOWN, CROSS), START through the intro movie to the main menu, then
+# nothing.  Left alone, the game plays its attract loop: the intro movie
+# again, then its own recordings of play (the disc's CW/*.DEM and
+# PA/*.DEM, docs/LAYOUT.md "Test beds"), with the main menu in between:
+# two Crime War missions (from about 8100 and 12600), two two-player
+# Precinct Assault matches in split screen (from about 17500 and 22000),
+# then the credits by 26500.
+#
+# The shift check stops at 9000, in the first demo: from 9068 the shifted
+# build plays differently, at the stale code-pointer byte mission1 meets
+# later (func_80076168_eu; docs/LAYOUT.md, "Test beds").  The original's
+# two runs are the same to the end.
+#
+# frames: 1800,3000,4500,6000,7500,8000,8500,9000
+800  - every 40 DOWN
+840  -
+880  - every 40 CROSS
+920  -
+1000 - every 50 START
+1700 -
