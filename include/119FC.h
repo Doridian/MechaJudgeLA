@@ -129,7 +129,7 @@ typedef struct UnkStruct_800A0968 {
     s32 unk14; /* how many channels (key 10) */
     s32 unk18; /* the pitch: the rate against 44100 Hz, 0x1000 the same */
     u32 unk1C; /* the rate (key 1), 44100 by default */
-    s32 unk20; /* the channel to send to next */
+    u32 unk20; /* the channel to send to next */
     UnkStruct_800A098C unk24[2];
     u32 unk6C; /* a buffer's size (key 2), 0x400 by default */
     u32 unk70; /* how many buffers (key 3), 5 by default */
@@ -144,6 +144,46 @@ typedef struct UnkStruct_800A0968 {
     s32 unk94;
 } UnkStruct_800A0968;
 SIZE_CHECK(UnkStruct_800A0968, 0x98);
+
+/* D_800A0A00: 8 of them, 0x10 bytes (func_8002333C). */
+typedef struct UnkStruct_800A0A00 {
+    s8 unk0; /* -1 at the start */
+    s8 unk1; /* -1 at the start */
+    u8 unk2; /* 2: func_80023500 */
+    u8 unk3;
+    s32 unk4;
+    s32 unk8;
+    s32 unkC;
+} UnkStruct_800A0A00;
+SIZE_CHECK(UnkStruct_800A0A00, 0x10);
+
+/* An entry of a UnkStruct_80023528, 6 bytes. */
+typedef struct UnkStruct_80023528_4 {
+    u16 unk0; /* the id func_80023528 looks for */
+    u16 unk2;
+    u16 unk4;
+} UnkStruct_80023528_4;
+SIZE_CHECK(UnkStruct_80023528_4, 0x6);
+
+/* A table of ids (D_8009F640's, two of them). */
+typedef struct UnkStruct_80023528 {
+    u16 unk0;
+    u16 unk2; /* how many entries */
+    UnkStruct_80023528_4 unk4[1]; /* unk2 of them */
+} UnkStruct_80023528;
+SIZE_CHECK(UnkStruct_80023528, 0xA); /* (the part known) */
+
+/* D_800A0A80, 0x20 bytes. */
+typedef struct UnkStruct_800A0A80 {
+    UnkStruct_8004749C unk0; /* its voice (356F8's func_8004749C) */
+    s32 unk8;
+    s32 unkC;
+    s32 unk10; /* a time (D_8009FA2C) */
+    s32 unk14;
+    s32 unk18;
+    s32 unk1C;
+} UnkStruct_800A0A80;
+SIZE_CHECK(UnkStruct_800A0A80, 0x20);
 
 void func_80021B90(void);
 void func_80021BD0(s32 arg0);

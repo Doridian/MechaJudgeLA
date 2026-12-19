@@ -15,6 +15,7 @@ s32 D_8009F9C8; /* 1 once func_800211FC has run */
 volatile s32 D_8009F628; /* 1 once func_80021898's transfer is done */
 
 u16 D_8009F268 = 0;
+extern s32 D_8009F278;
 extern s32 D_8009F27C; /* defined below, after func_80022BEC as in the original (it isn't $gp-relative there) */
 s32 D_8009F630;
 void (*D_8009F634)(s32);
@@ -23,6 +24,12 @@ s32 D_8009F63C;
 
 extern UnkStruct_800A07A8 D_800A07A8;
 extern UnkStruct_800A0968 D_800A0968;
+extern UnkStruct_80021CB0 *D_800A8E48[8]; /* the banks (func_8002333C) */
+extern UnkStruct_800A07B4 D_800AB0E8[24]; /* the voices */
+extern UnkStruct_800A0A00 D_800A0A00[8];
+extern UnkStruct_800A0A80 D_800A0A80;
+UnkStruct_80023528 **D_8009F640[2];
+s32 D_8009F648;
 extern UnkStruct_800A8EA8 D_800A8EA8[9];
 extern char D_800A085C[]; /* SpuInitMalloc's table */
 
@@ -61,7 +68,13 @@ void func_80022F44(void);
 void func_80022F7C(void);
 void func_80022FA8(void);
 void func_80022D1C(u8 *data, u32 mode, s32 size);
-void func_80023204(s32 arg0);
+void func_80023204(s32 serial);
+void func_80023478(void);
+void func_80023BF8(void);
+void func_80021B50(void);
+void func_800211FC(void);
+void func_80021250(void);
+s32 func_80021C20(s32 first, ...);
 void func_800227BC(s32 index, s32 volume, s32 side);
 s32 func_800220C4(s32 arg0, s32 index, UnkStruct_80021F98 *req, u32 addr);
 void func_800221E4(s32 count, s32 *voices);
@@ -878,12 +891,12 @@ s32 func_80022A64(void) {
     return 0;
 }
 
-void func_80022B28(s32 arg0, s32 arg1, s32 index, u8 arg3) {
-    if (arg3) {
+void func_80022B28(u8 *data, u32 size, s32 index, u8 last) {
+    if (last) {
         D_800A0968.unk24[index].unk18 = 1;
     }
-    D_800A0968.unk24[index].unk14 = arg1;
-    D_800A0968.unk24[index].unk10 = arg0;
+    D_800A0968.unk24[index].unk14 = size;
+    D_800A0968.unk24[index].unk10 = data;
 }
 
 s32 func_80022B74(void) {
@@ -1098,7 +1111,36 @@ void func_80022FA8(void) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80023204);
+/* A transfer of the stream is done (func_80022D84): `serial` is its unk10,
+   negative for the last. */
+void func_80023204(s32 serial) {
+    u32 i;
+
+    if ((serial & 0xFFFF) == D_800A0968.unk10) {
+        if (++D_800A0968.unk20 >= D_800A0968.unk14) {
+            D_800A0968.unk80 = 1;
+            D_800A0968.unk20 = 0;
+            for (i = 0; i < D_800A0968.unk14; i++) {
+                D_800A0968.unk24[i].unk10 = NULL;
+            }
+            if (D_8009F634 != NULL) {
+                D_8009F634(3);
+            }
+            if (serial < 0) {
+                D_800A0968.unk24[0].unk1C = D_800A0968.unk78;
+            }
+            D_800A0968.unk78 += D_800A0968.unk6C;
+            if (D_800A0968.unk78 == D_800A0968.unk70 * D_800A0968.unk6C) {
+                D_800A0968.unk78 = 0;
+            }
+            if (D_800A0968.unk24[0].unk10 != NULL && D_800A0968.unk74 != 0) {
+                func_80022D84();
+            }
+        } else {
+            func_80022D84();
+        }
+    }
+}
 
 /* Only [0] is used: an array, as it is word-aligned after the u16 D_8009F268. */
 u8 D_8009F26C[4] = { 0 };
@@ -1108,15 +1150,100 @@ s32 D_8009F278 = 0;
 s32 D_8009F27C = 0;
 s32 D_8009F280 = 0;
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80023314);
+/* Called each vertical blank (EB18's func_8001F0FC). */
+void func_80023314(void) {
+    if (D_8009F26C[0] != 0) {
+        func_80021E1C();
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_8002333C);
+u8 func_8002333C(void) {
+    s32 result;
+    u32 i;
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80023478);
+    func_80023478();
+    func_80021B50();
+    result = func_80021C20(1, 0x01002001, 4, 8, 5, 0x18, 8, D_800A8E48, 9, D_800AB0E8, 0);
+    func_800211FC();
+    func_8001F0FC(func_80023314);
+    for (i = 0; i < 8; i++) {
+        D_800A0A00[i].unk0 = -1;
+        D_800A0A00[i].unk1 = -1;
+        D_800A0A00[i].unk4 = 0;
+        D_800A0A00[i].unk8 = 0;
+        D_800A0A00[i].unk2 = 0;
+    }
+    for (i = 0; i < 2; i++) {
+        D_8009F640[i] = NULL;
+    }
+    if (result == 0) {
+        D_8009F27C = SpuMallocWithStartAddr(0x1010, 0x11E80);
+        D_8009F278 = SpuMalloc(0xC000);
+        D_8009F26C[0] = 1;
+    }
+    D_800A0A80.unk8 = 0;
+    D_800A0A80.unk0.unk0 = NULL;
+    D_800A0A80.unk0.unk4 = 0;
+    D_8009F648 = 0;
+    func_80044F8C();
+    return D_8009F26C[0];
+}
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80023500);
+void func_80023478(void) {
+    if (D_8009F26C[0] != 0) {
+        if (D_8009F27C != 0) {
+            SpuFree(D_8009F27C);
+            D_8009F27C = 0;
+        }
+        if (D_8009F278 != 0) {
+            SpuFree(D_8009F278);
+            D_8009F278 = 0;
+        }
+        func_8001F12C(func_80023314);
+        func_80021250();
+        func_80023BF8();
+        func_80021C80();
+        func_80044FEC();
+        D_8009F26C[0] = 0;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80023528);
+void func_80023500(u32 index) {
+    if (index < 8) {
+        D_800A0A00[index].unk2 = 2;
+    }
+}
+
+/* The table of D_8009F640's with `id`, its index in *index; NULL if none. */
+UnkStruct_80023528 *func_80023528(s32 id, s32 *index) {
+    s32 i;
+    UnkStruct_80023528 *table;
+    s32 t;
+
+    i = 0;
+    table = NULL;
+    for (t = 0; t < 2; t++) {
+        if (D_8009F640[t] != NULL) {
+            table = *D_8009F640[t];
+            for (i = 0; i < table->unk2; i++) {
+                if (id == table->unk4[i].unk0) {
+                    break;
+                }
+            }
+            if (i < table->unk2) {
+                break;
+            }
+        }
+    }
+    if (t < 2) {
+        if (index != NULL) {
+            *index = i;
+        }
+    } else {
+        table = NULL;
+    }
+    return table;
+}
 
 INCLUDE_ASM("asm/nonmatchings/119FC", func_800235D4);
 
