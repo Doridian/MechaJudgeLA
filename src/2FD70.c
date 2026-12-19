@@ -2,9 +2,13 @@
 #include "game/object.h"
 #include "2FD70.h"
 #include "2B10C.h"
+#include "3B290.h"
+#include "34DB0.h"
 #include "4214.h"
 #include "48F14.h"
+#include "5CCC4.h"
 #include "5F2F0.h"
+#include "64904.h"
 #include "550BC.h"
 #include "A874.h"
 #include "psyq/libgpu.h"
@@ -23,7 +27,25 @@ s32 D_8009FAA0;
 
 INCLUDE_ASM("asm/nonmatchings/2FD70", func_8003F570);
 
-INCLUDE_ASM("asm/nonmatchings/2FD70", func_8003F6E4);
+/* Passes where player `player` is (or D_8009F9A0) to each kind's lists. */
+void func_8003F6E4(s32 player) {
+    UnkStruct_80044610 pos;
+
+    if (D_8009F9A0 != NULL) {
+        pos = D_8009F9A0->unk28.unk4.unk24;
+    } else {
+        func_80069580(player, &pos);
+    }
+    func_80073700(&pos);
+    func_8006F844(&pos);
+    func_8005E160(&pos);
+    func_8003CF6C(&pos);
+    func_8004C5C8((UnkStruct_8004C324 *) D_800A1070[4], &pos);
+    func_8006E988(D_800A1070[2], &pos);
+    func_800445B0(D_800A1070[3], &pos);
+    func_80070158(D_800A1070[1], &pos);
+    func_80074104(D_800A1070[5], &pos);
+}
 
 void func_8003F79C(void) {
     s32 i;

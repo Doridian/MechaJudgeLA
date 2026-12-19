@@ -73,6 +73,8 @@ extern s32 D_8009FA50;
 /* (2FD70's func_8003FF7C: 2 or more, the second player's place counts
    too) */
 extern s32 D_8009FA0C;
+/* An actor whose place 2FD70's func_8003F6E4 takes before the player's */
+extern UnkStruct_8003BA50 *D_8009F9A0;
 /* 4 and 0xD: what 2FD70's func_8003FA34 does at once, not later */
 extern s32 D_8009FA00;
 extern UnkStruct_8009FA90 *D_8009FA90;

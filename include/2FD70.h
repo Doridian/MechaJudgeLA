@@ -31,6 +31,7 @@ typedef struct UnkStruct_8003FA34 {
 } UnkStruct_8003FA34;
 SIZE_CHECK(UnkStruct_8003FA34, 8);
 
+void func_8003F6E4(s32 player);
 void func_8003F79C(void);
 void func_8003F854(s32 table);
 void func_8003FA34(UnkStruct_8003BA50 *arg0);

@@ -50,5 +50,7 @@ void func_8004BEE8(UnkStruct_8004C324 *obj, s32 arg1);
 void func_8004C0C0(UnkStruct_8004C324 *obj);
 void func_8004C228(UnkStruct_8004C324 *obj, s32 arg1);
 void func_8004C2B8(UnkStruct_8004C324 *obj);
+/* (A place: 2FD70's func_8003F6E4, a player's.) */
+void func_8004C5C8(UnkStruct_8004C324 *list, UnkStruct_80044610 *pos);
 
 #endif /* OBJ_3B290_H */
