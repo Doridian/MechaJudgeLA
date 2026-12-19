@@ -6,16 +6,31 @@
 #include "common.h"
 #include "game/object.h"
 
+/* A bar (48F14's func_8005A0C4 sets it up, func_8005A190 sets its value;
+   D_8009AFA0 is one as it starts): 0x14 bytes. */
+typedef struct UnkStruct_8005A0C4 {
+    s32 unk0; /* its maximum */
+    s32 unk4; /* its value, from 0 */
+    s32 unk8; /* 0x600000 / unk0: unk4 * unk8, its length in 0x10000ths
+                 (3803C's func_80047F30) */
+    s32 unkC; /* unk0 / 3 */
+    /* 2: unk4 at unkC or more; 1: below it; 0: none left (func_8005A190);
+       below 2: it blinks (func_80047F30) */
+    u8 unk10;
+    u8 unk11[2];
+    u8 unk13; /* what 356F8's func_80046C84 plays when unk10 goes down */
+} UnkStruct_8005A0C4;
+SIZE_CHECK(UnkStruct_8005A0C4, 0x14);
+
 /* What a player's object's unkAC points to: the part known. */
 typedef struct UnkStruct_800471C4 {
     u8 unk0[0x40];
     s32 unk40; /* 0: 30BD0's func_80041880 counts the player's unkC4 */
-    u8 unk44[0x14];
-    s32 unk58; /* unk58 * unk5C: a bar's length in 0x10000ths (3803C's func_80047F30) */
-    s32 unk5C;
-    u8 unk60[4];
-    u8 unk64; /* below 2: the bar blinks (func_80047F30) */
-    u8 unk65[0x3F];
+    u8 unk44[0x10];
+    /* its bars (48F14's func_8005A190 takes an index: 0 is all it is
+       given) */
+    UnkStruct_8005A0C4 unk54[1];
+    u8 unk68[0x3C];
     u8 unkA4; /* the index of the name func_80047F30 shows (3803C's D_8009F348) */
     u8 unkA5[9];
     s16 unkAE; /* above 0: func_80047F30 shows the name */

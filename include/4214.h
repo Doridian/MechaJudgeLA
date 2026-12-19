@@ -76,6 +76,7 @@ extern s32 D_8009FA00; /* 4 or 5 (3803C's func_800486FC, func_800487CC); 4 and 0
 extern s32 D_8009FA0C; /* 1: the screen is 640 wide (A16C's func_80019D90); 2 or more:
                          the second player's place counts too (2FD70's
                          func_8003FF7C) */
+extern u8 D_8009FA8C[2]; /* (48F14's func_8005A044 clears them) */
 extern s32 D_8009FAA4; /* a count of frames: what 39C00's UnkStruct_800498F0's unk4 is
                          compared with */
 extern s32 D_8009FACC; /* below 0x82: 356F8's func_80046C84's id (3803C's func_80049260) */
