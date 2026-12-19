@@ -392,7 +392,7 @@ void func_8001EC04(s32 port, s32 on) {
 }
 
 #ifdef NON_MATCHING
-/* 121 differing words (us 121, eu 120, de 120): the loops over the byte
+/* 121 differing words (us 121, eu 121, de 121): the loops over the byte
    arrays (unk2, unk4, unk10) index them where the original steps a pointer,
    and what follows moves */
 void func_8001EC94(u32 port) {
@@ -502,15 +502,23 @@ u32 func_8001EF8C(u32 port) {
     return 0;
 }
 
+/* Each vertical blank's step of the two counters: 300 a second, at 60 Hz
+   (us) and 50 Hz (eu, de). */
+#if VERSION_US
+#define VBLANK_STEP 5
+#else
+#define VBLANK_STEP 6
+#endif
+
 /* The VSync callback (func_8001F0B8). */
 void func_8001EFF8(void) {
     if (D_8009F99C != NULL) {
         D_8009F99C();
     }
     if (D_8009FA00 == 4 || D_8009FA00 == 0xD) {
-        D_8009FA60 += 5;
+        D_8009FA60 += VBLANK_STEP;
     }
-    D_8009FA2C += 5;
+    D_8009FA2C += VBLANK_STEP;
     if (D_8009FA3C != 0 && DrawSync(1) == 0) {
         D_8009FA3C = 0;
         func_8001BFE4();
@@ -617,7 +625,7 @@ s32 func_8001F37C(void) {
 }
 
 #ifdef NON_MATCHING
-/* 179 differing words (us 179, eu 177, de 177): the retry's _card_read isn't shared with the next frame's, as in the original, and what follows moves */
+/* 179 differing words (us 179, eu 179, de 179): the retry's _card_read isn't shared with the next frame's, as in the original, and what follows moves */
 s32 func_8001F394(void) {
     s32 sum;
     s32 sum2;
