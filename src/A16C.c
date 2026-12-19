@@ -168,6 +168,7 @@ UnkStruct_80019C38 *func_80019BF0(s32 arg0, s32 arg1) {
 }
 
 #ifdef NON_MATCHING
+/* 26 differing words (us 26, eu 26, de 26): the original tests `found` again at the loop's bottom and keeps the arg3 test first */
 u8 *func_80019C38(UnkStruct_80019CA0 *chunks, u32 size, u32 tag, s32 arg3) {
     UnkStruct_80019CA0 *chunk;
     u8 found;
@@ -190,6 +191,7 @@ INCLUDE_ASM("asm/nonmatchings/A16C", func_80019C38);
 #endif
 
 #ifdef NON_MATCHING
+/* 12 differing words (us 12, eu 12, de 12): as func_80019C38, the loop's bottom test */
 UnkStruct_80019CA0 *func_80019CA0(UnkStruct_80019CA0 *chunks, u32 size, u32 tag, s32 arg3) {
     UnkStruct_80019CA0 *chunk;
     UnkStruct_80019CA0 *last;

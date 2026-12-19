@@ -271,9 +271,9 @@ void func_80049980(UnkStruct_800498F0 *obj, s32 x, s32 z, s32 y, s32 w, s32 h, s
 }
 
 #ifdef NON_MATCHING
+/* 4 differing words (us 4, eu 4, de 4): the record's unk15 goes to s1 directly, not through v1 */
 UnkStruct_800498F0 *func_80049C38(UnkStruct_80049C38 *record, s32 arg1) {
     UnkStruct_800498F0 *obj;
-    s32 id;
     s32 index;
     s32 i;
     s32 height;
@@ -288,11 +288,10 @@ UnkStruct_800498F0 *func_80049C38(UnkStruct_80049C38 *record, s32 arg1) {
     if (D_8009F780 == NULL) {
         return NULL;
     }
-    id = record->unk15;
-    index = id;
-    if (id >= 0) {
+    index = record->unk15;
+    if (record->unk15 >= 0) {
         for (i = 0; i < D_8009F778->unk0; i++) {
-            if (D_8009F778->unk4[i].unk7 == id) {
+            if (D_8009F778->unk4[i].unk7 == record->unk15) {
                 break;
             }
         }
@@ -372,6 +371,7 @@ s32 func_80049EF8(s32 arg0, s32 arg1, s32 arg2) {
 }
 
 #ifdef NON_MATCHING
+/* 57 differing words (us 57, eu 57, de 57): the original loads D_8009FA0C and both products' operands before the first MUL_FIXED16 */
 /* v[0] from the GTE's screen space to the screen (v[0].vz the depth: 1
    if it is too near), v[1] (a size) scaled by the same depth. */
 s32 func_80049F4C(SVECTOR *v) {
