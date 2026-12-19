@@ -913,7 +913,111 @@ s32 func_800437E8(UnkStruct_80043430 *obj, s32 dt) {
 INCLUDE_ASM("asm/nonmatchings/30BD0", func_800437E8);
 #endif
 
+#ifdef NON_MATCHING
+/* 271 differing words (us 271, eu 271, de 271): registers, as func_800437E8 */
+/* Moves this kind's particles (with unk8D & 1): as func_800437E8, but
+   unk72 pulls them towards the object, not down. */
+s32 func_80043CA8(UnkStruct_80043430 *obj, s32 dt) {
+    UnkStruct_80044610 pos;
+    UnkStruct_8009AA38 *mat;
+    UnkStruct_80042764 *p;
+    UnkStruct_80042764 *prev;
+    UnkStruct_80042764 *next;
+    s32 step;
+    s32 dc0;
+    s32 dc1;
+    s32 dc2;
+    s32 frame;
+    s32 grav;
+    s32 i;
+    s16 drag;
+    s32 dz;
+    s16 vx;
+    s16 vy;
+    s16 vz;
+    s16 life;
+    s32 d0;
+    s32 d1;
+    s32 d2;
+
+    mat = func_8003D9F8(obj->unk0.unk1C != NULL ? obj->unk0.unk1C->unk34 : NULL, obj->unk0.unk1A, obj->unk0.unkE, 0,
+                        obj->unk0.unk1C, &obj->unk0.unk34);
+    p = obj->unk68;
+    if (p == NULL && obj->unk0.unk7 == -1) {
+        obj->unk0.unkF |= 1;
+        return 0;
+    }
+    prev = NULL;
+    step = (dt << 12) / 300;
+    dc0 = ((obj->unk96 * dt) << 2) / 300;
+    if (!(obj->unk8C & 1)) {
+        dc1 = ((obj->unk98 * dt) << 2) / 300;
+        dc2 = ((obj->unk9A * dt) << 2) / 300;
+    }
+    frame = D_8009FA50;
+    i = 0;
+    grav = obj->unk72;
+    while (p != NULL) {
+        drag = p->unkC.pad;
+        next = p->unk0;
+        dz = ((((obj->unk7A - p->unkC.vz) * drag * 16) >> 16) + (s16) ((p->unk4.vz * grav) >> 12)) * step;
+        vx = p->unkC.vx +
+             (((((obj->unk76 - p->unkC.vx) * drag * 16) >> 16) + (s16) ((p->unk4.vx * grav) >> 12)) * step >> 12);
+        vy = p->unkC.vy +
+             (((((obj->unk78 - p->unkC.vy) * drag * 16) >> 16) + (s16) ((p->unk4.vy * grav) >> 12)) * step >> 12);
+        vz = p->unkC.vz + (dz >> 12);
+        p->unkC.vx = vx;
+        p->unkC.vy = vy;
+        p->unkC.vz = vz;
+        p->unk4.vx += (vx * step) >> 12;
+        p->unk4.vy += (vy * step) >> 12;
+        p->unk4.vz += (vz * step) >> 12;
+        if (!((frame ^ i) & 3)) {
+            if (obj->unk8C & 1) {
+                func_80042864(p, (p->unk14 & 1) ? 0 : dc0);
+            } else {
+                if (obj->unk8C & 2) {
+                    d0 = (p->unk14 & 8) ? -dc0 : dc0;
+                    d1 = (p->unk14 & 0x10) ? -dc1 : dc1;
+                    d2 = (p->unk14 & 0x20) ? -dc2 : dc2;
+                } else {
+                    d0 = (p->unk14 & 1) ? 0 : dc0;
+                    d1 = (p->unk14 & 2) ? 0 : dc1;
+                    d2 = (p->unk14 & 4) ? 0 : dc2;
+                }
+                func_800428FC(obj, p, d0, d1, d2);
+            }
+        }
+        if (!((frame ^ i) & 7) && !(obj->unk0.unk1A & 2) && p->unkC.vy < 0) {
+            pos.unk0 = (p->unk4.vx << 4) + mat->unk24.unk0;
+            pos.unk4 = (p->unk4.vy << 4) + mat->unk24.unk4;
+            pos.unk8 = (p->unk4.vz << 4) + mat->unk24.unk8;
+            if (pos.unk4 < func_80066F78(&pos, 0, 0, 0)) {
+                goto remove;
+            }
+        }
+        life = p->unk18 & 0x1FFF;
+        if (life != 0) {
+            life -= dt;
+            if (life <= 0) {
+            remove:
+                func_800427A8(obj, prev, p);
+                D_8009FAB0--;
+                p = next;
+                i++;
+                continue;
+            }
+        }
+        prev = p;
+        prev->unk18 = life | (p->unk18 & 0xE000);
+        p = next;
+        i++;
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/30BD0", func_80043CA8);
+#endif
 
 /* Moves this kind's objects (the list of its kind, 2B10C's D_800A1070). */
 void func_800441DC(UnkStruct_8003C14C *list, s32 dt) {
