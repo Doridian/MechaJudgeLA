@@ -260,13 +260,15 @@ SIZE_CHECK(UnkStruct_8002AD58, 0xA0);
    of func_8002AD58) reads it into the base; each kind's goes on past it
    (30BD0's kinds). */
 typedef struct UnkStruct_8002A5F4 {
-    u16 unk0; /* the actor's unk14 */
-    u8 unk2[2];
+    union {
+        u16 unk0; /* the actor's unk14 */
+        s32 unk1; /* (48F14's makers write the word) */
+    } unk0;
     u8 unk4; /* its kind: the actor's unk16 */
     u8 unk5[3];
     UnkStruct_80044610 unk8; /* where it is: the model's place and unk34 */
     s32 unk14; /* the actor's unk24 (0x80: 0x1000000 too, 0x400000 cleared) */
-    u8 unk18[2];
+    s16 unk18; /* (48F14's makers: 0x28, 1000, 20000) */
     u16 unk1A; /* the actor's unk1A */
     u8 unk1C; /* the actor's unk18 */
     u8 unk1D; /* the actor's unk17 */

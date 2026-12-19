@@ -6,6 +6,7 @@
 #include "2B10C.h"
 #include "39C00.h"
 #include "5CCC4.h"
+#include "A16C.h"
 #include "game/object.h"
 #include "game/player.h"
 
@@ -113,62 +114,47 @@ typedef struct UnkStruct_8005D3FC {
 } UnkStruct_8005D3FC;
 SIZE_CHECK(UnkStruct_8005D3FC, 0x1B0);
 
-/* What a shield is made with: how big and how fast (func_8005D690). */
-typedef struct UnkStruct_8005D724 {
-    u16 unk0; /* the shield's unk50 */
-    s16 unk2; /* its unk4C */
-    s16 unk4; /* its unk4E, at least unk2 * 8 / 5 */
-} UnkStruct_8005D724;
-SIZE_CHECK(UnkStruct_8005D724, 6);
-
-/* What func_8005D690 turns a player's shield on with: the part known. */
-typedef struct UnkStruct_8005D690 {
-    u8 unk0[0xA];
-    s16 unkA; /* the shield's unk10 */
-    UnkStruct_8005D724 unkC;
-} UnkStruct_8005D690;
-SIZE_CHECK(UnkStruct_8005D690, 0x12); /* (the part known) */
-
-/* What func_8005BDE4, func_8005C048 and func_8005CBCC are given: the part
-   known. */
-typedef struct UnkStruct_8005C048 {
-    u16 unk0; /* a kind 0x5C record's unk2E (func_8005C048) */
-    u8 unk2[4];
-    s16 unk6;
-    u8 unk8[2];
-    s16 unkA;
-    u8 unkC[2];
+/* The part of an UnkStruct_80060838 that func_800607B8 scales and the
+   makers of things (func_8005E47C to func_8005EE04, func_8005BDE4,
+   func_8005CBCC, func_8005D690) read: alignment 2. */
+typedef struct UnkStruct_800607B8 {
+    u16 unk0; /* the actor's unk1A; a shield's unk50; a kind 0x5C record's
+                 unk2E (func_8005C048) */
+    s16 unk2; /* (x 16) a shield's unk4C */
+    u16 unk4; /* a shield's unk4E */
+    s16 unk6; /* / 300 */
+    s16 unk8; /* x 0x100 / 300 */
+    s16 unkA; /* (x 16) */
+    s16 unkC; /* x 0x1000 / 218 */
     u8 unkE;
     u8 unkF; /* which (2FD70's func_800402DC's index) */
-    u8 unk10[3];
+    u8 unk10[2];
+    u8 unk12;
     u8 unk13;
-} UnkStruct_8005C048;
-SIZE_CHECK(UnkStruct_8005C048, 0x14); /* (the part known) */
-
-/* What func_800607B8 scales (func_80060838: 0xC into an entry). */
-typedef struct UnkStruct_800607B8 {
-    u8 unk0[6];
-    s16 unk6; /* / 300 */
-    s16 unk8; /* * 0x100 / 300 */
-    u8 unkA[2];
-    s16 unkC; /* * 0x1000 / 218 */
 } UnkStruct_800607B8;
-SIZE_CHECK(UnkStruct_800607B8, 0xE); /* (the part known) */
+SIZE_CHECK(UnkStruct_800607B8, 0x14);
+
+/* What func_80060838 copies from a chunk (0x10 into its tACT data, as a
+   whole: alignment 2) into an UnkStruct_800A2300. */
+typedef struct UnkStruct_80060838 {
+    u8 unk0; /* what func_8005FF70 finds it by */
+    u8 unk1; /* its kind, 1 to 0x15 (func_8005F6E8) */
+    u16 unk2;
+    u8 unk4[2];
+    s16 unk6;
+    s16 unk8; /* x 0x1000 / 218 */
+    s16 unkA; /* x 0x1000 / 218; a shield's unk10 (func_8005D690) */
+    UnkStruct_800607B8 unkC;
+} UnkStruct_80060838;
+SIZE_CHECK(UnkStruct_80060838, 0x20);
 
 /* An entry of D_800A2300 (func_80060838 makes them; func_8005FF70 finds
    one by its unk0): 0x30 bytes. */
 typedef struct UnkStruct_800A2300 {
-    u8 unk0;
-    u8 unk1;
-    u16 unk2;
-    u8 unk4[2];
-    s16 unk6;
-    s16 unk8;
-    s16 unkA;
-    s16 unkC;
-    u8 unkE[0x22];
+    UnkStruct_80060838 unk0;
+    UnkStruct_80019C38 *unk20[4]; /* entries of A16C's list (func_80019BF0), or NULL */
 } UnkStruct_800A2300;
-SIZE_CHECK(UnkStruct_800A2300, 0x30); /* (the part known) */
+SIZE_CHECK(UnkStruct_800A2300, 0x30);
 
 void func_80059DB0(void);
 void func_8005A044(void);
@@ -206,17 +192,27 @@ UnkStruct_8005B934 *func_8005BCD4(UnkStruct_8003BE2C *pool, UnkStruct_8002AD58 *
 void func_8005BD20(UnkStruct_8003BE2C *pool, s32 dt);
 void func_8005C0C0(UnkStruct_8003BE2C *pool, s32 dt);
 UnkStruct_8005CA04 *func_8005CB80(UnkStruct_8003BE2C *pool, UnkStruct_8002AD58 *actor);
-void func_8005C048(UnkStruct_8002AD58 *actor, UnkStruct_8005C048 *def);
+void func_8005C048(UnkStruct_8002AD58 *actor, UnkStruct_800607B8 *def);
 s32 func_8005C2C8(UnkStruct_8005CA04 *node, s32 value);
 void func_8005CEA8(UnkStruct_8005CEA8 *spark);
 s32 func_8005CED4(UnkStruct_8005D3FC *shield, UnkStruct_80044610 *out, UnkStruct_8002AD58 *actor);
 void func_8005D060(UnkStruct_8005D3FC *shield, UnkStruct_8005CEA8 *spark);
 UnkStruct_8005D3FC *func_8005D3FC(UnkStruct_8002AD58 *actor, s32 which);
-s32 func_8005D690(UnkStruct_8002AD58 *actor, UnkStruct_8005D724 *def, UnkStruct_8005D690 *arg2);
+s32 func_8005D690(UnkStruct_8002AD58 *actor, UnkStruct_800607B8 *def, UnkStruct_80060838 *arg2);
 /* 1 while the shield stays */
 u8 func_8005D8F4(UnkStruct_8005D3FC *shield, s32 dt);
 void func_8005DFF0(UnkStruct_8005D3FC *shield);
 void func_8005E074(UnkStruct_8005D3FC *shield);
+void func_8005E47C(UnkStruct_800607B8 *def, UnkStruct_80019CA0 *chunks, UnkStruct_80044610 *pos,
+                   UnkStruct_80044610 *dir, UnkStruct_8002AD58 *owner, UnkStruct_8002AD58 *target, s32 flags,
+                   u8 arg7, u8 arg8, s16 arg9, u8 arg10, s32 arg11);
+void func_8005EB74(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
+                   UnkStruct_8002AD58 *owner, s32 arg4, s32 arg5, s32 flags);
+void func_8005ECB8(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
+                   UnkStruct_8002AD58 *owner, s32 flags);
+/* `aimed` 0: along the owner's unk78 if it moves, else dir times def's unk6 */
+void func_8005EE04(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
+                   UnkStruct_8002AD58 *owner, UnkStruct_80044610 *dir, u8 aimed, s32 flags);
 /* (2FD70's func_8003F570, each frame.) */
 void func_8005E0AC(s32 dt);
 /* (A place: 2FD70's func_8003F6E4, a player's.) */

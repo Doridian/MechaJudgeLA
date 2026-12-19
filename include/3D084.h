@@ -36,11 +36,16 @@ typedef struct UnkStruct_8004C920 {
 } UnkStruct_8004C920;
 SIZE_CHECK(UnkStruct_8004C920, 0x4C);
 
-/* What makes an actor (func_8004D444): its handler. */
+/* What makes an actor (func_8004D444): its handler, which gets it with
+   message 2 (as an UnkStruct_8003AA94), and what the actor is made from
+   (48F14's makers, func_8005E47C to func_8005EE04). */
 typedef struct UnkStruct_8004D444 {
     s32 (*unk0)(s32, UnkStruct_8002AD58 *, uintptr_t, s32);
+    s32 unk4;
+    UnkStruct_8002A5F4 *unk8;
+    s32 unkC;
 } UnkStruct_8004D444;
-SIZE_CHECK(UnkStruct_8004D444, 0x4); /* (the part known) */
+SIZE_CHECK(UnkStruct_8004D444, 0x10);
 
 /* A message waiting for an actor (D_800A2090: 16 of them, a bit of
    D_8009F7A8 each; func_8004DB74 tries them again). */
