@@ -525,8 +525,6 @@ void func_800428FC(UnkStruct_80043430 *obj, UnkStruct_80042764 *p, s32 d0, s32 d
     }
 }
 
-#ifdef NON_MATCHING
-/* 426 differing words (us 426, eu 426, de 426): 7 at the start, before the loop, and one more word there shifts the rest */
 /* Makes unk88 particles: copies of src's (with arg2, as well as new ones
    kept in src), or new ones. */
 void func_80042AF4(UnkStruct_80043430 *obj, UnkStruct_80042764 *src, s32 arg2) {
@@ -563,9 +561,9 @@ void func_80042AF4(UnkStruct_80043430 *obj, UnkStruct_80042764 *src, s32 arg2) {
         obj->unk80 = obj->unk82;
     }
     i = 0;
-    span = obj->unk82 - obj->unk80;
     amin = 0;
     amax = 0x1000;
+    span = obj->unk82 - obj->unk80;
     for (; i < obj->unk88; i++) {
         if (src != NULL) {
             p = &src[i];
@@ -679,9 +677,6 @@ void func_80042AF4(UnkStruct_80043430 *obj, UnkStruct_80042764 *src, s32 arg2) {
         func_80042788(obj, p);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_80042AF4);
-#endif
 
 void func_80043250(UnkStruct_80043430 *obj) {
     u8 t;

@@ -215,8 +215,6 @@ void func_8003FAD4(void) {
     DrawSync(0);
 }
 
-#ifdef NON_MATCHING
-/* 11 differing words (us 11, eu 11, de 11): arg0 and prev swap $s3 and $s4 */
 /* Stops the objects of record `index` attached to arg0 (or to nothing),
    and forgets what was to be made for them (D_8009F30C). */
 void func_8003FB90(UnkStruct_8003BA50 *arg0, s32 index) {
@@ -229,20 +227,24 @@ void func_8003FB90(UnkStruct_8003BA50 *arg0, s32 index) {
     prev = NULL;
     for (i = 0; i < 7; i++) {
         for (obj = D_800A1070[i]; obj != NULL; obj = obj->unk0) {
-            if (obj->unk20->unk14 == index) {
-                if (obj->unk1C != NULL && obj->unk1C->unk38 == 0) {
-                    if (obj->unk1C->unk4.unk1.unk0 != arg0) {
+            /* fake: a do-while(0) that the continues leave (only it
+               keeps arg0 in $s3, as the original) */
+            do {
+                if (obj->unk20->unk14 == index) {
+                    if (obj->unk1C != NULL && obj->unk1C->unk38 == 0) {
+                        if (obj->unk1C->unk4.unk1.unk0 != arg0) {
+                            continue;
+                        }
+                    } else if (arg0 != NULL) {
                         continue;
                     }
-                } else if (arg0 != NULL) {
-                    continue;
+                    if (obj->unk10 & 4) {
+                        func_8003CA80(obj);
+                    } else {
+                        obj->unkF |= 1;
+                    }
                 }
-                if (obj->unk10 & 4) {
-                    func_8003CA80(obj);
-                } else {
-                    obj->unkF |= 1;
-                }
-            }
+            } while (0);
         }
     }
     for (p = D_8009F30C; p != NULL; p = next) {
@@ -260,9 +262,6 @@ void func_8003FB90(UnkStruct_8003BA50 *arg0, s32 index) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/2FD70", func_8003FB90);
-#endif
 
 void func_8003FD10(s32 msg, UnkStruct_8003BA50 *arg1, s32 index) {
     switch (msg) {
