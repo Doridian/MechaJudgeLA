@@ -535,8 +535,6 @@ s32 func_80041880(UnkStruct_80041B6C *obj, s32 dt) {
 INCLUDE_ASM("asm/nonmatchings/30BD0", func_80041880);
 #endif
 
-#ifdef NON_MATCHING
-/* 0 differing words (us 0, eu 0, de 0): its jump table (30BD0's rdata) */
 /* The handler of UnkStruct_80041B6C's kind. */
 s32 func_80041B6C(s32 msg, UnkStruct_80041B6C *obj, uintptr_t arg2, s32 arg3) {
     switch ((u32) msg) {
@@ -560,12 +558,7 @@ s32 func_80041B6C(s32 msg, UnkStruct_80041B6C *obj, uintptr_t arg2, s32 arg3) {
     }
     return func_8002AD58(msg, &obj->unk0, arg2, arg3);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_80041B6C);
-#endif
 
-#ifdef NON_MATCHING
-/* 0 differing words (us 0, eu 0, de 0): its jump table (30BD0's rdata) */
 /* The handler of UnkStruct_80041C6C's kind. */
 s32 func_80041C6C(s32 msg, UnkStruct_80041C6C *obj, uintptr_t arg2, s32 arg3) {
     UnkStruct_80041CC8 *rec;
@@ -582,7 +575,7 @@ s32 func_80041C6C(s32 msg, UnkStruct_80041C6C *obj, uintptr_t arg2, s32 arg3) {
             func_8006314C(&obj->unk0, obj->unkA0);
             func_80010750(&obj->unk0.unk28.unk4);
             func_80010234(&obj->unk0.unk28.unk0->unk34[obj->unk0.unk28.unk48 * 2 + 1], &obj->unk0.unk28.unk34, 1);
-            /* fall through */
+            return 0;
         case 6:
             return 0;
         case 5:
@@ -594,9 +587,6 @@ s32 func_80041C6C(s32 msg, UnkStruct_80041C6C *obj, uintptr_t arg2, s32 arg3) {
     }
     return func_8002AD58(msg, &obj->unk0, arg2, arg3);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_80041C6C);
-#endif
 
 /* Shows an actor of UnkStruct_80042330's kind (0x22) with id. */
 void func_80041DC4(UnkStruct_8002AD58 *obj, s16 id) {
@@ -730,8 +720,6 @@ void func_8004228C(UnkStruct_80042330 *obj, s32 dt) {
     }
 }
 
-#ifdef NON_MATCHING
-/* 0 differing words (us 0, eu 0, de 0): its jump table (30BD0's rdata) */
 /* The handler of UnkStruct_80042330's kind. */
 s32 func_80042330(s32 msg, UnkStruct_80042330 *obj, uintptr_t arg2, s32 arg3) {
     switch ((u32) msg) {
@@ -763,9 +751,6 @@ s32 func_80042330(s32 msg, UnkStruct_80042330 *obj, uintptr_t arg2, s32 arg3) {
     }
     return func_8002AD58(msg, &obj->unk0, arg2, arg3);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_80042330);
-#endif
 
 #ifdef NON_MATCHING
 /* 12 differing words (us 12, eu 12, de 12): the registers of first and the table's address */
@@ -877,8 +862,6 @@ void func_800425BC(UnkStruct_800426A8 *obj) {
     }
 }
 
-#ifdef NON_MATCHING
-/* 0 differing words (us 0, eu 0, de 0): its jump table (30BD0's rdata) */
 /* The handler of UnkStruct_800426A8's kind. */
 s32 func_800426A8(s32 msg, UnkStruct_800426A8 *obj, uintptr_t arg2, s32 arg3) {
     switch ((u32) msg) {
@@ -910,9 +893,6 @@ s32 func_800426A8(s32 msg, UnkStruct_800426A8 *obj, uintptr_t arg2, s32 arg3) {
     }
     return func_8002AD58(msg, &obj->unk0, arg2, arg3);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_800426A8);
-#endif
 
 UnkStruct_80042764 *func_80042764(UnkStruct_80043430 *obj) {
     UnkStruct_80042764 *p;
