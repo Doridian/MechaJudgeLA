@@ -1,0 +1,43 @@
+# Notices
+
+This project's own code is licensed under the GNU Affero General Public
+License, version 3 or later: see [LICENSE](LICENSE).
+
+Nothing of the game's data is in the repository: the player gives their
+own disc. Nothing of Sony's is here either. This project's license does
+not cover Future Cop: L.A.P.D. game data, generated retail code,
+artwork, names, or trademarks.
+
+| Component | Where it is | Terms |
+| --- | --- | --- |
+| TheGh0stShip's [Future-Cop-L.A.P.D-PS1](https://github.com/TheGh0stShip/Future-Cop-L.A.P.D-PS1), which this repository is a fork of: the tools, tests, configs, analysis, docs (RESEARCH, OFFLINE_DECOMP), the Makefile and the matching C it brought | throughout; its history is this repository's up to commit `738b3ad` | MIT, below |
+| FutureTankSR (a port of Steel Reign), DozerEncore and Fuse64: the project's structure, rules and plans | CLAUDE.md, docs/ROADMAP.md, the disc check in the Makefile | AGPL-3.0, same author |
+| GCC 2.7.2 / 2.8.x PSX builds (decompals/old-gcc), maspsx, GNU binutils | downloaded by `tools/bootstrap_toolchain.sh` into `.toolchain/`, not in the repository | their own licenses |
+| splat and its Python dependencies | installed into `.venv/` by `make setup` | their own licenses |
+| psxrecomp (optional analysis submodule) | `psxrecomp/`, when checked out | its own license, at `psxrecomp/LICENSE` |
+
+## Future-Cop-L.A.P.D-PS1
+
+```
+MIT License
+
+Copyright (c) 2026 Future Cop: L.A.P.D. decompilation contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

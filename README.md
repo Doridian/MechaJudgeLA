@@ -1,58 +1,86 @@
-# Future Cop: L.A.P.D. (USA) matching decompilation
+# Future Cop: L.A.P.D.
 
-[![Code](https://img.shields.io/badge/code-51512%2F555552-red)](https://bytematch.dev/TheGh0stShip/Future-Cop-L.A.P.D-PS1)
-[![Functions](https://img.shields.io/badge/functions-522%2F1855-red)](https://bytematch.dev/TheGh0stShip/Future-Cop-L.A.P.D-PS1)
-[![Verify](https://github.com/TheGh0stShip/Future-Cop-L.A.P.D-PS1/actions/workflows/verify.yml/badge.svg)](https://github.com/TheGh0stShip/Future-Cop-L.A.P.D-PS1/actions/workflows/verify.yml)
+A matching decompilation of Electronic Arts' *Future Cop: L.A.P.D.*
+(PlayStation, 1998), aimed at a PC port, **MechaJudgeLA**, native and
+WebAssembly, with online two-player matches where each player has their
+own full screen. You need your own disc images. None of the game's code
+or data is in this repository.
 
-An in-progress, byte-matching C reconstruction of the North American
-PlayStation release (`SLUS-00739`). The target is a user-supplied
-`Future Cop - L.A.P.D. (USA).cue` / `.bin`; no retail game data belongs in the
-repository.
+This is a fork of TheGh0stShip's
+[Future-Cop-L.A.P.D-PS1](https://github.com/TheGh0stShip/Future-Cop-L.A.P.D-PS1)
+(see [Credits](#credits)). It inherits that project's US scaffold: the
+executable verified and split with splat, the compiler pinned, and 522
+functions (51,512 bytes) matched byte for byte, one function per file.
+This fork widens the goal to all three releases from one source tree,
+every object fully typed, and the port. Nothing new is decompiled yet:
+docs/ROADMAP.md has the plan, and the build is reorganized first.
 
-## Current state
+## Discs
 
-The current scaffold verifies the exact USA executable, extracts the disc,
-splits 100% of the executable with Splat, inventories provisional function
-starts, pins the PSX compiler toolchain, and compares reviewed C units directly
-to retail bytes. 522 functions totaling 51,512 bytes currently match. Provisional assembly,
-generated static-recompiler output, and boundary guesses do not count as
-matching C.
+Redump's images, as their zips, in this directory:
 
-```sh
-make function-inventory
-make verify-matching
-make report
-make check
+| version | zip | serial | executable | executable sha1 |
+| --- | --- | --- | --- | --- |
+| `us` | `Future Cop - L.A.P.D. (USA).zip` | SLUS-00739 | `SLUS_007.39` | `979ccf0ae0027a569a35a08f38e5d58a00d8db9b` |
+| `eu` | `Future Cop - L.A.P.D. (Europe) (En,Fr).zip` | SLES-01449 | `SLES_014.49` | `14be79f6592995dbc833f6b97fb4706ecf56fd6e` |
+| `de` | `Future Cop - L.A.P.D. (Germany).zip` | SLES-01482 | `SLES_014.82` | `a778ced41f77a3424227164f63dcc804b9fce3cf` |
+
+Each is one Mode 2 data track; `fc.<v>.sha1` has the cue sheet's and the
+track's sha1. `make VERSION=<v> disc-check` unpacks a zip into `disc/<v>/`
+and checks it (or put the cue sheet and track there yourself). `us` is the
+working version.
+
+The three executables are separate builds of the same code: each pair is
+about 99.5% the same instructions (immediates masked), and the
+differences are scattered small edits rather than whole modules
+(docs/RESEARCH.md, "The three releases"). `eu` carries English and French
+(`CW`/`PA` and `CWF`/`PAF` missions, `MOVIES` and `MOVIESF`, a language
+menu, `CW/ALANG.LSC`); `de` is German only.
+
+## Build
+
+The inherited pipeline is us-only for now (docs/ROADMAP.md, phase 1). You
+need Python 3, `xorriso`, `unzip`, `curl` and `git`.
+
+```
+make VERSION=us disc-check   # zip unpacked into disc/us/, sha1-checked (also eu, de)
+make setup                   # .venv with splat; SLUS_007.39 extracted
+make toolchain               # pinned PSX GCCs, maspsx, binutils into .toolchain/
+make split                   # executable verified, split by splat into asm/
+make verify-matching         # every unit in config/us/matching_units.json against the retail bytes
+make report                  # objdiff v2 progress report, build/report.json
+make check                   # all of the above, and the unit tests
 ```
 
-The Makefile expects the image in `Future Cop - L.A.P.D. (USA)/`. Retail inputs,
-extracted files, assembly, toolchains, and build output are ignored. Matching
-source lives under `src/`; its address, size, compiler profile, and symbols are
-declared in `config/us/matching_units.json`.
+## Layout
 
-`make report` writes an objdiff v2 progress report to `build/report.json`.
-The default-branch workflow publishes it as `SLUS-00739_report` for
-[ByteMatch](https://bytematch.dev/TheGh0stShip/Future-Cop-L.A.P.D-PS1) and
-compatible public progress trackers. The current denominator is the audited
-static-analysis catalogue: 1,855 non-data, non-alias function ranges covering
-555,552 bytes. Only units that pass the retail-byte verifier receive progress.
+| path | what |
+| --- | --- |
+| `fc.<v>.sha1` | each disc's cue sheet and track sha1 |
+| `config/us/` | splat config, symbols, the matching units' manifest, boundary overrides, data ranges |
+| `src/game/<address>.c` | upstream's matching C, one function per file (to be regrouped into objects and typed) |
+| `include/game/` | shared types |
+| `tools/` | disc extraction, executable checks, function inventory, matching verifier, compiler sweeps, report |
+| `analysis/` | upstream's static analysis (functions, edges, indirect jumps) |
+| `docs/` | ROADMAP, RESEARCH (evidence log), OFFLINE_DECOMP (upstream's candidate-search worker) |
 
-For unattended local candidate searches, see the
-[offline decompilation worker](docs/OFFLINE_DECOMP.md). It runs resumable,
-parallel compiler-guided campaigns against a local proposal command, keeps all
-generated work under ignored `build/` paths, and places only exact-byte results
-in a review inbox. It never edits tracked source or updates progress itself.
+## Credits
 
-## Prior art gate
+- **TheGh0stShip**'s
+  [Future-Cop-L.A.P.D-PS1](https://github.com/TheGh0stShip/Future-Cop-L.A.P.D-PS1),
+  the repository this one started as a fork of: the disc and executable
+  checks, the splat config, the function inventory and boundary audit,
+  the pinned toolchain and the compiler findings (including the Cygnus
+  GCC 2.7.2-970404 lane), the matching-unit verifier, the report, the
+  offline worker, the research log, and the first 522 matching functions.
+  Its code is under the MIT license, kept in NOTICES.md.
+- The structure, rules and port follow the author's FutureTankSR (Steel
+  Reign, PlayStation), DozerEncore (Blast Corps) and Fuse64
+  (Bomberman 64).
+- splat, maspsx, and decompals' builds of Psy-Q's GCC.
+- Prior art listed in docs/RESEARCH.md: the European static
+  recompilation (alexbeavs-ps1-ports/future-cop-lapd-recomp) and
+  Ghoster738's Future-Cop-MIT engine and asset readers.
 
-Public research found two relevant projects as of 2026-10-21:
-
-- `alexbeavs-ps1-ports/future-cop-lapd-recomp`, a European SLES-01449 static
-  recompilation at version 0.1.0 RC. Its own status does not claim full-game,
-  audio, or multiplayer verification.
-- `Ghoster738/Future-Cop-MIT`, an incomplete engine reimplementation with asset,
-  model, map, and mission readers but no gameplay.
-
-The European recomp is useful structural prior art but is not byte-identical to
-this USA target. Its generated output is not matching C and contributes no
-bytes to the matching total.
+Future Cop: L.A.P.D. is a trademark of Electronic Arts. This project
+isn't affiliated with or endorsed by Electronic Arts.

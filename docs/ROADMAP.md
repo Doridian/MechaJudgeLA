@@ -1,0 +1,224 @@
+# Roadmap
+
+The end state is the one FutureTankSR (Steel Reign, `../FutureTankSR`),
+DozerEncore (Blast Corps) and Fuse64 (Bomberman 64) aim at:
+
+- **all three discs** (us, eu, de) rebuild byte for byte from one source
+  tree, the releases' differences as `#if`s in the same C;
+- all of the game's code is C, with no `INCLUDE_ASM` left: EA's code and
+  Psy-Q's libraries (or, for the libraries, the port's own replacements);
+- **every object has its real type, every field a field**: no byte
+  offsets, no `p + 0x40` casts, no `u8 *`/`void *` standing in for an
+  object, each struct defined once;
+- the disc's assets are editable files that rebuild to the same bytes;
+- the same C builds **MechaJudgeLA**, a PC port: native (Linux, Windows,
+  macOS) and in the browser (WebAssembly), playing the whole game from the
+  player's own disc, with enhancements: higher frame rates, widescreen,
+  higher resolution, and the PlayStation's rendering artefacts optional;
+- **online two-player matches without split screen**: Crime War
+  (cooperative) and Precinct Assault (versus) between two machines, each
+  player seeing their own full-screen view.
+
+A matching decompilation is the route there, not the goal: the sha1 checks
+are what tell us each C function is right. The port then needs C that
+doesn't depend on addresses, data with real types, and a platform layer in
+place of Psy-Q's libraries and the PlayStation's hardware (GPU, GTE, SPU,
+MDEC, CD-ROM).
+
+Versions: **us** (`SLUS-00739`) is the working version; **eu**
+(`SLES-01449`, English and French) and **de** (`SLES-01482`, German)
+build from the same C with `#if VERSION_EU`/`VERSION_DE`, with us's names
+everywhere (`vermap.<v>.txt` maps them). The three executables are about
+99.5% the same instructions pairwise and differ in small scattered edits
+(docs/RESEARCH.md, "The three releases"), so de is a target of its own,
+not a copy of eu.
+
+## Inherited from upstream
+
+TheGh0stShip's Future-Cop-L.A.P.D-PS1 (README, "Credits") brought, for
+us only:
+
+- the disc's data track to an ISO view and its files; `SLUS_007.39`
+  verified (`tools/verify_exe.py`);
+- splat 0.37.1 over the whole executable (`config/us/splat.yaml`), a
+  function inventory and boundary audit (1,855 functions, 555,552 bytes),
+  the non-code ranges;
+- the toolchain pinned (`tools/bootstrap_toolchain.sh`: GCC 2.7.2 PSX,
+  Cygnus 2.7.2-970404, 2.8.0, 2.8.1, maspsx, binutils), and compiler
+  sweeps per unit;
+- 522 functions (51,512 bytes) of matching C, one function per file
+  (`src/game/<address>.c`), each verified against the retail bytes
+  (`config/us/matching_units.json`, `make verify-matching`);
+- an objdiff progress report and the offline candidate-search worker.
+
+What this fork changes: the build becomes a rebuild of the whole disc
+(not unit checks against it), cut into the original's objects, for all
+three versions; and the C follows the rules below. Upstream's units stay
+verified throughout, and are moved into their objects and typed in
+phase 4.
+
+## Phase 0: scaffolding
+
+- [x] Fork, credits, licence (NOTICES.md), CLAUDE.md, this roadmap.
+- [x] `fc.<v>.sha1` for each disc; `make VERSION=<v> disc-check` unpacks
+      Redump's zips from the top directory and checks them.
+- [x] The three executables compared (docs/RESEARCH.md).
+- [ ] Submodules as in FutureTankSR (asm-differ, m2c, decomp-permuter,
+      maspsx), `make setup` with one venv; the toolchain bootstrap kept.
+- [ ] A disc-free CI job: the tools install, the Python parses, the
+      disc-free tests pass.
+
+## Phase 1: stage 1, the disc as named pieces, matching
+
+`make VERSION=<v> extract && make VERSION=<v>` builds each disc from its
+pieces, the track sha1-checked:
+
+- [ ] every file of the data track as a file, the movies' and any XA
+      audio's Form 2 sectors as raw sectors, the rest (system area,
+      descriptors, directories) raw, with a `layout.yaml`;
+- [ ] sync, headers, EDC and ECC recomputed for every sector; mastering
+      errors kept as they are;
+- [ ] `build/<v>/fc.<v>.cue`: a playable image, for us, eu and de.
+
+FutureTankSR's `tools/disc.py` and `tools/cdsector.py` are the starting
+point; upstream's `tools/extract_mode2.py` is replaced.
+
+## Phase 2: stage 2, the executable split and reassembled
+
+- [ ] `fc.<v>.yaml` generated from the PS-X EXE (FutureTankSR's
+      `tools/layout.py`), not hand-edited; sections from crt0 and the
+      header.
+- [ ] Everything symbolic: no address in the image left absolute
+      (`tools/postsplit.py`, `make find-abs` reports 0).
+- [ ] The executable rebuilt from the asm, sha1-checked, for every
+      version.
+- [ ] `make SHIFT=1` and **the shift check**: the original and the shifted
+      build played headless in an emulator (PCSX-ReARMed, as FutureTankSR)
+      with a pad script, every frame's picture and sound and the RAM at
+      checkpoints the same. The scripts cover the menus, a Crime War
+      mission, and a Precinct Assault match with two pads.
+- [ ] **Object boundaries** (`tools/objects.py`, `objects.<v>.txt`): from
+      the evidence (rodata order, jump-table alignment, statics, the call
+      graph), eu and de mapped from us by function.
+
+## Phase 3: the compiler and the libraries
+
+- [x] Candidate compilers (upstream's research: GCC 2.7.2 PSX `-O2` and
+      the Cygnus 2.7.2-970404 lane, chosen per unit).
+- [ ] **One compiler setting per object**, proved on each object, as in
+      FutureTankSR (docs/RESEARCH.md has the evidence so far).
+- [ ] **The libraries**: Psy-Q's release identified (the strings say
+      `sys.c` 1.135 of 1997-09-02), its functions matched with
+      lab313ru's signatures and named (`lib_objects.<v>.txt`, the names
+      below a marker in `symbol_addrs.<v>.txt`).
+- [ ] `vermap.eu.txt`, `vermap.de.txt`: us's names at eu's and de's
+      addresses.
+
+## Phase 4: decompilation
+
+Matching C for all of EA's code, leaves first, one object at a time, in
+`src/<object>.c` with its own `include/<object>.h`:
+
+- [ ] `INCLUDE_ASM` for what isn't C yet; `make progress` counts C
+      against asm, per version.
+- [ ] m2c, `tools/fdiff.py`, the permuter, maspsx in the loop.
+- [ ] **Upstream's 522 functions moved into their objects** and typed
+      to the rules below; each keeps matching in us and is checked in eu
+      and de.
+- [ ] **The data as C**: each object's `.data`, `.rodata`, `.sdata` and
+      bss defined by its C, typed (`data_split.txt`).
+- [ ] eu and de from the same C, their differences `#if VERSION_EU` /
+      `#if VERSION_DE`.
+- [ ] NON_MATCHING drafts beside their asm, `make nonmatching-check`.
+- [ ] The rest of the game's objects.
+
+Rules for the C, from the start, so it ports cleanly (CLAUDE.md):
+
+- **Everything typed, every field a field.** No `M2C_FIELD`, no
+  `*(s32 *)(p + 0x1C)`, no `u8 *` or `void *` standing in for an object,
+  no sizes or offsets written out where they aren't the point. Each
+  struct defined once (`tools/structs.py --check`). m2c's output is typed
+  before it goes in `src/`.
+- No hardcoded addresses, not even in casts: `extern`s and linker
+  symbols. The hardware's registers (`0x1F80xxxx`) and the scratchpad go
+  through named macros the port defines differently.
+- Names from evidence only: strings, Psy-Q's documented APIs, the call
+  graph, asset formats. Everything else keeps `func_`/`D_` address names
+  (us's addresses in every version).
+- Port-only changes are `#ifdef TARGET_PC`.
+
+## Phase 5: assets
+
+docs/ASSETS.md will have the inventory and the formats. Ghoster738's
+Future-Cop-MIT readers (docs/RESEARCH.md) are prior art for the formats.
+
+- [ ] **The disc's directories generated**, so files can grow and move;
+      the shift check proves the game finds files by name.
+- [ ] **Missions** (`.MIS`, chunked IFF: `CTRL`, `SHOC`, `SWVR`, `MISC`,
+      `VAGM`, `VAGB`, ...) and their loading screens (`.LSC`): typed
+      records with a byte-exact rebuild; what isn't understood stays hex.
+      Models, maps and textures in a viewable form.
+- [ ] **Movies** (`.WVE`, `EA_LOGO.FSV`): decoded for checking, kept as
+      they are on the disc. eu's French copies, de's German ones.
+- [ ] **Sound**: VAG banks as ADPCM samples (WAV), eu's `XLATBANK`.
+- [ ] Demo recordings (`.DEM`) readable, and usable as pad scripts.
+- [ ] Data referenced from the executable typed in C (phase 4) and, where
+      it is content (text, menus), extractable per language.
+
+## Phase 6: the PC port, MechaJudgeLA
+
+`port/` is a second build over the same `src/`, selected with
+`TARGET_PC`, while the PlayStation build stays matching. The architecture
+is FutureTankSR's (its docs/PORT.md), and whatever of its `port/` is
+game-agnostic is copied with attribution in NOTICES.md:
+
+- [ ] One CMake build: the game's C compiled by the host's compiler,
+      64-bit, under ASan and UBSan; no 2 MB RAM array.
+- [ ] Psy-Q's libraries replaced by a platform layer with their APIs:
+      libgpu/libgs to a software renderer (the exact reference) and an
+      OpenGL 3.3 / WebGL 2 renderer; libgte bit-exact; libspu/libsnd;
+      MDEC and the movies; libcd from the player's disc image; libpad and
+      memory cards; VSync and the root counters on the host clock.
+- [ ] Every version runs: us, eu (50 Hz, both languages), de (50 Hz).
+- [ ] Frame for frame the emulator's (`make port-check`), deterministic
+      from the start (committed references, digests).
+- [ ] Enhancements, each optional: widescreen (the HUD to the edges),
+      higher resolution, higher frame rates by interpolation, the
+      PlayStation's artefacts (wobble, affine textures, dithering) off.
+
+## Phase 7: WebAssembly and packages
+
+- [ ] The port in the browser (Emscripten, GitHub Pages), the player's
+      disc kept in the browser's storage.
+- [ ] Packages built by CI: AppImage (x86-64, arm64), Windows `.exe`,
+      macOS app, the page's zip; none carries the disc's data.
+
+# Online matches
+
+The end goal for two players: Crime War and Precinct Assault between two
+machines, natively and in the browser, **without split screen**. Each
+player runs the whole game and sees their own view at full screen;
+only the controllers' buttons cross the network. The design is Fuse64's
+and FutureTankSR's (their docs/NETPLAY.md): inputs exchanged frame by
+frame, delay-based lockstep with the peers' digests compared, rollback,
+WebRTC over libdatachannel natively and the browser's own on the page,
+a matchbox-compatible signaling server.
+
+What is particular to this game:
+
+- [ ] **The two views as two full screens.** The game draws both players'
+      halves every frame; each machine draws only its own player's view,
+      at the full screen's size and aspect (widescreen too), with that
+      player's HUD. The simulation stays the same on both machines: only
+      what is drawn differs, so the digests still agree. The split screen
+      remains an option (`--view split`).
+- [ ] The game's simulation deterministic across hosts given the same
+      pads (the random number generator, timers, the CD's timing kept out
+      of the simulation).
+- [ ] Both modes' menus reached by both players as at one PlayStation;
+      player 1 hosts.
+
+## Out of scope, for now
+
+- The Windows and Mac releases of the game.
+- A lobby and spectators.

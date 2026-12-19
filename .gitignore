@@ -12,3 +12,12 @@ __pycache__/
 *.chd
 *.iso
 *.exe
+
+# the discs (bring your own): Redump's zips, unpacked into disc/<v>/
+*.zip
+/disc/
+/.disc.*.ok
+
+# drafts and working files kept across sessions (not tmpfs)
+/scratch/
+.claude/worktrees/

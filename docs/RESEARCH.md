@@ -236,3 +236,41 @@ seven words on the 2.7.2 CDK lane; the frustum pair is within eleven words each
 on the 2.7.2 PSX lane. A ten-function sweep confirmed that GCC 2.6.3 does not
 improve this large-candidate group, so their established compiler lanes remain
 unchanged.
+
+## The three releases (2026-12-19)
+
+Redump's three discs, each one Mode 2 data track (`fc.<v>.sha1`):
+
+| version | serial | data track sha1 | executable | size | entry | text end |
+| --- | --- | --- | --- | --- | --- | --- |
+| us | SLUS-00739 | `e27204e4415a6eb8179fbb0c6294149e829d507e` | `SLUS_007.39` | 589,824 | `0x80096520` | `0x8009F800` |
+| eu | SLES-01449 | `62791ea95e4e64a94dbe4d86bf49da45de415de0` | `SLES_014.49` | 593,920 | `0x80097208` | `0x800A0800` |
+| de | SLES-01482 | `c6762115e8c7b220bea05b94240241de3a8dc954` | `SLES_014.82` | 591,872 | `0x80096864` | `0x800A0000` |
+
+All three load at `0x80010000` and carry the same Psy-Q revision strings
+(`bios.c` 1.86, `intr.c` 1.76, `sys.c` 1.135).
+
+The executables, compared word by word with immediates and jump targets
+masked (a sequence alignment over the whole image):
+
+| pair | same words | changed regions |
+| --- | --- | --- |
+| us, de | 99.55% | 327 |
+| us, eu | 99.58% | 403 |
+| de, eu | 99.59% | 185 |
+
+The differences are small edits scattered over the image, not added or
+removed modules. Several regions differ the same way in de and eu against
+us (around `0x80013C88`, `0x800140D0`, `0x8001996C` in us), likely the PAL
+changes; eu adds more near the start of `.text` (around `0x80010CB8` and
+`0x800117C0` in us), likely the language selection. So de is a build of
+its own and needs its own target: it is not eu with other data. All three
+are decompiled from one tree (docs/ROADMAP.md).
+
+The discs' files: eu doubles the missions and movies for French (`CWF/`,
+`PAF/`, `MOVIESF/`) and adds `CW/ALANG.LSC` (the language menu) and
+`CW/XLATBANK.{SPX,VKB,VKH}`. de has the same files as us, with its own
+missions, loading screens and briefings; the multiplayer movies
+(`POHK`, `POJOKE`, `POSLIM`, `POOVMP`, `POCONFT`) and `EA_LOGO.FSV`
+are the same bytes on all three discs, as is `DUMMY.DAT`; us's and
+de's demo recordings (`.DEM`) are the same, eu's differ.

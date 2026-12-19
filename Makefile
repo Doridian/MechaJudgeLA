@@ -1,4 +1,16 @@
-BIN := Future\ Cop\ -\ L.A.P.D.\ (USA)/Future\ Cop\ -\ L.A.P.D.\ (USA).bin
+# The discs: Redump's zips in this directory, unpacked into disc/<v>/ and
+# sha1-checked against fc.<v>.sha1 (make VERSION=<v> disc-check).  The
+# matching pipeline below is still us-only (docs/ROADMAP.md, phase 1).
+VERSION ?= us
+VERSIONS := us eu de
+ifeq ($(filter $(VERSION),$(VERSIONS)),)
+$(error Unknown VERSION '$(VERSION)'; expected one of $(VERSIONS))
+endif
+DISC_NAME_us := Future Cop - L.A.P.D. (USA)
+DISC_NAME_eu := Future Cop - L.A.P.D. (Europe) (En,Fr)
+DISC_NAME_de := Future Cop - L.A.P.D. (Germany)
+DISC_NAME := $(DISC_NAME_$(VERSION))
+BIN := disc/us/$(DISC_NAME_us).bin
 ISO := build/disc/future-cop-usa.iso
 FILES := build/disc/files
 PYTHON ?= python3
@@ -7,7 +19,7 @@ VENV_PYTHON := $(VENV)/bin/python
 VENV_STAMP := $(VENV)/.installed
 EXE := baseroms/us/SLUS_007.39
 
-.PHONY: all setup toolchain verify split function-inventory verify-matching verify-noncode sweep-candidates report check extract inventory inventory-noncode offline-decomp-status clean
+.PHONY: all disc-check setup toolchain verify split function-inventory verify-matching verify-noncode sweep-candidates report check extract inventory inventory-noncode offline-decomp-status clean distclean
 
 all: split
 
@@ -55,9 +67,18 @@ check: verify function-inventory verify-matching verify-noncode report
 
 extract: $(FILES)/.extracted
 
-$(ISO): tools/extract_mode2.py | $(BIN)
+disc-check: .disc.$(VERSION).ok
+
+.disc.%.ok: fc.%.sha1
+	@test -f "disc/$*/$(DISC_NAME_$*).cue" || { \
+		test -f "$(DISC_NAME_$*).zip" || { echo "need '$(DISC_NAME_$*).zip' (or its cue and bin in disc/$*/)"; exit 1; }; \
+		mkdir -p disc/$* && unzip -q -o "$(DISC_NAME_$*).zip" -d disc/$*; }
+	cd disc/$* && sha1sum -c --quiet ../../$<
+	@touch $@
+
+$(ISO): tools/extract_mode2.py .disc.us.ok
 	@mkdir -p build/disc
-	python3 tools/extract_mode2.py "$<" "$@"
+	python3 tools/extract_mode2.py "$(BIN)" "$@"
 
 $(FILES)/.extracted: $(ISO)
 	@mkdir -p "$(FILES)"
@@ -79,3 +100,6 @@ offline-decomp-status:
 
 clean:
 	rm -rf build
+
+distclean: clean
+	rm -rf disc .disc.*.ok
