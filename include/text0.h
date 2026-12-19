@@ -31,6 +31,10 @@ void func_8001016C_de(SVECTOR *in, SVECTOR *out, s32 n);
 #endif
 void func_800101D4(SVECTOR *in, SVECTOR *out, s32 n);
 s32 func_8001047C(SVECTOR *in, UnkStruct_8001047C *out, u8 *flags, s32 n);
+/* One point through the GTE's rotation and translation onto the screen
+   (RTPS): its x and y into out's, its depth into out's vz (a word); the
+   GTE's flag returned (5F2F0's func_8006F310). */
+s32 func_80010704(SVECTOR *in, SVECTOR *out);
 /* m into the GTE's rotation and translation (handwritten); func_80010820
    the rotation alone (2B10C's func_8003AA94). */
 void func_80010750(UnkStruct_8009AA38 *m);

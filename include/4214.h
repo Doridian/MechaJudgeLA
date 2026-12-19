@@ -40,9 +40,31 @@ extern struct UnkStruct_80047088 *D_8009FA58[2]; /* one per player (356F8's func
    by stepping it on while it is below the end) and its end (D_8009FA28,
    D_8009F9C0): 3803C's func_80047BE8 and func_80049100; 4214 steps the
    second by 0x1C, 2B10C's func_8003C7B8 counts what is left. */
+/* libgpu's POLY_G4 with each corner's colour (and the code) as one word
+   (5F2F0's func_8006F21C). */
+typedef struct UnkStruct_8006F21C {
+    OTTag tag;
+    u32 unk4; /* r0, g0, b0, code */
+    s16 unk8; /* x0, y0 */
+    s16 unkA;
+    u32 unkC; /* r1, g1, b1 */
+    s16 unk10;
+    s16 unk12;
+    u32 unk14;
+    s16 unk18;
+    s16 unk1A;
+    u32 unk1C;
+    s16 unk20;
+    s16 unk22;
+} UnkStruct_8006F21C;
+SIZE_CHECK(UnkStruct_8006F21C, 0x24);
+
 typedef union UnkStruct_8009F9F0 {
     POLY_G4 g4;
     UnkStruct_80016E6C ft; /* 4214's textured ones (func_80016E6C) */
+    DR_TPAGE tpage; /* 5F2F0's func_8006F310 */
+    UnkStruct_8006F21C g4w;
+    LINE_F2 f2; /* 5F2F0's func_80072F7C */
     u8 unk0[0x34];
 } UnkStruct_8009F9F0;
 SIZE_CHECK(UnkStruct_8009F9F0, 0x34);
@@ -149,6 +171,10 @@ s32 func_80013F08(UnkStruct_8003CF6C *inst);
 void func_80014164(UnkStruct_8003B144 *where, UnkStruct_8009AA38 *in, UnkStruct_8009AA38 *out,
                    UnkStruct_8009AA38 *view);
 void func_8001428C(UnkStruct_8003CF6C *inst, UnkStruct_8003B144 *where);
+/* A sprite at a point on the screen (5F2F0's func_80070158: c1 and c2
+   colours, the rest not known). */
+void func_80014490(SVECTOR *pos, u32 c1, u32 c2, u8 arg3, s32 size, s32 arg5, s32 arg6);
+void func_8001484C(SVECTOR *pos, u32 c1, u32 c2, u8 arg3, s32 size, s32 arg5, s32 arg6);
 /* A polygon onto the screen (into ctx): whether it shows. */
 s32 func_80015B68(UnkStruct_8003A9A0 *poly, UnkStruct_80015830 *ctx, UnkStruct_8001484C *sizes, s32 depth);
 /* A polygon's primitive. */
