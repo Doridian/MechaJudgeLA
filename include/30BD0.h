@@ -119,7 +119,7 @@ typedef struct UnkStruct_80043430 {
 SIZE_CHECK(UnkStruct_80043430, 0xAC);
 
 void func_800403D0(UnkStruct_80040E60 *obj);
-void func_80040550(UnkStruct_80040E60 *obj, s32 n);
+s32 func_80040550(UnkStruct_80040E60 *obj, s32 n);
 void func_80040600(UnkStruct_80040E60 *obj, s32 d0, s32 d1, s32 d2);
 u8 func_80040734(UnkStruct_80040E60 *obj, UnkStruct_80044610 *pos);
 s32 func_80040874(s32 msg, UnkStruct_8003C14C *arg1, s32 arg2, s32 arg3);

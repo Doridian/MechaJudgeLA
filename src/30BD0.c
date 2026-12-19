@@ -33,7 +33,9 @@ void func_800403D0(UnkStruct_80040E60 *obj) {
     }
 }
 
-void func_80040550(UnkStruct_80040E60 *obj, s32 n) {
+/* fake: s32, though it returns nothing (func_80040A00's call only matches
+   so: $v0 is the call's) */
+s32 func_80040550(UnkStruct_80040E60 *obj, s32 n) {
     if (obj->unk6C->unk9 == 0) {
         return;
     }
@@ -186,7 +188,82 @@ s32 func_80040874(s32 msg, UnkStruct_8003C14C *arg1, s32 arg2, s32 arg3) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_80040A00);
+/* Moves this kind's objects (the list of its kind, 2B10C's D_800A1070). */
+void func_80040A00(UnkStruct_8003C14C *list, s32 dt) {
+    UnkStruct_80044610 pos;
+    UnkStruct_80040E60 *obj;
+    UnkStruct_8003CF6C *model;
+    s32 step;
+    s32 size;
+    s32 n;
+
+    step = dt * 16;
+    for (; list != NULL; list = list->unk0) {
+        if (list->unkF & 8) {
+            continue;
+        }
+        obj = (UnkStruct_80040E60 *) list;
+        if (obj->unk6C == NULL) {
+            continue;
+        }
+        if (obj->unk82 != 0) {
+            obj->unk70.vy += (obj->unk82 * step) >> 12;
+        }
+        if (obj->unk68 & 1) {
+            obj->unk0.unk34.unk24.unk0 += (obj->unk70.vx * step) >> 8;
+            obj->unk0.unk34.unk24.unk4 += (obj->unk70.vy * step) >> 8;
+            obj->unk0.unk34.unk24.unk8 += (obj->unk70.vz * step) >> 8;
+        }
+        if (obj->unk70.pad != 0) {
+            obj->unk0.unk12 += (obj->unk70.pad * step) >> 12;
+        }
+        if (!(obj->unk66 & 4)) {
+            obj->unk7A += (dt * obj->unk7E) >> 8;
+            obj->unk7C += (dt * obj->unk80) >> 8;
+        } else if (obj->unk7E != 0) {
+            obj->unk7A += (dt * obj->unk7E) >> 8;
+        }
+        if (obj->unk94 > 0 && (obj->unk66 & 0x30)) {
+            n = (obj->unk8E * dt) >> 8;
+            if (obj->unk66 & 0x100) {
+                func_80040550(obj, n);
+            } else {
+                func_80040600(obj, n, (obj->unk90 * dt) >> 8, (obj->unk92 * dt) >> 8);
+            }
+        }
+        if (obj->unk0.unk12 < 0x28) {
+            size = 0x500;
+        } else {
+            size = obj->unk0.unk12 << 5;
+        }
+        model = obj->unk0.unk1C != NULL ? obj->unk0.unk1C->unk34 : NULL;
+        if (model != NULL) {
+            if (!(obj->unk0.unk1A & 0x100)) {
+                goto plain;
+            }
+            func_80010820(&model->unk4.unk0);
+            /* one row: its place */
+            func_8001006C((UnkStruct_8009AA38 *) &obj->unk0.unk34.unk24, (UnkStruct_8009AA38 *) &pos, 1);
+            pos.unk0 = obj->unk0.unk34.unk24.unk0 + model->unk4.unk24.unk0;
+            pos.unk4 = obj->unk0.unk34.unk24.unk4 + model->unk4.unk24.unk4;
+            pos.unk8 = obj->unk0.unk34.unk24.unk8 + model->unk4.unk24.unk8;
+        } else {
+            if (!(obj->unk0.unk1A & 0x100) || obj->unk0.unk1C == NULL) {
+                goto plain;
+            }
+            func_80010820(&obj->unk0.unk1C->unk4.unk0.unk0);
+            func_8001006C((UnkStruct_8009AA38 *) &obj->unk0.unk34.unk24, (UnkStruct_8009AA38 *) &pos, 1);
+            pos.unk0 = obj->unk0.unk34.unk24.unk0 + obj->unk0.unk1C->unk4.unk0.unk24.unk0;
+            pos.unk4 = obj->unk0.unk34.unk24.unk4 + obj->unk0.unk1C->unk4.unk0.unk24.unk4;
+            pos.unk8 = obj->unk0.unk34.unk24.unk8 + obj->unk0.unk1C->unk4.unk0.unk24.unk8;
+        }
+        func_80049980(obj->unk6C, pos.unk0, pos.unk8, pos.unk4, size, size, obj->unk7A, obj->unk7C, 0);
+        continue;
+    plain:
+        func_80049980(obj->unk6C, obj->unk0.unk34.unk24.unk0, obj->unk0.unk34.unk24.unk8, obj->unk0.unk34.unk24.unk4,
+                      size, size, obj->unk7A, obj->unk7C, 0);
+    }
+}
 
 void func_80040DCC(UnkStruct_80040DCC *record) {
     UnkStruct_80040DCC *copy;
