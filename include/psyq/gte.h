@@ -174,6 +174,9 @@
 /* IR0 from a value (the interpolation factor, 4096 = 1.0) */
 #define gte_lddp(r0) __asm__ volatile("mtc2\t%0, $8" : : "r"(r0))
 
+/* RGB (and the code) from a CVECTOR */
+#define gte_ldrgb(r0) __asm__ volatile("lwc2\t$6, 0(%0)" : : "r"(r0))
+
 /* ---- commands ---- */
 
 #define GTE_COMMAND(word) __asm__ volatile("nop\n\tnop\n\t.word\t" #word)
@@ -189,6 +192,7 @@
 #define gte_rtir() GTE_COMMAND(0x4A49E012)   /* rotation * IR */
 #define gte_llv0() GTE_COMMAND(0x4A4A6012)   /* light matrix * V0 */
 #define gte_llv0tr() GTE_COMMAND(0x4A4A0012) /* light matrix * V0 + translation */
+#define gte_nccs() GTE_COMMAND(0x4B08041B)   /* normal colour of V0 with RGB */
 
 /* ---- storing results ---- */
 
@@ -255,6 +259,9 @@
 /* OTZ (the average depth) into a word */
 #define gte_stotz(r0) __asm__ volatile("swc2\t$7, 0(%0)" : : "r"(r0) : "memory")
 
+/* RGB2 into a CVECTOR */
+#define gte_strgb(r0) __asm__ volatile("swc2\t$22, 0(%0)" : : "r"(r0) : "memory")
+
 /* SXY0-SXY2 into a POLY_G4's (or POLY_G3's) first three corners */
 #define gte_stsxy3_g4(r0)                                                           \
     __asm__ volatile("swc2\t$12, 8(%0)\n\t"                                         \
@@ -307,8 +314,10 @@
 #define gte_ldtr_v(...) port_gte_ldtr_v(__VA_ARGS__)
 #define gte_ldv0(...) port_gte_ldv0(__VA_ARGS__)
 #define gte_ldv3(...) port_gte_ldv3(__VA_ARGS__)
+#define gte_ldrgb(...) port_gte_ldrgb(__VA_ARGS__)
 #define gte_llv0(...) port_gte_llv0(__VA_ARGS__)
 #define gte_llv0tr(...) port_gte_llv0tr(__VA_ARGS__)
+#define gte_nccs(...) port_gte_nccs(__VA_ARGS__)
 #define gte_nclip(...) port_gte_nclip(__VA_ARGS__)
 #define gte_rtir(...) port_gte_rtir(__VA_ARGS__)
 #define gte_rtps(...) port_gte_rtps(__VA_ARGS__)
@@ -320,6 +329,7 @@
 #define gte_stlvnl(...) port_gte_stlvnl(__VA_ARGS__)
 #define gte_stopz(...) port_gte_stopz(__VA_ARGS__)
 #define gte_stotz(...) port_gte_stotz(__VA_ARGS__)
+#define gte_strgb(...) port_gte_strgb(__VA_ARGS__)
 #define gte_stsv(...) port_gte_stsv(__VA_ARGS__)
 #define gte_stsxy(...) port_gte_stsxy(__VA_ARGS__)
 #define gte_stsxy3(...) port_gte_stsxy3(__VA_ARGS__)
@@ -346,6 +356,7 @@
 #define gte_ldclmv(r0)
 #define gte_ldsv_s(r0)
 #define gte_lddp(r0)
+#define gte_ldrgb(r0)
 #define gte_rtps()
 #define gte_rtpt()
 #define gte_nclip()
@@ -357,6 +368,7 @@
 #define gte_rtir()
 #define gte_llv0()
 #define gte_llv0tr()
+#define gte_nccs()
 #define gte_stclmv(r0)
 #define gte_stsv(r0)
 #define gte_stlvl(r0)
@@ -366,6 +378,7 @@
 #define gte_stsxy3(r0, r1, r2)
 #define gte_stopz(r0)
 #define gte_stotz(r0)
+#define gte_strgb(r0)
 #define gte_stsxy3_g4(r0)
 #define gte_stsxy3_gt4(r0)
 #define gte_stsxy3_gt3(r0)

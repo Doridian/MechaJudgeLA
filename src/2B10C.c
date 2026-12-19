@@ -136,15 +136,15 @@ s32 func_8003AA94(s32 msg, UnkStruct_8003BA50 *arg1, UnkStruct_8003AA94 *arg2) {
     p = arg1->unkC8.unk0;
     g = mesh->unk14;
     if (src->unk4 != NULL) {
-        mats[0].unk0.unk0[0][0] = D_8009AA38.unk0.unk0[0][0];
-        mats[0].unk0.unk0[0][1] = D_8009AA38.unk0.unk0[0][1];
-        mats[0].unk0.unk0[0][2] = D_8009AA38.unk0.unk0[0][2];
-        mats[0].unk0.unk0[1][0] = D_8009AA38.unk0.unk0[1][0];
-        mats[0].unk0.unk0[1][1] = D_8009AA38.unk0.unk0[1][1];
-        mats[0].unk0.unk0[1][2] = D_8009AA38.unk0.unk0[1][2];
-        mats[0].unk0.unk0[2][0] = D_8009AA38.unk0.unk0[2][0];
-        mats[0].unk0.unk0[2][1] = D_8009AA38.unk0.unk0[2][1];
-        mats[0].unk0.unk0[2][2] = D_8009AA38.unk0.unk0[2][2];
+        mats[0].unk0.unk0[0].unk0 = D_8009AA38.unk0.unk0[0].unk0;
+        mats[0].unk0.unk0[0].unk4 = D_8009AA38.unk0.unk0[0].unk4;
+        mats[0].unk0.unk0[0].unk8 = D_8009AA38.unk0.unk0[0].unk8;
+        mats[0].unk0.unk0[1].unk0 = D_8009AA38.unk0.unk0[1].unk0;
+        mats[0].unk0.unk0[1].unk4 = D_8009AA38.unk0.unk0[1].unk4;
+        mats[0].unk0.unk0[1].unk8 = D_8009AA38.unk0.unk0[1].unk8;
+        mats[0].unk0.unk0[2].unk0 = D_8009AA38.unk0.unk0[2].unk0;
+        mats[0].unk0.unk0[2].unk4 = D_8009AA38.unk0.unk0[2].unk4;
+        mats[0].unk0.unk0[2].unk8 = D_8009AA38.unk0.unk0[2].unk8;
         mats[0].unk24.unk0 = D_8009AA38.unk24.unk0;
         mats[0].unk24.unk4 = D_8009AA38.unk24.unk4;
         mats[0].unk24.unk8 = D_8009AA38.unk24.unk8;
@@ -194,7 +194,7 @@ s32 func_8003AA94(s32 msg, UnkStruct_8003BA50 *arg1, UnkStruct_8003AA94 *arg2) {
             parent = &mats[depth - 1];
             mat = &mats[depth];
             func_80010820(&parent->unk0);
-            func_8001006C(&m, mat, 4);
+            func_8001006C(m.unk0.unk0, mat->unk0.unk0, 4);
             mat->unk24.unk0 += parent->unk24.unk0;
             mat->unk24.unk4 += parent->unk24.unk4;
             mat->unk24.unk8 += parent->unk24.unk8;
@@ -676,7 +676,7 @@ s32 func_8003BFD0(s32 *chunk, s32 size) {
                 func_8006EAF0((UnkStruct_8003C2A4 *) chunk);
                 break;
             case 0x5A:
-                func_8004C884((UnkStruct_8003C2A4 *) chunk);
+                func_8004C884((UnkStruct_8004C920 *) chunk);
                 break;
             case 0x5B:
                 func_8003BC7C((UnkStruct_8003BC7C *) chunk);
@@ -708,15 +708,15 @@ void func_8003C110(UnkStruct_80019C38 *arg0) {
 void func_8003C14C(UnkStruct_8003C14C *obj, UnkStruct_8003C2A4 *record) {
     obj->unk6 = record->unk15;
     obj->unk11 = record->unk16;
-    obj->unk34.unk0.unk0[0][0] = D_8009AA38.unk0.unk0[0][0];
-    obj->unk34.unk0.unk0[0][1] = D_8009AA38.unk0.unk0[0][1];
-    obj->unk34.unk0.unk0[0][2] = D_8009AA38.unk0.unk0[0][2];
-    obj->unk34.unk0.unk0[1][0] = D_8009AA38.unk0.unk0[1][0];
-    obj->unk34.unk0.unk0[1][1] = D_8009AA38.unk0.unk0[1][1];
-    obj->unk34.unk0.unk0[1][2] = D_8009AA38.unk0.unk0[1][2];
-    obj->unk34.unk0.unk0[2][0] = D_8009AA38.unk0.unk0[2][0];
-    obj->unk34.unk0.unk0[2][1] = D_8009AA38.unk0.unk0[2][1];
-    obj->unk34.unk0.unk0[2][2] = D_8009AA38.unk0.unk0[2][2];
+    obj->unk34.unk0.unk0[0].unk0 = D_8009AA38.unk0.unk0[0].unk0;
+    obj->unk34.unk0.unk0[0].unk4 = D_8009AA38.unk0.unk0[0].unk4;
+    obj->unk34.unk0.unk0[0].unk8 = D_8009AA38.unk0.unk0[0].unk8;
+    obj->unk34.unk0.unk0[1].unk0 = D_8009AA38.unk0.unk0[1].unk0;
+    obj->unk34.unk0.unk0[1].unk4 = D_8009AA38.unk0.unk0[1].unk4;
+    obj->unk34.unk0.unk0[1].unk8 = D_8009AA38.unk0.unk0[1].unk8;
+    obj->unk34.unk0.unk0[2].unk0 = D_8009AA38.unk0.unk0[2].unk0;
+    obj->unk34.unk0.unk0[2].unk4 = D_8009AA38.unk0.unk0[2].unk4;
+    obj->unk34.unk0.unk0[2].unk8 = D_8009AA38.unk0.unk0[2].unk8;
     obj->unk28.unk0 = 0;
     obj->unk28.unk4 = 0;
     obj->unk28.unk8 = 0;
@@ -751,9 +751,9 @@ u8 func_8003C2A4(UnkStruct_8003C2A4 *record) {
     b->unk49 = 4;
     func_800188D0(record->unk18, -record->unk1A, 0, &m);
     b->unk10 = record->unk8;
-    b->unk10.unk0 += ((m.unk0[2][0] >> 4) * record->unk1C) >> 8;
-    b->unk10.unk4 = func_80066F78(&record->unk8, 0, 0, 0) + (((m.unk0[2][1] >> 4) * record->unk1C) >> 8);
-    b->unk10.unk8 += ((m.unk0[2][2] >> 4) * record->unk1C) >> 8;
+    b->unk10.unk0 += ((m.unk0[2].unk0 >> 4) * record->unk1C) >> 8;
+    b->unk10.unk4 = func_80066F78(&record->unk8, 0, 0, 0) + (((m.unk0[2].unk4 >> 4) * record->unk1C) >> 8);
+    b->unk10.unk8 += ((m.unk0[2].unk8 >> 4) * record->unk1C) >> 8;
     func_8003FD74(record->unk14, D_8009F310, NULL, b);
     if (D_800A7040[D_8009F310][record->unk14] != NULL && (D_800A7040[D_8009F310][record->unk14]->unk32 & 1)) {
         return 1;
@@ -1014,7 +1014,7 @@ INCLUDE_ASM("asm/nonmatchings/2B10C", func_8003CDAC);
 
 void func_8003CE30(UnkStruct_8003CF6C *arg0, u32 index, UnkStruct_80044610 *out) {
     UnkStruct_8003CDAC *p;
-    UnkStruct_8003CED8 *pt;
+    SVECTOR *pt;
     u8 k;
 
     if (index < 4) {
@@ -1030,9 +1030,9 @@ void func_8003CE30(UnkStruct_8003CF6C *arg0, u32 index, UnkStruct_80044610 *out)
             pt = &p->unk1C->unk4[arg0->unk48]->unk4[k];
             if (k != 0xFF) {
             found:
-                out->unk0 = pt->unk0 << 4;
-                out->unk4 = pt->unk2 << 4;
-                out->unk8 = pt->unk4 << 4;
+                out->unk0 = pt->vx << 4;
+                out->unk4 = pt->vy << 4;
+                out->unk8 = pt->vz << 4;
                 return;
             }
         }
@@ -1089,7 +1089,7 @@ void func_8003D0AC(void) {
 
 void func_8003D0F0(UnkStruct_8003CF6C *arg0, s8 index, u8 random, UnkStruct_80044610 *out) {
     UnkStruct_8003CDAC *mesh;
-    UnkStruct_8003CED8 *pt;
+    SVECTOR *pt;
     s32 n;
 
     mesh = arg0->unk0;
@@ -1102,11 +1102,11 @@ void func_8003D0F0(UnkStruct_8003CF6C *arg0, s8 index, u8 random, UnkStruct_8004
                 func_8003CE30(arg0, index, out);
                 return;
             }
-            pt = &arg0->unk0->unk34[arg0->unk48 * 2 + 1];
+            pt = &arg0->unk0->unk34->unk8[arg0->unk48].unk0;
         }
-        out->unk0 = pt->unk0 << 4;
-        out->unk4 = pt->unk2 << 4;
-        out->unk8 = pt->unk4 << 4;
+        out->unk0 = pt->vx << 4;
+        out->unk4 = pt->vy << 4;
+        out->unk8 = pt->vz << 4;
     } else {
         *out = arg0->unk34;
     }
@@ -1131,28 +1131,28 @@ void func_8003D240(void) {
                 *g->unk34 = g->unk4.unk1.unk0->unk28;
                 g->unk39 |= 2;
             } else {
-                t.unk0.unk0[0][0] = g->unk4.unk1.unk0->unk28.unk4.unk0.unk0[0][0];
-                t.unk0.unk0[0][1] = g->unk4.unk1.unk0->unk28.unk4.unk0.unk0[0][1];
-                t.unk0.unk0[0][2] = g->unk4.unk1.unk0->unk28.unk4.unk0.unk0[0][2];
-                t.unk0.unk0[1][0] = g->unk4.unk1.unk0->unk28.unk4.unk0.unk0[1][0];
-                t.unk0.unk0[1][1] = g->unk4.unk1.unk0->unk28.unk4.unk0.unk0[1][1];
-                t.unk0.unk0[1][2] = g->unk4.unk1.unk0->unk28.unk4.unk0.unk0[1][2];
-                t.unk0.unk0[2][0] = g->unk4.unk1.unk0->unk28.unk4.unk0.unk0[2][0];
-                t.unk0.unk0[2][1] = g->unk4.unk1.unk0->unk28.unk4.unk0.unk0[2][1];
-                t.unk0.unk0[2][2] = g->unk4.unk1.unk0->unk28.unk4.unk0.unk0[2][2];
+                t.unk0.unk0[0].unk0 = g->unk4.unk1.unk0->unk28.unk4.unk0.unk0[0].unk0;
+                t.unk0.unk0[0].unk4 = g->unk4.unk1.unk0->unk28.unk4.unk0.unk0[0].unk4;
+                t.unk0.unk0[0].unk8 = g->unk4.unk1.unk0->unk28.unk4.unk0.unk0[0].unk8;
+                t.unk0.unk0[1].unk0 = g->unk4.unk1.unk0->unk28.unk4.unk0.unk0[1].unk0;
+                t.unk0.unk0[1].unk4 = g->unk4.unk1.unk0->unk28.unk4.unk0.unk0[1].unk4;
+                t.unk0.unk0[1].unk8 = g->unk4.unk1.unk0->unk28.unk4.unk0.unk0[1].unk8;
+                t.unk0.unk0[2].unk0 = g->unk4.unk1.unk0->unk28.unk4.unk0.unk0[2].unk0;
+                t.unk0.unk0[2].unk4 = g->unk4.unk1.unk0->unk28.unk4.unk0.unk0[2].unk4;
+                t.unk0.unk0[2].unk8 = g->unk4.unk1.unk0->unk28.unk4.unk0.unk0[2].unk8;
                 t.unk24.unk0 = g->unk4.unk1.unk0->unk28.unk4.unk24.unk0;
                 t.unk24.unk4 = g->unk4.unk1.unk0->unk28.unk4.unk24.unk4;
                 t.unk24.unk8 = g->unk4.unk1.unk0->unk28.unk4.unk24.unk8;
                 func_8003D0F0(&g->unk4.unk1.unk0->unk28, -1, 0, &g->unk4.unk0.unk24);
-                g->unk4.unk0.unk0.unk0[0][0] = t.unk0.unk0[0][0];
-                g->unk4.unk0.unk0.unk0[0][1] = t.unk0.unk0[0][1];
-                g->unk4.unk0.unk0.unk0[0][2] = t.unk0.unk0[0][2];
-                g->unk4.unk0.unk0.unk0[1][0] = t.unk0.unk0[1][0];
-                g->unk4.unk0.unk0.unk0[1][1] = t.unk0.unk0[1][1];
-                g->unk4.unk0.unk0.unk0[1][2] = t.unk0.unk0[1][2];
-                g->unk4.unk0.unk0.unk0[2][0] = t.unk0.unk0[2][0];
-                g->unk4.unk0.unk0.unk0[2][1] = t.unk0.unk0[2][1];
-                g->unk4.unk0.unk0.unk0[2][2] = t.unk0.unk0[2][2];
+                g->unk4.unk0.unk0.unk0[0].unk0 = t.unk0.unk0[0].unk0;
+                g->unk4.unk0.unk0.unk0[0].unk4 = t.unk0.unk0[0].unk4;
+                g->unk4.unk0.unk0.unk0[0].unk8 = t.unk0.unk0[0].unk8;
+                g->unk4.unk0.unk0.unk0[1].unk0 = t.unk0.unk0[1].unk0;
+                g->unk4.unk0.unk0.unk0[1].unk4 = t.unk0.unk0[1].unk4;
+                g->unk4.unk0.unk0.unk0[1].unk8 = t.unk0.unk0[1].unk8;
+                g->unk4.unk0.unk0.unk0[2].unk0 = t.unk0.unk0[2].unk0;
+                g->unk4.unk0.unk0.unk0[2].unk4 = t.unk0.unk0[2].unk4;
+                g->unk4.unk0.unk0.unk0[2].unk8 = t.unk0.unk0[2].unk8;
                 g->unk4.unk0.unk24.unk0 += t.unk24.unk0;
                 g->unk4.unk0.unk24.unk4 += t.unk24.unk4;
                 g->unk4.unk0.unk24.unk8 += t.unk24.unk8;
@@ -1165,15 +1165,15 @@ void func_8003D240(void) {
             g->unk39 |= 8;
         }
         if (g->unk34 != NULL && (g->unk39 & 2) && (g->unk39 & 8)) {
-            g->unk4.unk0.unk0.unk0[0][0] = g->unk34->unk4.unk0.unk0[0][0];
-            g->unk4.unk0.unk0.unk0[0][1] = g->unk34->unk4.unk0.unk0[0][1];
-            g->unk4.unk0.unk0.unk0[0][2] = g->unk34->unk4.unk0.unk0[0][2];
-            g->unk4.unk0.unk0.unk0[1][0] = g->unk34->unk4.unk0.unk0[1][0];
-            g->unk4.unk0.unk0.unk0[1][1] = g->unk34->unk4.unk0.unk0[1][1];
-            g->unk4.unk0.unk0.unk0[1][2] = g->unk34->unk4.unk0.unk0[1][2];
-            g->unk4.unk0.unk0.unk0[2][0] = g->unk34->unk4.unk0.unk0[2][0];
-            g->unk4.unk0.unk0.unk0[2][1] = g->unk34->unk4.unk0.unk0[2][1];
-            g->unk4.unk0.unk0.unk0[2][2] = g->unk34->unk4.unk0.unk0[2][2];
+            g->unk4.unk0.unk0.unk0[0].unk0 = g->unk34->unk4.unk0.unk0[0].unk0;
+            g->unk4.unk0.unk0.unk0[0].unk4 = g->unk34->unk4.unk0.unk0[0].unk4;
+            g->unk4.unk0.unk0.unk0[0].unk8 = g->unk34->unk4.unk0.unk0[0].unk8;
+            g->unk4.unk0.unk0.unk0[1].unk0 = g->unk34->unk4.unk0.unk0[1].unk0;
+            g->unk4.unk0.unk0.unk0[1].unk4 = g->unk34->unk4.unk0.unk0[1].unk4;
+            g->unk4.unk0.unk0.unk0[1].unk8 = g->unk34->unk4.unk0.unk0[1].unk8;
+            g->unk4.unk0.unk0.unk0[2].unk0 = g->unk34->unk4.unk0.unk0[2].unk0;
+            g->unk4.unk0.unk0.unk0[2].unk4 = g->unk34->unk4.unk0.unk0[2].unk4;
+            g->unk4.unk0.unk0.unk0[2].unk8 = g->unk34->unk4.unk0.unk0[2].unk8;
             g->unk4.unk0.unk24.unk0 = g->unk34->unk4.unk24.unk0;
             g->unk4.unk0.unk24.unk4 = g->unk34->unk4.unk24.unk4;
             g->unk4.unk0.unk24.unk8 = g->unk34->unk4.unk24.unk8;
@@ -1235,25 +1235,25 @@ UnkStruct_8003C980 *func_8003D680(UnkStruct_8003BA50 *arg0, u8 index, s32 table,
         g->unk40.unk1[1] = 0;
         g->unk40.unk1[0] = 0;
         if (arg3 != NULL && (arg3->unk49 & 8)) {
-            g->unk4.unk0.unk0.unk0[0][0] = arg3->unk1C[0];
-            g->unk4.unk0.unk0.unk0[0][1] = arg3->unk1C[1];
-            g->unk4.unk0.unk0.unk0[0][2] = arg3->unk1C[2];
-            g->unk4.unk0.unk0.unk0[1][0] = arg3->unk1C[3];
-            g->unk4.unk0.unk0.unk0[1][1] = arg3->unk1C[4];
-            g->unk4.unk0.unk0.unk0[1][2] = arg3->unk1C[5];
-            g->unk4.unk0.unk0.unk0[2][0] = arg3->unk1C[6];
-            g->unk4.unk0.unk0.unk0[2][1] = arg3->unk1C[7];
-            g->unk4.unk0.unk0.unk0[2][2] = arg3->unk1C[8];
+            g->unk4.unk0.unk0.unk0[0].unk0 = arg3->unk1C[0];
+            g->unk4.unk0.unk0.unk0[0].unk4 = arg3->unk1C[1];
+            g->unk4.unk0.unk0.unk0[0].unk8 = arg3->unk1C[2];
+            g->unk4.unk0.unk0.unk0[1].unk0 = arg3->unk1C[3];
+            g->unk4.unk0.unk0.unk0[1].unk4 = arg3->unk1C[4];
+            g->unk4.unk0.unk0.unk0[1].unk8 = arg3->unk1C[5];
+            g->unk4.unk0.unk0.unk0[2].unk0 = arg3->unk1C[6];
+            g->unk4.unk0.unk0.unk0[2].unk4 = arg3->unk1C[7];
+            g->unk4.unk0.unk0.unk0[2].unk8 = arg3->unk1C[8];
         } else {
-            g->unk4.unk0.unk0.unk0[0][0] = D_8009AA38.unk0.unk0[0][0];
-            g->unk4.unk0.unk0.unk0[0][1] = D_8009AA38.unk0.unk0[0][1];
-            g->unk4.unk0.unk0.unk0[0][2] = D_8009AA38.unk0.unk0[0][2];
-            g->unk4.unk0.unk0.unk0[1][0] = D_8009AA38.unk0.unk0[1][0];
-            g->unk4.unk0.unk0.unk0[1][1] = D_8009AA38.unk0.unk0[1][1];
-            g->unk4.unk0.unk0.unk0[1][2] = D_8009AA38.unk0.unk0[1][2];
-            g->unk4.unk0.unk0.unk0[2][0] = D_8009AA38.unk0.unk0[2][0];
-            g->unk4.unk0.unk0.unk0[2][1] = D_8009AA38.unk0.unk0[2][1];
-            g->unk4.unk0.unk0.unk0[2][2] = D_8009AA38.unk0.unk0[2][2];
+            g->unk4.unk0.unk0.unk0[0].unk0 = D_8009AA38.unk0.unk0[0].unk0;
+            g->unk4.unk0.unk0.unk0[0].unk4 = D_8009AA38.unk0.unk0[0].unk4;
+            g->unk4.unk0.unk0.unk0[0].unk8 = D_8009AA38.unk0.unk0[0].unk8;
+            g->unk4.unk0.unk0.unk0[1].unk0 = D_8009AA38.unk0.unk0[1].unk0;
+            g->unk4.unk0.unk0.unk0[1].unk4 = D_8009AA38.unk0.unk0[1].unk4;
+            g->unk4.unk0.unk0.unk0[1].unk8 = D_8009AA38.unk0.unk0[1].unk8;
+            g->unk4.unk0.unk0.unk0[2].unk0 = D_8009AA38.unk0.unk0[2].unk0;
+            g->unk4.unk0.unk0.unk0[2].unk4 = D_8009AA38.unk0.unk0[2].unk4;
+            g->unk4.unk0.unk0.unk0[2].unk8 = D_8009AA38.unk0.unk0[2].unk8;
         }
         g->unk38 = 1;
     }

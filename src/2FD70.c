@@ -274,7 +274,7 @@ void func_8003FD10(s32 msg, UnkStruct_8003BA50 *arg1, s32 index) {
     }
 }
 
-void func_8003FD6C(void) {
+void func_8003FD6C(s32 key, s32 what, s32 arg) {
 }
 
 UnkStruct_8003FD74 *func_8003FD74(u8 index, s32 table, UnkStruct_8003BA50 *arg2, UnkStruct_8003D680 *arg3) {

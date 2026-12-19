@@ -247,7 +247,7 @@ void func_80040A00(UnkStruct_8003C14C *list, s32 dt) {
             }
             func_80010820(&model->unk4.unk0);
             /* one row: its place */
-            func_8001006C((UnkStruct_8009AA38 *) &obj->unk0.unk34.unk24, (UnkStruct_8009AA38 *) &pos, 1);
+            func_8001006C(&obj->unk0.unk34.unk24, &pos, 1);
             pos.unk0 = obj->unk0.unk34.unk24.unk0 + model->unk4.unk24.unk0;
             pos.unk4 = obj->unk0.unk34.unk24.unk4 + model->unk4.unk24.unk4;
             pos.unk8 = obj->unk0.unk34.unk24.unk8 + model->unk4.unk24.unk8;
@@ -256,7 +256,7 @@ void func_80040A00(UnkStruct_8003C14C *list, s32 dt) {
                 goto plain;
             }
             func_80010820(&obj->unk0.unk1C->unk4.unk0.unk0);
-            func_8001006C((UnkStruct_8009AA38 *) &obj->unk0.unk34.unk24, (UnkStruct_8009AA38 *) &pos, 1);
+            func_8001006C(&obj->unk0.unk34.unk24, &pos, 1);
             pos.unk0 = obj->unk0.unk34.unk24.unk0 + obj->unk0.unk1C->unk4.unk0.unk24.unk0;
             pos.unk4 = obj->unk0.unk34.unk24.unk4 + obj->unk0.unk1C->unk4.unk0.unk24.unk4;
             pos.unk8 = obj->unk0.unk34.unk24.unk8 + obj->unk0.unk1C->unk4.unk0.unk24.unk8;
@@ -299,9 +299,9 @@ UnkStruct_80040E60 *func_80040E60(UnkStruct_80040DCC *record) {
     obj->unk64 = record->unk34;
     obj->unk0.unk12 = record->unk36;
     func_800188D0(record->unk38, -record->unk3A, 0, &m);
-    obj->unk70.vx = ((m.unk0[2][0] >> 4) * record->unk3C.unk1.unk0) >> 12;
-    obj->unk70.vy = ((m.unk0[2][1] >> 4) * record->unk3C.unk1.unk0) >> 12;
-    obj->unk70.vz = ((m.unk0[2][2] >> 4) * record->unk3C.unk1.unk0) >> 12;
+    obj->unk70.vx = ((m.unk0[2].unk0 >> 4) * record->unk3C.unk1.unk0) >> 12;
+    obj->unk70.vy = ((m.unk0[2].unk4 >> 4) * record->unk3C.unk1.unk0) >> 12;
+    obj->unk70.vz = ((m.unk0[2].unk8 >> 4) * record->unk3C.unk1.unk0) >> 12;
     obj->unk82 = record->unk3C.unk1.unk2;
     obj->unk70.pad = record->unk4A;
     obj->unk66 = record->unk56;
@@ -597,7 +597,7 @@ void func_80042AF4(UnkStruct_80043430 *obj, UnkStruct_80042764 *src, s32 arg2) {
             dist = obj->unk82;
         }
         func_800188D0(angle, r, 0, &m);
-        dir = *(UnkStruct_80044610 *) m.unk0[1];
+        dir = m.unk0[1];
         if (obj->unkA0 == 0) {
             p->unk4.vx = 0;
             p->unk4.vy = 0;
@@ -789,9 +789,9 @@ u8 func_80043430(UnkStruct_80043430 *obj, UnkStruct_8003C2A4 *arg1) {
     obj->unk8D = record->unk5B;
     obj->unkA0 = record->unk5C;
     func_800188D0(record->unk3E, -record->unk40, 0, &m);
-    obj->unk76 = ((m.unk0[2][0] >> 4) * record->unk42) >> 12;
-    obj->unk78 = ((m.unk0[2][1] >> 4) * record->unk42) >> 12;
-    obj->unk7A = ((m.unk0[2][2] >> 4) * record->unk42) >> 12;
+    obj->unk76 = ((m.unk0[2].unk0 >> 4) * record->unk42) >> 12;
+    obj->unk78 = ((m.unk0[2].unk4 >> 4) * record->unk42) >> 12;
+    obj->unk7A = ((m.unk0[2].unk8 >> 4) * record->unk42) >> 12;
     obj->unk6C = func_80017EBC(obj->unk8A * sizeof(UnkStruct_80042764), 1);
     if (obj->unk6C == NULL) {
         return 0;
