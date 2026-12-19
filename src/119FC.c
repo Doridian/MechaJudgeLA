@@ -130,6 +130,7 @@ void func_800212F8(UnkStruct_800A8EA8 *transfer) {
     D_800A8EA8[D_8009F998].unkC = transfer->unkC;
     D_800A8EA8[D_8009F998].unk10 = transfer->unk10;
     D_800A8EA8[D_8009F998].unk14 = transfer->unk14;
+#if VERSION_US
     if (D_8009F998 == D_8009FA80) {
         func_80021490(transfer);
     }
@@ -137,6 +138,21 @@ void func_800212F8(UnkStruct_800A8EA8 *transfer) {
     if (D_8009F998 >= 9) {
         D_8009F998 = 0;
     }
+#else
+    /* eu, de: the end moves on before the transfer starts */
+    if (D_8009F998 == D_8009FA80) {
+        D_8009F998++;
+        if (D_8009F998 >= 9) {
+            D_8009F998 = 0;
+        }
+        func_80021490(transfer);
+    } else {
+        D_8009F998++;
+        if (D_8009F998 >= 9) {
+            D_8009F998 = 0;
+        }
+    }
+#endif
 }
 
 /* LIBSPU's transfer callback (func_800211FC). */

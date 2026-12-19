@@ -36,6 +36,7 @@ typedef struct UnkStruct_800219EC {
     u8 unk1[3];
     UnkStruct_80021AD0 unk4[1]; /* unk0 of them */
 } UnkStruct_800219EC;
+SIZE_CHECK(UnkStruct_800219EC, 0x18); /* (the part known) */
 
 /* A bank, as it is loaded: its groups, at the offsets unk10, and its
    samples, unkC bytes sent to the SPU (func_80021CB0). */
@@ -47,6 +48,7 @@ typedef struct UnkStruct_80021CB0 {
     s32 unkC; /* the samples' size */
     s32 unk10[1]; /* the groups' offsets from the bank, 0 for none */
 } UnkStruct_80021CB0;
+SIZE_CHECK(UnkStruct_80021CB0, 0x14); /* (the part known) */
 
 /* A voice of the SPU as 119FC plays it, 0x1C bytes. */
 typedef struct UnkStruct_800A07B4 {
