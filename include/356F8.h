@@ -7,6 +7,7 @@
 #define OBJ_356F8_H
 
 #include "common.h"
+#include "game/player.h"
 
 struct UnkStruct_800A1160;
 
@@ -134,20 +135,6 @@ typedef struct UnkStruct_800A10E0 {
     UnkStruct_8004749C unkC; /* its voice */
 } UnkStruct_800A10E0;
 SIZE_CHECK(UnkStruct_800A10E0, 0x14);
-
-/* What func_800471C4 reads of an object's unkAC: which player (0 or 1). */
-typedef struct UnkStruct_800471C4 {
-    u8 unk0[0xC1];
-    s8 unkC1; /* the player: 0 or 1 */
-} UnkStruct_800471C4;
-SIZE_CHECK(UnkStruct_800471C4, 0xC2); /* (the part known) */
-
-/* An object a sound comes from (func_80047088): the part known. */
-typedef struct UnkStruct_80047088 {
-    u8 unk0[0xAC];
-    UnkStruct_800471C4 *unkAC;
-} UnkStruct_80047088;
-SIZE_CHECK(UnkStruct_80047088, 0xB0); /* (the part known) */
 
 /* What func_80047344 makes a bank from. */
 typedef struct UnkStruct_80047344 {

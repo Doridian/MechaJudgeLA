@@ -46,4 +46,41 @@ extern s32 D_8009FA0C;
 extern s32 D_8009FAA4; /* a count of frames */
 extern s32 D_8009FACC; /* below 0x82: 356F8's func_80046C84's id (3803C's func_80049260) */
 
+/* What D_8009F9EC's unk134 points to: the part known. */
+typedef struct UnkStruct_80047F30 {
+    u8 unk0[0xA4];
+    s32 unkA4; /* unkA4 * unkA8: a bar's length in 0x10000ths (3803C's func_80047F30) */
+    s32 unkA8;
+} UnkStruct_80047F30;
+SIZE_CHECK(UnkStruct_80047F30, 0xAC); /* (the part known) */
+
+/* An object 3803C's func_80047F30 draws the bars of, when there is one:
+   the part known. */
+typedef struct UnkStruct_8009F9EC {
+    u8 unk0[0x1C];
+    s16 unk1C; /* what is left of unk1E */
+    s16 unk1E;
+    u8 unk20[0x114];
+    UnkStruct_80047F30 *unk134;
+} UnkStruct_8009F9EC;
+SIZE_CHECK(UnkStruct_8009F9EC, 0x138); /* (the part known) */
+
+/* What 3803C's func_80047F30 shows (228E4 changes it): the part known. */
+typedef struct UnkStruct_8009FA94 {
+    u8 unk0[0x4C];
+    s32 unk4C; /* shown from 1 ("L%02d") */
+    u8 unk50[0xC];
+    s32 unk5C; /* 1: func_80047F30 shows the numbers */
+    u8 unk60[4];
+    s32 unk64[2]; /* one per player ("%03ld") */
+    s32 unk6C[2][2]; /* two per player ("%02ld/%02ld") */
+    u8 unk7C[8];
+    s32 unk84; /* unk84 + unk88 below 4: the first number blinks */
+    s32 unk88;
+} UnkStruct_8009FA94;
+SIZE_CHECK(UnkStruct_8009FA94, 0x8C); /* (the part known) */
+
+extern UnkStruct_8009F9EC *D_8009F9EC;
+extern UnkStruct_8009FA94 *D_8009FA94;
+
 #endif /* OBJ_4214_H */
