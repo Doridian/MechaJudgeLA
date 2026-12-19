@@ -1064,13 +1064,10 @@ s32 func_800472E8(s32 key) {
     return i;
 }
 
-#ifdef NON_MATCHING
-/* 33 differing words (us 33, eu 33, de 33): the registers of index and i */
 s32 func_80047344(UnkStruct_80047344 *arg0, s32 key) {
     s32 index;
     s32 i;
     s32 id;
-    u8 *p;
     UnkStruct_800A7938 *b;
 
     index = func_800472E8((u8) key);
@@ -1091,8 +1088,8 @@ s32 func_80047344(UnkStruct_80047344 *arg0, s32 key) {
         arg0->unk5 = 4;
     }
     b->unk14 = arg0->unk5;
-    b->unk16 = key;
     b->unk15 = arg0->unk6;
+    b->unk16 = key;
     for (i = 0; i < 4; i++) {
         id = arg0->unk8[i];
         if (id > 0) {
@@ -1100,20 +1097,15 @@ s32 func_80047344(UnkStruct_80047344 *arg0, s32 key) {
                 if (id < 0x82) {
                     D_800A18D0[id - 0x46] = index;
                 }
+            } else if (arg0->unk7 == 1) {
+                D_800A1830[id] = index;
             } else {
-                p = &D_800A1880[id];
-                if (arg0->unk7 == 1) {
-                    p = &D_800A1830[id];
-                }
-                *p = index;
+                D_800A1880[id] = index;
             }
         }
     }
     return index;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/356F8", func_80047344);
-#endif
 
 void func_8004749C(UnkStruct_8004749C *arg0, UnkStruct_800AACC8 *voice) {
     if (voice != NULL && arg0 != NULL) {
