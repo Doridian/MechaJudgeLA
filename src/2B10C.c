@@ -325,8 +325,9 @@ void func_8003B3F8(UnkStruct_8003C14C *obj, u8 index, s32 table) {
 }
 
 /* Puts the object at the head of its kind's list of D_800A1070. */
-/* fake: i is a parameter, as kind 0x5B leaves it what $a1 holds */
-void func_8003B44C(UnkStruct_8003C14C *arg0, s32 i) {
+void func_8003B44C(UnkStruct_8003C14C *arg0) {
+    s32 i;
+
     arg0->unk0 = NULL;
     switch (arg0->unk20->unk4) {
         case 0x5D:

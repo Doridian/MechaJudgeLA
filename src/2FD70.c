@@ -26,10 +26,6 @@ UnkStruct_800194DC *D_8009F70C; /* a pool of 0x100 UnkStruct_8003FA34 */
 s32 D_8009F9B8;
 s32 D_8009FAA0;
 
-#ifdef NON_MATCHING
-/* 1 differing word (us 1, eu 1, de 1): 2B10C's func_8003B44C (a fake
-   with a second parameter) is called with only the object: no C passes
-   nothing in $a1 */
 /* Each frame: steps every object (2B10C's func_8003F2AC), stops those that
    are done, then the rest of the frame. */
 void func_8003F570(s32 dt) {
@@ -65,13 +61,10 @@ void func_8003F570(s32 dt) {
     }
     while (D_8009F314 != NULL) {
         obj = D_8009F314->unk0;
-        func_8003B44C(D_8009F314, 0);
+        func_8003B44C(D_8009F314);
         D_8009F314 = obj;
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/2FD70", func_8003F570);
-#endif
 
 /* Passes where player `player` is (or D_8009F9A0) to each kind's lists. */
 void func_8003F6E4(s32 player) {

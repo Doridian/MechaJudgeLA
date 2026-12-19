@@ -135,7 +135,7 @@ void func_8003B144(s32 arg0, UnkStruct_8003BA50 *arg1, s32 dt);
 s32 func_8003B2D0(s32 msg, UnkStruct_8003BA50 *arg1, uintptr_t arg2, s32 arg3);
 UnkStruct_800A6578 *func_8003B3D8(u8 index, s32 table);
 void func_8003B3F8(UnkStruct_8003C14C *obj, u8 index, s32 table);
-void func_8003B44C(UnkStruct_8003C14C *arg0, s32 i);
+void func_8003B44C(UnkStruct_8003C14C *arg0);
 u8 func_8003B4E0(u8 index, u8 slot, u8 arg2);
 u8 func_8003B5AC(u8 index, u8 slot, s32 which);
 s32 func_8003B65C(s32 value, s32 max);
