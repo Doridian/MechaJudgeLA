@@ -320,7 +320,7 @@ UnkStruct_800A6578 *func_8003B3D8(u8 index, s32 table) {
 
 void func_8003B3F8(UnkStruct_8003C14C *obj, u8 index, s32 table) {
     if (D_800A7040[table][index] != NULL) {
-        obj->unk10 |= D_800A6578[table][index].unk0;
+        obj->unk10 |= D_800A6578[table][index].unk0.unk0;
     }
 }
 
@@ -449,7 +449,7 @@ u8 func_8003B838(UnkStruct_8003BA50 *arg0) {
     return 0;
 }
 
-void func_8003B898(u8 index, UnkStruct_8003BA50 *arg1, s32 arg2, u16 mask, s32 arg4) {
+void func_8003B898(u8 index, UnkStruct_8003BA50 *arg1, UnkStruct_8003D680 *arg2, u16 mask, s32 arg4) {
     u8 i;
     u8 kind;
     u8 found;
@@ -458,7 +458,7 @@ void func_8003B898(u8 index, UnkStruct_8003BA50 *arg1, s32 arg2, u16 mask, s32 a
     found = 0;
     twice = arg4 == 2;
     if (arg1->unk24 & 0x40000) {
-        func_800402DC(arg1, arg1->unk20, arg2, func_8003BF50(arg1), 0);
+        func_800402DC(arg1, arg1->unk20, arg2, func_8003BF50(arg1), NULL);
         return;
     }
     if (D_800A0C70[index] == NULL) {
@@ -466,7 +466,7 @@ void func_8003B898(u8 index, UnkStruct_8003BA50 *arg1, s32 arg2, u16 mask, s32 a
     }
     if (arg4 == 0) {
         if (D_800A0C70[index]->unk1A != 0) {
-            func_800402DC(arg1, D_800A0C70[index]->unk1A, arg2, func_8003BF50(arg1), 0);
+            func_800402DC(arg1, D_800A0C70[index]->unk1A, arg2, func_8003BF50(arg1), NULL);
         }
         return;
     }
@@ -474,7 +474,7 @@ void func_8003B898(u8 index, UnkStruct_8003BA50 *arg1, s32 arg2, u16 mask, s32 a
         if (mask & 1) {
             kind = func_8003B4E0(index, i, twice);
             if (kind != 0) {
-                func_800402DC(arg1, kind, arg2, func_8003BF50(arg1), 0);
+                func_800402DC(arg1, kind, arg2, func_8003BF50(arg1), NULL);
                 found = 1;
             }
         }
@@ -483,7 +483,7 @@ void func_8003B898(u8 index, UnkStruct_8003BA50 *arg1, s32 arg2, u16 mask, s32 a
     if (!found) {
         kind = func_8003B4E0(index, 0, twice);
         if (kind != 0) {
-            func_800402DC(arg1, kind, arg2, func_8003BF50(arg1), 0);
+            func_800402DC(arg1, kind, arg2, func_8003BF50(arg1), NULL);
         }
     }
 }
@@ -518,7 +518,7 @@ void func_8003BAE4(UnkStruct_8003BA50 *arg0, u16 mask) {
         if (mask & 1) {
             kind = func_8003B5AC(arg0->unk20, i, quarter);
             if (kind != 0) {
-                func_800402DC(arg0, kind, 0, func_8003BF50(arg0), 0);
+                func_800402DC(arg0, kind, NULL, func_8003BF50(arg0), NULL);
                 found = 1;
             }
         }
@@ -527,7 +527,7 @@ void func_8003BAE4(UnkStruct_8003BA50 *arg0, u16 mask) {
     if (!found) {
         kind = func_8003B5AC(arg0->unk20, 0, quarter);
         if (kind != 0) {
-            func_800402DC(arg0, kind, 0, func_8003BF50(arg0), 0);
+            func_800402DC(arg0, kind, NULL, func_8003BF50(arg0), NULL);
         }
     }
     D_8009F31C = 0;
@@ -539,7 +539,7 @@ void func_8003BC0C(UnkStruct_8003BA50 *arg0) {
     if (arg0->unk20 != 0) {
         kind = func_8003B838(arg0);
         if (kind != 0) {
-            func_800402DC(arg0, kind, 0, func_8003BF50(arg0), 0);
+            func_800402DC(arg0, kind, NULL, func_8003BF50(arg0), NULL);
         }
     }
 }
@@ -670,7 +670,7 @@ s32 func_8003BFD0(s32 *chunk, s32 size) {
                 func_80044770((UnkStruct_80044770 *) chunk);
                 break;
             case 0x5D:
-                func_80040DCC((UnkStruct_8003C2A4 *) chunk);
+                func_80040DCC((UnkStruct_80040DCC *) chunk);
                 break;
             case 0x5C:
                 func_8006EAF0((UnkStruct_8003C2A4 *) chunk);
@@ -762,7 +762,7 @@ u8 func_8003C2A4(UnkStruct_8003C2A4 *record) {
 }
 
 void func_8003C404(UnkStruct_8003C2A4 *record) {
-    func_8003B3D8(record->unk14, D_8009F310)->unk0 = 0;
+    func_8003B3D8(record->unk14, D_8009F310)->unk0.unk0 = 0;
     if (D_800A7040[D_8009F310][record->unk14] != NULL) {
         func_800181D4(D_800A7040[D_8009F310][record->unk14]);
     }
@@ -777,7 +777,7 @@ void func_8003C404(UnkStruct_8003C2A4 *record) {
 }
 
 void func_8003C4C4(u8 index, s32 table, u8 flags) {
-    func_8003B3D8(index, table)->unk0 |= flags;
+    func_8003B3D8(index, table)->unk0.unk0 |= flags;
 }
 
 void func_8003C500(u8 index, u8 last, s32 table) {
@@ -827,7 +827,7 @@ void func_8003C590(s32 table) {
             continue;
         }
         j = i;
-        if (func_8003B3D8(j, table)->unk0 & 4) {
+        if (func_8003B3D8(j, table)->unk0.unk0 & 4) {
             continue;
         }
         while (j != 0) {
@@ -1279,7 +1279,7 @@ UnkStruct_8003C980 *func_8003D680(UnkStruct_8003BA50 *arg0, u8 index, s32 table,
     g->unk3C = size;
     e = func_8003B3D8(index, table);
     record = D_800A7040[table][index];
-    g->unk39 = (record != NULL && e != NULL && (arg5 || (record->unk32 & 0x40) || (e->unk0 & 4))) ? 4 : 0;
+    g->unk39 = (record != NULL && e != NULL && (arg5 || (record->unk32 & 0x40) || (e->unk0.unk0 & 4))) ? 4 : 0;
     g->unk3A = 0;
     g->unk3E = 0;
     g->unk0 = D_8009F320;
@@ -1318,7 +1318,7 @@ u8 func_8003F2AC(UnkStruct_8003C14C *obj, s32 dt) {
         }
         r = func_8003CAE4(obj, dt, &out);
         if (out != 0) {
-            n = func_8003E984(obj->unk1C, obj, out, 0, (obj->unk10 >> 1) & 1);
+            n = func_8003E984(obj->unk1C, obj, out, NULL, (obj->unk10 >> 1) & 1);
             if (n != NULL) {
                 n->unk18 = obj->unk18;
                 if (r) {
@@ -1333,9 +1333,9 @@ u8 func_8003F2AC(UnkStruct_8003C14C *obj, s32 dt) {
     }
     if ((obj->unkF & 1) && (obj->unk7 >= 0 || obj->unk4 > 0)) {
         obj->unkF = (obj->unkF & ~1) | 8;
-        if (obj->unk20->unk4 == 0x5D && ((UnkStruct_80043430 *) obj)->unk6C != NULL) {
-            func_800498F0(((UnkStruct_80043430 *) obj)->unk6C);
-            ((UnkStruct_80043430 *) obj)->unk6C = NULL;
+        if (obj->unk20->unk4 == 0x5D && ((UnkStruct_80040E60 *) obj)->unk6C != NULL) {
+            func_800498F0(((UnkStruct_80040E60 *) obj)->unk6C);
+            ((UnkStruct_80040E60 *) obj)->unk6C = NULL;
         }
     }
     return obj->unkF & 1;

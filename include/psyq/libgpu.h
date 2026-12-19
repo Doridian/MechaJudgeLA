@@ -299,6 +299,7 @@ s32 DrawSync(s32 mode);
 s32 ClearImage(RECT *rect, u8 r, u8 g, u8 b);
 s32 ClearImage2(RECT *rect, u8 r, u8 g, u8 b);
 s32 LoadImage(RECT *rect, u32 *p);
+s32 LoadImage(RECT *rect, u32 *p);
 s32 StoreImage(RECT *rect, u32 *p);
 s32 MoveImage(RECT *rect, s32 x, s32 y);
 OTTag *ClearOTag(OTTag *ot, s32 n);

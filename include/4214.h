@@ -10,6 +10,9 @@ void func_80013AA0(u8 arg0, u8 arg1);
 void func_800164F4(UnkStruct_8003CF6C *arg0);
 void func_80017508(UnkStruct_8003CF6C *arg0, s32 *arg1, u8 arg2);
 void func_800175A0(UnkStruct_8003CF6C *arg0, u8 arg1, UnkStruct_8003B144 *arg2, u32 *arg3);
+/* 1 when D_8009F594 has reached D_8009F5A0 (30BD0's func_80043430 halves
+   its particles then). */
+s32 func_80017B88(void);
 /* A block of `size` bytes from the game's allocator (its second argument
    a kind of block: 1 for objects, 2 for records), NULL if there is none;
    func_800181D4 gives it back. */
@@ -74,14 +77,22 @@ SIZE_CHECK(UnkStruct_8009FA90, 0x1C);
 extern UnkStruct_8009FA90 *D_8009F9C0;
 extern UnkStruct_8009F9F0 *D_8009F9F0;
 extern UnkStruct_8009F9F0 *D_8009FA28;
+/* A frame count (30BD0's func_800437E8 steps a quarter of its particles'
+   colours each frame by it). */
+extern s32 D_8009FA50;
+/* An actor whose place 2FD70's func_8003F6E4 takes before the player's */
+extern UnkStruct_8003BA50 *D_8009F9A0;
 extern UnkStruct_8009FA90 *D_8009FA90;
 
 extern s32 D_8009F9B0; /* 0: 3803C's func_800485AC draws */
 extern s32 D_8009F9B4; /* 14FA8's func_80029748 fills it (3803C's func_800486FC) */
-extern s32 D_8009FA00; /* 4 or 5 (3803C's func_800486FC, func_800487CC) */
+extern s32 D_8009FA00; /* 4 or 5 (3803C's func_800486FC, func_800487CC); 4 and 0xD: what
+                         2FD70's func_8003FA34 does at once, not later */
 /* Commons (every object reads them with lui/lw), in the .sbss after
    4214's: their owners aren't known yet. */
-extern s32 D_8009FA0C; /* 1: the screen is 640 wide (A16C's func_80019D90) */
+extern s32 D_8009FA0C; /* 1: the screen is 640 wide (A16C's func_80019D90); 2 or more:
+                         the second player's place counts too (2FD70's
+                         func_8003FF7C) */
 extern s32 D_8009FAA4; /* a count of frames: what 39C00's UnkStruct_800498F0's unk4 is
                          compared with */
 extern s32 D_8009FACC; /* below 0x82: 356F8's func_80046C84's id (3803C's func_80049260) */

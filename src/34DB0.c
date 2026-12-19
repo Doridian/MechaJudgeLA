@@ -8,10 +8,10 @@
 #include "4214.h"
 #include "A16C.h"
 
-void func_800445B0(UnkStruct_8003C14C *list, s32 arg1) {
+void func_800445B0(UnkStruct_8003C14C *list, UnkStruct_80044610 *pos) {
     for (; list != NULL; list = list->unk0) {
         if (!(list->unkF & 8)) {
-            func_80044260(list, arg1);
+            func_80044260(list, pos);
         }
     }
 }

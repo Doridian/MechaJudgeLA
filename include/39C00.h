@@ -4,6 +4,7 @@
 
 #include "common.h"
 #include "A16C.h"
+#include "game/object.h"
 #include "psyq/libgte.h"
 
 /* An entry of a mission's tFUN chunk (the tag 0x7446554E): func_80049420
@@ -49,7 +50,7 @@ SIZE_CHECK(UnkStruct_8009F77C, 0x4); /* (the part known) */
    func_80049EA8 passes it): the part known. */
 typedef struct UnkStruct_80049C38 {
     u8 unk0[8];
-    s32 unk8[3]; /* a position: func_80049980's arg1 and arg2 its [0], [2] */
+    UnkStruct_80044610 unk8; /* a position: func_80049980's arg1 and arg2 its unk0, unk8 */
     u8 unk14;
     s8 unk15; /* the entry of D_8009F778's table, by its unk7; or < 0 */
     s16 unk16;

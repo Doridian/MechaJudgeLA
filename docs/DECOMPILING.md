@@ -187,6 +187,12 @@ code goes beside it under `#ifdef TARGET_PC`.
 - **Shared subexpressions**: `a->b != NULL && a->b->c != NULL` written
   out in full, not with locals, matched `func_80044610`; locals moved its
   registers.
+- **A different callee is invisible to the tools.**  `tools/vermap.py
+  --functions` and `tools/fdiff.py` mask the targets of `jal`, so a
+  version that calls another function looks identical: 30BD0's
+  `func_80042AF4` calls `func_80019668` in us and `func_800196C4` in eu
+  and de, at twelve sites, and only the sha1 showed it.  Build every
+  version.
 - **`--use-comm-section` and `.comm`**: an uninitialised global is a
   common, not the object's data (above, "Data").
 
