@@ -108,6 +108,8 @@ SIZE_CHECK(UnkStruct_8003C590, 0x4C); /* (the part known) */
 
 /* The objects in seven lists, by their record's unk4 (func_8003B44C). */
 extern UnkStruct_8003C14C *D_800A1070[7];
+/* The matrix func_8003D9F8 makes. */
+extern UnkStruct_8009AA38 D_800A1090;
 extern UnkStruct_800A6578 D_800A6578[][0x100];
 /* Each record by its index (unk14), a table per D_8009F310. */
 extern UnkStruct_8003C2A4 *D_800A7040[][0x100];

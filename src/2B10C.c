@@ -1301,7 +1301,44 @@ UnkStruct_8009AA38 *func_8003D9C4(UnkStruct_8003C14C *obj) {
     return &obj->unk34;
 }
 
-INCLUDE_ASM("asm/nonmatchings/2B10C", func_8003D9F8);
+/* fake: the place's words through an s32 pointer, pos[0] to pos[2] for
+   unk0, unk4, unk8: only stores that aren't struct fields are scheduled as
+   the original's (the store of unk0 after the loads of unk8) */
+UnkStruct_8009AA38 *func_8003D9F8(UnkStruct_8003CF6C *model, u16 flags, s8 arg2, u8 arg3, UnkStruct_8003C980 *g,
+                                  UnkStruct_8009AA38 *m) {
+    if (model != NULL) {
+        if (flags & 0x100) {
+            s32 *pos;
+
+            func_80010820(&model->unk4.unk0);
+            pos = &D_800A1090.unk24.unk0;
+            func_8001006C((UnkStruct_8009AA38 *) &m->unk24, (UnkStruct_8009AA38 *) pos, 1);
+            pos[0] = m->unk24.unk0 + model->unk4.unk24.unk0;
+            pos[1] = m->unk24.unk4 + model->unk4.unk24.unk4;
+            pos[2] = m->unk24.unk8 + model->unk4.unk24.unk8;
+            if (arg3) {
+                func_80010820(&model->unk4.unk0);
+                func_8001006C(m, &D_800A1090, 3);
+            }
+            return &D_800A1090;
+        }
+    } else if ((flags & 0x100) && g != NULL) {
+        s32 *pos;
+
+        func_80010820(&g->unk4.unk0.unk0);
+        pos = &D_800A1090.unk24.unk0;
+        func_8001006C((UnkStruct_8009AA38 *) &m->unk24, (UnkStruct_8009AA38 *) pos, 1);
+        pos[0] = m->unk24.unk0 + g->unk4.unk0.unk24.unk0;
+        pos[1] = m->unk24.unk4 + g->unk4.unk0.unk24.unk4;
+        pos[2] = m->unk24.unk8 + g->unk4.unk0.unk24.unk8;
+        if (arg3) {
+            func_80010820(&g->unk4.unk0.unk0);
+            func_8001006C(m, &D_800A1090, 3);
+        }
+        return &D_800A1090;
+    }
+    return m;
+}
 
 INCLUDE_ASM("asm/nonmatchings/2B10C", func_8003DB70);
 
