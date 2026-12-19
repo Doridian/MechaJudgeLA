@@ -191,11 +191,11 @@ void func_80047F30(UnkStruct_80047088 *obj) {
         if (player->unk326 > 0 && (D_8009FAA4 & 0x80)) {
             func_80047BE8(0xC, Y(0xCE, 0xE2), len, 0, 0x40, 0x7F, player->unk64 < 2);
         } else {
-            s32 ratio = (MAX(obj->unk1C, 0) << 16) / obj->unk1E;
+            s32 ratio = (MAX(obj->unk0.unk1C, 0) << 16) / obj->unk0.unk1E;
             func_80047BE8(0xF, Y(0xCE, 0xE2), len, ((ratio * -0x3F) >> 16) + 0x7F, ((ratio * 0x60) >> 16) + 0x1F,
                           (ratio << 6) >> 16, player->unk64 < 2);
         }
-        func_8005AB8C(obj, obj->unk50, &obj->unkA0);
+        func_8005AB8C(obj, &obj->unk0.unk28.unk4.unk24, &obj->unkA0);
         func_8004EDC8(obj);
         if (obj->unkAC->unkAE > 0) {
 #if VERSION_EU

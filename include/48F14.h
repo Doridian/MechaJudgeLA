@@ -13,7 +13,7 @@
 s32 func_8005A6A4(s8 arg0, UnkStruct_80049C38 *record, UnkStruct_800498F0 **out);
 /* (3D084's func_8004EDC8, first.) */
 void func_8005A9C4(void);
-void func_8005AB8C(UnkStruct_80047088 *obj, u8 *arg1, UnkStruct_80044610 *arg2);
+void func_8005AB8C(UnkStruct_80047088 *obj, UnkStruct_80044610 *arg1, UnkStruct_80044610 *arg2);
 /* (3D084's func_8004EDC8, for each actor it shows: its place, a colour of
    3D084's D_800A6F60, 0x5C or 0xC by the player, the top 3 bits of its
    unk23.) */
