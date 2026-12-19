@@ -368,15 +368,15 @@ INCLUDE_ASM("asm/nonmatchings/3D084", func_8004DA84);
 
 /* Tries the waiting messages again, every 600 of `elapsed`: one goes once
    its actor takes it, or has gone. */
-#ifdef NON_MATCHING
-/* 11 differing words (us 11, eu TODO, de TODO): the registers (the original keeps the 1 of 1 << i in a register) */
 void func_8004DB74(s32 elapsed) {
     s32 i;
     u32 pending;
     UnkStruct_8004D9EC *msg;
     s32 bit;
 
-    if (D_8009F7A8 == 0) {
+    /* fake: i set here keeps the registers (s1 i, s4 the 1 of bit << i) */
+    i = D_8009F7A8 == 0;
+    if (i) {
         return;
     }
     pending = D_8009F7A8;
@@ -398,9 +398,6 @@ void func_8004DB74(s32 elapsed) {
         pending >>= 1;
     } while (pending != 0);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/3D084", func_8004DB74);
-#endif
 
 void func_8004DC64(s32 key, s32 what, s32 arg) {
     UnkStruct_8003BA50 *actor;

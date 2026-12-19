@@ -434,7 +434,7 @@ void func_80014164(UnkStruct_8003B144 *where, UnkStruct_8009AA38 *in, UnkStruct_
 }
 
 #ifdef NON_MATCHING
-/* TODO */
+/* 49 differing words (us 49, eu 49, de 49): the matrices' copy, its registers one apart and the base built late */
 void func_8001428C(UnkStruct_8003CF6C *inst, UnkStruct_8003B144 *where) {
     UnkStruct_8009AA38 m;
     UnkStruct_8009AA38 view;
@@ -523,7 +523,7 @@ INCLUDE_ASM("asm/nonmatchings/4214", func_80015F38);
 INCLUDE_ASM("asm/nonmatchings/4214", func_800164F4);
 
 #ifdef NON_MATCHING
-/* TODO */
+/* 32 differing words (us 32, eu 32, de 32): the eye's vector, its loads and subtractions scheduled apart; the swap's order */
 void func_80016A64(UnkStruct_8003CF6C *inst, s32 arg1, s32 groups) {
     UnkStruct_800188D0 rot;
     UnkStruct_80015830 ctx;
@@ -649,7 +649,7 @@ void func_80016E6C(UnkStruct_8003A9A0 *poly, UnkStruct_80015830 *ctx, SVECTOR *n
 }
 
 #ifdef NON_MATCHING
-/* TODO */
+/* 32 differing words (us 32, eu 32, de 32): as func_80016A64's, the eye's vector and the swap */
 void func_80017058(UnkStruct_8003CF6C *inst, u32 *mask, s32 groups) {
     UnkStruct_800188D0 rot;
     UnkStruct_80015830 ctx;
@@ -1251,7 +1251,7 @@ void func_80018860(UnkStruct_8009AA38 *m, UnkStruct_8009AA38 *out) {
 }
 
 #ifdef NON_MATCHING
-/* TODO */
+/* 286 differing words (us 286, eu 286, de 286): an extra saved register (s3) and the stack frame 8 bytes larger, so every slot moves */
 void func_800188D0(s32 rx, s32 ry, s32 rz, UnkStruct_800188D0 *m) {
     s32 sy;
     s32 cy;
@@ -1388,7 +1388,7 @@ INCLUDE_ASM("asm/nonmatchings/4214", func_800188D0);
 #endif
 
 #ifdef NON_MATCHING
-/* TODO */
+/* 293 differing words (us 293, eu 293, de 293): as func_800188D0's, an extra saved register and a larger frame */
 void func_80018DC0(s32 rx, s32 ry, s32 rz, UnkStruct_800188D0 *m) {
     s32 sy;
     s32 cy;
