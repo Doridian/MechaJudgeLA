@@ -102,6 +102,49 @@ typedef struct UnkStruct_800A8EA8 {
 } UnkStruct_800A8EA8;
 SIZE_CHECK(UnkStruct_800A8EA8, 0x18);
 
+/* A channel of the stream, 0x24 bytes (D_800A0968's unk24). */
+typedef struct UnkStruct_800A098C {
+    s32 unk0; /* its voice (func_800220C4), -1 for none */
+    UnkStruct_800AACC8 *unk4; /* 356F8's voice for it */
+    s32 unk8; /* the volume */
+    s32 unkC; /* the side, 0x40 the middle */
+    s32 unk10;
+    s32 unk14;
+    u8 unk18;
+    u8 unk19[3];
+    s32 unk1C; /* -1 at the start */
+    s32 unk20; /* where its buffers are in the SPU's memory */
+} UnkStruct_800A098C;
+SIZE_CHECK(UnkStruct_800A098C, 0x24);
+
+/* D_800A0968: the stream (func_80022484 sets it up), 0x98 bytes. */
+typedef struct UnkStruct_800A0968 {
+    u8 unk0; /* 1 once set up */
+    u8 unk1[3];
+    s32 unk4; /* 1 while it plays */
+    s32 unk8; /* 1 once ready to play (func_80022710) */
+    s32 unkC; /* 1: to stop (func_80022654) */
+    u16 unk10; /* a serial (D_8009F268), 0 when stopped */
+    u8 unk12[2];
+    s32 unk14; /* how many channels (key 10) */
+    s32 unk18; /* the pitch: the rate against 44100 Hz, 0x1000 the same */
+    s32 unk1C; /* the rate (key 1), 44100 by default */
+    s32 unk20;
+    UnkStruct_800A098C unk24[2];
+    s32 unk6C; /* a buffer's size (key 2), 0x400 by default */
+    s32 unk70; /* how many buffers (key 3), 5 by default */
+    s32 unk74;
+    s32 unk78;
+    s32 unk7C;
+    volatile s32 unk80; /* set from the SPU's interrupt */
+    s32 unk84;
+    s32 unk88; /* when it times out (D_8009FA2C), -1 once it has */
+    s32 unk8C; /* how long it waits for, in D_8009FA2C's steps: 3.5 buffers and 10 */
+    s32 unk90;
+    s32 unk94;
+} UnkStruct_800A0968;
+SIZE_CHECK(UnkStruct_800A0968, 0x98);
+
 void func_80021B90(void);
 void func_80021BD0(s32 arg0);
 void func_80023D78(void);

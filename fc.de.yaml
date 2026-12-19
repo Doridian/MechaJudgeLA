@@ -277,7 +277,7 @@ segments:
       - [0x8FD60, sdata, A874]
       - [0x8FD74, sdata, CA7C]
       - [0x8FDAC, .sdata, EB18]
-      - [0x8FDB4, sdata, 119FC]
+      - [0x8FDB4, .sdata, 119FC]
       - [0x8FDD0, sdata, 14FA8]
       - [0x8FE78, .sdata, 356F8]
       - [0x8FE94, .sdata, 3803C]
