@@ -393,8 +393,6 @@ s32 func_8003B65C(s32 value, s32 max) {
     return 3;
 }
 
-#ifdef NON_MATCHING
-/* 11 differing words (us 11, eu 11, de 11): arg0 and prev in each other's registers */
 void func_8003B6A4(UnkStruct_8002AD58 *arg0) {
     UnkStruct_8003FD74 *next;
     UnkStruct_8003FD74 *p;
@@ -404,18 +402,22 @@ void func_8003B6A4(UnkStruct_8002AD58 *arg0) {
 
     prev = NULL;
     for (i = 0; i < 7; i++) {
-        for (obj = D_800A1070[i]; obj != NULL; obj = obj->unk0) {
-            if (obj->unk1C != NULL && obj->unk1C->unk38 == 0) {
-                if (obj->unk1C->unk4.unk1.unk0 != arg0) {
+        /* fake: a do-while(0) around the list's loop: only it gives arg0 and
+           prev the original's registers */
+        do {
+            for (obj = D_800A1070[i]; obj != NULL; obj = obj->unk0) {
+                if (obj->unk1C != NULL && obj->unk1C->unk38 == 0) {
+                    if (obj->unk1C->unk4.unk1.unk0 != arg0) {
+                        continue;
+                    }
+                } else if (arg0 != NULL) {
                     continue;
                 }
-            } else if (arg0 != NULL) {
-                continue;
+                if (obj->unk10 & 4) {
+                    func_8003CA80(obj);
+                }
             }
-            if (obj->unk10 & 4) {
-                func_8003CA80(obj);
-            }
-        }
+        } while (0);
     }
     for (p = D_8009F30C; p != NULL; p = next) {
         next = p->unk0;
@@ -432,9 +434,6 @@ void func_8003B6A4(UnkStruct_8002AD58 *arg0) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/2B10C", func_8003B6A4);
-#endif
 
 u8 func_8003B7D8(UnkStruct_8002AD58 *arg0) {
     if (arg0->unk20 != 0 && !(arg0->unk24 & 0x40000) && D_800A0C70[arg0->unk20] != NULL) {
