@@ -619,7 +619,7 @@ INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80070730);
 INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80070E48);
 
 #ifdef NON_MATCHING
-/* 68 differing words (us 68, eu 68, de 68): the flags' registers and order */
+/* 68 differing words (us 68, eu 69, de 69): the flags' registers and order */
 u8 func_800718B8(UnkStruct_8007377C *arc, s32 index, s32 d0, s32 d1, s32 d2) {
     UnkStruct_80070E48 *strand;
     s32 a;
@@ -956,7 +956,7 @@ void func_80073700(UnkStruct_80044610 *pos) {
 }
 
 #ifdef NON_MATCHING
-/* 241 differing words (us 241, eu 241, de 241): the registers of r, g, b and flags */
+/* 230 differing words (us 230, eu 230, de 230): flags kept in another register (the original masks a copy), r, g, b's registers */
 UnkStruct_8007377C *func_8007377C(UnkStruct_80073590 *a, UnkStruct_80073590 *b, s32 segments, s32 count, u8 r, u8 g,
                                   u8 b2, s16 fade, s16 arg8, s16 arg9, s16 arg10, u8 arg11, s16 arg12, u16 flags) {
     UnkStruct_8007377C *arc;
@@ -977,10 +977,10 @@ UnkStruct_8007377C *func_8007377C(UnkStruct_80073590 *a, UnkStruct_80073590 *b, 
         arc->unk14 = arg9;
         arc->unk16 = arg8;
         arc->unk26 = arg11;
+        arc->unk24 = arg12;
         arc->unk1A = r;
         arc->unk1B = g;
         arc->unk1C = b2;
-        arc->unk24 = arg12;
         if (fade < 0x10) {
             arc->unk1E = 0;
             arc->unk20 = 0;
@@ -1049,7 +1049,7 @@ void func_80073BA8(UnkStruct_8007377C *arc) {
 }
 
 #ifdef NON_MATCHING
-/* 228 differing words (us 228, eu 228, de 228): one register more (s8) */
+/* 228 differing words (us 228, eu 229, de 229): one register more (s8) */
 s32 func_80073BBC(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3) {
     UnkStruct_80073F88 *record;
     UnkStruct_8003CF6C *model;
