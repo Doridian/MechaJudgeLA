@@ -9,6 +9,7 @@
 
 #include "common.h"
 #include "game/object.h"
+#include "game/model.h"
 #include "2B10C.h"
 #include "A16C.h"
 #include "psyq/libgte.h"
@@ -171,6 +172,13 @@ typedef struct UnkStruct_80070E48 {
     u8 unkF;
 } UnkStruct_80070E48;
 SIZE_CHECK(UnkStruct_80070E48, 0x10);
+
+/* A strand's points on their way onto the screen (func_80072F7C), in
+   place: func_8001047C's in and out. */
+typedef union UnkStruct_80072F7C {
+    SVECTOR in[100];
+    UnkStruct_8001047C out[100];
+} UnkStruct_80072F7C;
 
 /* An arc, 0x2C bytes, between two ends (func_8007377C makes it, in the
    list D_8009F38C): unkC strands of points between them. */

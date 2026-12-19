@@ -773,7 +773,87 @@ void func_80071B40(UnkStruct_8007377C *arc, s32 dt) {
 
 INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80071FA4);
 
-INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80072F7C);
+void func_80072F7C(UnkStruct_8007377C *arc, UnkStruct_80044610 *pos) {
+    UnkStruct_80072F7C pts;
+    u8 flags[100];
+    UnkStruct_80044610 d;
+    UnkStruct_8009F9F0 *p;
+    SVECTOR *a;
+    s32 s;
+    s32 i;
+    s16 dx;
+    s16 dy;
+
+    if (arc->unkE & 0x4000) {
+        return;
+    }
+    for (s = 0; s < arc->unkC; s++) {
+        d.unk0 = arc->unk10[s].unk0[0].unk0 - pos->unk0;
+        d.unk4 = arc->unk10[s].unk0[0].unk4 - pos->unk4;
+        d.unk8 = arc->unk10[s].unk0[0].unk8 - pos->unk8;
+        if (func_8001A100(&d) >= 0x20000) {
+            d.unk0 = arc->unk10[s].unk0[arc->unk10[s].unk8].unk0 - pos->unk0;
+            d.unk4 = arc->unk10[s].unk0[arc->unk10[s].unk8].unk4 - pos->unk4;
+            d.unk8 = arc->unk10[s].unk0[arc->unk10[s].unk8].unk8 - pos->unk8;
+            if (func_8001A100(&d) >= 0x20000) {
+                continue;
+            }
+        }
+        for (i = 0; i < arc->unk10[s].unk8 + 1; i++) {
+            pts.in[i].vx = (arc->unk10[s].unk0[i].unk0 - D_8009F9E4->unk58.unk24.unk0) >> 4;
+            pts.in[i].vy = (arc->unk10[s].unk0[i].unk4 - D_8009F9E4->unk58.unk24.unk4) >> 4;
+            pts.in[i].vz = (arc->unk10[s].unk0[i].unk8 - D_8009F9E4->unk58.unk24.unk8) >> 4;
+        }
+        func_80010820(&D_8009F9E4->unk28.unk0);
+        func_8001047C(pts.in, pts.out, flags, arc->unk10[s].unk8 + 1);
+        for (i = 0; i < arc->unk10[s].unk8; i++) {
+            a = &pts.in[i];
+            if ((flags[i] | flags[i + 1]) & 1) {
+                continue;
+            }
+            dx = pts.in[i + 1].vx - a->vx;
+            dy = pts.in[i + 1].vy - a->vy;
+            if (dx < 0) {
+                if (dy < 0) {
+                    if (dx < dy) {
+                        a->vx--;
+                    } else {
+                        a->vy--;
+                    }
+                } else if (dy < -dx) {
+                    a->vx--;
+                } else {
+                    a->vy++;
+                }
+            } else if (dy < 0) {
+                if (-dy < dx) {
+                    a->vx++;
+                } else {
+                    a->vy--;
+                }
+            } else if (dy < dx) {
+                a->vx++;
+            } else {
+                a->vy++;
+            }
+            p = D_8009F9F0 < D_8009FA28 ? D_8009F9F0++ : D_8009F9F0;
+            setlen(&p->tpage, 1);
+            p->tpage.code[0] = 0xE10006A0;
+            setaddr(&p->tpage, a->vz);
+            p = D_8009F9F0 < D_8009FA28 ? D_8009F9F0++ : D_8009F9F0;
+            setaddr(&p->f2, a->vz);
+            setcode(&p->f2, 0x42);
+            setlen(&p->f2, 3);
+            p->f2.r0 = arc->unk10[s].unkC;
+            p->f2.g0 = arc->unk10[s].unkD;
+            p->f2.b0 = arc->unk10[s].unkE;
+            p->f2.x0 = a->vx;
+            p->f2.y0 = a->vy;
+            p->f2.x1 = pts.in[i + 1].vx;
+            p->f2.y1 = pts.in[i + 1].vy;
+        }
+    }
+}
 
 void func_800734B0(void) {
     D_8009F38C = NULL;

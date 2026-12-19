@@ -64,6 +64,7 @@ typedef union UnkStruct_8009F9F0 {
     UnkStruct_80016E6C ft; /* 4214's textured ones (func_80016E6C) */
     DR_TPAGE tpage; /* 5F2F0's func_8006F310 */
     UnkStruct_8006F21C g4w;
+    LINE_F2 f2; /* 5F2F0's func_80072F7C */
     u8 unk0[0x34];
 } UnkStruct_8009F9F0;
 SIZE_CHECK(UnkStruct_8009F9F0, 0x34);
