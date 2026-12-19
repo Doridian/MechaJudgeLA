@@ -5,6 +5,8 @@
 #include "4214.h"
 #include "48F14.h"
 #include "5F2F0.h"
+#include "550BC.h"
+#include "A874.h"
 #include "psyq/libgpu.h"
 
 /* 2B10C's .sdata, still in the asm (14FA8's piece): commons, reached
@@ -270,7 +272,82 @@ void func_8003FE90(UnkStruct_8003FD74 *p) {
     p->unk1C &= ~1;
 }
 
-INCLUDE_ASM("asm/nonmatchings/2FD70", func_8003FF7C);
+/* Makes what D_8009F30C has for the records near a player (within
+   0x1FFFF of 2B10C's func_8001A100), stops it when none is near; forgets
+   it when what it is attached to has gone. */
+void func_8003FF7C(void) {
+    UnkStruct_80044610 me0;
+    UnkStruct_80044610 me1;
+    UnkStruct_80044610 d;
+    UnkStruct_8003FD74 *p;
+    UnkStruct_8003FD74 *prev;
+    UnkStruct_8003FD74 *next;
+    UnkStruct_8003C2A4 *record;
+    u8 near;
+
+    func_80069580(0, &me0);
+    prev = NULL;
+    if (D_8009FA0C >= 2) {
+        func_80069580(1, &me1);
+    }
+    for (p = D_8009F30C; p != NULL; p = next) {
+        record = D_800A7040[p->unk8][p->unk4];
+        next = p->unk0;
+        if (record == NULL) {
+            continue;
+        }
+        if (p->unk10 != NULL) {
+            if (p->unk10->unk8 != p->unk14) {
+                if (prev != NULL) {
+                    prev->unk0 = next;
+                } else {
+                    D_8009F30C = next;
+                }
+                p->unk0 = NULL;
+                func_800181D4(p);
+                continue;
+            }
+            d.unk0 = p->unk10->unk28.unk4.unk24.unk0 - me0.unk0;
+            d.unk4 = p->unk10->unk28.unk4.unk24.unk4 - me0.unk4;
+            d.unk8 = p->unk10->unk28.unk4.unk24.unk8 - me0.unk8;
+        } else if (p->unk18 != NULL && (p->unk18->unk49 & 4)) {
+            d.unk0 = p->unk18->unk10.unk0 - me0.unk0;
+            d.unk4 = p->unk18->unk10.unk4 - me0.unk4;
+            d.unk8 = p->unk18->unk10.unk8 - me0.unk8;
+        } else {
+            d.unk0 = record->unk8.unk0 - me0.unk0;
+            d.unk4 = record->unk8.unk4 - me0.unk4;
+            d.unk8 = record->unk8.unk8 - me0.unk8;
+        }
+        near = func_8001A100(&d) <= 0x1FFFF;
+        if (D_8009FA0C >= 2) {
+            if (p->unk10 != NULL) {
+                d.unk0 = p->unk10->unk28.unk4.unk24.unk0 - me1.unk0;
+                d.unk4 = p->unk10->unk28.unk4.unk24.unk4 - me1.unk4;
+                d.unk8 = p->unk10->unk28.unk4.unk24.unk8 - me1.unk8;
+            } else if (p->unk18 != NULL && (p->unk18->unk49 & 4)) {
+                d.unk0 = p->unk18->unk10.unk0 - me1.unk0;
+                d.unk4 = p->unk18->unk10.unk4 - me1.unk4;
+                d.unk8 = p->unk18->unk10.unk8 - me1.unk8;
+            } else {
+                d.unk0 = record->unk8.unk0 - me1.unk0;
+                d.unk4 = record->unk8.unk4 - me1.unk4;
+                d.unk8 = record->unk8.unk8 - me1.unk8;
+            }
+            if (func_8001A100(&d) <= 0x1FFFF) {
+                near = 1;
+            }
+        }
+        if (p->unk1C & 1) {
+            if (!near) {
+                func_8003FE90(p);
+            }
+        } else if (near) {
+            func_8003FE0C(p);
+        }
+        prev = p;
+    }
+}
 
 UnkStruct_8003C14C *func_800402DC(UnkStruct_8003BA50 *arg0, u8 index, UnkStruct_8003D680 *arg2, s32 table, UnkStruct_8003F428 *arg4) {
     if (D_800A7040[table][index] == NULL) {
