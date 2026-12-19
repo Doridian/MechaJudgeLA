@@ -302,9 +302,23 @@ void func_80013BD8(UnkStruct_80013AF0 *inst, UnkStruct_80017668 *model, s32 flag
     }
 }
 
+#if VERSION_US
 void func_80013C80(void) {
     func_8001A81C(&D_8009F9E4->unk28, &D_8009A228, &D_800A02E0);
 }
+#else
+#ifdef NON_MATCHING
+/* 6 differing words (us 0, eu 6, de 6): the product's register; the
+   original compares it and divides into a copy, this divides in place */
+void func_80013C80(void) {
+    func_8001A81C(&D_8009F9E4->unk28, &D_8009A228, &D_800A02E0);
+    /* y less a 16th, as func_8001016C_eu does */
+    D_800A02E0.unk4 = D_800A02E0.unk4 * 15 / 16;
+}
+#else
+INCLUDE_ASM("asm/nonmatchings/4214", func_80013C80);
+#endif
+#endif
 
 void func_80013CB8(s32 i, UnkStruct_80013CB8 *part, s16 *values, s32 frame) {
     UnkStruct_800188D0 m;
@@ -365,7 +379,11 @@ s32 func_80013F08(UnkStruct_80013AF0 *inst) {
             i = part->unk0;
             func_80013CB8(i, part, model->unk18, inst->unk48);
             func_80010750(&D_800A0300[i]);
+#if VERSION_US
             func_8001010C(&model->unk20->unk4[0]->unk4[part->unk1], &D_8009FAE0[part->unk1], part->unk2);
+#else
+            func_8001016C_eu(&model->unk20->unk4[0]->unk4[part->unk1], &D_8009FAE0[part->unk1], part->unk2);
+#endif
             func_8001047C(&model->unk1C->unk4[0]->unk4[part->unk3], &screen[part->unk3], &clip[part->unk3],
                           part->unk4);
             if (part->unk7 & 0x80) {
@@ -375,6 +393,9 @@ s32 func_80013F08(UnkStruct_80013AF0 *inst) {
         }
     } else {
         func_8001AE14(D_800A0300, &D_800A02E0, &D_800A02F0);
+#if !VERSION_US
+        D_800A02F0.unk4 -= D_800A02F0.unk4 / 16;
+#endif
         func_80013ECC(&D_800A02F0);
         verts = model->unk1C->unk4[frame];
         D_8009F570 = model->unk20->unk4[frame]->unk4;

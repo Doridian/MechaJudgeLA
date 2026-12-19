@@ -19,6 +19,10 @@ void func_80010974(UnkStruct_80044610 *a, UnkStruct_80044610 *b, UnkStruct_80044
    matrix (func_8001010C: normals), and onto the screen (func_8001047C:
    each one's flag in flags, all of them or'ed returned). */
 void func_8001010C(SVECTOR *in, SVECTOR *out, s32 n);
+#if VERSION_EU
+/* func_8001010C with each y less a 16th (eu's own). */
+void func_8001016C_eu(SVECTOR *in, SVECTOR *out, s32 n);
+#endif
 void func_800101D4(SVECTOR *in, SVECTOR *out, s32 n);
 s32 func_8001047C(SVECTOR *in, UnkStruct_8001047C *out, u8 *flags, s32 n);
 /* m into the GTE's rotation (handwritten; func_80010820 the same). */
