@@ -1,16 +1,20 @@
 #include "common.h"
 #include "psyq/libgpu.h"
+#include "psyq/libgte.h"
 #include "game/object.h"
 #include "game/player.h"
 #include "2B10C.h"
+#include "2FD70.h"
 #include "356F8.h"
 #include "39C00.h"
+#include "3D084.h"
 #include "4214.h"
 #include "48F14.h"
 #include "5F2F0.h"
 #include "A16C.h"
 #include "A874.h"
 #include "EB18.h"
+#include "text0.h"
 
 /* Commons ($gp-relative, in the .sbss after 3D084's). */
 UnkStruct_8005A654 **D_8009F7D8; /* the strips func_8005A414 loads */
@@ -183,9 +187,62 @@ INCLUDE_ASM("asm/nonmatchings/48F14", func_8005A740);
 
 INCLUDE_ASM("asm/nonmatchings/48F14", func_8005A828);
 
-INCLUDE_ASM("asm/nonmatchings/48F14", func_8005A934);
+u8 func_8005A934(UnkStruct_80047088 *obj, s32 z, s32 x, s32 *angle) {
+    s32 dz;
+    s32 dx;
+    s32 a;
 
-INCLUDE_ASM("asm/nonmatchings/48F14", func_8005A9C4);
+    dz = z - ((UnkStruct_8002AD58 *) obj)->unk28.unk4.unk24.unk8;
+    dx = x - ((UnkStruct_8002AD58 *) obj)->unk28.unk4.unk24.unk0;
+    /* (the sign folded in by hand: GCC's abs branches) */
+    if ((((dz >> 31) + dz) ^ (dz >> 31)) > 0x2000 || (((dx >> 31) + dx) ^ (dx >> 31)) > 0x2000) {
+        a = ratan2(dx, dz);
+        a = (a << 12) >> 12;
+        a -= obj->unkB0;
+        a -= 0x400;
+        *angle = a;
+        return 1;
+    }
+    return 0;
+}
+
+void func_8005A9C4(UnkStruct_80047088 *obj) {
+    s32 angle;
+    s32 x;
+    UnkStruct_80047088 *other;
+    UnkStruct_800426A8 *marks;
+    u32 bits;
+    s32 i;
+
+    x = 0x280000;
+    if (obj->unkAC->unkC1 == 1) {
+        x = 0x780000;
+    }
+    angle = -obj->unkB0 - 0x800;
+    func_8005A740(x, angle, 0xF8F8F8);
+    if (D_8009FA0C >= 2 && D_8009FA94->unk5C == 0) {
+        other = D_8009FA58[1 - obj->unkAC->unkC1];
+        if (func_8005A934(obj, ((UnkStruct_8002AD58 *) other)->unk28.unk4.unk24.unk8,
+                          ((UnkStruct_8002AD58 *) other)->unk28.unk4.unk24.unk0, &angle)) {
+            func_8005A740(x, angle, 0xF800);
+        }
+    }
+    if (D_8009FAA4 & 0x180) {
+        marks = obj->unkAC->unk300;
+        if (marks != NULL) {
+            bits = marks->unkA4;
+            if (bits & 0x249249) {
+                for (i = 0; i < 8; i++) {
+                    if ((bits & 1) && func_8005A934(obj, marks->unkB0[i].unk0.unk0 << 9,
+                                                    marks->unkB0[i].unk0.unk2 << 9, &angle)) {
+                        func_8005A828(x, angle, D_800A6F60[marks->unkA8[i] & 0x1F]);
+                    }
+                    bits >>= 3;
+                }
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/48F14", func_8005AB8C);
 
@@ -234,7 +291,14 @@ void func_8005BD20(UnkStruct_8003BE2C *pool, s32 dt) {
 
 INCLUDE_ASM("asm/nonmatchings/48F14", func_8005BDE4);
 
-INCLUDE_ASM("asm/nonmatchings/48F14", func_8005C048);
+void func_8005C048(UnkStruct_8002AD58 *actor, UnkStruct_8005C048 *def) {
+    UnkStruct_8003C14C *obj;
+
+    obj = func_800402DC(actor, def->unkF, NULL, func_8003BF50(actor), NULL);
+    if (obj != NULL && obj->unk20->unk4 == 0x5C) {
+        obj->unk20->unk2E = def->unk0;
+    }
+}
 
 void func_8005C0C0(UnkStruct_8003BE2C *pool, s32 dt) {
     UnkStruct_8005CA04 *node;
@@ -260,7 +324,21 @@ void func_8005C0C0(UnkStruct_8003BE2C *pool, s32 dt) {
 
 INCLUDE_ASM("asm/nonmatchings/48F14", func_8005C184);
 
-INCLUDE_ASM("asm/nonmatchings/48F14", func_8005C2C8);
+s32 func_8005C2C8(UnkStruct_8005CA04 *node, s32 value) {
+    s32 i;
+
+    if (node->unk2A >= 10) {
+        return 1;
+    }
+    for (i = 0; i < node->unk2A; i++) {
+        if (node->unk38[i] == value) {
+            return 1;
+        }
+    }
+    node->unk38[node->unk2A] = value;
+    node->unk2A++;
+    return 0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/48F14", func_8005C344);
 
@@ -640,7 +718,13 @@ s32 func_8006062C(u32 angle) {
 
 INCLUDE_ASM("asm/nonmatchings/48F14", func_80060668);
 
-INCLUDE_ASM("asm/nonmatchings/48F14", func_800607B8);
+void func_800607B8(UnkStruct_800607B8 *arg0) {
+    arg0->unk6 = arg0->unk6 / 300;
+    if (arg0->unk8 != 0) {
+        arg0->unk8 = (arg0->unk8 << 8) / 300;
+    }
+    arg0->unkC = (arg0->unkC << 12) / 218;
+}
 
 INCLUDE_ASM("asm/nonmatchings/48F14", func_80060838);
 

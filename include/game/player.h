@@ -57,7 +57,8 @@ typedef struct UnkStruct_80047088 {
     u8 unk50[0x50]; /* (48F14's func_8005AB8C) */
     UnkStruct_80044610 unkA0; /* (48F14's func_8005AB8C) */
     UnkStruct_800471C4 *unkAC;
-    u8 unkB0[0x14];
+    s16 unkB0; /* its heading (48F14's func_80058714, func_8005A934) */
+    u8 unkB2[0x12];
     /* an actor: 30BD0's func_80041880 looks for its own (handler
        func_80041B6C) in each player's */
     UnkStruct_8002AD58 *unkC4;

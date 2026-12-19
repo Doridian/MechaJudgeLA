@@ -68,10 +68,10 @@ typedef struct UnkStruct_8005CA04 {
     UnkStruct_8003F428 unk20; /* its handler, as 2FD70's func_800402DC takes it */
     u8 unk28; /* flags: 1, it goes (func_8005C0C0); 2 */
     u8 unk29;
-    u8 unk2A;
+    u8 unk2A; /* how many of unk38 */
     u8 unk2B;
     UnkStruct_80044610 unk2C;
-    u8 unk38[0x28];
+    s32 unk38[10]; /* func_8005C2C8 adds to them once */
 } UnkStruct_8005CA04;
 SIZE_CHECK(UnkStruct_8005CA04, 0x60); /* (the part known) */
 
@@ -129,6 +129,32 @@ typedef struct UnkStruct_8005D690 {
 } UnkStruct_8005D690;
 SIZE_CHECK(UnkStruct_8005D690, 0x12); /* (the part known) */
 
+/* What func_8005BDE4, func_8005C048 and func_8005CBCC are given: the part
+   known. */
+typedef struct UnkStruct_8005C048 {
+    u16 unk0; /* a kind 0x5C record's unk2E (func_8005C048) */
+    u8 unk2[4];
+    s16 unk6;
+    u8 unk8[2];
+    s16 unkA;
+    u8 unkC[2];
+    u8 unkE;
+    u8 unkF; /* which (2FD70's func_800402DC's index) */
+    u8 unk10[3];
+    u8 unk13;
+} UnkStruct_8005C048;
+SIZE_CHECK(UnkStruct_8005C048, 0x14); /* (the part known) */
+
+/* What func_800607B8 scales (func_80060838: 0xC into an entry). */
+typedef struct UnkStruct_800607B8 {
+    u8 unk0[6];
+    s16 unk6; /* / 300 */
+    s16 unk8; /* * 0x100 / 300 */
+    u8 unkA[2];
+    s16 unkC; /* * 0x1000 / 218 */
+} UnkStruct_800607B8;
+SIZE_CHECK(UnkStruct_800607B8, 0xE); /* (the part known) */
+
 /* An entry of D_800A2300 (func_80060838 makes them; func_8005FF70 finds
    one by its unk0): 0x30 bytes. */
 typedef struct UnkStruct_800A2300 {
@@ -164,7 +190,12 @@ s32 func_8005A654(s32 id);
 s32 func_8005A6A4(s32 arg0, UnkStruct_80049C38 *record, UnkStruct_800498F0 **out);
 /* (3D084's func_8004EDC8, first.) */
 void func_8005A738(void);
-void func_8005A9C4(void);
+void func_8005A740(s32 x, s32 angle, s32 colour);
+void func_8005A828(s32 x, s32 angle, s32 colour);
+/* The angle from the player to (x, z), less its heading: 1 if it is more
+   than 0x2000 away in either. */
+u8 func_8005A934(UnkStruct_80047088 *obj, s32 z, s32 x, s32 *angle);
+void func_8005A9C4(UnkStruct_80047088 *obj);
 void func_8005AB8C(UnkStruct_80047088 *obj, u8 *arg1, UnkStruct_80044610 *arg2);
 /* (3D084's func_8004EDC8, for each actor it shows: its place, a colour of
    3D084's D_800A6F60, 0x5C or 0xC by the player, the top 3 bits of its
@@ -175,6 +206,8 @@ UnkStruct_8005B934 *func_8005BCD4(UnkStruct_8003BE2C *pool, UnkStruct_8002AD58 *
 void func_8005BD20(UnkStruct_8003BE2C *pool, s32 dt);
 void func_8005C0C0(UnkStruct_8003BE2C *pool, s32 dt);
 UnkStruct_8005CA04 *func_8005CB80(UnkStruct_8003BE2C *pool, UnkStruct_8002AD58 *actor);
+void func_8005C048(UnkStruct_8002AD58 *actor, UnkStruct_8005C048 *def);
+s32 func_8005C2C8(UnkStruct_8005CA04 *node, s32 value);
 void func_8005CEA8(UnkStruct_8005CEA8 *spark);
 s32 func_8005CED4(UnkStruct_8005D3FC *shield, UnkStruct_80044610 *out, UnkStruct_8002AD58 *actor);
 void func_8005D060(UnkStruct_8005D3FC *shield, UnkStruct_8005CEA8 *spark);
@@ -196,6 +229,7 @@ void func_8005E22C(void);
 s32 func_8005FF70(s32 key);
 /* The cosine of a 0x800th of a turn, -0x10000 past it. */
 s32 func_8006062C(u32 angle);
+void func_800607B8(UnkStruct_800607B8 *arg0);
 void func_800609F4(void);
 void func_80060A00(void);
 u32 func_80060DD8(u32 state);
