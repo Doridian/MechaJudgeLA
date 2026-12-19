@@ -720,21 +720,21 @@ void func_80043250(UnkStruct_80043430 *obj) {
     }
 }
 
-#ifdef NON_MATCHING
-/* 5 differing words (us 5, eu 5, de 5): 0x2BC compared with slti 0x2BD, not in a register */
 u8 func_80043430(UnkStruct_80043430 *obj, UnkStruct_8003C2A4 *arg1) {
     UnkStruct_800188D0 m;
     UnkStruct_80044770 *record;
     s32 i;
     s8 n;
+    s32 max;
 
     record = (UnkStruct_80044770 *) arg1;
     func_8003C14C(&obj->unk0, &record->unk0);
+    max = 0x2BC; /* the most particles there can be (D_8009FAB0) */
     if (record->unk36 == -1) {
         record->unk36 = record->unk34;
     }
-    if (record->unk36 > 0x2BC) {
-        record->unk36 = 0x2BC;
+    if (record->unk36 > max) {
+        record->unk36 = max;
     }
     if (record->unk36 <= 0) {
         return 0;
@@ -809,9 +809,6 @@ u8 func_80043430(UnkStruct_80043430 *obj, UnkStruct_8003C2A4 *arg1) {
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_80043430);
-#endif
 
 #ifdef NON_MATCHING
 /* 201 differing words (us 201, eu 201, de 201): registers, the frame count and dc1 to dc2 not spilled as the original */
