@@ -40,12 +40,37 @@ SIZE_CHECK(UnkStruct_80017994, 0x94);
 
 extern UnkStruct_80017994 *D_8009F9E4;
 
+/* A part of a model, 0x14 bytes (func_80013F08 goes through them until one
+   has 0x80 in unk7): its matrix (of D_800A0300; its parent's is the one
+   before), and a translation (unk8-unkC, 16ths) and three angles
+   (unkE-unk12), each the value itself when its bit of unk7 is set, else
+   where it is in the animation's values. */
+typedef struct UnkStruct_80013CB8 {
+    u8 unk0;
+    u8 unk1;
+    u8 unk2;
+    u8 unk3;
+    u8 unk4;
+    u8 unk5;
+    u8 unk6;
+    u8 unk7; /* 0x20, 0x10, 8: unk8, unkA, unkC are values; 4, 2, 1: unkE,
+                unk10, unk12; 0x80: the last */
+    s16 unk8;
+    s16 unkA;
+    s16 unkC;
+    s16 unkE;
+    s16 unk10;
+    s16 unk12;
+} UnkStruct_80013CB8;
+SIZE_CHECK(UnkStruct_80013CB8, 0x14);
+
 /* Two values of the table at D_8009A234 for an angle (4096 to the turn):
    the angle's and a quarter turn less's, signed by the quadrant. */
 void func_8001846C(s32 angle, s32 *arg1, s32 *arg2);
 void func_800188D0(s32 rx, s32 ry, s32 rz, UnkStruct_800188D0 *m);
 /* out = m inverted (the rotation transposed, the translation turned back). */
 void func_80018860(UnkStruct_800188D0 *m, UnkStruct_800188D0 *out);
+void func_80018DC0(s32 rx, s32 ry, s32 rz, UnkStruct_800188D0 *m);
 void func_80019470(UnkStruct_800188D0 *m, UnkStruct_800188D0 *out);
 
 /* A pool of `count` blocks of `size` bytes (rounded up to 4), after this

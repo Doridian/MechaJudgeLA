@@ -44,6 +44,9 @@ u8 *D_8009F57C;
 /* Two bytes (func_80013AA0). */
 s16 D_8009F580;
 
+/* The matrices of a model's parts (func_80013CB8). */
+extern UnkStruct_800188D0 D_800A0300[8];
+
 /* The list of func_80017994's (its first) and the next one's number. */
 UnkStruct_80017994 *D_8009F588;
 s32 D_8009F58C;
@@ -114,7 +117,27 @@ void func_80013C80(void) {
     func_8001A81C(&D_8009F9E4->unk28, &D_8009A228, &D_800A02E0);
 }
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_80013CB8);
+void func_80013CB8(s32 i, UnkStruct_80013CB8 *part, s16 *values, s32 frame) {
+    UnkStruct_800188D0 m;
+    u8 flags;
+    UnkStruct_800188D0 *out;
+    UnkStruct_800188D0 *parent;
+
+    flags = part->unk7;
+    func_80018DC0((flags & 4) ? part->unkE : values[frame + (u16) part->unkE],
+                  (flags & 2) ? part->unk10 : values[frame + (u16) part->unk10],
+                  (flags & 1) ? part->unk12 : values[frame + (u16) part->unk12], &m);
+    m.unk24.unk0 = ((flags & 0x20) ? part->unk8 : values[frame + (u16) part->unk8]) << 4;
+    m.unk24.unk4 = ((flags & 0x10) ? part->unkA : values[frame + (u16) part->unkA]) << 4;
+    m.unk24.unk8 = ((flags & 8) ? part->unkC : values[frame + (u16) part->unkC]) << 4;
+    out = &D_800A0300[i];
+    parent = &D_800A0300[i - 1];
+    func_80010820(parent);
+    func_8001006C(m.unk0, out->unk0, 4);
+    out->unk24.unk0 += parent->unk24.unk0;
+    out->unk24.unk4 += parent->unk24.unk4;
+    out->unk24.unk8 += parent->unk24.unk8;
+}
 
 INCLUDE_ASM("asm/nonmatchings/4214", func_80013ECC);
 
@@ -210,7 +233,7 @@ void func_800178DC(UnkStruct_800188D0 *m, UnkStruct_800188D0 *out) {
     m->unk24.unk8 -= view->unk58.unk24.unk8;
     func_80010820(&view->unk28);
     /* the rotation's three rows and the translation */
-    func_8001006C((UnkStruct_80044610 *) m, (UnkStruct_80044610 *) out, 4);
+    func_8001006C(m->unk0, out->unk0, 4);
     m->unk24 = saved;
 }
 
