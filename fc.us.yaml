@@ -50,6 +50,7 @@ segments:
       - { start: 0x830, type: asm, name: text0, linker_section_order: .rodata }
       - [0x11F8, rodata, 361C]
       - [0x1214, rodata, 4214]
+      - [0x126C, .rodata, 4214]
       - [0x128C, rodata, CA7C]
       - [0x12E8, rodata, EB18]
       - [0x136C, rodata, 14FA8]

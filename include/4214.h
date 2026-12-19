@@ -3,6 +3,7 @@
 #define OBJ_4214_H
 
 #include "common.h"
+#include "game/object.h"
 
 /* A block of `size` bytes from the game's allocator (its second argument
    a kind of block: 1 for objects, 2 for records), NULL if there is none;
@@ -10,18 +11,42 @@
 void *func_80017EBC(s32 size, s32 arg1);
 void func_800181D4(void *block);
 
-/* A rotation (3x3 words, 4096 = 1.0: func_800188D0 makes it from three
-   angles of 4096 to the turn) and a translation. */
+/* A rotation (three rows of three words, 0x10000 = 1.0: D_8009AA38 is the
+   identity; func_800188D0 makes it from three angles of 4096 to the turn)
+   and a translation. */
 typedef struct UnkStruct_800188D0 {
-    s32 unk0[3][3];
-    s32 unk24[3];
+    UnkStruct_80044610 unk0[3];
+    UnkStruct_80044610 unk24;
 } UnkStruct_800188D0;
 SIZE_CHECK(UnkStruct_800188D0, 0x30);
+
+/* One of a list of 0x94 bytes that func_80017994 adds to (D_8009F588 the
+   first), D_8009F9E4 the current one (func_80017B60): a position, three
+   angles and two matrices made from them. */
+typedef struct UnkStruct_80017994 {
+    UnkStruct_80044610 unk0; /* func_800177AC's position */
+    u8 unkC[0xC];
+    s32 unk18; /* func_80017860's angles, last to first */
+    s32 unk1C;
+    s32 unk20;
+    s32 unk24;
+    UnkStruct_800188D0 unk28; /* unk58's inverse (func_80018860) */
+    UnkStruct_800188D0 unk58; /* from the angles (func_800188D0) */
+    s32 unk88; /* its number, from 0 (func_80017B28 finds it) */
+    struct UnkStruct_80017994 *unk8C; /* the next */
+    struct UnkStruct_80017994 *unk90; /* the previous */
+} UnkStruct_80017994;
+SIZE_CHECK(UnkStruct_80017994, 0x94);
+
+extern UnkStruct_80017994 *D_8009F9E4;
 
 /* Two values of the table at D_8009A234 for an angle (4096 to the turn):
    the angle's and a quarter turn less's, signed by the quadrant. */
 void func_8001846C(s32 angle, s32 *arg1, s32 *arg2);
 void func_800188D0(s32 rx, s32 ry, s32 rz, UnkStruct_800188D0 *m);
+/* out = m inverted (the rotation transposed, the translation turned back). */
+void func_80018860(UnkStruct_800188D0 *m, UnkStruct_800188D0 *out);
+void func_80019470(UnkStruct_800188D0 *m, UnkStruct_800188D0 *out);
 
 /* A pool of `count` blocks of `size` bytes (rounded up to 4), after this
    header in one block of func_80017EBC's (its second argument `arg2`):

@@ -1,6 +1,8 @@
 #include "common.h"
 #include "psyq/libgte.h"
 #include "4214.h"
+#include "A874.h"
+#include "text0.h"
 #include "CA7C.h"
 #include "EB18.h"
 
@@ -10,6 +12,43 @@ s32 D_8009F9E8;
 UnkStruct_800194DC *D_8009F9D0;
 UnkStruct_800194DC *D_8009FA4C;
 UnkStruct_800194DC *D_8009FAAC;
+
+/* A rotation copied a word at a time, then the translation (func_80013BD8,
+   func_80017994: a struct copy is a loop here). */
+#define COPY_ROTATION(dst, src)                                                \
+    {                                                                          \
+        (dst)[0].unk0 = (src)[0].unk0;                                         \
+        (dst)[0].unk4 = (src)[0].unk4;                                         \
+        (dst)[0].unk8 = (src)[0].unk8;                                         \
+        (dst)[1].unk0 = (src)[1].unk0;                                         \
+        (dst)[1].unk4 = (src)[1].unk4;                                         \
+        (dst)[1].unk8 = (src)[1].unk8;                                         \
+        (dst)[2].unk0 = (src)[2].unk0;                                         \
+        (dst)[2].unk4 = (src)[2].unk4;                                         \
+        (dst)[2].unk8 = (src)[2].unk8;                                         \
+    }
+#define COPY_MATRIX(dst, src)                                                  \
+    {                                                                          \
+        COPY_ROTATION((dst)->unk0, (src)->unk0);                               \
+        (dst)->unk24.unk0 = (src)->unk24.unk0;                                 \
+        (dst)->unk24.unk4 = (src)->unk24.unk4;                                 \
+        (dst)->unk24.unk8 = (src)->unk24.unk8;                                 \
+    }
+
+/* The list of func_80017994's (its first) and the next one's number. */
+UnkStruct_80017994 *D_8009F588;
+s32 D_8009F58C;
+
+/* The identity (D_8009AA38's first 0x24 bytes set objects' rotations). */
+extern UnkStruct_800188D0 D_8009AA38;
+/* A direction, and where func_80013C80 turns it to (the current view's
+   rotation). */
+extern UnkStruct_80044610 D_8009A228;
+extern UnkStruct_80044610 D_800A02E0;
+
+/* A quarter of a sine wave (0x401 values to 0x8000: 1.0 is 0x10000 once
+   doubled), func_8001846C's and func_80018534's. */
+extern u16 D_8009A234[];
 
 /* The allocator's (func_80017EBC): the boundaries of the free ranges in
    D_8009FA9C's block, the ranges being [D_8009F590[i], D_8009F590[i + 1])
@@ -45,7 +84,9 @@ INCLUDE_ASM("asm/nonmatchings/4214", func_80013AF0);
 
 INCLUDE_ASM("asm/nonmatchings/4214", func_80013BD8);
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_80013C80);
+void func_80013C80(void) {
+    func_8001A81C(&D_8009F9E4->unk28, &D_8009A228, &D_800A02E0);
+}
 
 INCLUDE_ASM("asm/nonmatchings/4214", func_80013CB8);
 
@@ -93,21 +134,102 @@ INCLUDE_ASM("asm/nonmatchings/4214", func_800175F8);
 
 INCLUDE_ASM("asm/nonmatchings/4214", func_80017668);
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_8001774C);
+void func_8001774C(void) {
+    D_8009F9E4 = NULL;
+    D_8009F588 = NULL;
+    D_8009F58C = 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_80017764);
+void func_80017764(void) {
+    UnkStruct_80017994 *node;
+    UnkStruct_80017994 *next;
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_800177AC);
+    next = D_8009F588;
+    while (next != NULL) {
+        node = next;
+        next = next->unk8C;
+        func_800181D4(node);
+    }
+    D_8009F588 = NULL;
+}
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_80017860);
+void func_800177AC(UnkStruct_80044610 *pos) {
+    UnkStruct_80044610 v;
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_800178DC);
+    D_8009F9E4->unk0 = *pos;
+    D_8009F9E4->unk58.unk24 = *pos;
+    func_8001A81C(&D_8009F9E4->unk28, pos, &v);
+    v.unk0 = -v.unk0;
+    v.unk4 = -v.unk4;
+    v.unk8 = -v.unk8;
+    D_8009F9E4->unk28.unk24 = v;
+}
 
+void func_80017860(s32 rx, s32 ry, s32 rz) {
+    func_800188D0(rx, ry, rz, &D_8009F9E4->unk58);
+    func_80018860(&D_8009F9E4->unk58, &D_8009F9E4->unk28);
+    D_8009F9E4->unk18 = rz;
+    D_8009F9E4->unk1C = ry;
+    D_8009F9E4->unk20 = rx;
+}
+
+void func_800178DC(UnkStruct_800188D0 *m, UnkStruct_800188D0 *out) {
+    UnkStruct_80044610 saved;
+    UnkStruct_80017994 *view;
+
+    saved = m->unk24;
+    view = D_8009F9E4;
+    m->unk24.unk0 -= view->unk58.unk24.unk0;
+    m->unk24.unk4 -= view->unk58.unk24.unk4;
+    m->unk24.unk8 -= view->unk58.unk24.unk8;
+    func_80010820(&view->unk28);
+    /* the rotation's three rows and the translation */
+    func_8001006C((UnkStruct_80044610 *) m, (UnkStruct_80044610 *) out, 4);
+    m->unk24 = saved;
+}
+
+#ifdef NON_MATCHING
+/* TODO */
+s32 func_80017994(void) {
+    UnkStruct_80017994 *node;
+    UnkStruct_80017994 *tail;
+
+    node = func_80017EBC(sizeof(UnkStruct_80017994), 2);
+    COPY_MATRIX(&node->unk28, &D_8009AA38);
+    COPY_MATRIX(&node->unk58, &D_8009AA38);
+    node->unk88 = D_8009F58C++;
+    node->unk8C = NULL;
+    node->unk90 = NULL;
+    if (D_8009F588 != NULL) {
+        tail = D_8009F588;
+        while (tail->unk8C != NULL) {
+            tail = tail->unk8C;
+        }
+        tail->unk8C = node;
+        node->unk90 = tail;
+    } else {
+        D_8009F588 = node;
+    }
+    return node->unk88;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/4214", func_80017994);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_80017B28);
+UnkStruct_80017994 *func_80017B28(s32 id) {
+    UnkStruct_80017994 *node;
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_80017B60);
+    for (node = D_8009F588; node != NULL; node = node->unk8C) {
+        if (id == node->unk88) {
+            return node;
+        }
+    }
+    return NULL;
+}
+
+void func_80017B60(s32 id) {
+    D_8009F9E4 = func_80017B28(id);
+}
 
 s32 func_80017B88(void) {
     return D_8009F594 >= D_8009F5A0;
@@ -368,13 +490,92 @@ void func_800181D4(void *block) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_80018460);
+s32 func_80018460(s32 *block) {
+    return block[-1];
+}
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_8001846C);
+void func_8001846C(s32 angle, s32 *arg1, s32 *arg2) {
+    s32 i;
+    s32 a;
+    s32 b;
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_80018534);
+    angle &= 0xFFF;
+    i = angle & 0x3FF;
+    a = D_8009A234[i] << 1;
+    b = D_8009A234[0x400 - i] << 1;
+    switch (angle >> 10) {
+        case 0:
+            *arg1 = a;
+            *arg2 = b;
+            break;
+        case 1:
+            *arg1 = b;
+            *arg2 = -a;
+            break;
+        case 2:
+            *arg1 = -a;
+            *arg2 = -b;
+            break;
+        case 3:
+            *arg1 = -b;
+            *arg2 = a;
+            break;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_80018580);
+s32 func_80018534(s32 angle) {
+    s32 i;
+    s32 a;
+
+    angle &= 0xFFF;
+    i = angle & 0x3FF;
+    if (angle & 0x400) {
+        i = 0x400 - i;
+    }
+    a = D_8009A234[i] << 1;
+    if (angle & 0x800) {
+        a = -a;
+    }
+    return a;
+}
+
+s32 func_80018580(s32 x, s32 y) {
+    u8 octant;
+    s32 ax;
+    s32 ay;
+
+    if (x == 0 && y == 0) {
+        return 0;
+    }
+    octant = (u32) x >> 31;
+    ax = ((x >> 31) + x) ^ (x >> 31);
+    ay = ((y >> 31) + y) ^ (y >> 31);
+    if (y < 0) {
+        octant = ((u32) x >> 31) | 2;
+    }
+    if (ax < ay) {
+        octant |= 4;
+    }
+    switch (octant) {
+        case 7:
+            return -0x40 - ax * 32 / ay;
+        case 6:
+            return ax * 32 / ay - 0x40;
+        case 5:
+            return ax * 32 / ay + 0x40;
+        case 4:
+            return 0x40 - ax * 32 / ay;
+        case 3:
+            return ay * 32 / ax - 0x80;
+        case 2:
+            return -(ay * 32 / ax);
+        case 1:
+            return 0x80 - ay * 32 / ax;
+        case 0:
+            return ay * 32 / ax;
+    }
+    return 0;
+}
 
 u32 func_800187C8(u32 value) {
     u32 root;
@@ -419,21 +620,333 @@ u32 func_80018818(u32 divisor) {
     return quot;
 }
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_80018860);
+void func_80018860(UnkStruct_800188D0 *m, UnkStruct_800188D0 *out) {
+    UnkStruct_80044610 *t;
 
+    func_80019470(m, out);
+    t = &out->unk24;
+    func_8001A81C(out, &m->unk24, t);
+    t->unk0 = -t->unk0;
+    t->unk4 = -t->unk4;
+    t->unk8 = -t->unk8;
+}
+
+#ifdef NON_MATCHING
+/* TODO */
+void func_800188D0(s32 rx, s32 ry, s32 rz, UnkStruct_800188D0 *m) {
+    s32 sy;
+    s32 cy;
+    s32 sx;
+    s32 cx;
+    s32 sz;
+    s32 cz;
+    s32 sxsy;
+    s32 sxcy;
+
+    rz &= 0xFFF;
+    ry &= 0xFFF;
+    rx &= 0xFFF;
+
+    if (rz == 0) {
+        if (ry == 0) {
+            m->unk0[1].unk4 = 0x10000;
+            m->unk0[2].unk4 = 0;
+            m->unk0[1].unk8 = 0;
+            m->unk0[1].unk0 = 0;
+            m->unk0[0].unk4 = 0;
+            if (rx != 0) {
+                func_8001846C(rx, &sy, &cy);
+                sxcy = cy;
+                m->unk0[0].unk0 = sxcy;
+                m->unk0[2].unk8 = sxcy;
+                m->unk0[2].unk0 = sy;
+                m->unk0[0].unk8 = -sy;
+            } else {
+                m->unk0[2].unk8 = 0x10000;
+                m->unk0[0].unk0 = 0x10000;
+                m->unk0[2].unk0 = 0;
+                m->unk0[0].unk8 = 0;
+            }
+        } else {
+            func_8001846C(ry, &sx, &cx);
+            if (rx == 0) {
+                m->unk0[0].unk0 = 0x10000;
+                m->unk0[2].unk0 = 0;
+                m->unk0[1].unk0 = 0;
+                m->unk0[0].unk8 = 0;
+                m->unk0[0].unk4 = 0;
+                m->unk0[1].unk8 = sx;
+                m->unk0[1].unk4 = cx;
+                m->unk0[2].unk8 = cx;
+                m->unk0[2].unk4 = -sx;
+            } else {
+                func_8001846C(rx, &sy, &cy);
+                m->unk0[0].unk0 = cy;
+                m->unk0[0].unk4 = 0;
+                m->unk0[0].unk8 = -sy;
+                m->unk0[1].unk4 = cx;
+                m->unk0[2].unk4 = -sx;
+                sx >>= 2;
+                cx >>= 2;
+                sy >>= 2;
+                cy >>= 2;
+                m->unk0[1].unk0 = (sx * sy) >> 12;
+                m->unk0[1].unk8 = (sx * cy) >> 12;
+                m->unk0[2].unk0 = (cx * sy) >> 12;
+                m->unk0[2].unk8 = (cx * cy) >> 12;
+            }
+        }
+    } else {
+        func_8001846C(rz, &sz, &cz);
+        if (ry == 0) {
+            if (rx == 0) {
+                m->unk0[2].unk0 = 0;
+                m->unk0[0].unk0 = cz;
+                m->unk0[2].unk8 = 0x10000;
+                m->unk0[2].unk4 = 0;
+                m->unk0[1].unk8 = 0;
+                m->unk0[0].unk8 = 0;
+                m->unk0[1].unk4 = cz;
+                m->unk0[0].unk4 = sz;
+                m->unk0[1].unk0 = -sz;
+            } else {
+                func_8001846C(rx, &sy, &cy);
+                m->unk0[2].unk0 = sy;
+                m->unk0[0].unk4 = sz;
+                m->unk0[1].unk4 = cz;
+                m->unk0[2].unk4 = 0;
+                m->unk0[2].unk8 = cy;
+                sz >>= 2;
+                cz >>= 2;
+                sy >>= 2;
+                cy >>= 2;
+                m->unk0[0].unk0 = (cz * cy) >> 12;
+                m->unk0[0].unk8 = -(cz * sy) >> 12;
+                m->unk0[1].unk0 = -(sz * cy) >> 12;
+                m->unk0[1].unk8 = (sz * sy) >> 12;
+            }
+        } else {
+            func_8001846C(ry, &sx, &cx);
+            if (rx == 0) {
+                m->unk0[0].unk0 = cz;
+                m->unk0[1].unk0 = -sz;
+                m->unk0[2].unk0 = 0;
+                m->unk0[2].unk4 = -sx;
+                m->unk0[2].unk8 = cx;
+                sz >>= 2;
+                cz >>= 2;
+                sx >>= 2;
+                cx >>= 2;
+                m->unk0[0].unk4 = (sz * cx) >> 12;
+                m->unk0[0].unk8 = (sz * sx) >> 12;
+                m->unk0[1].unk4 = (cz * cx) >> 12;
+                m->unk0[1].unk8 = (cz * sx) >> 12;
+            } else {
+                func_8001846C(rx, &sy, &cy);
+                m->unk0[2].unk4 = -sx;
+                sz >>= 2;
+                sx >>= 2;
+                sxsy = (sz * sx) >> 14;
+                cz >>= 2;
+                cy >>= 2;
+                sy >>= 2;
+                cx >>= 2;
+                sxcy = (sx * cz) >> 14;
+                m->unk0[0].unk0 = (cz * cy + sxsy * sy) >> 12;
+                m->unk0[0].unk4 = (sz * cx) >> 12;
+                m->unk0[0].unk8 = (sxsy * cy - cz * sy) >> 12;
+                m->unk0[1].unk4 = (cz * cx) >> 12;
+                m->unk0[2].unk0 = (cx * sy) >> 12;
+                m->unk0[2].unk8 = (cx * cy) >> 12;
+                m->unk0[1].unk0 = (sxcy * sy - sz * cy) >> 12;
+                m->unk0[1].unk8 = (sz * sy + sxcy * cy) >> 12;
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/4214", func_800188D0);
+#endif
 
+#ifdef NON_MATCHING
+/* TODO */
+void func_80018DC0(s32 rx, s32 ry, s32 rz, UnkStruct_800188D0 *m) {
+    s32 sy;
+    s32 cy;
+    s32 sx;
+    s32 cx;
+    s32 sz;
+    s32 cz;
+    s32 sxsy;
+    s32 sxcy;
+
+    rz &= 0xFFF;
+    ry &= 0xFFF;
+    rx &= 0xFFF;
+
+    if (rz == 0) {
+        if (ry == 0) {
+            m->unk0[1].unk4 = 0x10000;
+            m->unk0[2].unk4 = 0;
+            m->unk0[1].unk8 = 0;
+            m->unk0[1].unk0 = 0;
+            m->unk0[0].unk4 = 0;
+            if (rx != 0) {
+                func_8001846C(rx, &sy, &cy);
+                sxcy = cy;
+                m->unk0[0].unk0 = sxcy;
+                m->unk0[2].unk8 = sxcy;
+                m->unk0[2].unk0 = sy;
+                m->unk0[0].unk8 = -sy;
+            } else {
+                m->unk0[2].unk8 = 0x10000;
+                m->unk0[0].unk0 = 0x10000;
+                m->unk0[2].unk0 = 0;
+                m->unk0[0].unk8 = 0;
+            }
+        } else {
+            func_8001846C(ry, &sx, &cx);
+            if (rx == 0) {
+                m->unk0[0].unk0 = 0x10000;
+                m->unk0[2].unk0 = 0;
+                m->unk0[1].unk0 = 0;
+                m->unk0[0].unk8 = 0;
+                m->unk0[0].unk4 = 0;
+                m->unk0[1].unk8 = sx;
+                m->unk0[1].unk4 = cx;
+                m->unk0[2].unk8 = cx;
+            } else {
+                func_8001846C(rx, &sy, &cy);
+                m->unk0[0].unk0 = cy;
+                m->unk0[0].unk4 = 0;
+                m->unk0[0].unk8 = -sy;
+                m->unk0[1].unk4 = cx;
+                m->unk0[2].unk4 = -sx;
+                sx >>= 2;
+                cx >>= 2;
+                sy >>= 2;
+                cy >>= 2;
+                m->unk0[1].unk0 = (sx * sy) >> 12;
+                m->unk0[1].unk8 = (sx * cy) >> 12;
+                m->unk0[2].unk0 = (cx * sy) >> 12;
+                m->unk0[2].unk8 = (cx * cy) >> 12;
+            }
+        }
+    } else {
+        func_8001846C(rz, &sz, &cz);
+        if (ry == 0) {
+            if (rx == 0) {
+                m->unk0[2].unk0 = 0;
+                m->unk0[0].unk0 = cz;
+                m->unk0[2].unk8 = 0x10000;
+                m->unk0[2].unk4 = 0;
+                m->unk0[1].unk8 = 0;
+                m->unk0[0].unk8 = 0;
+                m->unk0[1].unk4 = cz;
+                m->unk0[0].unk4 = sz;
+                m->unk0[1].unk0 = -sz;
+            } else {
+                func_8001846C(rx, &sy, &cy);
+                m->unk0[0].unk8 = -sy;
+                m->unk0[1].unk0 = -sz;
+                m->unk0[1].unk4 = cz;
+                m->unk0[1].unk8 = 0;
+                m->unk0[2].unk8 = cy;
+                sz >>= 2;
+                cz >>= 2;
+                sy >>= 2;
+                cy >>= 2;
+                m->unk0[0].unk0 = (cz * cy) >> 12;
+                m->unk0[0].unk4 = (sz * cy) >> 12;
+                m->unk0[2].unk0 = (cz * sy) >> 12;
+                m->unk0[2].unk4 = (sz * sy) >> 12;
+            }
+        } else {
+            func_8001846C(ry, &sx, &cx);
+            if (rx == 0) {
+                m->unk0[0].unk0 = cz;
+                m->unk0[0].unk4 = sz;
+                m->unk0[0].unk8 = 0;
+                m->unk0[1].unk8 = sx;
+                m->unk0[2].unk8 = cx;
+                sz >>= 2;
+                cz >>= 2;
+                sx >>= 2;
+                cx >>= 2;
+                m->unk0[1].unk0 = -(sz * cx) >> 12;
+                m->unk0[1].unk4 = (cz * cx) >> 12;
+                m->unk0[2].unk0 = (sz * sx) >> 12;
+                m->unk0[2].unk4 = -(cz * sx) >> 12;
+            } else {
+                func_8001846C(rx, &sy, &cy);
+                m->unk0[0].unk8 = -sy;
+                sz >>= 2;
+                sx >>= 2;
+                cz >>= 2;
+                cy >>= 2;
+                sy >>= 2;
+                cx >>= 2;
+                sxsy = (sx * sy) >> 14;
+                sxcy = (cx * sy) >> 14;
+                m->unk0[0].unk0 = (cz * cy) >> 12;
+                m->unk0[0].unk4 = (sz * cy) >> 12;
+                m->unk0[1].unk0 = (cz * sxsy - sz * cx) >> 12;
+                m->unk0[1].unk4 = (sz * sxsy + cz * cx) >> 12;
+                m->unk0[1].unk8 = (sx * cy) >> 12;
+                m->unk0[2].unk0 = (sz * sx + cz * sxcy) >> 12;
+                m->unk0[2].unk4 = (sz * sxcy - cz * sx) >> 12;
+                m->unk0[2].unk8 = (cx * cy) >> 12;
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/4214", func_80018DC0);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_800192AC);
+void func_800192AC(UnkStruct_80044610 *a, UnkStruct_80044610 *b, UnkStruct_800188D0 *m) {
+    func_80010974(a, b, &m->unk0[0]);
+    func_8001A180(&m->unk0[0]);
+    func_80010974(&m->unk0[0], a, &m->unk0[2]);
+    m->unk0[1] = *a;
+}
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_80019310);
+void func_80019310(UnkStruct_80044610 *a, UnkStruct_80044610 *b, UnkStruct_800188D0 *m) {
+    func_80010974(b, a, &m->unk0[0]);
+    func_8001A180(&m->unk0[0]);
+    func_80010974(a, &m->unk0[0], &m->unk0[1]);
+    m->unk0[2] = *a;
+}
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_8001937C);
+void func_8001937C(UnkStruct_80044610 *a, UnkStruct_800188D0 *m) {
+    m->unk0[0].unk0 = 0;
+    m->unk0[0].unk4 = -a->unk8;
+    m->unk0[0].unk8 = a->unk0;
+    func_8001A180(&m->unk0[0]);
+    func_80010974(a, &m->unk0[0], &m->unk0[1]);
+    m->unk0[2] = *a;
+}
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_800193F8);
+void func_800193F8(UnkStruct_80044610 *a, UnkStruct_800188D0 *m) {
+    m->unk0[0].unk0 = a->unk8;
+    m->unk0[0].unk4 = 0;
+    m->unk0[0].unk8 = -a->unk0;
+    func_8001A180(&m->unk0[0]);
+    func_80010974(a, &m->unk0[0], &m->unk0[1]);
+    m->unk0[2] = *a;
+}
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_80019470);
+void func_80019470(UnkStruct_800188D0 *m, UnkStruct_800188D0 *out) {
+    out->unk0[0].unk0 = m->unk0[0].unk0;
+    out->unk0[0].unk4 = m->unk0[1].unk0;
+    out->unk0[0].unk8 = m->unk0[2].unk0;
+    out->unk0[1].unk0 = m->unk0[0].unk4;
+    out->unk0[1].unk4 = m->unk0[1].unk4;
+    out->unk0[1].unk8 = m->unk0[2].unk4;
+    out->unk0[2].unk0 = m->unk0[0].unk8;
+    out->unk0[2].unk4 = m->unk0[1].unk8;
+    out->unk0[2].unk8 = m->unk0[2].unk8;
+}
 
 UnkStruct_800194DC *func_800194DC(s32 count, s32 size, s32 arg2) {
     UnkStruct_800194DC *pool;

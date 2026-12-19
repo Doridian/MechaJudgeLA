@@ -255,9 +255,9 @@ void func_80049980(UnkStruct_800498F0 *obj, s32 x, s32 z, s32 y, s32 w, s32 h, s
             obj->unk8 &= ~8;
         }
     } else {
-        m.unk24[1] = y;
-        m.unk24[0] = x & 0x1FFFF;
-        m.unk24[2] = z & 0x1FFFF;
+        m.unk24.unk4 = y;
+        m.unk24.unk0 = x & 0x1FFFF;
+        m.unk24.unk8 = z & 0x1FFFF;
         func_800188D0(rx, ry, rz, &m);
         v[2].vz = v[1].vz = (w / 2) >> 4;
         v[3].vz = v[4].vz = -v[1].vz;
