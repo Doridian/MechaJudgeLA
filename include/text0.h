@@ -27,8 +27,9 @@ void func_8001016C_de(SVECTOR *in, SVECTOR *out, s32 n);
 #endif
 void func_800101D4(SVECTOR *in, SVECTOR *out, s32 n);
 s32 func_8001047C(SVECTOR *in, UnkStruct_8001047C *out, u8 *flags, s32 n);
-/* m into the GTE's rotation (handwritten; func_80010820 the same). */
+/* m into the GTE's rotation (handwritten); func_80010820 the same from
+   a rotation's rows alone. */
 void func_80010750(UnkStruct_800188D0 *m);
-void func_80010820(UnkStruct_800188D0 *m);
+void func_80010820(UnkStruct_80044610 *rows);
 
 #endif /* OBJ_TEXT0_H */

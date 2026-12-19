@@ -60,12 +60,19 @@ s32 func_80013F08(UnkStruct_80013AF0 *inst);
 void func_80014164(UnkStruct_80014164 *where, UnkStruct_800188D0 *in, UnkStruct_800188D0 *out,
                    UnkStruct_800188D0 *view);
 void func_8001428C(UnkStruct_80013AF0 *inst, UnkStruct_80014164 *where);
-void func_80016A64(UnkStruct_80013AF0 *inst, s32 arg1, s32 arg2);
-void func_80017058(UnkStruct_80013AF0 *inst, s32 arg1, s32 arg2);
+/* A polygon onto the screen (into ctx): whether it shows. */
+s32 func_80015B68(UnkStruct_80015B68 *poly, UnkStruct_80015830 *ctx, UnkStruct_8001484C *sizes, s32 depth);
+/* A polygon's primitive. */
+void func_80015F38(UnkStruct_80015B68 *poly, UnkStruct_80015830 *ctx, UnkStruct_800172A8 *colours,
+                   SVECTOR *normals);
+/* An instance's polygons of the groups that have a bit in groups. */
+void func_80016A64(UnkStruct_80013AF0 *inst, s32 arg1, s32 groups);
+/* The same, of the polygons that have a bit in mask too. */
+void func_80017058(UnkStruct_80013AF0 *inst, u32 *mask, s32 groups);
 /* Draws an instance unless it has none or flags has 0x20: whether it
    showed. */
 u8 func_80017508(UnkStruct_80013AF0 *inst, u32 *flags, s32 arg2);
-s32 func_800175A0(UnkStruct_80013AF0 *inst, s32 arg1, UnkStruct_80014164 *where, s32 arg3);
+s32 func_800175A0(UnkStruct_80013AF0 *inst, s32 groups, UnkStruct_80014164 *where, u32 *mask);
 /* An instance's frame (and its size). */
 void func_800175F8(UnkStruct_80013AF0 *inst, s32 frame);
 /* Where an instance's vertex i is. */
@@ -119,7 +126,7 @@ void func_80019310(UnkStruct_80044610 *a, UnkStruct_80044610 *b, UnkStruct_80018
 void func_8001937C(UnkStruct_80044610 *a, UnkStruct_800188D0 *m);
 void func_800193F8(UnkStruct_80044610 *a, UnkStruct_800188D0 *m);
 /* out = m's rotation transposed. */
-void func_80019470(UnkStruct_800188D0 *m, UnkStruct_800188D0 *out);
+void func_80019470(UnkStruct_800188D0 *m, UnkStruct_80044610 *out);
 UnkStruct_800194DC *func_800194DC(s32 count, s32 size, s32 arg2);
 void func_80019584(UnkStruct_800194DC *pool);
 void *func_800195A4(UnkStruct_800194DC *pool);

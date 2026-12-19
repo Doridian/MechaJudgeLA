@@ -84,7 +84,9 @@ typedef struct UnkStruct_80017668 {
     s16 *unk18;                /* the parts' animation values */
     UnkStruct_80014490 *unk1C; /* vertices */
     UnkStruct_80014490 *unk20; /* normals */
-    u8 unk24[0xC];
+    struct UnkStruct_80016A64 *unk24; /* its polygons */
+    struct UnkStruct_800172A8 *unk28; /* their colours (UnkStruct_80015B68's unk2) */
+    struct UnkStruct_80017058 *unk2C; /* sizes, a run per frame */
     u8 unk30[4]; /* a part's vertex (func_80017668) */
     UnkStruct_80013F08 *unk34;
     UnkStruct_8001428C *unk38; /* vertices, unk0 a frame */
@@ -127,12 +129,16 @@ typedef struct UnkStruct_8001047C {
 SIZE_CHECK(UnkStruct_8001047C, 0x8);
 
 /* A polygon of a model (0xC; unk24 of the model has their count, then
-   them): its kind in bits 8-11 of unk0 (3 and 4: three and four corners;
-   5, 6, 7, 8: others), its group in bits 12-14 (func_80016A64 draws the
-   groups its third argument has bits for), 1 << 15 when it reflects
-   (func_80016E6C), its corners' vertices (unk4) and normals (unk8). */
+   them): bit fields of a word, then its corners' vertices (unk4) and
+   normals (unk8). */
 typedef struct UnkStruct_80015B68 {
-    u32 unk0;
+    u32 unk0_0 : 8;  /* how func_80015F38 draws it: bit 0, bit 1 (semi-
+                        transparent), bit 6 (four corners), bits 4-7 */
+    u32 unk0_8 : 4;  /* its kind: 3 and 4 three and four corners; 5, 6, 7, 8 */
+    u32 unk0_12 : 3; /* its group (func_80016A64 draws the groups its third
+                        argument has bits for) */
+    u32 unk0_15 : 1; /* it reflects (func_80016E6C) */
+    u32 unk2 : 16;   /* where its colours are, in the model's unk28 */
     u8 unk4[4];
     u8 unk8[4];
 } UnkStruct_80015B68;
@@ -179,5 +185,36 @@ typedef struct UnkStruct_80016E6C {
     u8 unk28[0xC];
 } UnkStruct_80016E6C;
 SIZE_CHECK(UnkStruct_80016E6C, 0x34); /* (the part known) */
+
+/* A model's polygons: how many, then each. */
+typedef struct UnkStruct_80016A64 {
+    s32 unk0;
+    UnkStruct_80015B68 unk4[1];
+} UnkStruct_80016A64;
+SIZE_CHECK(UnkStruct_80016A64, 0x10); /* (the part known: unk4 goes on) */
+
+/* A polygon's colours, or its texture's (func_800172A8), a byte offset
+   (its unk2) into the model's unk28. */
+typedef struct UnkStruct_800172A8 {
+    u32 unk0; /* r, g, b << 8 */
+    u32 unk4;
+    u32 unk8;
+    u32 unkC;
+} UnkStruct_800172A8;
+SIZE_CHECK(UnkStruct_800172A8, 0x10); /* (the part known) */
+
+/* A run of sizes (a frame's: func_80015B68's polygons of kinds 5 and 6). */
+typedef struct UnkStruct_8001484C {
+    s32 unk0;
+    s16 unk4[1];
+} UnkStruct_8001484C;
+SIZE_CHECK(UnkStruct_8001484C, 0x8); /* (the part known: unk4 goes on) */
+
+/* A model's runs of sizes, one per frame. */
+typedef struct UnkStruct_80017058 {
+    s32 unk0;
+    UnkStruct_8001484C *unk4[1];
+} UnkStruct_80017058;
+SIZE_CHECK(UnkStruct_80017058, 0x8); /* (the part known: unk4 goes on) */
 
 #endif /* GAME_MODEL_H */
