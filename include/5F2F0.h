@@ -265,7 +265,7 @@ void func_800703A8(UnkStruct_800703A8 *record);
 UnkStruct_8007043C *func_8007043C(UnkStruct_800703A8 *record);
 void func_800706C4(UnkStruct_80019C38 *arg0);
 void func_80070710(UnkStruct_80073590 *end);
-void func_80070730(UnkStruct_8007377C *arc, UnkStruct_80073590 *end, UnkStruct_80044610 *out, UnkStruct_80044610 *arg3);
+s16 func_80070730(UnkStruct_8007377C *arc, UnkStruct_80073590 *end, UnkStruct_80044610 *out, UnkStruct_80044610 *arg3);
 void func_80070E48(UnkStruct_8007377C *arc, UnkStruct_80070E48 *strand, s32 arg2);
 u8 func_800718B8(UnkStruct_8007377C *arc, s32 index, s32 d0, s32 d1, s32 d2);
 void func_80071A68(UnkStruct_8007377C *arc);

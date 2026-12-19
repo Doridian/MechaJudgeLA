@@ -171,7 +171,7 @@ typedef struct UnkStruct_8003CF6C {
     UnkStruct_80044610 unk34; /* its point when unk0 is NULL (func_8003D0F0) */
     s32 unk40; /* a distance (func_8003CF6C): its frame's radius (4214's func_800175F8) */
     u16 unk44;
-    u16 unk46;
+    s16 unk46; /* a radius (5F2F0's func_80070730: a player's, x 16) */
     s16 unk48; /* the frame of unk0 */
     u8 unk4A; /* flags: 0x10 (func_8003CF6C) */
     u8 unk4B;

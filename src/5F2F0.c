@@ -1,5 +1,6 @@
 #include "common.h"
 #include "game/object.h"
+#include "game/player.h"
 #include "5F2F0.h"
 #include "2B10C.h"
 #include "4214.h"
@@ -614,7 +615,131 @@ void func_80070710(UnkStruct_80073590 *end) {
     func_800181D4(end);
 }
 
-INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80070730);
+/* Where an arc's end is (out), moved by up to its unk1A at random (flags 1,
+   8: arg3's place, 9: in the plane), relative to the arc's first end's
+   model with the arc's flags 8; with flags 2, now and then a player's
+   place instead, when the end is near it: that player's index, else -1. */
+s16 func_80070730(UnkStruct_8007377C *arc, UnkStruct_80073590 *end, UnkStruct_80044610 *out, UnkStruct_80044610 *arg3) {
+    VECTOR v;
+    s32 w[4]; /* func_8001846C's two results, for two random angles */
+    s16 ret;
+    UnkStruct_80044610 *pos;
+    s16 r;
+    s16 d;
+    u32 player;
+    s32 shift;
+    u8 local;
+
+    ret = -1;
+    local = 0;
+    if (end->unk0 != NULL) {
+        local = (arc->unkE >> 3) & 1;
+    }
+    if (end != NULL) {
+        if (end->unk0 == NULL) {
+            pos = &end->unkC.unk1;
+            r = (end->unk1A + (end->unk1A >> 31)) ^ (end->unk1A >> 31);
+        } else {
+            func_8003D0F0(end->unk0, end->unkC.unk0, end->unk18 & 0x10, out);
+            pos = out;
+            if (!local) {
+                func_80010820(&end->unk0->unk4.unk0);
+                func_8001006C(out, out, 1);
+                out->unk0 += end->unk0->unk4.unk24.unk0;
+                out->unk4 += end->unk0->unk4.unk24.unk4;
+                out->unk8 += end->unk0->unk4.unk24.unk8;
+            }
+            local = 0;
+            if (end->unk1A < 0) {
+                r = (u32) (end->unk0->unk46 * -end->unk1A) >> 12;
+            } else {
+                r = end->unk1A;
+            }
+        }
+        if (end->unk18 & 2) {
+            player = (u32) func_80019668() % D_8009FA0C;
+            if (func_80019668() & 1) {
+                shift = 5;
+                if (arc->unkE & 0x20) {
+                    shift = 4;
+                }
+                v.vx = pos->unk0 - D_8009FA58[player]->unk0.unk28.unk34.unk0;
+                v.vy = pos->unk4 - D_8009FA58[player]->unk0.unk28.unk34.unk4;
+                v.vz = pos->unk8 - D_8009FA58[player]->unk0.unk28.unk34.unk8;
+                if ((func_80019F54(&v) >> shift) < r + D_8009FA58[player]->unk0.unk28.unk46) {
+                    pos = &D_8009FA58[player]->unk0.unk28.unk34;
+                    r = 0;
+                    ret = player;
+                }
+            }
+        }
+        d = r;
+        if (d != 0) {
+            if (end->unk18 & 9) {
+                d = (u32) ((func_80019668() & 0xFFF) * d) >> 12;
+                func_8001846C(func_80019668() & 0xFFF, &v.vx, &v.vz);
+                v.vy = 0;
+                if ((end->unk18 & 8) && arg3 != NULL) {
+                    out->unk0 = arg3->unk0;
+                    out->unk8 = arg3->unk8;
+                    out->unk4 = func_80067684(arg3, (func_80019668() & 1) ? -1 : -2);
+                    if (end->unk0 != NULL && (arc->unkE & 8)) {
+                        out->unk0 -= arc->unk4->unk0->unk4.unk24.unk0;
+                        out->unk4 -= arc->unk4->unk0->unk4.unk24.unk4;
+                        out->unk8 -= arc->unk4->unk0->unk4.unk24.unk8;
+                        local = 0;
+                    }
+                } else {
+                    v.vx = ((v.vx >> 4) * d) >> 8;
+                    v.vy = ((v.vy >> 4) * d) >> 8;
+                    v.vz = ((v.vz >> 4) * d) >> 8;
+                    if (end->unk0 != NULL && (arc->unkE & 8)) {
+                        v.vx += arc->unk4->unk0->unk4.unk24.unk0;
+                        v.vy += arc->unk4->unk0->unk4.unk24.unk4;
+                        v.vz += arc->unk4->unk0->unk4.unk24.unk8;
+                        v.vx += pos->unk0;
+                        v.vy += pos->unk4;
+                        v.vz += pos->unk8;
+                        v.vy = func_80067684((UnkStruct_80044610 *) &v, (func_80019668() & 1) ? -1 : -2);
+                        out->unk0 = v.vx - arc->unk4->unk0->unk4.unk24.unk0;
+                        out->unk4 = v.vy - arc->unk4->unk0->unk4.unk24.unk4;
+                        out->unk8 = v.vz - arc->unk4->unk0->unk4.unk24.unk8;
+                        local = 0;
+                    } else {
+                        out->unk0 = v.vx + pos->unk0;
+                        out->unk4 = v.vy + pos->unk4;
+                        out->unk8 = v.vz + pos->unk8;
+                        out->unk4 = func_80067684(out, (func_80019668() & 1) ? -1 : -2);
+                    }
+                }
+            } else {
+                func_8001846C(func_80019668() & 0xFFF, &w[0], &w[1]);
+                func_8001846C(func_80019668() & 0xFFF, &w[2], &w[3]);
+                w[1] >>= 2;
+                w[2] >>= 2;
+                w[3] >>= 2;
+                v.vx = (w[1] * w[2]) >> 12;
+                v.vy = -w[0];
+                v.vz = (w[1] * w[3]) >> 12;
+                out->unk0 = pos->unk0 + (((v.vx >> 4) * d) >> 8);
+                out->unk4 = pos->unk4 + (((v.vy >> 4) * d) >> 8);
+                out->unk8 = pos->unk8 + (((v.vz >> 4) * d) >> 8);
+            }
+        } else {
+            *out = *pos;
+        }
+    } else {
+        out->unk0 = 0;
+        out->unk4 = 0;
+        out->unk8 = 0;
+    }
+    if (local) {
+        out->unk0 -= arc->unk4->unk0->unk4.unk24.unk0;
+        out->unk4 -= arc->unk4->unk0->unk4.unk24.unk4;
+        out->unk8 -= arc->unk4->unk0->unk4.unk24.unk8;
+    }
+    return ret;
+}
 
 INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80070E48);
 
