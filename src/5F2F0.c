@@ -9,10 +9,9 @@
 #include "text0.h"
 #include "psyq/libgpu.h"
 
-/* 5F2F0's .sdata, still in the asm: declared as commons so that they are
-   reached through $gp, as the original does. */
-u32 D_8009F388; /* the colour of the beams' near ends (<< 8) */
-UnkStruct_8007377C *D_8009F38C; /* the arcs */
+/* 5F2F0's .sdata (8 bytes; libsn's follows). */
+u32 D_8009F388 = 0; /* the colour of the beams' near ends (<< 8) */
+UnkStruct_8007377C *D_8009F38C = NULL; /* the arcs */
 
 void func_8006EAF0(UnkStruct_8003C590 *record) {
     UnkStruct_8003C590 *copy;
