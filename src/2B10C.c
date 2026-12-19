@@ -673,7 +673,7 @@ s32 func_8003BFD0(s32 *chunk, s32 size) {
                 func_80040DCC((UnkStruct_80040DCC *) chunk);
                 break;
             case 0x5C:
-                func_8006EAF0((UnkStruct_8003C2A4 *) chunk);
+                func_8006EAF0((UnkStruct_8003C590 *) chunk);
                 break;
             case 0x5A:
                 func_8004C884((UnkStruct_8004C920 *) chunk);

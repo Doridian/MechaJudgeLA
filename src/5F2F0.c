@@ -1,0 +1,395 @@
+#include "common.h"
+#include "game/object.h"
+#include "5F2F0.h"
+#include "2B10C.h"
+#include "4214.h"
+#include "5CCC4.h"
+#include "A16C.h"
+#include "A874.h"
+#include "text0.h"
+#include "psyq/libgpu.h"
+
+/* 5F2F0's .sdata, still in the asm: declared as commons so that they are
+   reached through $gp, as the original does. */
+u32 D_8009F388; /* the colour of the beams' near ends (<< 8) */
+
+void func_8006EAF0(UnkStruct_8003C590 *record) {
+    UnkStruct_8003C590 *copy;
+
+    if (func_8003C2A4(&record->unk0) != 0) {
+        return;
+    }
+    copy = func_80017EBC(sizeof(UnkStruct_8003C590), 2);
+    if (copy == NULL) {
+        return;
+    }
+    *copy = *record;
+    func_8003C404(&copy->unk0);
+}
+
+#ifdef NON_MATCHING
+/* 11 differing words (us 11, eu 11, de 11): the constants' registers and one store's place */
+UnkStruct_8006EB80 *func_8006EB80(UnkStruct_8003C590 *record) {
+    s16 size;
+    UnkStruct_8006EB80 *obj;
+    s32 n;
+    u16 flags;
+
+    obj = func_80017EBC(sizeof(UnkStruct_8006EB80), 1);
+    if (obj == NULL) {
+        return NULL;
+    }
+    if (record->unk40 & 7) {
+        record->unk40 = record->unk40 / 8 * 8;
+    }
+    if (record->unk40 < 8) {
+        record->unk40 = 8;
+    }
+    obj->unk6A = record->unk36;
+    obj->unk68 = record->unk34;
+    size = record->unk40;
+    obj->unk72 = 0;
+    obj->unk76 = 0x14;
+    obj->unk74 = 5;
+    obj->unk6C = 0;
+    obj->unk64 = size;
+    obj->unk70 = record->unk3A;
+    obj->unk6E = record->unk38;
+    obj->unk98 = record->unk52;
+    obj->unk89 = record->unk42;
+    obj->unk8A = record->unk43;
+    obj->unk8B = record->unk44;
+    obj->unk8D = record->unk45;
+    obj->unk8E = record->unk46;
+    obj->unk8F = record->unk47;
+    obj->unk86 = record->unk48;
+    obj->unk72 = 0;
+    obj->unk8C = record->unk4A;
+    obj->unk78 = 0;
+    obj->unk7A = 0xE2;
+    obj->unk7E = 0xE2;
+    obj->unk80 = 0x20;
+    obj->unk7C = 0;
+    obj->unk82 = 0x19;
+    obj->unk84 = 5;
+    func_8003C14C(&obj->unk0, &record->unk0);
+    obj->unk0.unk24 = func_8006E814;
+    n = obj->unk64;
+    flags = obj->unk98;
+    obj->unk90 = record->unk3C;
+    obj->unk92 = record->unk3E;
+    obj->unk94 = record->unk4E;
+    obj->unk96 = record->unk50;
+    obj->unk0.unk12 = record->unk4C;
+    if (flags & 4) {
+        n *= 2;
+    }
+    if (flags & 0x10) {
+        n *= 2;
+    }
+    if (flags & 1) {
+        obj->unk0.unk8 = 0;
+        obj->unk0.unkA = n;
+    } else {
+        obj->unk0.unk8 = n;
+        obj->unk0.unkA = 0;
+    }
+    return obj;
+}
+#else
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_8006EB80);
+#endif
+
+void func_8006ED78(UnkStruct_80019C38 *arg0) {
+    /* the chunk's data starts 4 bytes into the record */
+    func_8006EAF0((UnkStruct_8003C590 *) (func_80019C38(arg0->unk0, arg0->unk20, 0x74414354, arg0->unk1C) - 4));
+    func_800181D4(arg0);
+}
+
+void func_8006EDC4(void) {
+    func_8003BE2C(&D_800A3538, sizeof(UnkStruct_8006EEF8), 10);
+}
+
+void func_8006EDF0(void) {
+    func_8003BDEC(&D_800A3538);
+}
+
+#ifdef NON_MATCHING
+/* 49 differing words (us 49, eu 49, de 49): unk3A is loaded once, the original loads it again after the compare */
+u8 func_8006EE14(UnkStruct_8006EEF8 *beam, s32 dt) {
+    u16 t;
+    u8 ret;
+
+    if (!(beam->unk3E & 0x8000)) {
+        beam->unk3A += dt;
+    } else {
+        beam->unk3E &= 0x7FFF;
+    }
+    ret = 0;
+    if (beam->unk3A < beam->unk3C) {
+        t = beam->unk3A;
+        beam->unk10[0].unk0 = beam->unk4.unk0 + ((beam->unk28.unk0 * t) >> 4);
+        beam->unk10[1].unk0 = beam->unk10[0].unk0 + beam->unk34 * 16;
+        beam->unk10[0].unk4 = beam->unk4.unk4 + ((beam->unk28.unk4 * t) >> 4);
+        ret = 1;
+        beam->unk10[1].unk4 = beam->unk10[0].unk4 + beam->unk36 * 16;
+        beam->unk10[0].unk8 = beam->unk4.unk8 + ((beam->unk28.unk8 * t) >> 4);
+        beam->unk10[1].unk8 = beam->unk10[0].unk8 + beam->unk38 * 16;
+    }
+    return ret;
+}
+#else
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_8006EE14);
+#endif
+
+void func_8006EEF8(UnkStruct_8006EEF8 *beam, s32 length, s16 width, s32 speed, u32 colour, UnkStruct_80044610 *from,
+                   UnkStruct_80044610 *to) {
+    UnkStruct_80044610 d;
+    SVECTOR v;
+    s32 n;
+
+    d.unk0 = to->unk0 - from->unk0;
+    d.unk4 = to->unk4 - from->unk4;
+    d.unk8 = to->unk8 - from->unk8;
+    n = func_8001A314(&d);
+    v.vx = d.unk0 >> 4;
+    v.vy = d.unk4 >> 4;
+    v.vz = d.unk8 >> 4;
+    beam->unk34 = (v.vx * length) >> 12;
+    beam->unk36 = (v.vy * length) >> 12;
+    beam->unk38 = (v.vz * length) >> 12;
+    n = (n >> 4) - length;
+    if (n < 0) {
+        beam->unk3C = 0;
+    } else {
+        beam->unk3C = (n * 300) / (speed >> 4);
+    }
+    beam->unk4 = *from;
+    speed /= 300;
+    beam->unk28.unk0 = (v.vx * speed) >> 8;
+    beam->unk28.unk4 = (v.vy * speed) >> 8;
+    beam->unk28.unk8 = (v.vz * speed) >> 8;
+    beam->unk3A = 0;
+    beam->unk3E = 0x8000;
+    beam->unk40 = colour;
+    beam->unk44 = width;
+}
+
+s32 func_8006F0E8(s32 length, s16 width, s32 speed, u32 colour, UnkStruct_80044610 *from, UnkStruct_80044610 *to) {
+    UnkStruct_8006EEF8 *beam;
+
+    beam = (UnkStruct_8006EEF8 *) func_8003BEF0(&D_800A3538);
+    if (beam != NULL) {
+        func_8006EEF8(beam, length, width, speed, colour, from, to);
+    }
+    return 1;
+}
+
+void func_8006F170(s32 dt) {
+    UnkStruct_8006EEF8 *beam;
+    UnkStruct_8006EEF8 *next;
+    UnkStruct_8006EEF8 *prev;
+
+    beam = (UnkStruct_8006EEF8 *) D_800A3538.unk4;
+    prev = NULL;
+    while (beam != NULL) {
+        next = (UnkStruct_8006EEF8 *) beam->unk0.unk0;
+        if (func_8006EE14(beam, dt) != 1) {
+            func_8003BF1C(&D_800A3538, &prev->unk0, &beam->unk0);
+        } else {
+            prev = beam;
+        }
+        beam = next;
+    }
+}
+
+/* A quadrilateral from a and b to a and b moved by (dx, dy), its colours
+   c0 at a moved and c3 at b, black at the other two. */
+void func_8006F21C(SVECTOR a, SVECTOR b, s32 dx, s32 dy, u32 c0, u32 c3, s16 z) {
+    UnkStruct_8009F9F0 *p;
+
+    p = D_8009F9F0 < D_8009FA28 ? D_8009F9F0++ : D_8009F9F0;
+    setlen(&p->g4w, 8);
+    p->g4w.unk4 = c0;
+    p->g4w.unk1C = c3;
+    p->g4w.unk14 = 0;
+    p->g4w.unkC = 0;
+    p->g4w.unk18 = a.vx;
+    p->g4w.unk1A = a.vy;
+    p->g4w.unk8 = a.vx + dx;
+    p->g4w.unkA = a.vy + dy;
+    p->g4w.unk10 = b.vx + dx;
+    p->g4w.unk12 = b.vy + dy;
+    p->g4w.unk20 = b.vx;
+    p->g4w.unk22 = b.vy;
+    setaddr(&p->g4w, z);
+}
+
+#ifdef NON_MATCHING
+/* 190 differing words (us 190, eu 190, de 190): the length's registers, one instruction more */
+void func_8006F310(UnkStruct_8006EEF8 *beam, UnkStruct_80044610 *pos) {
+    UnkStruct_80044610 d;
+    SVECTOR s[3];
+    SVECTOR v;
+    s32 i;
+    s32 w;
+    s32 z;
+    s32 dx;
+    s32 dy;
+    s32 a;
+    s32 b;
+    s32 t;
+    u32 c0;
+    u32 c3;
+    u16 far;
+    UnkStruct_8009F9F0 *p;
+
+    d.unk0 = beam->unk10[0].unk0 - pos->unk0;
+    d.unk4 = beam->unk10[0].unk4 - pos->unk4;
+    d.unk8 = beam->unk10[0].unk8 - pos->unk8;
+    if (func_8001A100(&d) > 0x1FFFF) {
+        d.unk0 = beam->unk10[1].unk0 - pos->unk0;
+        d.unk4 = beam->unk10[1].unk4 - pos->unk4;
+        d.unk8 = beam->unk10[1].unk8 - pos->unk8;
+        if (func_8001A100(&d) > 0x1FFFF) {
+            return;
+        }
+    }
+    for (i = 0; i < 2; i++) {
+        d.unk0 = beam->unk10[i].unk0 - D_8009F9E4->unk58.unk24.unk0;
+        d.unk4 = beam->unk10[i].unk4 - D_8009F9E4->unk58.unk24.unk4;
+        d.unk8 = beam->unk10[i].unk8 - D_8009F9E4->unk58.unk24.unk8;
+        func_80010820(&D_8009F9E4->unk28.unk0);
+        v.vx = d.unk0 >> 4;
+        v.vy = d.unk4 >> 4;
+        v.vz = d.unk8 >> 4;
+        func_80010704(&v, &s[i * 2]);
+        if (s[i * 2].vz < 0x40) {
+            return;
+        }
+        if (s[i * 2].vx < 0) {
+            return;
+        }
+        if (s[i * 2].vx >= 0x141) {
+            return;
+        }
+        if (s[i * 2].vy < 0) {
+            return;
+        }
+        if (s[i * 2].vy >= 0xF1) {
+            return;
+        }
+    }
+    s[1].vx = s[0].vx + ((s[2].vx - s[0].vx) >> 1);
+    s[1].vy = s[0].vy + ((s[2].vy - s[0].vy) >> 1);
+    w = beam->unk44 >> 1;
+    w = (w << 9) / s[0].vz;
+    far = s[2].vz;
+    if (w < 3) {
+        w = 3;
+    }
+    z = ((s[0].vz + (s16) far) >> 1) - 0xC8;
+    dx = s[2].vy - s[0].vy;
+    dy = s[0].vx - s[2].vx;
+    a = dx < 0 ? -dx : dx;
+    b = dy < 0 ? -dy : dy;
+    if (a < b) {
+        a ^= b;
+        b ^= a;
+        a ^= b;
+    }
+    if ((a >> 1) < b) {
+        t = a + b;
+        t = (t << 6) + (t << 3) + (t << 1) + a + (b << 5);
+        b = a - b;
+        a = t >> 7;
+    }
+    t = a + (b >> 2) - (b >> 6);
+    if (t > 0) {
+        w = (w << 10) / t;
+        dx = (dx * w) >> 10;
+        dy = (dy * w) >> 10;
+    } else {
+        dy = 0;
+        dx = 0;
+    }
+    c3 = beam->unk40;
+    p = D_8009F9F0 < D_8009FA28 ? D_8009F9F0++ : D_8009F9F0;
+    c0 = D_8009F388;
+    c0 = (c0 >> 8) | 0x3A000000;
+    c3 >>= 8;
+    setlen(&p->tpage, 1);
+    p->tpage.code[0] = 0xE10006A0;
+    setaddr(&p->tpage, (s16) z);
+    func_8006F21C(s[0], s[1], dx, dy, c0, c3, z);
+    func_8006F21C(s[0], s[1], -dx, -dy, c0, c3, z);
+    func_8006F21C(s[2], s[1], dx, dy, c0, c3, z);
+    func_8006F21C(s[2], s[1], -dx, -dy, c0, c3, z);
+}
+#else
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_8006F310);
+#endif
+
+void func_8006F844(UnkStruct_80044610 *pos) {
+    UnkStruct_8006EEF8 *beam;
+
+    for (beam = (UnkStruct_8006EEF8 *) D_800A3538.unk4; beam != NULL; beam = (UnkStruct_8006EEF8 *) beam->unk0.unk0) {
+        func_8006F310(beam, pos);
+    }
+}
+
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_8006F898);
+
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_8006FB7C);
+
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_8006FF44);
+
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80070048);
+
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80070158);
+
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_800703A8);
+
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_8007043C);
+
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_800706C4);
+
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80070710);
+
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80070730);
+
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80070E48);
+
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_800718B8);
+
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80071A68);
+
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80071B40);
+
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80071FA4);
+
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80072F7C);
+
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_800734B0);
+
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_800734BC);
+
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80073500);
+
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80073590);
+
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_8007364C);
+
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80073700);
+
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_8007377C);
+
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80073BA8);
+
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80073BBC);
+
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80073F88);
+
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80074024);
+
+INCLUDE_ASM("asm/nonmatchings/5F2F0", func_800740B8);

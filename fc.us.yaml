@@ -126,7 +126,7 @@ segments:
       - [0x550BC, asm, 550BC]
       - [0x5A31C, asm, 5A31C]
       - [0x5CCC4, asm, 5CCC4]
-      - [0x5F2F0, asm, 5F2F0]
+      - [0x5F2F0, c, 5F2F0]
       - [0x64904, asm, 64904]
       - [0x670C4, asm, 670C4]
       - [0x73BA8, asm, 73BA8]
