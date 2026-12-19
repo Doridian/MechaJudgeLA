@@ -401,4 +401,13 @@ void SetDrawEnv(DR_ENV *dr_env, DRAWENV *env);
 #define setcode(p, _code) ((p)->code = (_code))
 #define setBlockFill(p) setlen(p, 3), setcode(p, 0x02)
 
+/* A texture page's and a palette's ids from where they are in VRAM
+   (tp: 0 4-bit, 1 8-bit, 2 16-bit; abr: the semi-transparency). */
+#define getTPage(tp, abr, x, y) \
+    ((((tp) & 0x3) << 7) | (((abr) & 0x3) << 5) | (((y) & 0x100) >> 4) | \
+     (((x) & 0x3FF) >> 6) | (((y) & 0x200) << 2))
+#define getClut(x, y) (((y) << 6) | (((x) >> 4) & 0x3F))
+#define setRECT(r, _x, _y, _w, _h) \
+    ((r)->x = (_x), (r)->y = (_y), (r)->w = (_w), (r)->h = (_h))
+
 #endif /* PSYQ_LIBGPU_H */
