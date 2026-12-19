@@ -30,6 +30,8 @@ extern UnkStruct_800A0A00 D_800A0A00[8];
 extern UnkStruct_800A0A80 D_800A0A80;
 UnkStruct_80023528 **D_8009F640[2];
 s32 D_8009F648;
+s32 D_8009F64C;
+s32 D_8009F650;
 extern UnkStruct_800A8EA8 D_800A8EA8[9];
 extern char D_800A085C[]; /* SpuInitMalloc's table */
 
@@ -69,6 +71,9 @@ void func_80022F7C(void);
 void func_80022FA8(void);
 void func_80022D1C(u8 *data, u32 mode, s32 size);
 void func_80023204(s32 serial);
+void func_800246A8(void);
+s32 func_80022B74(void);
+void func_80022654(void);
 void func_80023478(void);
 void func_80023BF8(void);
 void func_80021B50(void);
@@ -1259,7 +1264,9 @@ INCLUDE_ASM("asm/nonmatchings/119FC", func_80023AB4);
 
 INCLUDE_ASM("asm/nonmatchings/119FC", func_80023BF8);
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80023C94);
+void func_80023C94(void) {
+    D_8009F650 = 1;
+}
 
 INCLUDE_ASM("asm/nonmatchings/119FC", func_80023CA4);
 
@@ -1271,25 +1278,72 @@ INCLUDE_ASM("asm/nonmatchings/119FC", func_80023F08);
 
 INCLUDE_ASM("asm/nonmatchings/119FC", func_80024064);
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80024170);
+u8 func_80024170(void) {
+    return D_800A0A80.unk8 == 1;
+}
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80024188);
+UnkStruct_800AACC8 *func_80024188(void) {
+    UnkStruct_800AACC8 *voice;
+
+    if (func_800474C4(&D_800A0A80.unk0) == 1) {
+        voice = D_800A0A80.unk0.unk0;
+    } else {
+        voice = NULL;
+    }
+    return voice;
+}
 
 INCLUDE_ASM("asm/nonmatchings/119FC", func_800241D0);
 
 INCLUDE_ASM("asm/nonmatchings/119FC", func_800242B4);
 
+#ifdef NON_MATCHING
+/* 9 differing words (us 9, eu 9, de 9): the original keeps the outcome in v1 and fills the branch's delay slot otherwise */
+u8 func_80024358(UnkStruct_800A7938 *bank, UnkStruct_800AACC8 *voice, s32 arg2, s32 arg3, s32 arg4) {
+    UnkStruct_80021F98 req;
+    UnkStruct_80024358 *e;
+
+    req.unk4 = arg3;
+    req.unk8 = arg2;
+    req.unk0 = -1;
+    e = voice->unk14;
+    if (e->unk1 == -1 || func_80021F98(e->unk1, e->unk0, 0, bank->unk13, voice->unkD, &req) == 0) {
+        return 0;
+    }
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/119FC", func_80024358);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_800243C4);
+void func_800243C4(UnkStruct_800AACC8 *voice, s32 arg1, s32 arg2, s32 arg3) {
+    UnkStruct_80021F98 req;
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_800243F8);
+    req.unk4 = arg2;
+    req.unk8 = arg1;
+    req.unk0 = -1;
+    func_800222CC(voice->unkD, &req);
+}
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_8002441C);
+void func_800243F8(UnkStruct_800AACC8 *voice) {
+    func_8002238C(voice->unkD);
+}
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_8002443C);
+void func_8002441C(void) {
+    func_80022654();
+}
 
-INCLUDE_ASM("asm/nonmatchings/119FC", func_80024470);
+s32 func_8002443C(void) {
+    return D_8009F64C * (3 - func_80022B74());
+}
+
+void func_80024470(s32 arg0) {
+    if (arg0 < 5) {
+        if (arg0 >= 3) {
+            func_800246A8();
+        }
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/119FC", func_800244A4);
 
