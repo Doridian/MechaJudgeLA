@@ -22,7 +22,7 @@ import verify_matching_units as matching
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_ASSEMBLY = ROOT / "asm/us/main.s"
+DEFAULT_ASSEMBLY = ROOT / "build/upstream/asm/main.s"
 DEFAULT_EXECUTABLE = ROOT / "baseroms/us/SLUS_007.39"
 DEFAULT_OUTPUT = ROOT / "build/us/offline-decomp"
 MATCHING_MANIFEST = ROOT / "config/us/matching_units.json"

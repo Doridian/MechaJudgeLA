@@ -1,0 +1,6 @@
+// Names for us (SLUS_007.39).  The evidence for each is on the line above it;
+// everything else keeps its address name (docs/ROADMAP.md, phase 4).
+
+// the EXE header's initial pc, Psy-Q's crt0
+__SN_ENTRY_POINT = 0x80096520; // type:func
+

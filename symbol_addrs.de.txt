@@ -1,0 +1,5 @@
+// Names for de.  us's names come from vermap.de.txt (tools/vermap.py);
+// what is only in de goes here, with its evidence on the line above.
+
+// the EXE header's initial pc, Psy-Q's crt0
+__SN_ENTRY_POINT = 0x80096864; // type:func

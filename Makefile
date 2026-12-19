@@ -1,105 +1,261 @@
-# The discs: Redump's zips in this directory, unpacked into disc/<v>/ and
-# sha1-checked against fc.<v>.sha1 (make VERSION=<v> disc-check).  The
-# matching pipeline below is still us-only (docs/ROADMAP.md, phase 1).
-VERSION ?= us
-VERSIONS := us eu de
+BASENAME  = fc
+# bash for pipefail (the C pipeline), wherever it is
+SHELL     := $(shell command -v bash)
+.SHELLFLAGS := -o pipefail -c
+VERSION  ?= us
+
+VERSIONS  := us eu de
 ifeq ($(filter $(VERSION),$(VERSIONS)),)
 $(error Unknown VERSION '$(VERSION)'; expected one of $(VERSIONS))
 endif
+
+# asm/ and assets/ hold one version at a time; leftovers from another
+# VERSION would link in silently and only show as a sha1 mismatch.
+ifneq ($(filter-out clean distclean setup toolchain selftest disc-check,$(or $(MAKECMDGOALS),all)),)
+TREE_VERSION := $(shell cat .version 2>/dev/null)
+ifneq ($(TREE_VERSION),)
+ifneq ($(TREE_VERSION),$(VERSION))
+$(error tree holds $(TREE_VERSION) output; run 'make clean' first)
+endif
+endif
+endif
+
 DISC_NAME_us := Future Cop - L.A.P.D. (USA)
 DISC_NAME_eu := Future Cop - L.A.P.D. (Europe) (En,Fr)
 DISC_NAME_de := Future Cop - L.A.P.D. (Germany)
-DISC_NAME := $(DISC_NAME_$(VERSION))
-BIN := disc/us/$(DISC_NAME_us).bin
-ISO := build/disc/future-cop-usa.iso
-FILES := build/disc/files
-PYTHON ?= python3
-VENV := .venv
-VENV_PYTHON := $(VENV)/bin/python
-VENV_STAMP := $(VENV)/.installed
-EXE := baseroms/us/SLUS_007.39
+EXE_us       := SLUS_007.39
+EXE_eu       := SLES_014.49
+EXE_de       := SLES_014.82
+DISC_NAME    := $(DISC_NAME_$(VERSION))
+EXE          := $(EXE_$(VERSION))
 
-.PHONY: all disc-check setup toolchain verify split function-inventory verify-matching verify-noncode sweep-candidates report check extract inventory inventory-noncode offline-decomp-status clean distclean
+# SHIFT=1: the same objects linked with SHIFT_PAD bytes of zeros at the
+# start of .rdata, .text and .data (tools/ld_shift.py), into build/<v>-shift/;
+# not sha1-checked.  Proves nothing depends on where things are.
+SHIFT     ?= 0
+SHIFT_PAD ?= 0x10
+OBJ_DIR   = build/$(VERSION)
+BUILD_DIR = build/$(VERSION)$(if $(filter-out 0,$(SHIFT)),-shift)
+TOOLS_DIR = tools
+VENV      = .venv
+PYTHON    = $(VENV)/bin/python3
 
-all: split
+CROSS     = mips-linux-gnu-
+AS        = $(CROSS)as
+LD        = $(CROSS)ld
 
-$(VENV_STAMP): requirements.txt
-	$(PYTHON) -m venv $(VENV)
-	$(VENV_PYTHON) -m pip install --upgrade pip
-	$(VENV_PYTHON) -m pip install -r requirements.txt
-	@touch "$@"
+# The PlayStation's R3000A: MIPS I, little-endian, no $gp-relative data
+# but what the asm says (-G0), and the GTE's instructions as macros.
+ASFLAGS   = -EL -march=r3000 -mtune=r3000 -mabi=32 -no-pad-sections -G0 -I include
 
-$(EXE): $(FILES)/.extracted
-	@mkdir -p "$(dir $(EXE))"
-	@chmod u+w "$@" 2>/dev/null || true
-	install -m 0644 "$(FILES)/SLUS_007.39" "$@"
+# The compiler, for the game's own code, once there is C in the build
+# (docs/ROADMAP.md, phase 3: one setting per object, proved on it).  The
+# toolchain is tools/bootstrap_toolchain.sh's (.toolchain/): Psy-Q's GCCs
+# as decompals/old-gcc builds them, and maspsx in place of ASPSX.
+TOOLCHAIN    = .toolchain
+VERSION_DEFINE := -DVERSION_$(shell echo $(VERSION) | tr a-z A-Z)=1
+CPP          = cpp -P -undef -nostdinc
+CPPFLAGS     = -I include -I src $(VERSION_DEFINE)
+CC1          = $(TOOLCHAIN)/gcc-2.7.2-psx/cc1
+CFLAGS       = -quiet -G8
+OPT_FLAGS    = -O2
+MASPSX       = $(PYTHON) $(firstword $(wildcard $(TOOLCHAIN)/maspsx-*/maspsx.py))
+MASPSX_FLAGS = --aspsx-version=2.56 --expand-div -G8 --use-comm-section --macro-inc
 
-setup: $(VENV_STAMP) $(EXE)
+CONFIG    = $(BASENAME).$(VERSION).yaml
+LD_SCRIPT = $(BASENAME).$(VERSION).ld
+ELF       = $(BUILD_DIR)/$(BASENAME).$(VERSION).elf
+ifneq ($(SHIFT),0)
+LINK_LD   = $(BUILD_DIR)/$(BASENAME).$(VERSION).ld
+EXE_FLAGS = --fit
+else
+LINK_LD   = $(LD_SCRIPT)
+EXE_FLAGS =
+endif
+EXE_OUT   = $(BUILD_DIR)/$(EXE)
+TRACK     = $(BUILD_DIR)/$(BASENAME).$(VERSION).bin
+CUE       = $(BUILD_DIR)/$(BASENAME).$(VERSION).cue
 
+# splat writes the linker script; every object it names is built below.
+LD_OBJS  := $(shell grep -o 'build/[^ ()]*\.o' $(LD_SCRIPT) 2>/dev/null)
+O_FILES  := $(LD_OBJS)
+C_OBJS   := $(sort $(filter %.c.o,$(O_FILES)))
+
+# sector framing in C (tools/cdsector.py falls back to Python)
+CDSECTOR_LIB = build/tools/libcdsector.so
+
+.PHONY: all setup toolchain check disc-check extract exe disc clean distclean selftest layout-check \
+	find-abs shift-check shift-build stamp \
+	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
+	units-check offline-decomp-status
+
+all: disc
+
+setup:
+	git submodule update --init --recursive
+	test -d $(VENV) || python3 -m venv $(VENV)
+	$(VENV)/bin/pip install -q -r requirements.txt
+	$(MAKE) $(CDSECTOR_LIB)
+
+# Psy-Q's GCCs, maspsx, and MIPS binutils if the system has none (sha256-pinned)
 toolchain:
-	tools/bootstrap_toolchain.sh
+	$(TOOLS_DIR)/bootstrap_toolchain.sh
 
-verify: $(EXE)
-	$(PYTHON) tools/verify_exe.py "$(EXE)"
-
-split: setup verify
-	$(VENV_PYTHON) -m splat split config/us/splat.yaml
-
-function-inventory: split
-	$(PYTHON) tools/inventory_functions.py asm/us/main.s build/us/function_candidates.json
-
-verify-matching: verify toolchain
-	PATH="$(CURDIR)/.toolchain/mipsel-binutils/root/usr/bin:$$PATH" \
-	LD_LIBRARY_PATH="$(CURDIR)/.toolchain/mipsel-binutils/root/usr/lib/x86_64-linux-gnu$${LD_LIBRARY_PATH:+:$$LD_LIBRARY_PATH}" \
-	$(PYTHON) tools/verify_matching_units.py
-
-verify-noncode: verify extract
-	$(PYTHON) tools/verify_noncode.py
-
-sweep-candidates: verify toolchain
-	$(PYTHON) tools/sweep_candidate_compilers.py
-
-report:
-	$(PYTHON) tools/generate_decomp_report.py
-
-check: verify function-inventory verify-matching verify-noncode report
-	$(PYTHON) -m unittest discover -s tests -t . -v
-
-extract: $(FILES)/.extracted
-
+# The disc images come from the zips in this directory (Redump's names),
+# unpacked into disc/<v>/ and sha1-checked against fc.<v>.sha1.
 disc-check: .disc.$(VERSION).ok
 
-.disc.%.ok: fc.%.sha1
+.disc.%.ok: $(BASENAME).%.sha1
 	@test -f "disc/$*/$(DISC_NAME_$*).cue" || { \
 		test -f "$(DISC_NAME_$*).zip" || { echo "need '$(DISC_NAME_$*).zip' (or its cue and bin in disc/$*/)"; exit 1; }; \
 		mkdir -p disc/$* && unzip -q -o "$(DISC_NAME_$*).zip" -d disc/$*; }
 	cd disc/$* && sha1sum -c --quiet ../../$<
 	@touch $@
 
-$(ISO): tools/extract_mode2.py .disc.us.ok
-	@mkdir -p build/disc
-	python3 tools/extract_mode2.py "$(BIN)" "$@"
+stamp:
+	@echo $(VERSION) > .version
 
-$(FILES)/.extracted: $(ISO)
-	@mkdir -p "$(FILES)"
-	@chmod -R u+w "$(FILES)" 2>/dev/null || true
-	xorriso -osirrox on -indev "$(ISO)" -extract / "$(abspath $(FILES))"
-	@touch "$@"
+# The data track becomes assets/disc/ (checked to rebuild), its config is
+# generated from the executable, and splat splits the executable into asm/.
+extract: disc-check stamp $(CDSECTOR_LIB)
+	$(PYTHON) $(TOOLS_DIR)/disc.py extract $(VERSION)
+	$(PYTHON) $(TOOLS_DIR)/layout.py $(VERSION)
+	rm -rf asm
+	$(PYTHON) -m splat split $(CONFIG) 2>&1 | grep -vE '%\||it/s\]' | grep -v "^File split suggestions" || true
+	$(PYTHON) $(TOOLS_DIR)/postsplit.py $(VERSION)
 
-inventory: extract
-	@mkdir -p build/inventory
-	find "$(FILES)" -type f ! -name .extracted -printf '%P\t%s\n' | sort > build/inventory/files.tsv
-	find "$(FILES)" -type f ! -name .extracted -print0 | sort -z | xargs -0 sha256sum > build/inventory/sha256.txt
-	python3 tools/inspect_psx_exe.py "$(FILES)/SLUS_007.39" > build/inventory/psx-exe.txt
+# the checks that need the extracted tree: the executable and the disc
+# rebuilt and sha1-checked, nothing absolute, the configs current
+check: disc find-abs layout-check
 
-inventory-noncode: extract
-	$(PYTHON) tools/inventory_noncode.py
+# addresses in the image left without a relocation (should be 0)
+find-abs: $(ELF)
+	$(PYTHON) $(TOOLS_DIR)/find_abs.py $(VERSION) $(ELF)
+
+# fc.<v>.yaml is what tools/layout.py writes
+layout-check:
+	$(PYTHON) $(TOOLS_DIR)/layout.py --check $(VERSION)
+
+# what CI checks without a disc
+selftest: $(CDSECTOR_LIB)
+	$(PYTHON) $(TOOLS_DIR)/disc.py selftest
+	$(PYTHON) -m py_compile $(wildcard $(TOOLS_DIR)/*.py)
+	$(PYTHON) -m unittest tests.test_decomp_report tests.test_matching_manifest
+
+# The executable: assembled, linked, made a PS-X EXE, sha1-checked
+# against the original (fc.<v>.yaml's sha1).
+exe: $(EXE_OUT)
+
+$(OBJ_DIR)/%.s.o: %.s
+	@mkdir -p $(dir $@)
+	$(AS) $(ASFLAGS) -o $@ $<
+
+# C (src/<object>.c, once objects are decompiled): cpp, cc1, maspsx, as.
+# The functions not yet C are INCLUDE_ASM'd from asm/nonmatchings/.
+$(OBJ_DIR)/src/%.c.o: src/%.c
+	@mkdir -p $(dir $@)
+	$(CPP) $(CPPFLAGS) -MMD -MP -MT $@ -MF $(@:.o=.d) $< \
+		| $(CC1) $(CFLAGS) $(OPT_FLAGS) -o - \
+		| $(MASPSX) $(MASPSX_FLAGS) \
+		| $(AS) $(ASFLAGS) -o $@
+
+-include $(C_OBJS:.o=.d)
+
+$(BUILD_DIR)/$(BASENAME).$(VERSION).ld: $(LD_SCRIPT) $(TOOLS_DIR)/ld_shift.py
+	@mkdir -p $(dir $@)
+	$(PYTHON) $(TOOLS_DIR)/ld_shift.py $< $@ $(SHIFT_PAD)
+
+$(ELF): $(O_FILES) $(LINK_LD) undefined_syms_auto.$(VERSION).txt undefined_funcs_auto.$(VERSION).txt
+	@mkdir -p $(dir $@)
+	$(LD) -EL -T undefined_syms_auto.$(VERSION).txt -T undefined_funcs_auto.$(VERSION).txt \
+		-T $(LINK_LD) -Map $(BUILD_DIR)/$(BASENAME).$(VERSION).map --no-check-sections --emit-relocs -o $@
+
+$(EXE_OUT): $(ELF) $(TOOLS_DIR)/psxexe.py $(CONFIG)
+	$(PYTHON) $(TOOLS_DIR)/psxexe.py $(VERSION) $< $@ $(EXE_FLAGS)
+ifeq ($(SHIFT),0)
+	@echo "$$(grep '^sha1:' $(CONFIG) | cut -d' ' -f2)  $@" | sha1sum -c --quiet && echo "$@: OK"
+endif
+
+# The disc: the data track rebuilt from assets/disc/ with the built
+# executable in it, and a cue sheet naming it; sha1-checked
+# (build/<v>/fc.<v>.cue is the image).
+disc: $(CUE)
+
+$(TRACK): $(EXE_OUT) $(TOOLS_DIR)/disc.py $(TOOLS_DIR)/cdsector.py assets/disc/layout.yaml
+	$(PYTHON) $(TOOLS_DIR)/disc.py build $(VERSION) $@ $(EXE)=$(EXE_OUT)
+
+$(CUE): $(TRACK) $(BASENAME).$(VERSION).sha1
+	$(PYTHON) $(TOOLS_DIR)/disc.py image $(VERSION) $(BUILD_DIR) $(if $(filter-out 0,$(SHIFT)),--no-check)
+
+$(CDSECTOR_LIB): $(TOOLS_DIR)/src/cdsector.c
+	@mkdir -p $(dir $@)
+	$(CC) -O2 -shared -fPIC -o $@ $<
+
+# The shifted build run against the original, headless, in PCSX-ReARMed
+# (libretro's, built by tools/get_psx_core.sh, pinned), driven by
+# tools/src/psx_run.c with tools/inputs/<script>.<v>.txt on the pads: every
+# frame's picture and sound, VRAM, SPU RAM and main RAM (through the two
+# link maps) compared (tools/shift_check.py, docs/LAYOUT.md).  The core's
+# HLE BIOS boots the disc; $$PSX_BIOS names a real one to use instead.
+PSX_CORE   = build/tools/pcsx_rearmed/pcsx_rearmed_libretro.so
+PSX_RUN    = build/tools/psx_run
+
+shift-check: shift-build $(PSX_RUN)
+	$(PYTHON) $(TOOLS_DIR)/shift_check.py $(VERSION) $(SHIFT_CHECK_FLAGS)
+
+shift-build:
+	$(MAKE) VERSION=$(VERSION) SHIFT=0
+	$(MAKE) VERSION=$(VERSION) SHIFT=1
+
+$(PSX_CORE): $(TOOLS_DIR)/get_psx_core.sh
+	$(TOOLS_DIR)/get_psx_core.sh
+
+$(PSX_RUN): $(TOOLS_DIR)/src/psx_run.c $(PSX_CORE)
+	@mkdir -p $(dir $@)
+	$(CC) -O2 -Wall -o $@ $< -I build/tools/pcsx_rearmed -ldl
+
+### Upstream's lane (TheGh0stShip's tooling, us only): each matching unit
+### of config/us/matching_units.json compiled on its own and compared with
+### the retail bytes, its own splat split under build/upstream/, and the
+### objdiff report.  Kept until its units move into their objects
+### (docs/ROADMAP.md, phase 4).
+UNITS_EXE := baseroms/us/SLUS_007.39
+UNITS_ENV  = PATH="$(CURDIR)/$(TOOLCHAIN)/mipsel-binutils/root/usr/bin:$$PATH" \
+	LD_LIBRARY_PATH="$(CURDIR)/$(TOOLCHAIN)/mipsel-binutils/root/usr/lib/x86_64-linux-gnu$${LD_LIBRARY_PATH:+:$$LD_LIBRARY_PATH}" \
+	MIPSEL_PREFIX=$$(command -v mipsel-linux-gnu-as >/dev/null && echo mipsel-linux-gnu- || echo $(CROSS))
+
+$(UNITS_EXE): .disc.us.ok $(TOOLS_DIR)/layout.py
+	@mkdir -p $(dir $@)
+	$(PYTHON) $(TOOLS_DIR)/layout.py --exe us $@
+	$(PYTHON) $(TOOLS_DIR)/verify_exe.py $@
+
+units-split: $(UNITS_EXE)
+	$(PYTHON) -m splat split config/us/splat.yaml 2>&1 | grep -vE '%\||it/s\]' | tail -3
+
+function-inventory: units-split
+	$(PYTHON) $(TOOLS_DIR)/inventory_functions.py build/upstream/asm/main.s build/us/function_candidates.json
+
+verify-matching: $(UNITS_EXE)
+	$(UNITS_ENV) $(PYTHON) $(TOOLS_DIR)/verify_matching_units.py
+
+verify-noncode: $(UNITS_EXE)
+	$(PYTHON) $(TOOLS_DIR)/verify_noncode.py
+
+sweep-candidates: $(UNITS_EXE)
+	$(UNITS_ENV) $(PYTHON) $(TOOLS_DIR)/sweep_candidate_compilers.py
+
+report:
+	$(PYTHON) $(TOOLS_DIR)/generate_decomp_report.py
+
+units-check: function-inventory verify-matching verify-noncode report
+	$(PYTHON) -m unittest discover -s tests -t . -v
 
 offline-decomp-status:
-	$(PYTHON) tools/offline_decomp.py status
+	$(PYTHON) $(TOOLS_DIR)/offline_decomp.py status
 
 clean:
-	rm -rf build
+	rm -rf asm assets build .version $(BASENAME).*.ld undefined_*_auto.*.txt
+	rm -f include/macro.inc include/labels.inc include/gte_macros.inc include/include_asm.h
 
 distclean: clean
-	rm -rf disc .disc.*.ok
+	rm -rf disc .disc.*.ok $(VENV) $(TOOLCHAIN) baseroms

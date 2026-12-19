@@ -62,7 +62,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--executable", type=Path,
                         default=ROOT / "baseroms/us/SLUS_007.39")
-    parser.add_argument("--files", type=Path, default=ROOT / "build/disc/files")
+    parser.add_argument("--files", type=Path, default=ROOT / "assets/disc/files")
     parser.add_argument("--executable-source", type=Path,
                         default=ROOT / "src/data/executable_padding.json")
     parser.add_argument("--asset-manifest", type=Path,

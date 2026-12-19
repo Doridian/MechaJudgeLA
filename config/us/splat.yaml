@@ -7,7 +7,7 @@ options:
   base_path: ../..
   platform: psx
   compiler: PSYQ
-  asm_path: asm/us
+  asm_path: build/upstream/asm
   src_path: src
   build_path: build/us
   ld_script_path: build/us/future_cop_lapd.ld

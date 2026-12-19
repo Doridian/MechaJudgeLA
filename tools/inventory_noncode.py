@@ -85,7 +85,7 @@ def asset_ledger(files_root: Path) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--analysis", type=Path, default=ROOT / "analysis/analysis.json")
-    parser.add_argument("--files", type=Path, default=ROOT / "build/disc/files")
+    parser.add_argument("--files", type=Path, default=ROOT / "assets/disc/files")
     parser.add_argument("--data-output", type=Path,
                         default=ROOT / "config/us/executable_data_ranges.json")
     parser.add_argument("--asset-output", type=Path,
