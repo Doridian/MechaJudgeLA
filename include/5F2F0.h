@@ -6,6 +6,8 @@
 #include "game/object.h"
 
 void func_8006EAF0(UnkStruct_8003C2A4 *record);
+/* Sets up 5F2F0's pool (2FD70's func_8003F79C). */
+void func_8006EDC4(void);
 void func_8006F170(s32 arg0);
 void func_80070048(UnkStruct_8003C14C *list, s32 arg1);
 void func_800703A8(UnkStruct_8003C2A4 *record);

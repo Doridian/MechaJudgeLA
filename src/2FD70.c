@@ -3,17 +3,43 @@
 #include "2FD70.h"
 #include "2B10C.h"
 #include "4214.h"
+#include "48F14.h"
+#include "5F2F0.h"
 
 /* 2B10C's .sdata, still in the asm (14FA8's piece): commons, reached
    through $gp as the original does. */
 UnkStruct_8003FD74 *D_8009F30C;
+s32 D_8009F310;
+s32 D_8009F314;
 u8 D_8009F31C;
+/* (4214's .sbss piece) */
+UnkStruct_800194DC *D_8009F70C; /* a pool of 0x100 blocks of 8 bytes */
 
 INCLUDE_ASM("asm/nonmatchings/2FD70", func_8003F570);
 
 INCLUDE_ASM("asm/nonmatchings/2FD70", func_8003F6E4);
 
-INCLUDE_ASM("asm/nonmatchings/2FD70", func_8003F79C);
+void func_8003F79C(void) {
+    s32 i;
+    s32 j;
+
+    for (i = 0xFF; i >= 0; i--) {
+        D_800A0C70[i] = NULL;
+    }
+    for (j = 0; j < 2; j++) {
+        for (i = 0xFF; i >= 0; i--) {
+            D_800A7040[j][i] = NULL;
+        }
+    }
+    D_8009F310 = 0;
+    func_8006EDC4();
+    func_8005E1BC();
+    D_8009F70C = func_800194DC(0x100, 8, 1);
+    D_8009F314 = 0;
+    for (i = 6; i >= 0; i--) {
+        D_800A1070[i] = NULL;
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/2FD70", func_8003F854);
 
@@ -23,7 +49,16 @@ INCLUDE_ASM("asm/nonmatchings/2FD70", func_8003FAD4);
 
 INCLUDE_ASM("asm/nonmatchings/2FD70", func_8003FB90);
 
-INCLUDE_ASM("asm/nonmatchings/2FD70", func_8003FD10);
+void func_8003FD10(s32 msg, UnkStruct_8003BA50 *arg1, s32 index) {
+    switch (msg) {
+        case 0x64:
+            func_800402DC(arg1, index, NULL, 0, NULL);
+            break;
+        case 0x65:
+            func_8003FB90(arg1, index);
+            break;
+    }
+}
 
 void func_8003FD6C(void) {
 }
@@ -61,7 +96,34 @@ void func_8003FE0C(UnkStruct_8003FD74 *p) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/2FD70", func_8003FE90);
+/* Stops the objects made from p (2B10C's UnkStruct_8003C980.unk44). */
+void func_8003FE90(UnkStruct_8003FD74 *p) {
+    s32 i;
+    UnkStruct_8003C14C *obj;
+    UnkStruct_8003C14C *prev;
+    UnkStruct_8003C14C *next;
+
+    for (i = 0; i < 7; i++) {
+        obj = D_800A1070[i];
+        prev = NULL;
+        while (obj != NULL) {
+            next = obj->unk0;
+            if (obj->unk1C->unk44 == p) {
+                if (prev != NULL) {
+                    prev->unk0 = next;
+                } else {
+                    D_800A1070[i] = next;
+                }
+                obj->unk0 = NULL;
+                obj->unk24(0xA, obj, 0, 0);
+            } else {
+                prev = obj;
+            }
+            obj = next;
+        }
+    }
+    p->unk1C &= ~1;
+}
 
 INCLUDE_ASM("asm/nonmatchings/2FD70", func_8003FF7C);
 
