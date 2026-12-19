@@ -77,8 +77,6 @@ UnkStruct_80059BFC *func_80059BA0(char *name) {
     return buf;
 }
 
-#ifdef NON_MATCHING
-/* us: 20 words, the demo and its runs in a1/a2 swapped */
 void func_80059BFC(s32 players, s32 seed, char *name) {
     char path[0x100];
     s32 len;
@@ -102,8 +100,8 @@ void func_80059BFC(s32 players, s32 seed, char *name) {
         name[len - 4] = '.';
     }
     demo = D_8009F7D0 = func_80059BA0(path);
-    run = (UnkStruct_80059DB8 *) (demo + 1);
     if (demo != NULL) {
+        run = (UnkStruct_80059DB8 *) (demo + 1);
         D_8009FA94->unk8 = demo->unk1;
         D_8009FA94->unk98 = demo->unk1;
         D_8009FA94->unk28[0] = demo->unk2[0];
@@ -123,15 +121,10 @@ void func_80059BFC(s32 players, s32 seed, char *name) {
     }
     D_8009FA84 = 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/48F14", func_80059BFC);
-#endif
 
 void func_80059DB0(void) {
 }
 
-#ifdef NON_MATCHING
-/* us: 46 words, the original keeps a second copy of D_8009F7D0 for the loop's count (one word more; the rest is branches) */
 s32 func_80059DB8(void) {
     UnkStruct_80059BFC *demo;
     UnkStruct_80059DB8 *run;
@@ -142,7 +135,7 @@ s32 func_80059DB8(void) {
         return -1;
     }
     demo = D_8009F7D0;
-    for (i = 0; i < demo->unk0; i++) {
+    for (i = 0; i < D_8009F7D0->unk0; i++) {
         run = demo->unk14[i];
         if (run->unk0 == 0) {
             run++;
@@ -162,9 +155,6 @@ s32 func_80059DB8(void) {
     run2->unk0--;
     return run2->unk1;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/48F14", func_80059DB8);
-#endif
 
 INCLUDE_ASM("asm/nonmatchings/48F14", func_80059E9C);
 
