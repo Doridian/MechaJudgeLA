@@ -49,9 +49,11 @@ LD        = $(CROSS)ld
 ASFLAGS   = -EL -march=r3000 -mtune=r3000 -mabi=32 -no-pad-sections -G0 -I include
 
 # The compiler for the game's code: Cygnus GCC 2.7.2-970404 (Psy-Q's CDK
-# build) at -O2 -G4, the only setting that matches upstream's functions in
-# every object without patching the asm (docs/DECOMPILING.md, "The
-# compiler").  ASPSX 2.56 to 2.86 build the same on everything so far:
+# build) at -O2 -G8: the compiler matches upstream's functions in every
+# object without patching the asm, and -G8 the objects' data (strings and
+# globals of 5 to 8 bytes in the original's .sdata: 3803C, EB18, 119FC)
+# while no object needs -G4 (docs/DECOMPILING.md, "The compiler").
+# ASPSX 2.56 to 2.86 build the same on everything so far:
 # 2.56 until a function tells them apart.  The toolchain is
 # tools/bootstrap_toolchain.sh's (.toolchain/): decompals/old-gcc's
 # builds, and maspsx in place of ASPSX.
@@ -60,10 +62,10 @@ VERSION_DEFINE := -DVERSION_$(shell echo $(VERSION) | tr a-z A-Z)=1
 CPP          = cpp -P -undef -nostdinc
 CPPFLAGS     = -I include -I src $(VERSION_DEFINE)
 CC1          = $(TOOLCHAIN)/gcc-2.7.2-cdk/cc1
-CFLAGS       = -quiet -G4
+CFLAGS       = -quiet -G8
 OPT_FLAGS    = -O2
 MASPSX       = $(PYTHON) $(firstword $(wildcard $(TOOLCHAIN)/maspsx-*/maspsx.py))
-MASPSX_FLAGS = --aspsx-version=2.56 --expand-div -G4 --use-comm-section --macro-inc
+MASPSX_FLAGS = --aspsx-version=2.56 --expand-div -G8 --use-comm-section --macro-inc
 
 CONFIG    = $(BASENAME).$(VERSION).yaml
 LD_SCRIPT = $(BASENAME).$(VERSION).ld
@@ -196,19 +198,6 @@ $(OBJ_DIR)/src/%.c.o: src/%.c
 ### Per-file flags (paths under src/, the same in every version), e.g.
 #   $(OBJ_DIR)/src/12345.c.o: OPT_FLAGS = -O1
 # so far every object is -O2 with the flags above.
-
-# 3803C at -G8: its strings of 5 to 8 bytes ("%03ld", "L%02d") are in the
-# original's .sdata, where GCC puts them only at -G8 (at -G4, .rodata); its
-# code is the same at either.
-$(OBJ_DIR)/src/3803C.c.o: CFLAGS = -quiet -G8
-$(OBJ_DIR)/src/3803C.c.o: MASPSX_FLAGS = --aspsx-version=2.56 --expand-div -G8 --use-comm-section --macro-inc
-# EB18 at -G8: "Empty" (func_800207CC) is in the original's .sdata.
-$(OBJ_DIR)/src/EB18.c.o: CFLAGS = -quiet -G8
-$(OBJ_DIR)/src/EB18.c.o: MASPSX_FLAGS = --aspsx-version=2.56 --expand-div -G8 --use-comm-section --macro-inc
-# 119FC at -G8: GCC takes the 8-byte D_8009F640 for small data (one `la`,
-# not a lui and an addiu in two registers: func_8002333C, func_80023528).
-$(OBJ_DIR)/src/119FC.c.o: CFLAGS = -quiet -G8
-$(OBJ_DIR)/src/119FC.c.o: MASPSX_FLAGS = --aspsx-version=2.56 --expand-div -G8 --use-comm-section --macro-inc
 
 $(BUILD_DIR)/$(BASENAME).$(VERSION).ld: $(LD_SCRIPT) $(TOOLS_DIR)/ld_shift.py
 	@mkdir -p $(dir $@)

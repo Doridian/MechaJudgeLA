@@ -24,7 +24,7 @@ docs/ROADMAP.md has the phases and the end goals: all three releases
 matching from one tree, every object typed, the port, and online
 two-player matches with each player at full screen (no split screen).
 Phase 4, decompilation, is under way: docs/DECOMPILING.md is the method
-and has the compiler (Sony's GCC 2.7.2-970404, `-O2 -G4`, one setting for
+and has the compiler (Sony's GCC 2.7.2-970404, `-O2 -G8`, one setting for
 the whole game). Upstream's 522 matching functions (`src/game/<address>.c`,
 `config/us/matching_units.json`) stay verified as their own lane, and are
 drafts for the objects they belong to: taken into `src/<object>.c` and

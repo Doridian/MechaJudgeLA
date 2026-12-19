@@ -12,7 +12,7 @@ fails (--check) when:
   (the layout is part of the definition: the check is what catches a field
   that moved);
 - the headers don't compile together: every header under include/ is
-  included into one file and compiled with the game's compiler (cc1, -G4),
+  included into one file and compiled with the game's compiler (cc1, -G8),
   so conflicting declarations, two typedefs of a name and failed
   SIZE_CHECKs show up here, not only in the objects that include them.
 
@@ -57,7 +57,7 @@ def compile_headers():
                          cwd=ROOT, capture_output=True, text=True)
     if cpp.returncode:
         return cpp.stderr
-    cc = subprocess.run([os.path.join(ROOT, ".toolchain", "gcc-2.7.2-cdk", "cc1"), "-quiet", "-G4", "-O2", "-o", "/dev/null"],
+    cc = subprocess.run([os.path.join(ROOT, ".toolchain", "gcc-2.7.2-cdk", "cc1"), "-quiet", "-G8", "-O2", "-o", "/dev/null"],
                         input=cpp.stdout, cwd=ROOT, capture_output=True, text=True)
     errs = [line for line in cc.stderr.splitlines() if "conflicting types for built-in" not in line]
     return "\n".join(errs) if cc.returncode or any("error" in e for e in errs) else ""
