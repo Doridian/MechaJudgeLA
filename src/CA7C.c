@@ -60,7 +60,7 @@ void func_8001C27C(UnkStruct_8001C27C *dst, UnkStruct_8001C27C *src) {
 
 /* pos a sector on (75 sectors a second, 60 seconds a minute), in BCD. */
 #ifdef NON_MATCHING
-/* 65 differing words (us 65): the digits kept in registers where the original reloads them from the stack */
+/* 69 differing words (us 69): the digits kept in registers where the original reloads them from the stack */
 void func_8001C288(UnkStruct_8001C27C *pos) {
     u8 t[3];
     s32 carry;
@@ -205,7 +205,7 @@ void func_8001C718(void) {
 
 /* CdReadyCallback's: a sector read (or the drive's error). */
 #ifdef NON_MATCHING
-/* 222 differing words (us 222): the loads and stores of D_80010000's fields scheduled otherwise, its address kept in other registers */
+/* 182 differing words (us 182): the loads and stores of D_80010000's fields scheduled otherwise, its address kept in other registers */
 void func_8001C808(u8 intr, u8 *result) {
     UnkStruct_8001C27C hdr[3];
     u32 rest[0x48];
@@ -268,17 +268,19 @@ void func_8001C808(u8 intr, u8 *result) {
                     D_800A6D78[D_80010000.unk10].unkC += n;
                     D_80010000.unk4 -= n;
                 }
-                if (D_80010000.unkC < 0 || D_80010000.unk4 <= 0) {
-                    D_80010000.unk0 = 0;
-                    D_800A6D78[D_80010000.unk10].unk0 = 1;
-                    D_8009F24C = 0x8CA;
-                    if (D_80010000.unk24 == 1) {
-                        D_800A6D78[D_80010000.unk10].unk0 |= 0x100;
+                do { /* fake: a block, as in func_8001CC6C */
+                    if (D_80010000.unkC < 0 || D_80010000.unk4 <= 0) {
+                        D_80010000.unk0 = 0;
+                        D_800A6D78[D_80010000.unk10].unk0 = 1;
+                        D_8009F24C = 0x8CA;
+                        if (D_80010000.unk24 == 1) {
+                            D_800A6D78[D_80010000.unk10].unk0 |= 0x100;
+                        }
+                        D_8009F618 = 1;
+                        D_80010000.unk14(D_80010000.unk8, D_80010000.unkC);
+                        D_8009F618 = 0;
                     }
-                    D_8009F618 = 1;
-                    D_80010000.unk14(D_80010000.unk8, D_80010000.unkC);
-                    D_8009F618 = 0;
-                }
+                } while (0);
                 break;
             case 0:
                 func_8001C288(&D_8009F61C);
@@ -315,8 +317,6 @@ INCLUDE_ASM("asm/nonmatchings/CA7C", func_8001C808);
 #endif
 
 /* What the read wants of the sector in D_800A85C0 (func_8001CE54). */
-#ifdef NON_MATCHING
-/* 4 differing words (us 4): the store of unk20 before unk4's subtraction */
 void func_8001CC6C(void) {
     s32 ofs;
     s32 n;
@@ -331,20 +331,19 @@ void func_8001CC6C(void) {
     memcpy(D_80010000.unk20, D_800A85C0 + ofs, n);
     D_80010000.unk20 += n;
     D_80010000.unk4 -= n;
-    D_80010000.unk8 += n;
-    D_800A6D78[D_80010000.unk10].unkC += n;
-    if (D_80010000.unk4 <= 0) {
-        D_80010000.unk0 = 0;
-        D_800A6D78[D_80010000.unk10].unk0 = 1;
-        if (D_80010000.unk24 == 1) {
-            D_800A6D78[D_80010000.unk10].unk0 |= 0x100;
+    do { /* fake: the block that keeps unk4's store before unk8's load */
+        D_80010000.unk8 += n;
+        D_800A6D78[D_80010000.unk10].unkC += n;
+        if (D_80010000.unk4 <= 0) {
+            D_80010000.unk0 = 0;
+            D_800A6D78[D_80010000.unk10].unk0 = 1;
+            if (D_80010000.unk24 == 1) {
+                D_800A6D78[D_80010000.unk10].unk0 |= 0x100;
+            }
+            D_80010000.unk14(D_80010000.unk8, D_80010000.unkC);
         }
-        D_80010000.unk14(D_80010000.unk8, D_80010000.unkC);
-    }
+    } while (0);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/CA7C", func_8001CC6C);
-#endif
 
 void *func_8001CDD0(s32 size, s32 arg1) {
     return func_80017EBC(size, 2);
@@ -366,7 +365,7 @@ s32 func_8001CE10(void) {
    0x11; -7 for the others); `done` (or func_8001C60C) is called at the
    end.  What is read already (from D_800A85C0's sector). */
 #ifdef NON_MATCHING
-/* 19 differing words (us 19): the file's address computed in the other order, the result loaded through D_80010000's address */
+/* 20 differing words (us 20): the file's address computed in the other order, the result loaded through D_80010000's address */
 s32 func_8001CE54(s32 index, u8 *dst, s32 size, void (*done)(s32, s32)) {
     UnkStruct_800A6D78 *file = &D_800A6D78[index];
     s32 ret;
@@ -556,7 +555,7 @@ s32 func_8001D3A8(u32 index) {
    `mode` (-mode as well; 2 and 3 read as 1): the file's index, < 0 if
    it fails (-0xA: none free; -5: not found). */
 #ifdef NON_MATCHING
-/* 57 differing words (us 57): the returns of -0xA and -5 branched otherwise, D_800A6DD8's address held in another register */
+/* 58 differing words (us 58): the returns of -0xA and -5 branched otherwise, D_800A6DD8's address held in another register */
 s32 func_8001D424(char *name, s32 mode, char *dir) {
     s32 i;
     s32 ret;
