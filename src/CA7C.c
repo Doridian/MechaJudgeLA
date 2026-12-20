@@ -60,7 +60,7 @@ void func_8001C27C(UnkStruct_8001C27C *dst, UnkStruct_8001C27C *src) {
 
 /* pos a sector on (75 sectors a second, 60 seconds a minute), in BCD. */
 #ifdef NON_MATCHING
-/* 69 differing words (us 69): the digits kept in registers where the original reloads them from the stack */
+/* 69 differing words (us 69, eu 69, de 69): the digits kept in registers where the original reloads them from the stack */
 void func_8001C288(UnkStruct_8001C27C *pos) {
     u8 t[3];
     s32 carry;
@@ -205,7 +205,7 @@ void func_8001C718(void) {
 
 /* CdReadyCallback's: a sector read (or the drive's error). */
 #ifdef NON_MATCHING
-/* 182 differing words (us 182): the loads and stores of D_80010000's fields scheduled otherwise, its address kept in other registers */
+/* 182 differing words (us 182, eu 182, de 182): the loads and stores of D_80010000's fields scheduled otherwise, its address kept in other registers */
 void func_8001C808(u8 intr, u8 *result) {
     UnkStruct_8001C27C hdr[3];
     u32 rest[0x48];
@@ -365,7 +365,7 @@ s32 func_8001CE10(void) {
    0x11; -7 for the others); `done` (or func_8001C60C) is called at the
    end.  What is read already (from D_800A85C0's sector). */
 #ifdef NON_MATCHING
-/* 20 differing words (us 20): the file's address computed in the other order, the result loaded through D_80010000's address */
+/* 20 differing words (us 20, eu 20, de 20): the file's address computed in the other order, the result loaded through D_80010000's address */
 s32 func_8001CE54(s32 index, u8 *dst, s32 size, void (*done)(s32, s32)) {
     UnkStruct_800A6D78 *file = &D_800A6D78[index];
     s32 ret;
@@ -446,7 +446,7 @@ s32 func_8001D0A0(s32 index) {
    -0x10 while a read is in progress, -3 with the shell open, -4 if
    CdlSetmode fails. */
 #ifdef NON_MATCHING
-/* 43 differing words (us 43): D_800A0798's address taken before CdInit in the original, the registers otherwise */
+/* 43 differing words (us 43, eu 43, de 43): D_800A0798's address taken before CdInit in the original, the registers otherwise */
 s32 func_8001D130(s32 mode) {
     s32 ret;
 
@@ -555,7 +555,7 @@ s32 func_8001D3A8(u32 index) {
    `mode` (-mode as well; 2 and 3 read as 1): the file's index, < 0 if
    it fails (-0xA: none free; -5: not found). */
 #ifdef NON_MATCHING
-/* 58 differing words (us 58): the returns of -0xA and -5 branched otherwise, D_800A6DD8's address held in another register */
+/* 58 differing words (us 58, eu 58, de 58): the returns of -0xA and -5 branched otherwise, D_800A6DD8's address held in another register */
 s32 func_8001D424(char *name, s32 mode, char *dir) {
     s32 i;
     s32 ret;
@@ -645,7 +645,7 @@ s32 func_8001D5E4(char *name, s32 list) {
 /* Seeks file `index` (whence & 7: 0 from its start, 1 from here, 2 from
    its end, 3 only where it is; & 8: the drive too): where it is now. */
 #ifdef NON_MATCHING
-/* 51 differing words (us 51): the switch's cases laid out otherwise and the variables in other registers */
+/* 51 differing words (us 51, eu 51, de 51): the switch's cases laid out otherwise and the variables in other registers */
 s32 func_8001D6D0(u32 index, s32 offset, s32 whence) {
     s32 ret;
     s32 start;
@@ -710,7 +710,7 @@ INCLUDE_ASM("asm/nonmatchings/CA7C", func_8001D6D0);
 /* Reads `size` bytes of file `index` into dst, `done` called at the end:
    how many (-0xE at its end). */
 #ifdef NON_MATCHING
-/* 51 differing words (us 51): the read's result and count in each other's registers */
+/* 51 differing words (us 51, eu 51, de 51): the read's result and count in each other's registers */
 s32 func_8001D90C(u32 index, u8 *dst, s32 size, void (*done)(s32, s32)) {
     s32 end = 0;
     s32 mode = D_800A6D78[index].unk10;
@@ -822,7 +822,7 @@ s32 func_8001DB60(s32 index, u8 *dst, s32 size, void (*done)(s32, s32)) {
    dropping what came before, ".;1" completed: its length, < 0 if it is
    no name (-0x13) or too long (-0x12). */
 #ifdef NON_MATCHING
-/* 222 differing words (us 222): out's index strength-reduced to a pointer, the colon's tests folded */
+/* 222 differing words (us 222, eu 222, de 222): out's index strength-reduced to a pointer, the colon's tests folded */
 s32 func_8001DC48(s32 mode, char *name, char *dir, char *out) {
     char buf[0x40];
     s32 last;

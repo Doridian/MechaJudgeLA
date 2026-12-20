@@ -13,7 +13,7 @@
 INCLUDE_ASM("asm/nonmatchings/64904", func_80074104);
 
 #ifdef NON_MATCHING
-/* 42 differing words (us 42, eu N, de N): the colour's register and the blocks laid out otherwise */
+/* 42 differing words (us 42, eu 42, de 42): the colour's register and the blocks laid out otherwise */
 /* A piece's colour a step towards (r, g, b): how many of the three are
    not there yet. */
 u8 func_800751A4(UnkStruct_800754B8 *p, s32 dr, s32 dg, s32 db, u8 r, u8 g, u8 b) {
@@ -270,7 +270,7 @@ s32 func_80075698(s32 msg, UnkStruct_8003C14C *arg1, s32 arg2, s32 arg3) {
 }
 
 #ifdef NON_MATCHING
-/* 495 differing words (us 495, eu N, de N): the registers allocated otherwise: the original keeps the object in a register of its own beside the list's */
+/* 495 differing words (us 495, eu 495, de 495): the registers allocated otherwise: the original keeps the object in a register of its own beside the list's */
 /* Each object of the list (2B10C's D_800A1070[5]) a frame on, arg1 its
    length: new pieces let out as it moves, each piece moved, grown and
    faded, and freed once gone. */
