@@ -141,7 +141,7 @@ void func_80055E10(UnkStruct_80047088 *obj) {
 }
 
 #ifdef NON_MATCHING
-/* 75 differing words (us 75): the middle point through a pointer to the first */
+/* 75 differing words (us 75, eu 75, de 75): the middle point through a pointer to the first */
 s32 func_80055EE8(UnkStruct_80044610 *from, UnkStruct_80044610 *to) {
     UnkStruct_80044610 a;
     UnkStruct_80044610 b;
