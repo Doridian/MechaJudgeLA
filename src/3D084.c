@@ -705,7 +705,7 @@ void func_8004EDC8(UnkStruct_80047088 *obj) {
     u32 c;
     s32 k;
 
-    func_8005A9C4();
+    func_8005A9C4(obj);
     size = 0x5C;
     if (obj->unkAC->unkC1 == 0) {
         size = 0xC;

@@ -107,7 +107,7 @@ INCLUDE_ASM("asm/nonmatchings/41EA0", func_80055988);
 INCLUDE_ASM("asm/nonmatchings/41EA0", func_80055E10);
 
 #ifdef NON_MATCHING
-/* NN differing words: */
+/* 75 differing words (us 75): the middle point through a pointer to the first */
 s32 func_80055EE8(UnkStruct_80044610 *from, UnkStruct_80044610 *to) {
     UnkStruct_80044610 a;
     UnkStruct_80044610 b;

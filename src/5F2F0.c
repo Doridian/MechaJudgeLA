@@ -653,7 +653,7 @@ s16 func_80070730(UnkStruct_8007377C *arc, UnkStruct_80073590 *end, UnkStruct_80
             }
             local = 0;
             if (end->unk1A < 0) {
-                r = (u32) (end->unk0->unk46 * -end->unk1A) >> 12;
+                r = (u32) ((s16) end->unk0->unk46 * -end->unk1A) >> 12;
             } else {
                 r = end->unk1A;
             }
@@ -668,7 +668,7 @@ s16 func_80070730(UnkStruct_8007377C *arc, UnkStruct_80073590 *end, UnkStruct_80
                 v.vx = pos->unk0 - D_8009FA58[player]->unk0.unk28.unk34.unk0;
                 v.vy = pos->unk4 - D_8009FA58[player]->unk0.unk28.unk34.unk4;
                 v.vz = pos->unk8 - D_8009FA58[player]->unk0.unk28.unk34.unk8;
-                if ((func_80019F54(&v) >> shift) < r + D_8009FA58[player]->unk0.unk28.unk46) {
+                if ((func_80019F54(&v) >> shift) < r + (s16) D_8009FA58[player]->unk0.unk28.unk46) {
                     pos = &D_8009FA58[player]->unk0.unk28.unk34;
                     r = 0;
                     ret = player;
@@ -744,7 +744,7 @@ s16 func_80070730(UnkStruct_8007377C *arc, UnkStruct_80073590 *end, UnkStruct_80
 }
 
 #ifdef NON_MATCHING
-/* NN differing words (us NN, eu NN, de NN): */
+/* 265 differing words (us 265): registers (the products, the loops' pointers) */
 #define V(v) ((s32 *) (v))
 void func_80070E48(UnkStruct_8007377C *arc, UnkStruct_80070E48 *strand, u8 arg2) {
     UnkStruct_80044610 d;

@@ -118,7 +118,7 @@ segments:
       - [0x3F8F0, asm, 3F8F0]
       - [0x41EA0, c, 41EA0]
       - [0x48ED4, asm, 48ED4]
-      - [0x48F14, asm, 48F14]
+      - [0x48F14, c, 48F14]
       - [0x51FD8, asm, 51FD8]
       - [0x548D8, asm, 548D8]
       - [0x5491C, asm, 5491C]
