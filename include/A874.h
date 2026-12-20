@@ -14,9 +14,15 @@ s32 func_8001A100(UnkStruct_80044610 *arg0);
 void func_8001A180(UnkStruct_80044610 *v);
 /* (5F2F0's func_8006EEF8: of a difference of two places.) */
 s32 func_8001A314(UnkStruct_80044610 *v);
+/* An estimate of the distance from a to b (48F14's func_8005E2A0). */
+s32 func_8001A4E8(UnkStruct_80044610 *a, UnkStruct_80044610 *b);
 void func_8001A578(s32 angle, s32 *vec);
 /* out = in turned by m's rotation (its transpose), 0x10000 = 1.0. */
 void func_8001A81C(UnkStruct_800188D0 *m, UnkStruct_80044610 *in, UnkStruct_80044610 *out);
+/* The dot product of a and b, in 0x10000ths (48F14's func_8005CED4). */
+s32 func_8001AB00(UnkStruct_80044610 *a, UnkStruct_80044610 *b);
+/* v times scale, in 0x10000ths. */
+void func_8001AB78(s32 scale, UnkStruct_80044610 *v);
 /* out = in turned by m's rotation (not its transpose: func_8001A81C). */
 void func_8001AE14(UnkStruct_800188D0 *m, UnkStruct_80044610 *in, UnkStruct_80044610 *out);
 /* n vertices turned and moved by m (39C00's func_80049980). */

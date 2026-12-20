@@ -184,16 +184,16 @@ void func_80047F30(UnkStruct_80047088 *obj) {
         func_80047888(obj);
         func_8006C080(obj);
         player = obj->unkAC;
-        len = (s8) ((player->unk58 * player->unk5C + 0x8000) >> 16);
+        len = (s8) ((player->unk54[0].unk4 * player->unk54[0].unk8 + 0x8000) >> 16);
         if (len < 0) {
             len = 0;
         }
         if (player->unk326 > 0 && (D_8009FAA4 & 0x80)) {
-            func_80047BE8(0xC, Y(0xCE, 0xE2), len, 0, 0x40, 0x7F, player->unk64 < 2);
+            func_80047BE8(0xC, Y(0xCE, 0xE2), len, 0, 0x40, 0x7F, player->unk54[0].unk10 < 2);
         } else {
             s32 ratio = (MAX(obj->unk1C, 0) << 16) / obj->unk1E;
             func_80047BE8(0xF, Y(0xCE, 0xE2), len, ((ratio * -0x3F) >> 16) + 0x7F, ((ratio * 0x60) >> 16) + 0x1F,
-                          (ratio << 6) >> 16, player->unk64 < 2);
+                          (ratio << 6) >> 16, player->unk54[0].unk10 < 2);
         }
         func_8005AB8C(obj, obj->unk50, &obj->unkA0);
         func_8004EDC8(obj);
@@ -221,7 +221,7 @@ void func_80047F30(UnkStruct_80047088 *obj) {
             sprintf(buf, "%03ld", n);
             blink = 0;
             if (n >= 30 && (D_8009FAA4 & 0x80)) {
-                blink = D_8009FA94->unk84 + D_8009FA94->unk88 < 4;
+                blink = D_8009FA94->unk84[0] + D_8009FA94->unk84[1] < 4;
             }
             wide = 0;
             if (n >= 1000) {
@@ -242,7 +242,7 @@ void func_80047F30(UnkStruct_80047088 *obj) {
                     sprintf(buf, "%03ld", n);
                     blink = 0;
                     if (n >= 30 && (D_8009FAA4 & 0x80)) {
-                        blink = D_8009FA94->unk84 + D_8009FA94->unk88 < 4;
+                        blink = D_8009FA94->unk84[0] + D_8009FA94->unk84[1] < 4;
                     }
                     wide = 0;
                     if (n >= 1000) {

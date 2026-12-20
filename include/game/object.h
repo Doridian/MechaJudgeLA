@@ -71,15 +71,23 @@ typedef struct UnkStruct_8003C9FC {
     u16 unk4; /* the record's unk2E */
     s8 unk6;
     u8 unk7;
-    s32 unk8;
+    struct UnkStruct_8002AD58 *unk8; /* (48F14's func_8005B5A0: the actor it is from) */
 } UnkStruct_8003C9FC;
 SIZE_CHECK(UnkStruct_8003C9FC, 0xC);
 
+struct UnkStruct_8005B934;
+struct UnkStruct_8005CA04;
+
 /* What an UnkStruct_8003C980's unk48 points to: the part known. */
 typedef struct UnkStruct_8003F428 {
-    s32 unk0;
+    /* what it belongs to, which the handler finds through the object's
+       unk1C (48F14's pools' elements: func_8005B934, func_8005CA04) */
+    union {
+        struct UnkStruct_8005B934 *unk0;
+        struct UnkStruct_8005CA04 *unk1;
+    } unk0;
     /* a message, the object, two arguments (func_8003F428) */
-    void (*unk4)(s32, struct UnkStruct_8003C14C *, s32, s32);
+    s32 (*unk4)(s32, struct UnkStruct_8003C14C *, s32, s32);
 } UnkStruct_8003F428;
 SIZE_CHECK(UnkStruct_8003F428, 8); /* (the part known) */
 
@@ -252,13 +260,15 @@ SIZE_CHECK(UnkStruct_8002AD58, 0xA0);
    of func_8002AD58) reads it into the base; each kind's goes on past it
    (30BD0's kinds). */
 typedef struct UnkStruct_8002A5F4 {
-    u16 unk0; /* the actor's unk14 */
-    u8 unk2[2];
+    union {
+        u16 unk0; /* the actor's unk14 */
+        s32 unk1; /* (48F14's makers write the word) */
+    } unk0;
     u8 unk4; /* its kind: the actor's unk16 */
     u8 unk5[3];
     UnkStruct_80044610 unk8; /* where it is: the model's place and unk34 */
     s32 unk14; /* the actor's unk24 (0x80: 0x1000000 too, 0x400000 cleared) */
-    u8 unk18[2];
+    s16 unk18; /* (48F14's makers: 0x28, 1000, 20000) */
     u16 unk1A; /* the actor's unk1A */
     u8 unk1C; /* the actor's unk18 */
     u8 unk1D; /* the actor's unk17 */

@@ -42,9 +42,16 @@ SIZE_CHECK(UnkStruct_8001996C, 0x30); /* (the part known) */
    unk18 and unk1C.  An entry has chunks of a mission file, which the
    objects' loaders read (func_80019C38; 34DB0's func_8004488C).  The part
    known. */
+struct UnkStruct_80060E74;
+
 typedef struct UnkStruct_80019C38 {
     UnkStruct_80019CA0 *unk0; /* the chunks */
-    u8 unk4[4];
+    /* what its loader makes of them (48F14's func_80060E74: the tSAC
+       chunk's data) */
+    union {
+        u8 unk0[4];
+        struct UnkStruct_80060E74 *unk1;
+    } unk4;
     void (*unk8)(struct UnkStruct_80019C38 *);
     struct UnkStruct_80019C38 *unkC;  /* the next */
     struct UnkStruct_80019C38 *unk10; /* the previous */
@@ -52,8 +59,12 @@ typedef struct UnkStruct_80019C38 {
     s32 unk18;
     s32 unk1C; /* the chunks' third word (func_80019C38) */
     u32 unk20; /* the chunks' size */
+    u8 unk24[0xC];
+    s32 unk30; /* (48F14's func_80060E74: where unk38's second text starts) */
+    u8 unk34[4];
+    u8 unk38[4]; /* (48F14's func_80060E74: two texts) */
 } UnkStruct_80019C38;
-SIZE_CHECK(UnkStruct_80019C38, 0x24); /* (the part known) */
+SIZE_CHECK(UnkStruct_80019C38, 0x3C); /* (the part known) */
 
 #if VERSION_US
 UnkStruct_8001996C *func_8001996C(UnkStruct_80019CA0 *chunks, s32 size);
