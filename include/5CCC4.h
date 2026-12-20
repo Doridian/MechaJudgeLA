@@ -14,6 +14,9 @@ typedef struct UnkStruct_8006C84C {
 } UnkStruct_8006C84C;
 SIZE_CHECK(UnkStruct_8006C84C, 0x1C); /* (the part known) */
 
+/* (41EA0's func_80055E10, by the player's buttons: 0 to 2.) */
+void func_8006BA50(struct UnkStruct_80047088 *obj, s32 arg1);
+void func_8006C34C(struct UnkStruct_80047088 *obj, s32 arg1);
 void func_8006C488(UnkStruct_8002AD58 *actor);
 UnkStruct_8006C84C *func_8006C84C(s32 arg0, s32 arg1);
 void func_8006CA68(UnkStruct_8006C84C *arg0);

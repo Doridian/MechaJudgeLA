@@ -116,7 +116,7 @@ segments:
       - [0x3B290, c, 3B290]
       - [0x3D084, c, 3D084]
       - [0x3F8F0, asm, 3F8F0]
-      - [0x41EA0, asm, 41EA0]
+      - [0x41EA0, c, 41EA0]
       - [0x48ED4, asm, 48ED4]
       - [0x48F14, c, 48F14]
       - [0x51FD8, asm, 51FD8]

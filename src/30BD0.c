@@ -589,7 +589,7 @@ s32 func_80041880(UnkStruct_80041B6C *obj, s32 dt) {
     }
     found = 0;
     for (i = 0; i < 2; i++) {
-        if (D_8009FA58[i] != NULL && &obj->unk0 == D_8009FA58[i]->unkC4 && D_8009FA58[i]->unkAC->unk40 == 0) {
+        if (D_8009FA58[i] != NULL && &obj->unk0 == D_8009FA58[i]->unkC4 && D_8009FA58[i]->unkAC->unk3C.unk4 == 0) {
             found = 1;
             break;
         }

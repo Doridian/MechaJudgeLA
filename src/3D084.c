@@ -498,8 +498,8 @@ void func_8004DF28(void) {
     s32 m;
 
     nearest = NULL;
-    x = ((UnkStruct_8002AD58 *) D_8009FA58[0])->unk28.unk4.unk24.unk0;
-    z = ((UnkStruct_8002AD58 *) D_8009FA58[0])->unk28.unk4.unk24.unk8;
+    x = D_8009FA58[0]->unk0.unk28.unk4.unk24.unk0;
+    z = D_8009FA58[0]->unk0.unk28.unk4.unk24.unk8;
     best = 0x40000000;
     if (D_8009F9A0 != NULL) {
         x = D_8009F9A0->unk28.unk4.unk24.unk0;

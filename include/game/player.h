@@ -22,18 +22,30 @@ typedef struct UnkStruct_8005A0C4 {
 } UnkStruct_8005A0C4;
 SIZE_CHECK(UnkStruct_8005A0C4, 0x14);
 
-/* What a player's object's unkAC points to: the part known. */
+/* A button action (41EA0's func_8005780C steps it): the part known. */
+typedef struct UnkStruct_8005780C {
+    u32 unk0; /* the buttons */
+    s32 unk4; /* 0: pressed again, 1: just released, 2: up, 3: held */
+} UnkStruct_8005780C;
+SIZE_CHECK(UnkStruct_8005780C, 8);
+
+/* What a player's object's unkAC points to, 0x328 bytes: the part known. */
 typedef struct UnkStruct_800471C4 {
     /* counts (48F14's func_80059E9C returns them by index, 0 to 11): two
        for each sort of 48F14's makers' actors (their tACT records' unk1D,
        1 to 4: unk0[2 * (sort - 1)] by func_80061020, the next by
-       func_8006125C) */
+       func_8006125C); 41EA0's func_800579D4 clears them and unk18 as
+       halves) */
     u16 unk0[12];
     u8 unk18[8];
     s32 unk20[4]; /* (48F14's func_80059E9C: 15 to 18; 19, the last two's sum) */
-    u8 unk30[0x10];
-    s32 unk40; /* 0: 30BD0's func_80041880 counts the player's unkC4 */
-    u8 unk44[0x10];
+    u32 unk30; /* the buttons held (41EA0's func_80055E10) */
+    /* three button actions (func_80055E10 steps them with func_8005780C);
+       unk3C's unk4 0: 30BD0's func_80041880 counts the player's unkC4 */
+    UnkStruct_8005780C unk34;
+    UnkStruct_8005780C unk3C;
+    u8 unk44[8];
+    UnkStruct_8005780C unk4C; /* its unk4 the same as unkA5: func_80055E10 */
     /* its bars (48F14's func_8005A190 takes an index: 0 is all it is
        given) */
     UnkStruct_8005A0C4 unk54[1];
@@ -42,36 +54,64 @@ typedef struct UnkStruct_800471C4 {
     s16 unk8A[3]; /* above 0: 48F14's shield is the stronger kind (func_8005D3FC) */
     u8 unk90[0x14];
     u8 unkA4; /* the index of the name func_80047F30 shows (3803C's D_8009F348) */
-    u8 unkA5[9];
+    u8 unkA5;
+    u8 unkA6[2];
+    s16 unkA8; /* (41EA0's func_8005678C) */
+    u8 unkAA[4];
     s16 unkAE; /* above 0: func_80047F30 shows the name */
-    u8 unkB0[0x11];
-    s8 unkC1; /* the player: 0 or 1 */
-    u8 unkC2[0x23E];
+    u8 unkB0[0xC];
+    s32 unkBC; /* (func_8005678C) */
+    u8 unkC0;
+    s8 unkC1; /* the player: 0 or 1 (41EA0's func_800579D4) */
+    u8 unkC2[0xE];
+    s16 unkD0; /* below 0x100: 41EA0's func_80057358 adds to it */
+    u8 unkD2[0xD];
+    u8 unkDF; /* func_800579D4 clears it */
+    u8 unkE0[0x98];
+    /* two models of its own: their points (41EA0's func_80052D7C) */
+    UnkStruct_8003CF6C unk178[2];
+    u8 unk210[0x4C];
+    /* a copy of the player's model's matrix and place (41EA0's
+       func_8005220C), and sizes (func_800518A8) */
+    UnkStruct_8003CF6C unk25C;
+    u8 unk2A8[0x34];
+    struct UnkStruct_80013F08 *unk2DC; /* a point and a size per frame (func_800518A8) */
+    u8 unk2E0[0x1E];
+    s16 unk2FE; /* counted down, from 3000 (41EA0's func_80056994) */
     /* an actor of 30BD0's (UnkStruct_800426A8): func_800423F0 sets it,
        func_80042470 clears it; 3D084's func_8004EDC8 shows its places */
     struct UnkStruct_800426A8 *unk300;
-    u8 unk304[0x22];
+    u8 unk304[0xC];
+    s8 unk310; /* not 0: 48F14's func_8005AB8C draws less, 41EA0's func_80055E10 reads no buttons */
+    u8 unk311[2];
+    u8 unk313; /* the step of D_800A2290 (func_80056994) */
+    u8 unk314[0x12];
     s16 unk326; /* above 0: func_80047F30's bar blinks blue */
 } UnkStruct_800471C4;
-SIZE_CHECK(UnkStruct_800471C4, 0x328); /* (the part known) */
+SIZE_CHECK(UnkStruct_800471C4, 0x328); /* (41EA0's func_800579D4 allocates 0x328) */
 
-/* A player's object: the part known. */
+/* A player's object: an actor of kind 1 (the base's unk16) on the 0xA0
+   base, 0xF4 bytes (its handler, 48F14's func_8005908C, answers message 1
+   with 0xF4; 41EA0's func_800579D4, its message 2, passes it to 1ADB4's
+   func_8002AD58 to set up the base and allocates unkAC); 41EA0's
+   functions take it: the part known. */
 typedef struct UnkStruct_80047088 {
-    u8 unk0[0x18];
-    u8 unk18; /* the actor's unk18 (48F14's func_80061020, func_8006125C) */
-    u8 unk19[3];
-    s16 unk1C; /* what is left of unk1E (3803C's func_80047F30 draws the ratio) */
-    s16 unk1E;
-    u8 unk20[0x30];
-    u8 unk50[0x50]; /* (48F14's func_8005AB8C) */
-    UnkStruct_80044610 unkA0; /* (48F14's func_8005AB8C) */
-    UnkStruct_800471C4 *unkAC;
-    s16 unkB0; /* its heading (48F14's func_80058714, func_8005A934) */
+    UnkStruct_8002AD58 unk0; /* unk1C, unk1E: what is left of its health
+                                and the most (3803C's func_80047F30 draws
+                                the ratio) */
+    /* where it faces: 3D084's func_8004E5F0 reads it for kind 1 in place
+       of the base's unk78 (48F14's func_8005AB8C) */
+    UnkStruct_80044610 unkA0;
+    UnkStruct_800471C4 *unkAC; /* 0x328 bytes of its own (func_800579D4) */
+    s16 unkB0; /* its heading (48F14's func_80058714, func_8005A934; 41EA0's func_8005678C) */
     u8 unkB2[0x12];
     /* an actor: 30BD0's func_80041880 looks for its own (handler
-       func_80041B6C) in each player's */
+       func_80041B6C) in each player's; func_800579D4 clears it */
     UnkStruct_8002AD58 *unkC4;
+    u8 unkC8[0x28];
+    s16 unkF0; /* an angle: 0, the view looks up (41EA0's func_80051C50) */
+    u8 unkF2[2];
 } UnkStruct_80047088;
-SIZE_CHECK(UnkStruct_80047088, 0xC8); /* (the part known) */
+SIZE_CHECK(UnkStruct_80047088, 0xF4);
 
 #endif /* GAME_PLAYER_H */

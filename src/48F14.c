@@ -355,8 +355,8 @@ u8 func_8005A934(UnkStruct_80047088 *obj, s32 z, s32 x, s32 *angle) {
     s32 dx;
     s32 a;
 
-    dz = z - ((UnkStruct_8002AD58 *) obj)->unk28.unk4.unk24.unk8;
-    dx = x - ((UnkStruct_8002AD58 *) obj)->unk28.unk4.unk24.unk0;
+    dz = z - obj->unk0.unk28.unk4.unk24.unk8;
+    dx = x - obj->unk0.unk28.unk4.unk24.unk0;
     /* (the sign folded in by hand: GCC's abs branches) */
     if ((((dz >> 31) + dz) ^ (dz >> 31)) > 0x2000 || (((dx >> 31) + dx) ^ (dx >> 31)) > 0x2000) {
         a = ratan2(dx, dz);
@@ -1423,7 +1423,7 @@ void func_80061020(UnkStruct_8002AD58 *actor) {
             if (D_8009F9EC->unk18 != rec->unk1C) {
                 counts = D_8009FA58[0]->unkAC;
             }
-        } else if (rec->unk1C == D_8009FA58[0]->unk18) {
+        } else if (rec->unk1C == D_8009FA58[0]->unk0.unk18) {
             counts = D_8009FA58[0]->unkAC;
         } else {
             counts = D_8009FA58[1]->unkAC;
@@ -1496,9 +1496,9 @@ void func_8006125C(UnkStruct_80019C38 *entry, s32 arg1) {
             counts = NULL;
         } else {
             player = D_8009FA58[0];
-            if (player == NULL || rec->unk1C != player->unk18) {
+            if (player == NULL || rec->unk1C != player->unk0.unk18) {
                 player = D_8009FA58[1];
-                if (player == NULL || rec->unk1C != player->unk18) {
+                if (player == NULL || rec->unk1C != player->unk0.unk18) {
                     goto done;
                 }
             }

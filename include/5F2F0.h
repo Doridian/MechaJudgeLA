@@ -192,7 +192,7 @@ typedef struct UnkStruct_8007377C {
     u16 unkE;
     UnkStruct_80070E48 *unk10; /* the strands */
     s16 unk14; /* not 0: the points move (UnkStruct_80070E48's unk4) */
-    s16 unk16;
+    s16 unk16; /* how far the strands stray from the line (>> 7: func_80070E48) */
     s16 unk18; /* counted down from unk28 (with flags 2) */
     u8 unk1A; /* a colour, r, g, b */
     u8 unk1B;
@@ -201,7 +201,7 @@ typedef struct UnkStruct_8007377C {
     u16 unk1E; /* how fast each fades (x 4096) */
     u16 unk20;
     u16 unk22;
-    u16 unk24;
+    s16 unk24; /* above 0: what message 0xE carries to the actors its ends are of (1000 to kinds 2, 7, 0xF) and to a player (func_80070E48) */
     s8 unk26; /* how many times more a strand is made again (func_800718B8), 0: for ever */
     u8 unk27;
     u16 unk28;
@@ -265,8 +265,8 @@ void func_800703A8(UnkStruct_800703A8 *record);
 UnkStruct_8007043C *func_8007043C(UnkStruct_800703A8 *record);
 void func_800706C4(UnkStruct_80019C38 *arg0);
 void func_80070710(UnkStruct_80073590 *end);
-void func_80070730(UnkStruct_8007377C *arc, UnkStruct_80073590 *end, UnkStruct_80044610 *out, UnkStruct_80044610 *arg3);
-void func_80070E48(UnkStruct_8007377C *arc, UnkStruct_80070E48 *strand, s32 arg2);
+s16 func_80070730(UnkStruct_8007377C *arc, UnkStruct_80073590 *end, UnkStruct_80044610 *out, UnkStruct_80044610 *arg3);
+void func_80070E48(UnkStruct_8007377C *arc, UnkStruct_80070E48 *strand, u8 arg2);
 u8 func_800718B8(UnkStruct_8007377C *arc, s32 index, s32 d0, s32 d1, s32 d2);
 void func_80071A68(UnkStruct_8007377C *arc);
 void func_80071B40(UnkStruct_8007377C *arc, s32 dt);

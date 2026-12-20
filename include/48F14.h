@@ -314,7 +314,7 @@ void func_8005A828(s32 x, s32 angle, s32 colour);
    than 0x2000 away in either. */
 u8 func_8005A934(UnkStruct_80047088 *obj, s32 z, s32 x, s32 *angle);
 void func_8005A9C4(UnkStruct_80047088 *obj);
-void func_8005AB8C(UnkStruct_80047088 *obj, u8 *arg1, UnkStruct_80044610 *arg2);
+void func_8005AB8C(UnkStruct_80047088 *obj, UnkStruct_80044610 *arg1, UnkStruct_80044610 *arg2);
 /* (3D084's func_8004EDC8, for each actor it shows: its place, a colour of
    3D084's D_800A6F60, 0x5C or 0xC by the player, the top 3 bits of its
    unk23.) */
