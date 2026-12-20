@@ -36,11 +36,18 @@ typedef struct UnkStruct_8004C920 {
 } UnkStruct_8004C920;
 SIZE_CHECK(UnkStruct_8004C920, 0x4C);
 
-/* What makes an actor (func_8004D444): its handler. */
+/* What makes an actor (func_8004D444): its handler, which gets it with
+   message 2 (as an UnkStruct_8003AA94), and what the actor is made from
+   (48F14's makers, func_8005E47C to func_8005EE04). */
+struct UnkStruct_80060F34;
+
 typedef struct UnkStruct_8004D444 {
     s32 (*unk0)(s32, UnkStruct_8002AD58 *, uintptr_t, s32);
+    struct UnkStruct_80060F34 *unk4; /* (48F14's func_80060E74: a list of a chunk's) */
+    UnkStruct_8002A5F4 *unk8;
+    UnkStruct_80019C38 *unkC; /* (48F14's func_80060E74: the entry of A16C's list) */
 } UnkStruct_8004D444;
-SIZE_CHECK(UnkStruct_8004D444, 0x4); /* (the part known) */
+SIZE_CHECK(UnkStruct_8004D444, 0x10);
 
 /* A message waiting for an actor (D_800A2090: 16 of them, a bit of
    D_8009F7A8 each; func_8004DB74 tries them again). */
@@ -105,6 +112,9 @@ s32 func_8004DE80(s32 key, uintptr_t arg);
 void func_8004DEE0(UnkStruct_8002AD58 *actor);
 void func_8004DF28(void);
 s32 func_8004E5F0(UnkStruct_8002AD58 *actor, UnkStruct_8002AD58 *other, s32 range, s32 cosmin);
+/* An actor, or NULL (48F14's func_800600E8 keeps it); arg3 6: the actor
+   itself. */
+UnkStruct_8002AD58 *func_8004E80C(UnkStruct_8002AD58 *actor, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, u8 arg6);
 void func_8004EC74(void);
 void func_8004ED18(s32 arg1, s32 arg2, s32 arg3);
 void func_8004EDC8(UnkStruct_80047088 *obj);

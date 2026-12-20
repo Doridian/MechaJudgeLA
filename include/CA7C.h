@@ -76,7 +76,7 @@ extern s32 D_8009F228;
 extern s32 (*D_8009F22C)(void *);
 extern void *(*D_8009F230)(s32, s32);
 extern u8 D_8009F234;
-extern s32 D_8009F238;
+extern s32 D_8009F238; /* (48F14's func_80059BA0 passes it to func_8001E110) */
 extern char D_8009F23C[];
 extern UnkStruct_8009AABC *D_8009F240;
 extern s32 D_8009F244;
@@ -122,7 +122,9 @@ s32 func_8001DB60(s32 index, u8 *dst, s32 size, void (*done)(s32, s32));
 s32 func_8001DC48(s32 mode, char *name, char *dir, char *out);
 void func_8001DFF0(s32 size, s32 err);
 s32 func_8001E004(u32 index, u8 *dst, s32 *size);
-s32 func_8001E110(char *name, s32 list, u8 **data, s32 *size, s32 arg4);
+/* (48F14's func_80059BA0: loads the file `name` into a block of its own,
+   *data, NULL if none; above 0 if it did) */
+s32 func_8001E110(char *name, s32 list, void **data, s32 *size, s32 arg4);
 /* A block of `size` bytes from Psy-Q's malloc3 (with a word before it for
    its size), NULL if there is none; func_8001E2C0 gives it back. */
 void *func_8001E240(s32 size, s32 arg1);

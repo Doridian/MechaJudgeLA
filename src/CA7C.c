@@ -989,7 +989,7 @@ s32 func_8001E004(u32 index, u8 *dst, s32 *size) {
 /* Loads file `name` into a block of D_8009F230's (*data; its size in
    *size): from list `list`'s places, or for list < 0 from C:\PSX\ in
    mode -list. */
-s32 func_8001E110(char *name, s32 list, u8 **data, s32 *size, s32 arg4) {
+s32 func_8001E110(char *name, s32 list, void **data, s32 *size, s32 arg4) {
     u32 index;
 
     if (list < 0) {

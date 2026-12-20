@@ -59,9 +59,10 @@ s32 func_8001A100(UnkStruct_80044610 *arg0);
 s32 func_8001A13C(UnkStruct_80044610 *a, UnkStruct_80044610 *b);
 /* v scaled to length 1.0 (0x10000). */
 void func_8001A180(UnkStruct_80044610 *v);
+/* (5F2F0's func_8006EEF8: of a difference of two places.) */
 s32 func_8001A314(UnkStruct_80044610 *v);
 /* The distance from a to b, roughly: the largest difference plus a quarter
-   of the other two. */
+   of the other two (48F14's func_8005E2A0). */
 s32 func_8001A4E8(UnkStruct_80044610 *a, UnkStruct_80044610 *b);
 void func_8001A578(s32 angle, s32 *vec);
 s32 func_8001A644(VECTOR *v);
@@ -75,8 +76,9 @@ s32 func_8001A7AC(s32 *vec);
 void func_8001A81C(UnkStruct_800188D0 *m, UnkStruct_80044610 *in, UnkStruct_80044610 *out);
 /* The same, then moved by m's unk24. */
 void func_8001A970(UnkStruct_8009AA38 *m, UnkStruct_80044610 *in, UnkStruct_80044610 *out);
-/* a . b */
+/* a . b, in 0x10000ths (48F14's func_8005CED4) */
 s32 func_8001AB00(UnkStruct_80044610 *a, UnkStruct_80044610 *b);
+/* v times scale, in 0x10000ths. */
 void func_8001AB78(s32 scale, UnkStruct_80044610 *v);
 void func_8001ABE0(s32 scale, s32 *v);
 /* out = a + b * scale */

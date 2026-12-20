@@ -98,13 +98,32 @@ typedef struct UnkStruct_8003BFD0 {
 } UnkStruct_8003BFD0;
 SIZE_CHECK(UnkStruct_8003BFD0, 0x18); /* (the part known) */
 
-/* A tACT record of kind 0x5C (5F2F0's func_8006EAF0): the part known. */
+/* A tACT record of kind 0x5C, 0x54 bytes (5F2F0's func_8006EAF0 keeps a
+   copy, func_8006EB80 makes the object, 5F2F0's UnkStruct_8006EB80). */
 typedef struct UnkStruct_8003C590 {
     UnkStruct_8003C2A4 unk0;
-    u8 unk34[0x14];
-    s16 unk48; /* 0: func_8003C590 flags it as it does kinds 0x57 to 0x59 */
+    u16 unk34; /* the object's unk68 */
+    u16 unk36; /* the object's unk6A */
+    u16 unk38; /* the object's unk6E */
+    u16 unk3A; /* the object's unk70 */
+    u16 unk3C; /* the object's unk90 */
+    u16 unk3E; /* the object's unk92 */
+    s16 unk40; /* the object's unk64: made a multiple of 8, at least 8 */
+    u8 unk42; /* the object's unk89 to unk8B */
+    u8 unk43;
+    u8 unk44;
+    u8 unk45; /* the object's unk8D to unk8F */
+    u8 unk46;
+    u8 unk47;
+    s16 unk48; /* the object's unk86; 0: func_8003C590 flags it as it does kinds 0x57 to 0x59 */
+    u8 unk4A; /* the object's unk8C */
+    u8 unk4B;
+    s16 unk4C; /* the object's unk12 */
+    u16 unk4E; /* the object's unk94 */
+    u16 unk50; /* the object's unk96 */
+    u16 unk52; /* the object's unk98 */
 } UnkStruct_8003C590;
-SIZE_CHECK(UnkStruct_8003C590, 0x4C); /* (the part known) */
+SIZE_CHECK(UnkStruct_8003C590, 0x54);
 
 /* The objects in seven lists, by their record's unk4 (func_8003B44C). */
 extern UnkStruct_8003C14C *D_800A1070[7];

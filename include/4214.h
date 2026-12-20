@@ -40,9 +40,31 @@ extern struct UnkStruct_80047088 *D_8009FA58[2]; /* one per player (356F8's func
    by stepping it on while it is below the end) and its end (D_8009FA28,
    D_8009F9C0): 3803C's func_80047BE8 and func_80049100; 4214 steps the
    second by 0x1C, 2B10C's func_8003C7B8 counts what is left. */
+/* libgpu's POLY_G4 with each corner's colour (and the code) as one word
+   (5F2F0's func_8006F21C). */
+typedef struct UnkStruct_8006F21C {
+    OTTag tag;
+    u32 unk4; /* r0, g0, b0, code */
+    s16 unk8; /* x0, y0 */
+    s16 unkA;
+    u32 unkC; /* r1, g1, b1 */
+    s16 unk10;
+    s16 unk12;
+    u32 unk14;
+    s16 unk18;
+    s16 unk1A;
+    u32 unk1C;
+    s16 unk20;
+    s16 unk22;
+} UnkStruct_8006F21C;
+SIZE_CHECK(UnkStruct_8006F21C, 0x24);
+
 typedef union UnkStruct_8009F9F0 {
     POLY_G4 g4;
     UnkStruct_80016E6C ft; /* 4214's textured ones (func_80016E6C) */
+    DR_TPAGE tpage; /* 5F2F0's func_8006F310 */
+    UnkStruct_8006F21C g4w;
+    LINE_F2 f2; /* 5F2F0's func_80072F7C */
     u8 unk0[0x34];
 } UnkStruct_8009F9F0;
 SIZE_CHECK(UnkStruct_8009F9F0, 0x34);
@@ -98,13 +120,22 @@ extern volatile u8 D_8009FA3C;
 extern s32 D_8009FA0C; /* 1: the screen is 640 wide (A16C's func_80019D90); 2 or more:
                          the second player's place counts too (2FD70's
                          func_8003FF7C) */
+extern u8 D_8009FA8C[2]; /* (48F14's func_8005A044 clears them) */
 extern s32 D_8009FAA4; /* a count of frames: what 39C00's UnkStruct_800498F0's unk4 is
                          compared with */
 extern s32 D_8009FACC; /* below 0x82: 356F8's func_80046C84's id (3803C's func_80049260) */
 
 /* What D_8009F9EC's unk134 points to: the part known. */
 typedef struct UnkStruct_80047F30 {
-    u8 unk0[0xA4];
+    u8 unk0[0x18];
+    s16 unk18; /* 48F14's func_80061020 clears it */
+    u8 unk1A[0xE];
+    /* as UnkStruct_800471C4's unk0 (48F14's func_80061020,
+       func_8006125C, func_80059E9C) */
+    u16 unk28[12];
+    u8 unk40[8];
+    s32 unk48[2]; /* as UnkStruct_800471C4's unk20 (48F14's func_80059E9C) */
+    u8 unk50[0x54];
     s32 unkA4; /* unkA4 * unkA8: a bar's length in 0x10000ths (3803C's func_80047F30) */
     s32 unkA8;
 } UnkStruct_80047F30;
@@ -113,7 +144,9 @@ SIZE_CHECK(UnkStruct_80047F30, 0xAC); /* (the part known) */
 /* An object 3803C's func_80047F30 draws the bars of, when there is one:
    the part known. */
 typedef struct UnkStruct_8009F9EC {
-    u8 unk0[0x1C];
+    u8 unk0[0x18];
+    u8 unk18; /* as an actor's unk18 (48F14's func_80061020, func_8006125C) */
+    u8 unk19[3];
     s16 unk1C; /* what is left of unk1E */
     s16 unk1E;
     u8 unk20[0x114];
@@ -123,23 +156,30 @@ SIZE_CHECK(UnkStruct_8009F9EC, 0x138); /* (the part known) */
 
 /* What 3803C's func_80047F30 shows (228E4 changes it): the part known. */
 typedef struct UnkStruct_8009FA94 {
-    u8 unk0[0xC];
+    u8 unk0[8];
+    s32 unk8; /* (48F14's func_80059BFC: the demo's unk1) */
     s32 unkC; /* 2: 3D084's func_8004CAE4 allows 300 actors */
-    u8 unk10[0x3C];
+    u8 unk10[0x18];
+    s32 unk28[6]; /* (48F14's func_80059BFC: the demo's unk2 to unk7) */
+    u8 unk40[0xC];
     s32 unk4C; /* shown from 1 ("L%02d") */
     u8 unk50[0xC];
     s32 unk5C; /* 1: func_80047F30 shows the numbers (and 3D084's func_8004CAE4 allows 254 actors) */
     u8 unk60[4];
     s32 unk64[2]; /* one per player ("%03ld") */
     s32 unk6C[2][2]; /* two per player ("%02ld/%02ld") */
-    u8 unk7C[8];
-    s32 unk84; /* unk84 + unk88 below 4: the first number blinks */
-    s32 unk88;
+    s32 unk7C[2]; /* one per player (48F14's func_80059E9C) */
+    s32 unk84[2]; /* one per player: their sum below 4, the first number blinks */
+    u8 unk8C[0xC];
+    s32 unk98; /* (48F14's func_80059BFC: the demo's unk1) */
 } UnkStruct_8009FA94;
-SIZE_CHECK(UnkStruct_8009FA94, 0x8C); /* (the part known) */
+SIZE_CHECK(UnkStruct_8009FA94, 0x9C); /* (the part known) */
 
 extern UnkStruct_8009F9EC *D_8009F9EC;
 extern UnkStruct_8009FA94 *D_8009FA94;
+/* Above 0: the number of the demo 48F14's func_80059BFC loads
+   ("%s_%c%d.dem"); it clears it if there is none. */
+extern s32 D_8009FA84;
 
 /* A pool of `count` blocks of `size` bytes (rounded up to 4), after this
    header in one block of func_80017EBC's (its second argument `arg2`):
@@ -171,6 +211,10 @@ s32 func_80013F08(UnkStruct_8003CF6C *inst);
 void func_80014164(UnkStruct_8003B144 *where, UnkStruct_8009AA38 *in, UnkStruct_8009AA38 *out,
                    UnkStruct_8009AA38 *view);
 void func_8001428C(UnkStruct_8003CF6C *inst, UnkStruct_8003B144 *where);
+/* A sprite at a point on the screen (5F2F0's func_80070158: c1 and c2
+   colours, the rest not known). */
+void func_80014490(SVECTOR *pos, u32 c1, u32 c2, u8 arg3, s32 size, s32 arg5, s32 arg6);
+void func_8001484C(SVECTOR *pos, u32 c1, u32 c2, u8 arg3, s32 size, s32 arg5, s32 arg6);
 /* A polygon onto the screen (into ctx): whether it shows. */
 s32 func_80015B68(UnkStruct_8003A9A0 *poly, UnkStruct_80015830 *ctx, UnkStruct_8001484C *sizes, s32 depth);
 /* A polygon's primitive. */
