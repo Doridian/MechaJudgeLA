@@ -7,12 +7,14 @@
 #include "game/object.h"
 #include "game/player.h"
 
-/* The two players' button actions (func_8005780C): the part known. */
-typedef struct UnkStruct_8005780C {
-    u32 unk0; /* the buttons */
-    s32 unk4; /* 0: just pressed again, 1: just released, 2: up, 3: held */
-} UnkStruct_8005780C;
-SIZE_CHECK(UnkStruct_8005780C, 8); /* (the part known) */
+/* An actor of the player's (its unkB4; 48F14's func_8005908C passes it to
+   func_80057E40): the part known. */
+typedef struct UnkStruct_80052D7C {
+    UnkStruct_8002AD58 unk0;
+    u8 unkA0[0x14];
+    UnkStruct_80047088 *unkB4; /* the player */
+} UnkStruct_80052D7C;
+SIZE_CHECK(UnkStruct_80052D7C, 0xB8); /* (the part known) */
 
 /* An entry of D_8009AD08 (func_8005678C), 0x14 bytes. */
 typedef struct UnkStruct_8009AD08 {
@@ -30,8 +32,11 @@ extern u8 D_800A2290[2][8]; /* per player, eight random values from 7 to 14 (fun
 
 void func_80051AC8(UnkStruct_80047088 *obj, s32 arg1);
 void func_80051C50(UnkStruct_80047088 *obj, s32 rx, UnkStruct_80044610 *pos, UnkStruct_800188D0 *m);
+void func_80052960(UnkStruct_8003CF6C *model, UnkStruct_8009AA38 *a, UnkStruct_8009AA38 *b);
+void func_80052D7C(UnkStruct_80052D7C *obj);
 void func_800536B4(s32 *arg0, s32 *arg1);
 void func_80053730(UnkStruct_80047088 *obj);
+void func_80055E10(UnkStruct_80047088 *obj);
 s32 func_80055EE8(UnkStruct_80044610 *from, UnkStruct_80044610 *to);
 s32 func_8005605C(s32 from, s32 to, s32 n);
 void func_8005612C(UnkStruct_80044610 *pos, s16 heading, s32 angle, s16 arg3, s32 arg4, UnkStruct_80044610 *arg5,

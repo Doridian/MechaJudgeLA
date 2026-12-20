@@ -5,6 +5,7 @@
 #include "game/player.h"
 #include "4214.h"
 #include "550BC.h"
+#include "5CCC4.h"
 #include "A874.h"
 #include "text0.h"
 
@@ -58,7 +59,16 @@ INCLUDE_ASM("asm/nonmatchings/41EA0", func_80052708);
 
 INCLUDE_ASM("asm/nonmatchings/41EA0", func_80052960);
 
-INCLUDE_ASM("asm/nonmatchings/41EA0", func_80052D7C);
+void func_80052D7C(UnkStruct_80052D7C *obj) {
+    UnkStruct_800471C4 *p;
+
+    p = obj->unkB4->unkAC;
+    func_80052960(&obj->unk0.unk28, &p->unk178[0].unk4, &p->unk178[1].unk4);
+    func_80010750(&p->unk178[0].unk4);
+    func_80010234(&p->unk178[0].unk0->unk34->unk8[p->unk178[0].unk48].unk0, &p->unk178[0].unk34, 1);
+    func_80010750(&p->unk178[1].unk4);
+    func_80010234(&p->unk178[1].unk0->unk34->unk8[p->unk178[1].unk48].unk0, &p->unk178[1].unk34, 1);
+}
 
 INCLUDE_ASM("asm/nonmatchings/41EA0", func_80052E28);
 
@@ -104,7 +114,31 @@ INCLUDE_ASM("asm/nonmatchings/41EA0", func_800549F0);
 
 INCLUDE_ASM("asm/nonmatchings/41EA0", func_80055988);
 
-INCLUDE_ASM("asm/nonmatchings/41EA0", func_80055E10);
+void func_80055E10(UnkStruct_80047088 *obj) {
+    UnkStruct_800471C4 *p;
+    u32 buttons;
+
+    p = obj->unkAC;
+    if (p->unk310 != 0) {
+        return;
+    }
+    buttons = p->unk30;
+    func_8005780C(buttons, &p->unk3C);
+    func_8005780C(p->unk30, &p->unk34);
+    func_8005780C(p->unk30, &p->unk4C);
+    if (p->unk34.unk4 == 0) {
+        func_8006C34C(obj, 0);
+    }
+    if (buttons & 0x4000000) {
+        func_8006BA50(obj, 0);
+    }
+    if (buttons & 0x400000) {
+        func_8006BA50(obj, 1);
+    }
+    if (p->unk4C.unk4 == p->unkA5) {
+        func_8006BA50(obj, 2);
+    }
+}
 
 #ifdef NON_MATCHING
 /* 75 differing words (us 75): the middle point through a pointer to the first */

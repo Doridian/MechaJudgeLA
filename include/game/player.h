@@ -22,6 +22,13 @@ typedef struct UnkStruct_8005A0C4 {
 } UnkStruct_8005A0C4;
 SIZE_CHECK(UnkStruct_8005A0C4, 0x14);
 
+/* A button action (41EA0's func_8005780C steps it): the part known. */
+typedef struct UnkStruct_8005780C {
+    u32 unk0; /* the buttons */
+    s32 unk4; /* 0: pressed again, 1: just released, 2: up, 3: held */
+} UnkStruct_8005780C;
+SIZE_CHECK(UnkStruct_8005780C, 8);
+
 /* What a player's object's unkAC points to, 0x328 bytes: the part known. */
 typedef struct UnkStruct_800471C4 {
     /* counts (48F14's func_80059E9C returns them by index, 0 to 11): two
@@ -32,9 +39,13 @@ typedef struct UnkStruct_800471C4 {
     u16 unk0[12];
     u8 unk18[8];
     s32 unk20[4]; /* (48F14's func_80059E9C: 15 to 18; 19, the last two's sum) */
-    u8 unk30[0x10];
-    s32 unk40; /* 0: 30BD0's func_80041880 counts the player's unkC4 */
-    u8 unk44[0x10];
+    u32 unk30; /* the buttons held (41EA0's func_80055E10) */
+    /* three button actions (func_80055E10 steps them with func_8005780C);
+       unk3C's unk4 0: 30BD0's func_80041880 counts the player's unkC4 */
+    UnkStruct_8005780C unk34;
+    UnkStruct_8005780C unk3C;
+    u8 unk44[8];
+    UnkStruct_8005780C unk4C; /* its unk4 the same as unkA5: func_80055E10 */
     /* its bars (48F14's func_8005A190 takes an index: 0 is all it is
        given) */
     UnkStruct_8005A0C4 unk54[1];
@@ -43,7 +54,8 @@ typedef struct UnkStruct_800471C4 {
     s16 unk8A[3]; /* above 0: 48F14's shield is the stronger kind (func_8005D3FC) */
     u8 unk90[0x14];
     u8 unkA4; /* the index of the name func_80047F30 shows (3803C's D_8009F348) */
-    u8 unkA5[3];
+    u8 unkA5;
+    u8 unkA6[2];
     s16 unkA8; /* (41EA0's func_8005678C) */
     u8 unkAA[4];
     s16 unkAE; /* above 0: func_80047F30 shows the name */
@@ -55,7 +67,10 @@ typedef struct UnkStruct_800471C4 {
     s16 unkD0; /* below 0x100: 41EA0's func_80057358 adds to it */
     u8 unkD2[0xD];
     u8 unkDF; /* func_800579D4 clears it */
-    u8 unkE0[0x17C];
+    u8 unkE0[0x98];
+    /* two models of its own: their points (41EA0's func_80052D7C) */
+    UnkStruct_8003CF6C unk178[2];
+    u8 unk210[0x4C];
     /* a copy of the player's model's matrix and place (41EA0's
        func_8005220C), and sizes (func_800518A8) */
     UnkStruct_8003CF6C unk25C;
@@ -67,7 +82,7 @@ typedef struct UnkStruct_800471C4 {
        func_80042470 clears it; 3D084's func_8004EDC8 shows its places */
     struct UnkStruct_800426A8 *unk300;
     u8 unk304[0xC];
-    s8 unk310; /* not 0: 48F14's func_8005AB8C draws less */
+    s8 unk310; /* not 0: 48F14's func_8005AB8C draws less, 41EA0's func_80055E10 reads no buttons */
     u8 unk311[2];
     u8 unk313; /* the step of D_800A2290 (func_80056994) */
     u8 unk314[0x12];
