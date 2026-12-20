@@ -122,23 +122,19 @@ s32 func_8001C478(s32 mode) {
 }
 
 /* pos from a place in bytes; what is left of a sector. */
-#ifdef NON_MATCHING
-/* 14 differing words (us 14): the divisions' multiplies ordered and allocated otherwise */
 s32 func_8001C494(UnkStruct_8001C27C *pos, u32 offset) {
     u32 secs = (offset >> 11) / 75;
     u8 sector = (offset >> 11) % 75;
     u8 minute = secs / 60;
     u8 second = secs % 60;
+    u8 tens = second / 10; /* fake: the tens of the seconds first */
 
     pos->loc.track = 0;
     pos->loc.sector = (sector / 10) * 16 + sector % 10;
     pos->loc.minute = (minute / 10) * 16 + minute % 10;
-    pos->loc.second = (second / 10) * 16 + second % 10;
+    pos->loc.second = tens * 16 + second % 10;
     return offset & 0x7FF;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/CA7C", func_8001C494);
-#endif
 
 /* pos's place in bytes. */
 s32 func_8001C588(CdlLOC *pos) {
