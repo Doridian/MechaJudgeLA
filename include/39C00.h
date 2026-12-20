@@ -64,7 +64,7 @@ typedef struct UnkStruct_80049C38 {
     u8 unk24;
     u8 unk25;
     u8 unk26[2];
-    u16 unk28;
+    s16 unk28;
 } UnkStruct_80049C38;
 SIZE_CHECK(UnkStruct_80049C38, 0x2C); /* (the part known) */
 

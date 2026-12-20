@@ -569,8 +569,6 @@ void func_80041728(UnkStruct_80041B6C *obj) {
     }
 }
 
-#ifdef NON_MATCHING
-/* 2 differing words (us 2, eu 2, de 2): D_8009FA58's address built through v0 (fake: a do-while(0) around the countdown) */
 /* Message 6: runs its commands, waits, or moves it towards unkCA. */
 s32 func_80041880(UnkStruct_80041B6C *obj, s32 dt) {
     s32 i;
@@ -661,9 +659,6 @@ s32 func_80041880(UnkStruct_80041B6C *obj, s32 dt) {
     func_80010234(&obj->unk0.unk28.unk0->unk34->unk8[obj->unk0.unk28.unk48].unk0, &obj->unk0.unk28.unk34, 1);
     return 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_80041880);
-#endif
 
 /* The handler of UnkStruct_80041B6C's kind. */
 s32 func_80041B6C(s32 msg, UnkStruct_80041B6C *obj, uintptr_t arg2, s32 arg3) {
@@ -882,8 +877,6 @@ s32 func_80042330(s32 msg, UnkStruct_80042330 *obj, uintptr_t arg2, s32 arg3) {
     return func_8002AD58(msg, &obj->unk0, arg2, arg3);
 }
 
-#ifdef NON_MATCHING
-/* 12 differing words (us 12, eu 12, de 12): the registers of first and the table's address */
 /* Puts the actor in its player's unk300, or both players'. */
 void func_800423F0(UnkStruct_800426A8 *obj) {
     s32 first;
@@ -903,12 +896,7 @@ void func_800423F0(UnkStruct_800426A8 *obj) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_800423F0);
-#endif
 
-#ifdef NON_MATCHING
-/* 21 differing words (us 21, eu 21, de 21): the registers of first and the table's address */
 /* Takes the actor out of its players' unk300. */
 s32 func_80042470(s32 msg, UnkStruct_800426A8 *obj) {
     s32 first;
@@ -929,9 +917,6 @@ s32 func_80042470(s32 msg, UnkStruct_800426A8 *obj) {
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_80042470);
-#endif
 
 /* Message 2: sets the actor up from what it is made from. */
 s32 func_80042504(s32 msg, UnkStruct_800426A8 *obj, UnkStruct_8003AA94 *arg2, s32 arg3) {

@@ -1136,8 +1136,6 @@ u8 func_800474F0(UnkStruct_8004749C *arg0) {
     return ret;
 }
 
-#ifdef NON_MATCHING
-/* 2 differing words (us 2, eu 2, de 2): D_8009FA58's address built in $v0, not $s0 */
 void func_80047554(UnkStruct_800AACC8 *voice) {
     s32 i;
     UnkStruct_80047088 **p;
@@ -1172,9 +1170,6 @@ void func_80047554(UnkStruct_800AACC8 *voice) {
         func_80021B90();
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/356F8", func_80047554);
-#endif
 
 void func_80047690(u8 arg0) {
     if (arg0) {

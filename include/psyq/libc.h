@@ -38,6 +38,8 @@ s32 printf(char *fmt, ...);
 s32 puts(char *s);
 s32 setjmp(s32 *env);
 s32 sprintf(char *buf, char *fmt, ...);
+void exit(s32 status);
+s32 toupper(s32 c);
 
 #endif
 

@@ -578,7 +578,7 @@ void func_8003BDEC(UnkStruct_8003BE2C *pool) {
     }
 }
 
-s32 func_8003BE2C(UnkStruct_8003BE2C *pool, s32 size, s32 count) {
+u8 func_8003BE2C(UnkStruct_8003BE2C *pool, s32 size, s32 count) {
     s32 i;
 
     pool->unk0 = func_80017EBC(size * count, 1);
@@ -688,7 +688,7 @@ s32 func_8003BFD0(s32 *chunk, s32 size) {
                 func_80073F88((UnkStruct_80073F88 *) chunk);
                 break;
             case 0x57:
-                func_800767E4((UnkStruct_8003C2A4 *) chunk);
+                func_800767E4((UnkStruct_800767E4 *) chunk);
                 break;
             default:
                 return 0;

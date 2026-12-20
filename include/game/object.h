@@ -86,7 +86,8 @@ typedef struct UnkStruct_8003F428 {
         struct UnkStruct_8005B934 *unk0;
         struct UnkStruct_8005CA04 *unk1;
     } unk0;
-    /* a message, the object, two arguments (func_8003F428) */
+    /* a message, the object, two arguments (func_8003F428); with message
+       4, an SVECTOR or NULL (64904's func_800754B8) */
     s32 (*unk4)(s32, struct UnkStruct_8003C14C *, s32, s32);
 } UnkStruct_8003F428;
 SIZE_CHECK(UnkStruct_8003F428, 8); /* (the part known) */
