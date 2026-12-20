@@ -744,7 +744,7 @@ s16 func_80070730(UnkStruct_8007377C *arc, UnkStruct_80073590 *end, UnkStruct_80
 }
 
 #ifdef NON_MATCHING
-/* 265 differing words (us 265): registers (the products, the loops' pointers) */
+/* 109 differing words (us 109): registers (the products, the loops' pointers) */
 #define V(v) ((s32 *) (v))
 void func_80070E48(UnkStruct_8007377C *arc, UnkStruct_80070E48 *strand, u8 arg2) {
     UnkStruct_80044610 d;
@@ -763,7 +763,7 @@ void func_80070E48(UnkStruct_8007377C *arc, UnkStruct_80070E48 *strand, u8 arg2)
     s32 i;
     u32 j;
     u32 k;
-    s16 r;
+    u32 r;
 
     strand->unkC = arc->unk1A;
     strand->unkD = arc->unk1B;
@@ -886,9 +886,10 @@ void func_80070E48(UnkStruct_8007377C *arc, UnkStruct_80070E48 *strand, u8 arg2)
     b.unk4 = 0;
     b.unk8 = 0;
     step = 0x1000 / strand->unk8;
-    for (i = 1; i < strand->unk8; i++) {
-        UnkStruct_80044610 o;
+    {
+    UnkStruct_80044610 o;
 
+    for (i = 1; i < strand->unk8; i++) {
         j = (u32) func_80019668() % 5;
         k = (u32) func_80019668() % 5;
         r = (u32) func_80019668() % 3;
@@ -916,6 +917,7 @@ void func_80070E48(UnkStruct_8007377C *arc, UnkStruct_80070E48 *strand, u8 arg2)
             strand->unk4[i].unk2 = ((o.unk4 >> 4) * arc->unk14) >> 12;
             strand->unk4[i].unk4 = ((o.unk8 >> 4) * arc->unk14) >> 12;
         }
+    }
     }
     } while (0);
 }
