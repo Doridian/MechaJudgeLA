@@ -4,6 +4,7 @@
 #include "game/object.h"
 #include "game/player.h"
 #include "4214.h"
+#include "550BC.h"
 #include "A874.h"
 #include "text0.h"
 
@@ -105,9 +106,81 @@ INCLUDE_ASM("asm/nonmatchings/41EA0", func_80055988);
 
 INCLUDE_ASM("asm/nonmatchings/41EA0", func_80055E10);
 
-INCLUDE_ASM("asm/nonmatchings/41EA0", func_80055EE8);
+#ifdef NON_MATCHING
+/* NN differing words: */
+s32 func_80055EE8(UnkStruct_80044610 *from, UnkStruct_80044610 *to) {
+    UnkStruct_80044610 a;
+    UnkStruct_80044610 b;
+    UnkStruct_80044610 c;
+    UnkStruct_80044610 mid;
+    s32 r;
 
-INCLUDE_ASM("asm/nonmatchings/41EA0", func_8005605C);
+    a = *from;
+    b = *to;
+    mid.unk0 = (a.unk0 + b.unk0) >> 1;
+    mid.unk4 = (a.unk4 + b.unk4) >> 1;
+    mid.unk8 = (a.unk8 + b.unk8) >> 1;
+    if (a.unk4 < 0x8000 && mid.unk4 > 0x8000) {
+        do {
+            b = mid;
+            mid.unk0 = (a.unk0 + b.unk0) >> 1;
+            mid.unk4 = (a.unk4 + b.unk4) >> 1;
+            mid.unk8 = (a.unk8 + b.unk8) >> 1;
+        } while (mid.unk4 > 0x8000);
+    }
+    r = func_800684AC(&b, &a, &c, 0, 1);
+    if (r & 0x8000) {
+        r = func_800684AC(&a, &c, NULL, 0, 1);
+        if (r & 0x8000) {
+            return 0;
+        }
+    }
+    return r;
+}
+#else
+INCLUDE_ASM("asm/nonmatchings/41EA0", func_80055EE8);
+#endif
+
+s32 func_8005605C(s32 from, s32 to, s32 n) {
+    s32 d;
+    s32 start;
+    s32 i;
+
+    from &= 0xFFF;
+    if (from >= 0x800) {
+        from -= 0x1000;
+    }
+    to &= 0xFFF;
+    if (to >= 0x800) {
+        to -= 0x1000;
+    }
+    d = to - from;
+    if ((((d >> 31) + d) ^ (d >> 31)) >= 0x800) {
+        if (d > 0) {
+            from += 0x1000;
+        } else {
+            from -= 0x1000;
+        }
+    }
+    start = from;
+    for (i = n; i > 0; i--) {
+        from = (from * 31 + to) / 32;
+    }
+    if (from == start && from != to) {
+        if (d < 0) {
+            if (-d < n) {
+                n = -d;
+            }
+            from -= n;
+        } else {
+            if (d < n) {
+                n = d;
+            }
+            from += n;
+        }
+    }
+    return from;
+}
 
 INCLUDE_ASM("asm/nonmatchings/41EA0", func_8005612C);
 
@@ -117,9 +190,47 @@ INCLUDE_ASM("asm/nonmatchings/41EA0", func_80056530);
 
 INCLUDE_ASM("asm/nonmatchings/41EA0", func_80056634);
 
-INCLUDE_ASM("asm/nonmatchings/41EA0", func_8005678C);
+void func_8005678C(UnkStruct_80047088 *obj, s32 index, UnkStruct_80044610 *out, s32 arg3) {
+    UnkStruct_80044610 pos;
+    UnkStruct_8009AD08 *e;
+    s32 heading;
 
-INCLUDE_ASM("asm/nonmatchings/41EA0", func_80056870);
+    heading = obj->unkB0;
+    pos = obj->unk0.unk28.unk34;
+    e = &D_8009AD08[index];
+    func_8005612C(&pos, heading, heading + e->unk0, e->unk2, e->unk4, &e->unk8, out, obj->unkAC->unkA8,
+                  obj->unkAC->unkBC);
+    if (arg3 != 0) {
+        func_80017860(obj->unkB0 + e->unk0, e->unk2, 0);
+        func_800177AC(out);
+    }
+}
+
+s32 func_80056870(UnkStruct_80047088 *obj) {
+    UnkStruct_80044610 out;
+    UnkStruct_80044610 pos;
+    u32 index;
+    s32 n;
+    s32 r;
+
+    index = (func_80019668() & 7) + 9;
+    pos = obj->unk0.unk28.unk34;
+    for (n = 8; n > 0; n--) {
+        func_8005678C(obj, index, &out, 0);
+        r = func_80055EE8(&pos, &out);
+        if (r == 0) {
+            break;
+        }
+        index++;
+        if (index >= 0x11) {
+            index = 9;
+        }
+    }
+    if (r != 0) {
+        return -1;
+    }
+    return index;
+}
 
 void func_80056924(void) {
     s32 i;

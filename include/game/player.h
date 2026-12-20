@@ -20,9 +20,13 @@ typedef struct UnkStruct_800471C4 {
     u8 unk64; /* below 2: the bar blinks (func_80047F30) */
     u8 unk65[0x3F];
     u8 unkA4; /* the index of the name func_80047F30 shows (3803C's D_8009F348) */
-    u8 unkA5[9];
+    u8 unkA5[3];
+    s16 unkA8; /* (41EA0's func_8005678C) */
+    u8 unkAA[4];
     s16 unkAE; /* above 0: func_80047F30 shows the name */
-    u8 unkB0[0x11];
+    u8 unkB0[0xC];
+    s32 unkBC; /* (func_8005678C) */
+    u8 unkC0;
     s8 unkC1; /* the player: 0 or 1 (41EA0's func_800579D4) */
     u8 unkC2[0xE];
     s16 unkD0; /* below 0x100: 41EA0's func_80057358 adds to it */
@@ -61,7 +65,8 @@ typedef struct UnkStruct_80047088 {
        of the base's unk78 (48F14's func_8005AB8C) */
     UnkStruct_80044610 unkA0;
     UnkStruct_800471C4 *unkAC; /* 0x328 bytes of its own (func_800579D4) */
-    u8 unkB0[0x14];
+    s16 unkB0; /* where it heads, an angle (41EA0's func_8005678C) */
+    u8 unkB2[0x12];
     /* an actor: 30BD0's func_80041880 looks for its own (handler
        func_80041B6C) in each player's; func_800579D4 clears it */
     UnkStruct_8002AD58 *unkC4;
