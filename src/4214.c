@@ -2028,7 +2028,7 @@ void func_800181D4(void *block) {
             } else if (i > 0) {
                 D_8009F590[i] = end;
             } else {
-                func_8001E44C(D_8009F590 + 3, D_8009F590 + 1, D_8009F594 * sizeof(intptr_t));
+                func_8001E44C((u8 *) (D_8009F590 + 3), (u8 *) (D_8009F590 + 1), D_8009F594 * sizeof(intptr_t));
                 D_8009F590[1] = (intptr_t) start;
                 D_8009F590[2] = end;
                 D_8009F594 += 2;
@@ -2046,7 +2046,7 @@ void func_800181D4(void *block) {
                 D_8009F590[count + 2] = old;
             }
         } else {
-            func_8001E44C(D_8009F590 + i + 3, D_8009F590 + i + 1, (D_8009F594 - i) * sizeof(intptr_t));
+            func_8001E44C((u8 *) (D_8009F590 + i + 3), (u8 *) (D_8009F590 + i + 1), (D_8009F594 - i) * sizeof(intptr_t));
             D_8009F594 += 2;
             if (i < D_8009F598) {
                 D_8009F598 += 2;

@@ -24,6 +24,9 @@
 #include "A874.h"
 #include "text0.h"
 
+/* (228E4's.) */
+void func_8003526C(UnkStruct_8002AD58 *actor);
+
 static UnkStruct_800319D4 *D_8009F6F8; /* the boxes that run a text */
 
 /* Takes a command out of the actor's unkC. */

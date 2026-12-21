@@ -8,6 +8,7 @@
 #include "3803C.h"
 #include "A16C.h"
 #include "CA7C.h"
+#include "EB18.h"
 
 s32 D_8009F508 = 0; /* 1: wait for the frames' DMA before reading a sector (func_80088A1C) */
 volatile u32 *D_8009F50C = &DMA1_CHCR;
@@ -743,12 +744,20 @@ next:
         value = bits >> 23;
         length = &lengths2[value];
         /* fake: the entry's address in `run`, which the original's register has */
+#ifdef TARGET_PC
+        run = runs2[value];
+#else
         run = (u32) &runs2[value];
         run = *(u16 *) run;
+#endif
     } else {
         length = &lengths[value];
+#ifdef TARGET_PC
+        run = runs[value];
+#else
         run = (u32) &runs[value];
         run = *(u16 *) run;
+#endif
     }
     SKIP_BITS(*length, value)
     if (run == 0x7C1F) {

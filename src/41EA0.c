@@ -21,6 +21,9 @@
 #include "EB18.h"
 #include "text0.h"
 
+/* (550BC's: keeps a place inside D_800A2950's bounds.) */
+s32 func_8006943C(UnkStruct_80044610 *pos);
+
 s8 D_8009ACF4[2][10] = {
     { 16, 32, 16, 32, -1, -1, 8, 16, 1, 1 },
     { 16, 32, 8, 16, 8, 16, 0, 0, 1, 1 },

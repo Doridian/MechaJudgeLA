@@ -32,6 +32,10 @@ typedef double f64;
    in 32 bits. */
 #ifdef TARGET_PC
 #include <stdint.h>
+/* A loop that waits for what an interrupt changes (a counter the vertical
+   blank's callback steps, a drive's sector) calls this on the port, which
+   has no interrupts: it runs the next vertical blank (port/psyq/libetc.c). */
+void port_idle(void);
 #else
 typedef u32 uintptr_t;
 typedef s32 intptr_t;
