@@ -635,8 +635,6 @@ s32 func_8005027C(UnkStruct_8005027C *walk, s32 dt, UnkStruct_8002AD58 *actor) {
     return changed;
 }
 
-#ifdef NON_MATCHING
-/* 89 differing words (us 89, eu 89, de 89): one instruction short: the nop before the second product (a load between mflo and multu), which ASPSX adds and maspsx does not, moves the rest */
 /* Up from the ground (flag 0x10) or, stopped (0x40), down to it: 1 while
    it moves. */
 u8 func_80050B54(UnkStruct_8005027C *walk, s32 dt, UnkStruct_8002AD58 *actor) {
@@ -685,9 +683,6 @@ u8 func_80050B54(UnkStruct_8005027C *walk, s32 dt, UnkStruct_8002AD58 *actor) {
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/3F8F0", func_80050B54);
-#endif
 
 /* A step of dt: what changed (func_8005027C), or 1 or 0. */
 s32 func_80050D14(UnkStruct_8005027C *walk, s32 dt, UnkStruct_8002AD58 *actor) {

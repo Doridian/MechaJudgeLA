@@ -261,5 +261,10 @@ original's, relocated fields masked.  The tool is
   in `src/34DB0.c`, and the object as a whole matches worse with either
   `-psx` compiler.
 
+maspsx is patched (`tools/maspsx_mflo_load.patch`, applied by `make
+toolchain`): between an `mflo` and a multiply with one load between them,
+ASPSX always adds a nop, and maspsx did only when the multiply uses the
+loaded register (3F8F0's `func_80050B54`).
+
 The libraries are Psy-Q's (docs/LIBRARIES.md), matched as bytes; they
 stay assembled, so their compiler isn't needed.
