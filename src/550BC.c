@@ -27,6 +27,7 @@ extern u8 D_8009F834[2][2];
 extern u8 D_8009AFE8[0x47][4];
 extern u8 D_8009B1A4[0x70];
 
+extern u8 D_8009F37C[]; /* "P" (a literal of its own; in 48F14's .sdata as the objects are cut) */
 extern u8 D_800A2630[0x100]; /* the lights' texture, 16 by 16 */
 s16 D_8009F83C; /* what to add to the scrolling polygons' texture coordinates */
 
@@ -294,7 +295,129 @@ s32 func_80065744(s32 speed) {
     return 27 - ((-speed * D_8009FAA4) >> 6) % 28;
 }
 
-INCLUDE_ASM("asm/nonmatchings/550BC", func_80065834);
+void func_80065834(UnkStruct_8002AD58 *actor, UnkStruct_800A3190 *from, UnkStruct_800A3190 *to, s32 player) {
+    s32 x0;
+    s32 cz;
+    s32 z;
+    s32 sx;
+    s32 cx;
+    UnkStruct_80044610 *place;
+    u32 colour;
+    UnkStruct_8009FA90 *tile;
+    u16 px;
+    u16 py;
+    s32 sum;
+    s32 off;
+    s32 sz;
+    s32 x;
+    UnkStruct_800175F8 *box;
+    s32 mark;
+    s32 radius;
+    UnkStruct_8009F9F0 *p;
+    SVECTOR corners[4];
+    s32 cy;
+    s32 i;
+    UnkStruct_80044610 out[4];
+    UnkStruct_800A3190 at;
+    s32 kind;
+    UnkStruct_8003CF6C *model;
+
+    mark = actor->unk23;
+    model = &actor->unk28;
+    if (mark >> 5 == 2 && actor->unk16 == 0x1C && D_8009FA94->unk5C == 1) {
+        off = 0;
+        if (player != 0) {
+            off = 0x50;
+        }
+        func_800694C8(&at.unk0, &at.unk4, actor->unk28.unk4.unk24.unk8, actor->unk28.unk4.unk24.unk0);
+        colour = D_800A6F60[mark & 0x1F];
+        if (D_8009FA90 < D_8009F9C0) {
+            tile = D_8009FA90++;
+        } else {
+            tile = D_8009FA90;
+        }
+        at.unk0 += off;
+        tile->tpage.tag = 0x03000000;
+        tile->tpage.code[0] = colour | 0x60000000;
+
+        px = at.unk0 + 0xD;
+        py = at.unk4 + 0x11;
+        tile->sprt.x0 = px;
+        tile->sprt.y0 = py;
+        tile->tile.unk8.unk0[1] = 0x20002;
+    }
+    kind = actor->unk16;
+    radius = model->unk40;
+    if (actor->unk16 == 1) {
+        model = &((UnkStruct_80047088 *) actor)->unkAC->unk25C;
+        radius = model->unk40;
+        radius += radius * 2;
+    }
+    z = actor->unk28.unk4.unk24.unk8;
+    if (z + radius < from->unk0 || z - radius > to->unk0) {
+        return;
+    }
+    x = actor->unk28.unk4.unk24.unk0;
+    if (x + radius < from->unk4 || x - radius > to->unk4) {
+        return;
+    }
+    box = &model->unk0->unk34->unk8[model->unk48];
+    cx = box->unk0.vx;
+    sx = box->unk0.pad;
+    cy = box->unk0.vy;
+    cz = box->unk0.vz;
+    sz = box->unkA;
+
+    if (actor->unk16 == 1) {
+        sx *= 3;
+        sz *= 3;
+    }
+    corners[0].vx = cx - sx;
+    corners[0].vy = cy;
+    corners[0].vz = cz + sz;
+    corners[1].vx = cx + sx;
+    corners[1].vy = cy;
+    corners[1].vz = cz + sz;
+    corners[2].vx = cx + sx;
+    corners[2].vy = cy;
+    corners[2].vz = cz - sz;
+    corners[3].vx = cx - sx;
+    corners[3].vy = cy;
+    corners[3].vz = cz - sz;
+    if (actor->unk16 == 1) {
+        model = &actor->unk28;
+    }
+    func_80010750(&model->unk4);
+    place = out;
+    func_80010234(corners, place, 4);
+    sum = 0;
+    for (i = 0; i < 4; i++) {
+        place = &out[i];
+        place->unk8 = ((place->unk8 - from->unk0) * MAP_SCALE) >> 16;
+        place->unk0 = ((place->unk0 - from->unk4) * MAP_SCALE) >> 16;
+        sum += place->unk4;
+
+    }
+    p = D_8009F9F0 < D_8009FA28 ? D_8009F9F0++ : D_8009F9F0;
+    colour = D_800A6F60[mark & 0x1F];
+    sum = 0x400 - (sum >> 8);
+    if (sum <= 0) {
+        sum = 1;
+    }
+    p->g4.tag = sum | 0x06000000;
+    p->g4w.unk4 = 0x30808080;
+    p->g4w.unk14 = colour;
+    p->g4w.unkC = colour;
+    p->g4.x0 = (out[0].unk8 + out[1].unk8) / 2;
+    p->g4.y0 = (out[0].unk0 + out[1].unk0) / 2;
+    p->g4.x1 = out[2].unk8;
+    p->g4.y1 = out[2].unk0;
+    p->g4.x2 = out[3].unk8;
+    p->g4.y2 = out[3].unk0;
+    if (actor->unk16 == 1) {
+        func_80049100(D_8009F37C, ((out[0].unk8 + out[1].unk8) / 2 + out[2].unk8 + out[3].unk8) / 3 - 4, ((out[0].unk0 + out[1].unk0) / 2 + out[2].unk0 + out[3].unk0) / 3 - 4, (D_8009FA94->unk5C == 1) * 8);
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/550BC", func_80065CA8);
 
