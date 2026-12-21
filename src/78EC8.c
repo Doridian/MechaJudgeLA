@@ -165,7 +165,7 @@ void func_800889DC(CdlLOC *start, CdlLOC *pos, s32 sectors) {
 }
 
 #ifdef NON_MATCHING
-/* 147 differing words (us 147, eu 147, de 147): D_8009F508 by $gp, which only the object that defines it can (74FE0 is several objects: func_80085C4C reaches it by its address), and the file's register */
+/* 46 differing words (us 46, eu 46, de 46): one word, a load's delay slot filled where the original has a nop, and what it moves */
 /* CdReadyCallback's: a sector. */
 void func_80088A1C(u8 intr, u8 *result) {
     CdlLOC header[8]; /* (3 words of it used) */
@@ -174,6 +174,7 @@ void func_80088A1C(u8 intr, u8 *result) {
     s32 i;
     s32 sectors;
     s32 left;
+    s32 done;
     u32 end;
 
     if (intr != 1) {
@@ -227,8 +228,10 @@ void func_80088A1C(u8 intr, u8 *result) {
         }
         file = D_8009F970->unk430;
         sector = D_8009F970->unk0;
-        left = file->unk0 - (file->unk8 + sector);
+        done = file->unk8;
         end = D_8009F970->unk448 + sector;
+        left = file->unk0;
+        left -= done + sector;
         sectors = func_800886C8(func_800886C8(D_8009F970->unk440 + D_8009F980 - end, D_8009F980 - end % D_8009F980), left);
         if (sectors != 0) {
             if (D_8009F970->unk4 == D_8009F970->unk430->unk30 + D_8009F980 * 0x800) {
