@@ -105,6 +105,35 @@
  * With $PSX_RUN_POKE set to FRAME:ADDR=VALUE[,FRAME:ADDR=VALUE...], the
  * 32-bit word at main RAM's ADDR (0x80000000 + offset) is set to VALUE
  * before frame FRAME runs: a test's shortcut (a mission won, say).
+ *
+ * With $PSX_RUN_PLAY set to a file and $PSX_RUN_PLAY_LOG to one to write,
+ * the pads follow the game's own frames, not the vertical blanks: it plays
+ * the game's demo recordings on the pads (tools/demo_play.py writes the
+ * file).  Its lines (addresses in hex, # comments):
+ *   frame START READ DONE   the function a game's frame starts with, the one
+ *                           it calls to read the pads, and one it calls when
+ *                           the frame's length is known
+ *   words CLOCK LAST SMOOTH DEMO STATE
+ *                           the game's clock, the clock at the last frame's
+ *                           start, the four bytes it evens the lengths out
+ *                           with, whether a demo is on, the game's state
+ *   record ADDR [OFFSET...] a word to log: at ADDR, or at the last OFFSET
+ *                           from what the pointers before it lead to
+ *   dump N[,N...]           the game's frames of each match whose main RAM
+ *                           is written to OUTDIR (<match>.<N>.ram)
+ *   match watch|play|own|pads
+ *                         a match: the next demo the game starts, then a
+ *                           line for each of its frames:
+ *   TIME BUTTON...          how long the frame took, the buttons held in it
+ * `watch` changes nothing.  `play` tells the game that no demo is on from
+ * the start of each frame until its length is known, holds the frame's
+ * buttons and has the clock say TIME; the game's frame starts once the pads
+ * have had the frames it takes them to bring the buttons
+ * (PLAY_BLANKS).  `own` goes on
+ * telling the game that no demo is on for the rest of the frame.  `pads` is
+ * `play` without the clock.  After the last frame the demo is over, as when
+ * its own player does.  The log has a line at each DONE: the match, its
+ * frame (from 1), the emulator's frame, the words.
  */
 #include <dlfcn.h>
 #include <errno.h>
@@ -119,6 +148,8 @@
 #include "libretro.h"
 
 #define SPU_RAM_ID 0x5350 /* tools/get_psx_core.sh's addition */
+#define PLAY_BLANKS 2     /* frames until the game has a button of controller 1 */
+#define PLAY_BLANKS2 4    /* and of controller 2 */
 #define TAP_FRAMES 4      /* how long a tap of a button lasts */
 
 static const char *options[][2] = {
@@ -157,6 +188,8 @@ static struct step *steps;
 static size_t nsteps;
 static unsigned buttons; /* held this frame: controller 1's, controller 2's << 16 */
 static int pad2_used;     /* the script presses controller 2's buttons */
+static int play_holds;    /* $PSX_RUN_PLAY's match has the pads, not the script */
+static unsigned play_buttons;
 #define PATH_LEN 4096
 static char sysdir[PATH_LEN], savedir[PATH_LEN];
 static enum retro_pixel_format pixfmt = RETRO_PIXEL_FORMAT_0RGB1555;
@@ -308,10 +341,21 @@ static void input_poll(void) {}
 static int16_t input_state(unsigned port, unsigned device, unsigned index, unsigned id) {
     if (port > 1 || device != RETRO_DEVICE_JOYPAD || index != 0)
         return 0;
-    unsigned b = buttons >> (port * 16) & 0xFFFF;
+    unsigned b = (play_holds ? play_buttons : buttons) >> (port * 16) & 0xFFFF;
     if (id == RETRO_DEVICE_ID_JOYPAD_MASK)
         return (int16_t)b;
     return id < 16 && (b >> id & 1);
+}
+
+/* a button's bit, controller 2's (2:NAME) << 16; -1: no such button */
+static int button_bit(const char *tok) {
+    int pad = 0;
+    if (!strncmp(tok, "2:", 2))
+        tok += 2, pad = 1, pad2_used = 1;
+    for (int i = 0; i < NBUTTONS; i++)
+        if (button_names[i] && !strcmp(tok, button_names[i]))
+            return i + pad * 16;
+    return -1;
 }
 
 static void read_script(const char *path) {
@@ -347,15 +391,10 @@ static void read_script(const char *path) {
                 held = b, b = 0, in_tap = 1;
                 continue;
             }
-            int i, pad = 0;
-            if (!strncmp(tok, "2:", 2))
-                tok += 2, pad = 1, pad2_used = 1;
-            for (i = 0; i < NBUTTONS; i++)
-                if (button_names[i] && !strcmp(tok, button_names[i]))
-                    break;
-            if (i == NBUTTONS)
+            int bit = button_bit(tok);
+            if (bit < 0)
                 die("%s:%d: unknown button '%s'", path, lineno, tok);
-            b |= 1u << (i + pad * 16);
+            b |= 1u << bit;
         }
         steps = realloc(steps, (nsteps + 1) * sizeof *steps);
         if (in_tap && !b)
@@ -585,6 +624,173 @@ static void read_hooks(const char *path) {
     fclose(f);
 }
 
+/* $PSX_RUN_PLAY */
+#define MAX_CHAIN 6
+enum play_mode { WATCH, PLAY, OWN, PADS };
+static const char *const play_modes[] = {"watch", "play", "own", "pads"};
+static struct match {
+    enum play_mode mode;
+    size_t first, n; /* its frames, in play_frames */
+} *matches;
+static size_t nmatches;
+static struct { unsigned time, buttons; } *play_frames;
+static size_t nplay_frames;
+static struct { uint32_t at[MAX_CHAIN]; int n; } play_records[32];
+static int nplay_records;
+static unsigned play_dumps[64];
+static int nplay_dumps;
+static uint32_t play_start, play_read, play_done; /* functions */
+static uint32_t at_clock, at_last, at_smooth, at_demo, at_state;
+static FILE *play_log;
+static uint8_t *play_ram;
+static const char *play_dir;
+static size_t play_match;     /* the match on, or the next */
+static size_t play_frame;     /* its frame on, from 1; 0: it hasn't started */
+static uint32_t play_demo;    /* what the game had in DEMO */
+static unsigned play_ready;   /* the emulator's frame by which the game has the buttons */
+static int play_waits; /* for the clock: 1; for the pads: 2 */
+static int play_logs;
+
+static uint32_t ram_word(uint32_t a) {
+    uint32_t w;
+    memcpy(&w, play_ram + (a & 0x1FFFFC), 4);
+    return w;
+}
+
+static void set_ram_word(uint32_t a, uint32_t w) {
+    memcpy(play_ram + (a & 0x1FFFFC), &w, 4);
+}
+
+static void read_play(const char *path) {
+    FILE *f = fopen(path, "r");
+    if (!f)
+        die("%s: %s", path, strerror(errno));
+    char line[1024];
+    for (int lineno = 1; fgets(line, sizeof line, f); lineno++) {
+        char *hash = strchr(line, '#'), *end;
+        if (hash)
+            *hash = 0;
+        char mode[16];
+        if (sscanf(line, "frame %x %x %x", &play_start, &play_read, &play_done) == 3 ||
+            sscanf(line, "words %x %x %x %x %x", &at_clock, &at_last, &at_smooth, &at_demo, &at_state) == 5)
+            continue;
+        if (sscanf(line, "match %15s", mode) == 1) {
+            matches = realloc(matches, (nmatches + 1) * sizeof *matches);
+            int m = PADS;
+            while (m >= 0 && strcmp(mode, play_modes[m]))
+                m--;
+            if (m < 0)
+                die("%s:%d: match watch, play, own or pads", path, lineno);
+            matches[nmatches++] = (struct match){m, nplay_frames, 0};
+            continue;
+        }
+        char *tok = strtok(line, " \t\r\n");
+        if (!tok)
+            continue;
+        if (!strcmp(tok, "record") && nplay_records < (int)(sizeof play_records / sizeof play_records[0])) {
+            int n = 0;
+            while ((tok = strtok(NULL, " \t\r\n")) && n < MAX_CHAIN)
+                play_records[nplay_records].at[n++] = (uint32_t)strtoul(tok, NULL, 16);
+            if (!n || tok)
+                die("%s:%d: record ADDR [OFFSET...]", path, lineno);
+            play_records[nplay_records++].n = n;
+        } else if (!strcmp(tok, "dump")) {
+            while ((tok = strtok(NULL, " ,\t\r\n"))) {
+                if (nplay_dumps == (int)(sizeof play_dumps / sizeof play_dumps[0]))
+                    die("%s:%d: too many dumps", path, lineno);
+                play_dumps[nplay_dumps++] = (unsigned)strtoul(tok, NULL, 0);
+            }
+        } else {
+            unsigned time = (unsigned)strtoul(tok, &end, 0), b = 0;
+            if (*end || !nmatches)
+                die("%s:%d: bad line", path, lineno);
+            while ((tok = strtok(NULL, " \t\r\n"))) {
+                int bit = button_bit(tok);
+                if (bit < 0)
+                    die("%s:%d: unknown button '%s'", path, lineno, tok);
+                b |= 1u << bit;
+            }
+            play_frames = realloc(play_frames, (nplay_frames + 1) * sizeof *play_frames);
+            play_frames[nplay_frames].time = time, play_frames[nplay_frames++].buttons = b;
+            matches[nmatches - 1].n++;
+        }
+    }
+    fclose(f);
+    if (!play_start || !play_read || !play_done || !at_state)
+        die("%s: no `frame` or `words` line", path);
+}
+
+static void play_hold(unsigned b) {
+    if (b != play_buttons)
+        play_ready = trace_frame + ((b ^ play_buttons) >> 16 ? PLAY_BLANKS2 : PLAY_BLANKS);
+    play_buttons = b;
+}
+
+static void play_hook(unsigned int pc, unsigned int cycle, const unsigned int *gpr) {
+    (void)cycle, (void)gpr;
+    if (play_waits && pc >= play_start && pc < play_start + 0x100) {
+        /* in the loop the game's frame starts with, until a vertical blank
+           has moved the clock: then the clock says the recorded time, unless
+           the pads haven't brought the buttons yet */
+        uint32_t last = ram_word(at_last);
+        if ((int32_t)(ram_word(at_clock) - last) > 0)
+            play_waits = 2;
+        if (play_waits == 2 && trace_frame >= play_ready) {
+            const struct match *m = &matches[play_match];
+            unsigned time = play_frame <= m->n ? play_frames[m->first + play_frame - 1].time : 5;
+            set_ram_word(at_smooth, time * 0x00010101u); /* the last three frames' lengths, and what was left */
+            set_ram_word(at_clock, last + time);
+            play_waits = 0;
+        } else if (play_waits == 2) {
+            set_ram_word(at_clock, last);
+        }
+    }
+    if (pc == play_start && play_match < nmatches) {
+        const struct match *m = &matches[play_match];
+        if (!play_frame) {
+            play_demo = ram_word(at_demo);
+            if ((int32_t)play_demo <= 0)
+                return;
+            play_holds = m->mode != WATCH;
+            play_hold(m->n ? play_frames[m->first].buttons : 0);
+        }
+        if (play_holds)
+            set_ram_word(at_demo, 0);
+        play_frame++;
+        play_logs = 1;
+        if (m->mode != WATCH && play_frame > m->n) { /* the recording is over */
+            set_ram_word(at_state, 5);
+        }
+        play_waits = m->mode == PLAY || m->mode == OWN;
+    } else if (pc == play_read && play_logs) { /* the next frame's */
+        const struct match *m = &matches[play_match];
+        play_hold(play_frame < m->n ? play_frames[m->first + play_frame].buttons : 0);
+    } else if (pc == play_done && play_logs) {
+        const struct match *m = &matches[play_match];
+        play_logs = 0;
+        fprintf(play_log, "%zu %zu %u", play_match + 1, play_frame, trace_frame);
+        for (int i = 0; i < nplay_records; i++) {
+            uint32_t a = play_records[i].at[0], w = ram_word(a);
+            for (int k = 1; k < play_records[i].n && w; k++)
+                w = ram_word(w + play_records[i].at[k]);
+            fprintf(play_log, " %08x", w);
+        }
+        fputc('\n', play_log);
+        for (int i = 0; i < nplay_dumps; i++)
+            if (play_dumps[i] == play_frame) {
+                char ext[32];
+                snprintf(ext, sizeof ext, "%zu.ram", play_frame);
+                write_file(play_dir, (unsigned)play_match + 1, ext, play_ram, 0x200000, NULL);
+            }
+        int over = play_frame > m->n || ram_word(at_state) != 4;
+        if (play_holds && (over || m->mode != OWN))
+            set_ram_word(at_demo, play_demo);
+        if (over) {
+            play_holds = 0, play_frame = 0, play_match++;
+        }
+    }
+}
+
 static void spulog_words(int kind, const uint32_t *head, int nhead, const void *data, size_t nbytes) {
     size_t nw = (nbytes + 3) / 4;
     uint32_t h = (uint32_t)kind << 24 | (uint32_t)(nhead + nw);
@@ -668,6 +874,8 @@ int main(int argc, char **argv) {
     qsort(frames, nframes, sizeof *frames, cmp_uint);
     if (argc == 6 && argv[5][0])
         read_script(argv[5]);
+    if (getenv("PSX_RUN_PLAY") && *getenv("PSX_RUN_PLAY"))
+        read_play(getenv("PSX_RUN_PLAY"));
 
     if (mkdir(outdir, 0777) && errno != EEXIST)
         die("%s: %s", outdir, strerror(errno));
@@ -794,6 +1002,27 @@ int main(int argc, char **argv) {
         cyc_ram = p_retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
         /* all of RAM and the BIOS's ROM */
         p_set_pc_hook(cycles_hook, 0x00000000u, 0xFFFFFFFFu);
+    }
+    const char *play_path = getenv("PSX_RUN_PLAY");
+    if (play_path && *play_path) {
+        const char *out = getenv("PSX_RUN_PLAY_LOG");
+        void (*p_set_pc_hook)(void (*)(unsigned int, unsigned int, const unsigned int *), unsigned int,
+                              unsigned int) =
+            (void (*)(void (*)(unsigned int, unsigned int, const unsigned int *), unsigned int, unsigned int))dlsym(
+                core, "srcheck_set_pc_hook");
+        if (!p_set_pc_hook)
+            die("%s: no PC hook (not built by tools/get_psx_core.sh?)", core_path);
+        if (cyc_out || getenv("PSX_RUN_TRACE") || getenv("PSX_RUN_SPULOG_CALLS"))
+            die("$PSX_RUN_PLAY: the core has one interpreter hook");
+        play_log = out && *out ? fopen(out, "w") : NULL;
+        if (!play_log)
+            die("$PSX_RUN_PLAY needs $PSX_RUN_PLAY_LOG");
+        play_ram = p_retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
+        play_dir = outdir;
+        uint32_t lo = play_start, hi = play_start + 0x100;
+        lo = play_read < lo ? play_read : lo, hi = play_read >= hi ? play_read + 4 : hi;
+        lo = play_done < lo ? play_done : lo, hi = play_done >= hi ? play_done + 4 : hi;
+        p_set_pc_hook(play_hook, lo, hi - lo);
     }
     const char *trace_path = getenv("PSX_RUN_TRACE");
     if (trace_path && *trace_path) {
@@ -1011,6 +1240,8 @@ int main(int argc, char **argv) {
     }
     if (trace && fclose(trace))
         die("%s: write failed", trace_path);
+    if (play_log && fclose(play_log))
+        die("$PSX_RUN_PLAY_LOG: write failed");
     if (gpulog && fclose(gpulog))
         die("%s: write failed", gpulog_path);
     if (spulog && fclose(spulog))
