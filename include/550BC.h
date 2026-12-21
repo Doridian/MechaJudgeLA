@@ -21,6 +21,9 @@ void func_80069580(s32 arg0, UnkStruct_80044610 *out);
 void func_800695A8(void);
 /* Given a position (three words, 39C00's func_80049C38). */
 s32 func_80067684(UnkStruct_80044610 *pos, s32 arg1);
+/* The height of the ground at pos, or of what is there (228E4's
+   func_800324E0). */
+s32 func_80069A38(UnkStruct_80044610 *pos);
 
 /* (14FA8's, for each player as it is drawn.) */
 void func_8006680C(UnkStruct_80047088 *actor, UnkStruct_80044610 *pos);
