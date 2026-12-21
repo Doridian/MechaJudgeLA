@@ -267,7 +267,7 @@ segments:
       - [0x8B474, data, 4214_8009AA68_8009AA78_8009AAE0_8009AB5C_8009AC74]
       - [0x8BA14, .data, 5CCC4]
       - [0x8BA34, data, 4214_8009AA68_8009AA78_8009AAE0_8009AB5C_8009AC74_8009B234]
-      - [0x8C9E0, data, 74FE0]
+      - [0x8C9E0, .data, 74FE0]
       - [0x8CF28, data, libapi/pad]
       - [0x8D0B8, data, libcd/bios]
       - [0x8D3C0, data, libcd/iso9660]
@@ -306,9 +306,11 @@ segments:
       - { type: .sbss, vram: 0x8009F798, name: 3B290 }
       - { type: .sbss, vram: 0x8009F7A0, name: 3D084 }
       - { type: sbss, vram: 0x8009F7B4, name: 4214_8009F5A8_8009F5C0_8009F60C_8009F624_8009F798_8009F7A0_8009F7B4 }
+      - { type: .sbss, vram: 0x8009F930, name: 73BA8 }
+      - { type: sbss, vram: 0x8009F948, name: 4214_8009F5A8_8009F5C0_8009F60C_8009F624_8009F798_8009F7A0_8009F7B4_8009F948 }
       - { type: sbss, vram: 0x8009FAD8, name: libpad/padentry }
       - { type: bss, vram: 0x8009FAE0, name: 4214 }
-      - { type: bss, vram: 0x800A3958, name: 74FE0 }
+      - { type: .bss, vram: 0x800A3958, name: 74FE0 }
       - { type: bss, vram: 0x800A3B60, name: libpad/padentry }
   - [0x8FD28]
 # The image runs 0x2D8 bytes of zeros past the bss start

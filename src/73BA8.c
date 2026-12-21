@@ -15,12 +15,12 @@ extern char *D_8009C1CC[5];
 char *D_8009F3D8;
 char *D_8009F3E0;
 
-UnkStruct_8009F930 *D_8009F930;
-UnkStruct_800194DC *D_8009F934; /* a pool of 250 models */
-UnkStruct_8009F938 *D_8009F938; /* the grid: D_8009F93C by D_8009F940 */
-s32 D_8009F93C;
-s32 D_8009F940;
-s32 D_8009F944;
+static UnkStruct_8009F930 *D_8009F930;
+static UnkStruct_800194DC *D_8009F934; /* a pool of 250 models */
+static UnkStruct_8009F938 *D_8009F938; /* the grid: D_8009F93C by D_8009F940 */
+static s32 D_8009F93C;
+static s32 D_8009F940;
+static s32 D_8009F944;
 
 char *func_800833A8(char *name) {
     u32 i;
