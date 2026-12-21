@@ -1833,6 +1833,11 @@ void func_80027E68(void) {
         func_80057864();
         D_8009FAA4 = now = D_8009FA60;
         elapsed = now - D_8009FA30;
+#ifdef TARGET_PC
+        if (elapsed < 5) {
+            port_idle();
+        }
+#endif
     } while (elapsed < 5);
     if (elapsed > 300) {
         elapsed = 300;
