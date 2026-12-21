@@ -134,6 +134,7 @@ extern UnkStruct_8009FA90 *D_8009FA90;
 extern s32 D_8009F9B0; /* 0: 3803C's func_800485AC draws */
 extern s32 D_8009F9B8[1]; /* (an array: 5CCC4's func_8006CB58 loads it after its stores into the primitive, which a scalar's load would pass) the texture page 5CCC4's spheres and rings are drawn with (2FD70's func_8003F854: 0x13E) */
 extern s32 D_8009F9B4; /* 14FA8's func_80029748 fills it (3803C's func_800486FC) */
+extern s32 D_8009F9FC; /* how long the frame took (228E4's func_800357C0 counts down by it) */
 extern s32 D_8009FA00; /* 4 or 5 (3803C's func_800486FC, func_800487CC); 4 and 0xD: what
                          2FD70's func_8003FA34 does at once, not later */
 /* 0 when the frame A874's func_8001B4A8 last drew is shown: it waits for
@@ -157,35 +158,6 @@ extern s32 *D_8009F9F8;
 extern s32 *D_8009FAD4;
 extern s32 D_8009FACC; /* below 0x82: 356F8's func_80046C84's id (3803C's func_80049260) */
 
-/* What D_8009F9EC's unk134 points to: the part known. */
-typedef struct UnkStruct_80047F30 {
-    u8 unk0[0x18];
-    s16 unk18; /* 48F14's func_80061020 clears it */
-    u8 unk1A[0xE];
-    /* as UnkStruct_800471C4's unk0 (48F14's func_80061020,
-       func_8006125C, func_80059E9C) */
-    u16 unk28[12];
-    u8 unk40[8];
-    s32 unk48[2]; /* as UnkStruct_800471C4's unk20 (48F14's func_80059E9C) */
-    u8 unk50[0x54];
-    s32 unkA4; /* unkA4 * unkA8: a bar's length in 0x10000ths (3803C's func_80047F30) */
-    s32 unkA8;
-} UnkStruct_80047F30;
-SIZE_CHECK(UnkStruct_80047F30, 0xAC); /* (the part known) */
-
-/* An object 3803C's func_80047F30 draws the bars of, when there is one:
-   the part known. */
-typedef struct UnkStruct_8009F9EC {
-    u8 unk0[0x18];
-    u8 unk18; /* as an actor's unk18 (48F14's func_80061020, func_8006125C) */
-    u8 unk19[3];
-    s16 unk1C; /* what is left of unk1E */
-    s16 unk1E;
-    u8 unk20[0x114];
-    UnkStruct_80047F30 *unk134;
-} UnkStruct_8009F9EC;
-SIZE_CHECK(UnkStruct_8009F9EC, 0x138); /* (the part known) */
-
 /* What 3803C's func_80047F30 shows (228E4 changes it): the part known. */
 typedef struct UnkStruct_8009FA94 {
     u8 unk0[8];
@@ -205,12 +177,23 @@ typedef struct UnkStruct_8009FA94 {
     s32 unk84[2]; /* one per player: their sum below 4, the first number blinks */
     u8 unk8C[0xC];
     s32 unk98; /* (48F14's func_80059BFC: the demo's unk1) */
-    u8 unk9C[0x48];
+    s32 unk9C; /* the opponent's unk134's unk1A (228E4) */
+    s32 unkA0[4]; /* whose each of four places is: an actor's unk18, 0 nobody's (228E4's func_800336DC) */
+    /* what is ordered, two sorts: of the players' (228E4's
+       func_800331CC), and at each of the four places */
+    s32 unkB0[2][2];
+    s32 unkC0[8];
+    s32 unkE0; /* what the opponent did last, 0 to 9 (228E4) */
     s32 *unkE4[4]; /* counts elsewhere (5A31C's func_80069B1C) */
 } UnkStruct_8009FA94;
 SIZE_CHECK(UnkStruct_8009FA94, 0xF4); /* (the part known) */
 
-extern UnkStruct_8009F9EC *D_8009F9EC;
+/* The four places of UnkStruct_8009FA94's unkA0, in the order the opponent
+   takes them: one order or the other (228E4's func_800336DC). */
+extern u8 D_8009AC50[];
+extern u8 D_8009AC54[];
+/* The opponent there is one of (228E4's kind 0x25), or NULL. */
+extern struct UnkStruct_800357C0 *D_8009F9EC;
 extern UnkStruct_8009FA94 *D_8009FA94;
 /* Above 0: the number of the demo 48F14's func_80059BFC loads
    ("%s_%c%d.dem"); it clears it if there is none. */

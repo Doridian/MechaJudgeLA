@@ -15,5 +15,8 @@ s32 func_800684AC(UnkStruct_80044610 *a, UnkStruct_80044610 *b, UnkStruct_800446
 void func_80069580(s32 arg0, UnkStruct_80044610 *out);
 /* Given a position (three words, 39C00's func_80049C38). */
 s32 func_80067684(UnkStruct_80044610 *pos, s32 arg1);
+/* The height of the ground at pos, or of what is there (228E4's
+   func_800324E0). */
+s32 func_80069A38(UnkStruct_80044610 *pos);
 
 #endif /* OBJ_550BC_H */

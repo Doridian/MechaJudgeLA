@@ -906,7 +906,7 @@ UnkStruct_8002AD58 *func_8005E47C(UnkStruct_800607B8 *def, UnkStruct_80019CA0 *c
     UnkStruct_8004D444 make;
     UnkStruct_8005E47C rec;
 
-    make.unk0 = func_80036624;
+    make.unk0 = (s32 (*)(s32, UnkStruct_8002AD58 *, uintptr_t, s32)) func_80036624;
     make.unk8 = &rec.unk0;
     make.unk4 = 0;
     make.unkC = 0;
@@ -969,7 +969,7 @@ UnkStruct_8002AD58 *func_8005EB74(UnkStruct_800607B8 *def, UnkStruct_80019C38 **
     UnkStruct_8004D444 make;
     UnkStruct_8005EB74 rec;
 
-    make.unk0 = func_80036E6C;
+    make.unk0 = (s32 (*)(s32, UnkStruct_8002AD58 *, uintptr_t, s32)) func_80036E6C;
     make.unk4 = 0;
     make.unk8 = &rec.unk0;
     make.unkC = 0;
@@ -1000,7 +1000,7 @@ UnkStruct_8002AD58 *func_8005EB74(UnkStruct_800607B8 *def, UnkStruct_80019C38 **
     rec.unk44 = owner;
     rec.unk0.unk20 = 0;
     rec.unk28.unk0 = 0;
-    rec.unk40 = arg4;
+    rec.unk40 = (UnkStruct_8002AD58 *) arg4;
     rec.unk0.unk8 = *pos;
     rec.unk28.unk4 = 0;
     rec.unk28.unk8 = 0;
@@ -1012,7 +1012,7 @@ UnkStruct_8002AD58 *func_8005ECB8(UnkStruct_800607B8 *def, UnkStruct_80019C38 **
     UnkStruct_8004D444 make;
     UnkStruct_8005ECB8 rec;
 
-    make.unk0 = func_80037708;
+    make.unk0 = (s32 (*)(s32, UnkStruct_8002AD58 *, uintptr_t, s32)) func_80037708;
     make.unk4 = 0;
     make.unk8 = &rec.unk0;
     make.unkC = 0;
@@ -1058,7 +1058,7 @@ UnkStruct_8002AD58 *func_8005EE04(UnkStruct_800607B8 *def, UnkStruct_80019C38 **
     UnkStruct_8005ECB8 rec;
     s32 n;
 
-    make.unk0 = func_80037708;
+    make.unk0 = (s32 (*)(s32, UnkStruct_8002AD58 *, uintptr_t, s32)) func_80037708;
     make.unk4 = 0;
     make.unk8 = &rec.unk0;
     make.unkC = 0;
@@ -1420,7 +1420,7 @@ void func_80061020(UnkStruct_8002AD58 *actor) {
         rec = sac->unk20.unk8;
         if (D_8009F9EC != NULL) {
             counts = NULL;
-            if (D_8009F9EC->unk18 != rec->unk1C) {
+            if (D_8009F9EC->unk0.unk0.unk18 != rec->unk1C) {
                 counts = D_8009FA58[0]->unkAC;
             }
         } else if (rec->unk1C == D_8009FA58[0]->unk0.unk18) {
@@ -1492,7 +1492,7 @@ void func_8006125C(UnkStruct_80019C38 *entry, s32 arg1) {
     sac->unk16++;
     if (D_8009FA94->unk5C == 1) {
         rec = sac->unk20.unk8;
-        if (D_8009F9EC != NULL && D_8009F9EC->unk18 == rec->unk1C) {
+        if (D_8009F9EC != NULL && D_8009F9EC->unk0.unk0.unk18 == rec->unk1C) {
             counts = NULL;
         } else {
             player = D_8009FA58[0];

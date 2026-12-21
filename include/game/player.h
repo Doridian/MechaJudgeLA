@@ -99,7 +99,8 @@ typedef struct UnkStruct_800471C4 {
     s8 unk310; /* not 0: 48F14's func_8005AB8C draws less, 41EA0's func_80055E10 reads no buttons */
     u8 unk311[2];
     u8 unk313; /* the step of D_800A2290 (func_80056994) */
-    u8 unk314[0x12];
+    u8 unk314[0x10];
+    s16 unk324; /* above 0: 228E4's shots lose it (func_80035B7C) */
     s16 unk326; /* above 0: func_80047F30's bar blinks blue */
 } UnkStruct_800471C4;
 SIZE_CHECK(UnkStruct_800471C4, 0x328); /* (41EA0's func_800579D4 allocates 0x328) */
