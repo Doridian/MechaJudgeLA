@@ -223,8 +223,6 @@ void func_80085074(void) {
     }
 }
 
-#ifdef NON_MATCHING
-/* 8 differing words (us 8, eu 8, de 8): the registers of the two products */
 /* A frame, its slices loaded by func_80085074. */
 void func_80085228(UnkStruct_800879DC *chunk, s32 x, s32 y) {
     UnkStruct_80085630 *picture;
@@ -235,6 +233,7 @@ void func_80085228(UnkStruct_800879DC *chunk, s32 x, s32 y) {
     u32 size;
     u32 i;
     u32 left;
+    u32 wide;
 
     tag = SWAP32(chunk->unk0);
     picture = (UnkStruct_80085630 *) (chunk + 1);
@@ -252,18 +251,21 @@ void func_80085228(UnkStruct_800879DC *chunk, s32 x, s32 y) {
         D_8009F4D0 = size;
     }
     if (D_8009F4BC->unk118 == 0) {
+        left = (u32) (x * D_8009F4C8) >> 1;
+        wide = (u32) (w * D_8009F4C8) >> 1;
+        D_8009F4BC->unk0[0].x = left;
         D_8009F4BC->unk0[0].y = y;
+        D_8009F4BC->unk0[0].w = wide;
         D_8009F4BC->unk0[0].h = h;
+        D_8009F4BC->unk0[1].x = left;
         D_8009F4BC->unk0[1].y = y + 0x100;
+        D_8009F4BC->unk0[1].w = wide;
         D_8009F4BC->unk0[1].h = h;
-        left = x * D_8009F4C8;
-        left >>= 1;
-        D_8009F4BC->unk1C.x = D_8009F4BC->unk0[1].x = D_8009F4BC->unk0[0].x = left;
+        D_8009F4BC->unk1C.x = left;
         D_8009F4BC->unk1C.y = y;
         D_8009F4BC->unk1C.w = D_8009F4C8 * 8;
         D_8009F4BC->unk1C.h = h;
         D_8009F4BC->unk10 = 0;
-        D_8009F4BC->unk0[1].w = D_8009F4BC->unk0[0].w = w * D_8009F4C8 >> 1;
         if (tag == TAG_MDEC) {
             func_80089BBC((u16 *) data, (u16 *) D_8009F4BC->unk28[D_8009F4BC->unk30]);
         }
@@ -283,9 +285,6 @@ void func_80085228(UnkStruct_800879DC *chunk, s32 x, s32 y) {
     D_8009F4BC->unk118++;
     D_8009F4BC->unk30 = 1 - D_8009F4BC->unk30;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/74FE0", func_80085228);
-#endif
 
 /* A frame, decoded whole, then loaded. */
 void func_80085630(UnkStruct_800879DC *chunk, s32 x, s32 y) {
@@ -598,8 +597,6 @@ void func_80086164(void) {
     D_8009F954 = NULL;
 }
 
-#ifdef NON_MATCHING
-/* 53 differing words (us 53, eu 53, de 53): the registers of codes and codes2, done and y, the slice's size, the wait's */
 /* Decodes a picture and loads it at (x, y); 0 if it can't. */
 s32 func_800861E4(UnkStruct_800861E4 *picture, u8 dither, s32 x, s32 y) {
     UnkStruct_8009F51C *codes;
@@ -613,87 +610,85 @@ s32 func_800861E4(UnkStruct_800861E4 *picture, u8 dither, s32 x, s32 y) {
     DecDCTinSync(0);
     DecDCToutSync(0);
     DecDCTReset(0);
-    if (dither) {
-        func_800859D8(1);
-    } else {
-        func_800859D8(0);
-    }
-    if (D_8009F9C4 != 0) {
-        codes = func_80017EBC(sizeof(UnkStruct_8009F51C), 2);
-        if (codes == NULL) {
-            goto end;
-        }
-        codes2 = func_80017EBC(sizeof(UnkStruct_8009F520), 2);
-        if (codes2 == NULL) {
-            goto end;
-        }
-        func_80089A88(codes, codes2, NULL);
-    } else {
-        codes = D_8009F948;
-        codes2 = D_8009F94C;
-    }
-    D_8009F4BC = func_80017EBC(sizeof(UnkStruct_8009F4BC), D_8009F9C4 != 0 ? 2 : 3);
-    if (D_8009F4BC == NULL) {
-        goto end;
-    }
-    func_8001E4C0(D_8009F4BC, 0, sizeof(UnkStruct_8009F4BC));
-    SwEnterCriticalSection();
-    D_8009F4BC->unk12C = 1;
-    D_8009F4BC->unk120 = DecDCToutCallback(func_80085074);
-    D_8009F4BC->unk124 = DecDCTinCallback(NULL);
-    D_8009F4BC->unk128 = DrawSyncCallback(NULL);
-    if (D_8009F4C0 == 1) {
-        D_8009F250 = 1;
-    }
-    SwExitCriticalSection();
-    if (D_8009F9C4 != 0) {
-        D_8009F4BC->unk28[0] = func_80017EBC(0x10000, 2);
-        if (D_8009F4BC->unk28[0] == NULL) {
-            goto end;
-        }
-        D_8009F4BC->unk24 = func_80017EBC(0x3000, 2);
-        if (D_8009F4BC->unk24 == NULL) {
-            goto end;
-        }
+    do {
         if (dither) {
-            func_80085F1C();
-            *(UnkStruct_800A3958 *) SCRATCHPAD = D_800A3958;
-            D_8009FABC = (u8 *) SCRATCHPAD;
-            *(UnkStruct_800A3A58 *) ((u8 *) SCRATCHPAD + sizeof(UnkStruct_800A3958)) = D_800A3A58;
-            D_8009F9D8 = (u8 *) SCRATCHPAD + sizeof(UnkStruct_800A3958);
+            func_800859D8(1);
+        } else {
+            func_800859D8(0);
         }
-    } else {
-        D_8009F4BC->unk28[0] = D_8009F954;
-        D_8009F4BC->unk24 = D_8009F950;
-    }
-    left = x * D_8009F4C8;
-    left >>= 1;
-    w = picture->unk0 * D_8009F4C8;
-    w >>= 1;
-    h = picture->unk2;
-    D_8009F4BC->unk0[0].y = y;
-    D_8009F4BC->unk0[0].h = h;
-    D_8009F4BC->unk0[0].x = left;
-    D_8009F4BC->unk0[0].w = w;
-    D_8009F4BC->unk1C.x = left;
-    D_8009F4BC->unk1C.y = y;
-    D_8009F4BC->unk1C.w = D_8009F4C8 * 8;
-    D_8009F4BC->unk1C.h = h;
-    D_8009F4BC->unk10 = 0;
-    D_8009F4BC->unk11C = 0;
-    func_80089BBC((u16 *) picture->unk4, (u16 *) D_8009F4BC->unk28[D_8009F4BC->unk30]);
-    DecDCTin(D_8009F4BC->unk28[D_8009F4BC->unk30], D_8009F4C0);
-    DecDCTout(D_8009F4BC->unk24, D_8009F4BC->unk1C.w * D_8009F4BC->unk1C.h / 2);
-    DecDCToutSync(0);
-    i = 0;
-    while (D_8009F4BC->unk11C == 0 && i <= 200000) {
-        i++;
-    }
-    if (i != 200000) {
-        done = 1;
-    }
-
-end:
+        if (D_8009F9C4 != 0) {
+            codes = func_80017EBC(sizeof(UnkStruct_8009F51C), 2);
+            if (codes == NULL) {
+                break;
+            }
+            codes2 = func_80017EBC(sizeof(UnkStruct_8009F520), 2);
+            if (codes2 == NULL) {
+                break;
+            }
+            func_80089A88(codes, codes2, NULL);
+        } else {
+            codes = D_8009F948;
+            codes2 = D_8009F94C;
+        }
+        D_8009F4BC = func_80017EBC(sizeof(UnkStruct_8009F4BC), D_8009F9C4 != 0 ? 2 : 3);
+        if (D_8009F4BC == NULL) {
+            break;
+        }
+        func_8001E4C0(D_8009F4BC, 0, sizeof(UnkStruct_8009F4BC));
+        SwEnterCriticalSection();
+        D_8009F4BC->unk12C = 1;
+        D_8009F4BC->unk120 = DecDCToutCallback(func_80085074);
+        D_8009F4BC->unk124 = DecDCTinCallback(NULL);
+        D_8009F4BC->unk128 = DrawSyncCallback(NULL);
+        if (D_8009F4C0 == 1) {
+            D_8009F250 = 1;
+        }
+        SwExitCriticalSection();
+        if (D_8009F9C4 != 0) {
+            D_8009F4BC->unk28[0] = func_80017EBC(0x10000, 2);
+            if (D_8009F4BC->unk28[0] == NULL) {
+                break;
+            }
+            D_8009F4BC->unk24 = func_80017EBC(0x3000, 2);
+            if (D_8009F4BC->unk24 == NULL) {
+                break;
+            }
+            if (dither) {
+                func_80085F1C();
+                *(UnkStruct_800A3958 *) SCRATCHPAD = D_800A3958;
+                D_8009FABC = (u8 *) SCRATCHPAD;
+                *(UnkStruct_800A3A58 *) ((u8 *) SCRATCHPAD + sizeof(UnkStruct_800A3958)) = D_800A3A58;
+                D_8009F9D8 = (u8 *) SCRATCHPAD + sizeof(UnkStruct_800A3958);
+            }
+        } else {
+            D_8009F4BC->unk28[0] = D_8009F954;
+            D_8009F4BC->unk24 = D_8009F950;
+        }
+        left = (u32) (x * D_8009F4C8) / 2;
+        w = (u32) (picture->unk0 * D_8009F4C8) / 2;
+        h = picture->unk2;
+        D_8009F4BC->unk0[0].y = y;
+        D_8009F4BC->unk0[0].h = h;
+        D_8009F4BC->unk0[0].x = left;
+        D_8009F4BC->unk0[0].w = w;
+        D_8009F4BC->unk1C.x = left;
+        D_8009F4BC->unk1C.y = y;
+        D_8009F4BC->unk1C.w = D_8009F4C8 * 8;
+        D_8009F4BC->unk1C.h = h;
+        D_8009F4BC->unk10 = 0;
+        D_8009F4BC->unk11C = 0;
+        func_80089BBC((u16 *) picture->unk4, (u16 *) D_8009F4BC->unk28[D_8009F4BC->unk30]);
+        DecDCTin(D_8009F4BC->unk28[D_8009F4BC->unk30], D_8009F4C0);
+        DecDCTout(D_8009F4BC->unk24, D_8009F4BC->unk1C.w * D_8009F4BC->unk1C.h / 2);
+        DecDCToutSync(0);
+        i = 0;
+        while (D_8009F4BC->unk11C == 0 && i <= 200000) {
+            i++;
+        }
+        if (i != 200000) {
+            done = 1;
+        }
+    } while (0);
     DecDCTinSync(0);
     DecDCToutSync(0);
     SwEnterCriticalSection();
@@ -730,9 +725,6 @@ end:
     }
     return done;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/74FE0", func_800861E4);
-#endif
 
 /* A position in the sound as a time, 256 to a vertical blank. */
 s32 func_800867B0(u32 pos) {
