@@ -579,6 +579,13 @@ void func_8001B448(void) {
     func_800181D4(D_8009F5D8[1]);
 }
 
+/* The depth a primitive waits with, in its tag's address. */
+#ifdef TARGET_PC
+#define DEPTH(p) ((s32) ((uintptr_t) getaddr(p) & 0xFFFFFF))
+#else
+#define DEPTH(p) ((p)->tag & 0xFFFFFF)
+#endif
+
 /* The frame's end (arg0 not 0) or a view's (two players: func_8001BBAC):
    the primitives built since the last are sorted into the frame's
    ordering table by the depths they hold in their tags, the queued images
@@ -610,6 +617,7 @@ void func_8001B4A8(s32 arg0) {
     RECT rect;
 
     while (D_8009FA3C != 0) {
+        port_idle();
     }
     y = func_8001C034();
     if (y != 0) {
@@ -626,7 +634,7 @@ void func_8001B4A8(s32 arg0) {
     hi = -0x400000;
     lo = 0x400000;
     while (q34 >= base34) {
-        s32 d = q34->g4.tag & 0xFFFFFF;
+        s32 d = DEPTH(&q34->g4);
 
         q34--;
         if (d != 0) {
@@ -639,7 +647,7 @@ void func_8001B4A8(s32 arg0) {
         }
     }
     while (q1C >= base1C) {
-        s32 d = q1C->tpage.tag & 0xFFFFFF;
+        s32 d = DEPTH(&q1C->tpage);
 
         q1C--;
         if (d != 0) {
@@ -664,6 +672,23 @@ void func_8001B4A8(s32 arg0) {
     }
     mask = 0xFFFFFF;
     ot = D_8009F5D8[D_8009F600];
+#ifdef TARGET_PC
+    /* (the same through addPrim: a link is a pointer) */
+    for (; p1C >= base1C; p1C--) {
+        hi = DEPTH(&p1C->tpage);
+        if (hi != 0) {
+            hi = ((hi - lo) >> shift) + 1;
+        }
+        addPrim(&ot[hi], p1C);
+    }
+    for (; p34 >= base34; p34--) {
+        hi = DEPTH(&p34->g4);
+        if (hi != 0) {
+            hi = ((hi - lo) >> shift) + 1;
+        }
+        addPrim(&ot[hi], p34);
+    }
+#else
     while (p1C >= base1C) {
         tag = p1C->tpage.tag;
         hi = tag & mask;
@@ -696,6 +721,7 @@ void func_8001B4A8(s32 arg0) {
         ot[hi] = e | ((u32) p34 & mask);
         p34--;
     }
+#endif
     if (D_8009FA0C >= 2 || arg0 != 0) {
         x = 0;
         if (arg0 == 0 && D_8009F5C0 != 0) {

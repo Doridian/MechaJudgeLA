@@ -66,6 +66,9 @@ typedef struct UnkStruct_80019C38 {
     u8 *unk2C;
     s32 unk30; /* its first text's length: where unk38's second starts */
     s32 unk34; /* the second's (190BC's func_80028BCC) */
+#ifdef TARGET_PC
+    void *host; /* the blocks of port_entry_block, freed with it */
+#endif
     u8 unk38[4]; /* (48F14's func_80060E74: two texts) */
 } UnkStruct_80019C38;
 SIZE_CHECK(UnkStruct_80019C38, 0x3C); /* (the part known) */
@@ -77,6 +80,16 @@ UnkStruct_8001996C *func_8001996C(UnkStruct_80019CA0 *chunks, s32 size, s32 *dep
 #endif
 /* The data of the first chunk tagged `tag`, NULL if there is none. */
 u8 *func_80019A20(u32 tag, UnkStruct_80019CA0 *chunks, s32 size);
+#ifdef TARGET_PC
+/* The port: `size` bytes, zeroed, that live as long as the entry: for what
+   its loader makes of its file where the original puts pointers into the
+   file's own 32-bit words. */
+void *port_entry_block(UnkStruct_80019C38 *entry, u32 size);
+void port_free_entry(UnkStruct_80019C38 *entry); /* the entry and those */
+#define FREE_ENTRY(entry) port_free_entry(entry)
+#else
+#define FREE_ENTRY(entry) func_800181D4(entry)
+#endif
 void func_80019A64(void);
 void func_80019A74(UnkStruct_80019C38 *entry);
 u8 func_80019AA8(UnkStruct_80019C38 *entry);

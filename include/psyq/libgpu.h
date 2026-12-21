@@ -299,7 +299,7 @@ s32 DrawSync(s32 mode);
 s32 ClearImage(RECT *rect, u8 r, u8 g, u8 b);
 s32 ClearImage2(RECT *rect, u8 r, u8 g, u8 b);
 s32 LoadImage(RECT *rect, u32 *p);
-s32 LoadImage(RECT *rect, u32 *p);
+s32 LoadImage2(RECT *rect, u32 *p);
 s32 StoreImage(RECT *rect, u32 *p);
 s32 MoveImage(RECT *rect, s32 x, s32 y);
 OTTag *ClearOTag(OTTag *ot, s32 n);
@@ -358,8 +358,10 @@ TIM_IMAGE *ReadTIM(TIM_IMAGE *timimg);
 /* The documented primitive macros.  addPrim links p in at the head of the
    ordering table entry ot (the library's AddPrim() as a macro). */
 #ifdef TARGET_PC
-/* through OTTag: an ordering table's entries are no more than that */
-#define setaddr(p, _addr) (((OTTag *) (p))->addr = (void *) (_addr))
+/* through OTTag: an ordering table's entries are no more than that.  The
+   game also keeps a primitive's depth there until it sorts it (A874's
+   func_8001B4A8): a number, not a pointer */
+#define setaddr(p, _addr) (((OTTag *) (p))->addr = (void *) (uintptr_t) (_addr))
 #define getaddr(p) (((OTTag *) (p))->addr)
 #define nextPrim(p) (((OTTag *) (p))->addr)
 #define isendprim(p) (((OTTag *) (p))->addr == NULL)

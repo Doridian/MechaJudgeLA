@@ -16,10 +16,17 @@
 
 /* 2B10C's .sdata, still in the asm (14FA8's piece): commons, reached
    through $gp as the original does. */
+#ifdef TARGET_PC
+extern UnkStruct_8003FD74 *D_8009F30C;
+extern s32 D_8009F310;
+extern UnkStruct_8003C14C *D_8009F314;
+extern u8 D_8009F31C;
+#else
 UnkStruct_8003FD74 *D_8009F30C;
 s32 D_8009F310;
 UnkStruct_8003C14C *D_8009F314; /* a list of objects */
 u8 D_8009F31C;
+#endif
 /* (4214's .sbss piece) */
 UnkStruct_8003FA34 *D_8009F708;
 UnkStruct_800194DC *D_8009F70C; /* a pool of 0x100 UnkStruct_8003FA34 */

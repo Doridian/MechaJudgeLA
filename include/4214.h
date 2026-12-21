@@ -371,7 +371,7 @@ s32 func_80017E0C(s32 size);
    (CA7C's func_8001E240), 1 from the top of D_8009FA9C's block (objects),
    2 from its bottom (records), 3 from the pools if one has room. */
 void *func_80017EBC(s32 size, s32 kind);
-s32 func_8001814C(s32 addr);
+s32 func_8001814C(intptr_t addr);
 void func_800181D4(void *block);
 /* The size func_80017EBC wrote before a block. */
 s32 func_80018460(s32 *block);

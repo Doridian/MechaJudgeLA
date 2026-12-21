@@ -31,7 +31,6 @@ UnkStruct_80029650 *func_800246A8(s32 arg0);
 u8 func_800241D0(u16 key, u8 group, s8 id, s8 bank, UnkStruct_80047344 *def);
 u8 func_800242B4(s32 index, u8 group);
 void func_80023478(void);
-void func_80023BF8(void);
 
 /* Called each vertical blank (EB18's func_8001F0FC). */
 void func_80023314(void) {
@@ -359,6 +358,7 @@ u8 func_80023CA4(u8 *data, u32 size, s32 first) {
         D_8009F650 = 0;
         func_800212F8(&transfer);
         while (D_8009F650 == 0 && timeout-- > 0) {
+            port_idle();
         }
         if (timeout > 0) {
             result = 1;

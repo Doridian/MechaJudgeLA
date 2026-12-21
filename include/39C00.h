@@ -15,8 +15,13 @@ typedef struct UnkStruct_80049420 {
     s32 unk0; /* how many times more (negative: always) */
     s32 unk4;
     s32 unk8;
+#ifdef TARGET_PC
+    s32 unkC; /* (they stay offsets: an entry is as on the disc) */
+    s32 unk10;
+#else
     u8 *unkC;
     u8 *unk10;
+#endif
 } UnkStruct_80049420;
 SIZE_CHECK(UnkStruct_80049420, 0x14);
 

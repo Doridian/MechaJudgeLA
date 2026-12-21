@@ -78,13 +78,19 @@ s32 D_8009F9A8; /* D_8009FA94's unk10 after a mission: 0 or 3 */
    the vector as it was: handwritten asm in the original.  It saves the
    registers in D_800A6E38 and D_800A6E58, and any exception but an
    interrupt, a syscall or a break shows them (func_800773D8). */
+#ifndef TARGET_PC
 INCLUDE_ASM("asm/nonmatchings/670C4", func_800768C4);
 
 INCLUDE_ASM("asm/nonmatchings/670C4", D_80076A0C);
+#endif
 
 #if VERSION_EU
 /* What of a UnkStruct_80019C38 the data follows here. */
+#ifdef TARGET_PC
+#define HEADER_SIZE sizeof(UnkStruct_80019C38)
+#else
 #define HEADER_SIZE ((u32) &((UnkStruct_80019C38 *) 0)->unk30)
+#endif
 
 /* A file of sounds, as a chunk; NULL if there is none. */
 UnkStruct_80019C38 *func_80077110_eu(char *name, u32 tag) {
@@ -99,10 +105,19 @@ UnkStruct_80019C38 *func_80077110_eu(char *name, u32 tag) {
     if (data != NULL) {
         chunk = func_80017EBC(size + HEADER_SIZE, 2);
         if (chunk != NULL) {
+#ifdef TARGET_PC
+            chunk->unk0 = (UnkStruct_80019CA0 *) (chunk + 1);
+            chunk->host = NULL;
+#else
             chunk->unk0 = (UnkStruct_80019CA0 *) &chunk->unk30;
+#endif
             chunk->unk18 = tag;
             chunk->unk1C = 1;
+#ifdef TARGET_PC
+            func_8001E318(chunk->unk0, data, size);
+#else
             func_8001E318(&chunk->unk30, data, size);
+#endif
         }
         func_800181D4(data);
     }
@@ -163,6 +178,7 @@ s32 main(void) {
         end = D_8009FA2C + 1500;
         while (D_8009FA2C < end || func_8007F8CC() == 0) {
             func_80080B08();
+            port_idle();
         }
         func_8007FACC();
         func_8007FA48();
@@ -186,6 +202,7 @@ s32 main(void) {
             D_8009F3F0 = 0x13;
             func_80025370();
             while (D_8009FA3C != 0) {
+                port_idle();
             }
             while (func_8002385C() == 0) {
             }
@@ -221,9 +238,11 @@ s32 main(void) {
                 func_8001B4A8(1);
             }
             while (D_8009FA3C != 0) {
+                port_idle();
             }
             until = D_8009FA2C + 50;
             while (D_8009FA2C < until) {
+                port_idle();
             }
             func_80047690(0);
             func_80023BF8();
@@ -395,6 +414,14 @@ void func_80077278(s32 x, s32 y, s32 value) {
     }
 }
 
+#ifdef TARGET_PC
+/* (the port's exceptions are the host's) */
+void func_800772E0(void) {
+}
+
+void func_80077340(void) {
+}
+#else
 /* Puts the exceptions' vector back. */
 void func_800772E0(void) {
     s32 i;
@@ -429,6 +456,7 @@ void func_80077340(void) {
     EXCEPTION_VECTOR[3] = 0;
     SwExitCriticalSection();
 }
+#endif
 
 /* Shows the registers func_800768C4 saved, for good. */
 void func_800773D8(void) {
@@ -480,5 +508,9 @@ void func_8007757C(s32 a, s32 b, s32 c, s32 d) {
     func_80077278(32, 64, b);
     func_80077278(32, 96, c);
     func_80077278(32, 128, d);
+#ifdef TARGET_PC
+    __builtin_trap();
+#else
     __asm__("break\t1031");
+#endif
 }

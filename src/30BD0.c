@@ -176,7 +176,7 @@ u8 func_80040734(UnkStruct_80040E60 *obj, UnkStruct_80044610 *pos) {
 }
 
 /* This kind's handler (func_80040E60). */
-s32 func_80040874(s32 msg, UnkStruct_8003C14C *arg1, s32 arg2, s32 arg3) {
+intptr_t func_80040874(s32 msg, UnkStruct_8003C14C *arg1, uintptr_t arg2, s32 arg3) {
     UnkStruct_8009AA38 *m;
 
     if (func_8003C7B8(msg, arg1, arg2, arg3) != 0 || msg == 1) {
@@ -744,7 +744,7 @@ void func_80042004(s32 uv, UnkStruct_8001047C *pts, u8 *flags) {
     f = flags[0] | flags[1] | flags[4] | flags[3];
     if (!(f & 1) && f == 0xC0) {
         p = &(D_8009F9F0 >= D_8009FA28 ? D_8009F9F0 : D_8009F9F0++)->ft;
-        p->addr = ((pts[0].unk4 + pts[1].unk4 + pts[4].unk4 + pts[3].unk4) >> 2) - 0x180;
+        setaddr(p, ((pts[0].unk4 + pts[1].unk4 + pts[4].unk4 + pts[3].unk4) >> 2) - 0x180);
         p->unk4 = 0x2C808080;
         p->unk16 = 0x11F;
         p->unkE = 0;

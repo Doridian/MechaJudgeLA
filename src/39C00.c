@@ -15,6 +15,12 @@
 
 /* func_80049420's: the tFUN chunk's entries and how many. */
 static UnkStruct_80049420 *D_8009F770;
+#ifdef TARGET_PC
+static u8 *fun_text; /* the tEXT chunk */
+#define FUN_TEXT(offset) (fun_text + (offset))
+#else
+#define FUN_TEXT(text) (text)
+#endif
 static s32 D_8009F774;
 /* func_80049734's table */
 static UnkStruct_80049734 *D_8009F778;
@@ -57,10 +63,15 @@ void func_80049420(UnkStruct_80019C38 *entry) {
         } else {
             fun->unk8 = func_80019668() % (u32) fun->unk4;
         }
+#ifndef TARGET_PC
         /* offsets into the tEXT chunk, made pointers */
         fun->unkC = text + (s32) fun->unkC;
         fun->unk10 = text + (s32) fun->unk10;
+#endif
     }
+#ifdef TARGET_PC
+    fun_text = text;
+#endif
 }
 
 void func_8004953C(s32 index, s32 arg1, s32 arg2) {
@@ -86,8 +97,8 @@ void func_80049564(s32 arg0) {
             continue;
         }
         fun->unk8 += fun->unk4;
-        if (func_80069D68(fun->unkC, 0, -1, 0) != 0) {
-            func_80069D68(fun->unk10, 0, -1, 0);
+        if (func_80069D68(FUN_TEXT(fun->unkC), 0, -1, 0) != 0) {
+            func_80069D68(FUN_TEXT(fun->unk10), 0, -1, 0);
             if (fun->unk0 > 0) {
                 fun->unk0--;
             }

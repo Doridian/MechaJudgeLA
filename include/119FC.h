@@ -11,9 +11,30 @@
    their arguments, ended by a key of 0 (func_80021740). */
 typedef struct UnkStruct_80021740 {
     s32 unk0; /* the key */
-    s32 unk4; /* its value */
+    uintptr_t unk4; /* its value, a number or an address */
 } UnkStruct_80021740;
 SIZE_CHECK(UnkStruct_80021740, 0x8);
+
+/* The list a function's arguments are, from the first on: on the
+   PlayStation the words on the stack themselves, on the port (where the
+   arguments needn't be on the stack, nor as wide as each other) collected
+   into an array.  `addresses` has a bit for each key whose value is an
+   address. */
+#ifdef TARGET_PC
+#include <stdarg.h>
+#define KEY_LIST_MAX 16
+#define KEY_LIST_DECL UnkStruct_80021740 key_list[KEY_LIST_MAX]; va_list key_args;
+#define KEY_LIST_START(first, addresses) \
+    va_start(key_args, first); \
+    port_key_list(key_list, first, addresses, key_args); \
+    va_end(key_args);
+#define KEY_LIST(first) key_list
+void port_key_list(UnkStruct_80021740 *list, s32 first, u32 addresses, va_list args);
+#else
+#define KEY_LIST_DECL
+#define KEY_LIST_START(first, addresses)
+#define KEY_LIST(first) ((UnkStruct_80021740 *) &first)
+#endif
 
 /* An instrument, 0x14 bytes: its sample in the SPU's memory and how it is
    played (func_80021AD0). */
@@ -107,7 +128,7 @@ void func_800211FC(void);
 void func_80021250(void);
 void func_8002129C(void);
 void func_800212F8(UnkStruct_800A8EA8 *transfer);
-s32 func_80021740(UnkStruct_80021740 *list, s32 key, s32 *value, s32 *index);
+s32 func_80021740(UnkStruct_80021740 *list, s32 key, intptr_t *value, s32 *index);
 void func_80021B50(void);
 void func_80021B90(void);
 void func_80021BD0(s32 arg0);

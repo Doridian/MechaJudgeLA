@@ -424,7 +424,11 @@ void func_8006A918(UnkStruct_80019C38 *entry) {
             *(UnkStruct_8006A918 *) (func_80019C38(entry->unk0, entry->unk20, 0x74414354, entry->unk1C) + 0x10);
         func_8006A898(&D_800A3340[n].unk0.unk4);
         func_8006A898(&D_800A3340[n].unk0.unk24);
+#ifdef TARGET_PC
+        list = port_entry_list(entry);
+#else
         list = (UnkStruct_80060F34 *) &func_80019CA0(entry->unk0, entry->unk20, 0x6152534C, entry->unk1C)->unk8;
+#endif
         for (i = 0; i < 4; i++) {
             if (list->unk4[i].unk4.unk0 != 0) {
                 D_800A3340[n].unk44[i] = func_80019BF0(list->unk4[i].unk0, list->unk4[i].unk4.unk0);
@@ -433,7 +437,7 @@ void func_8006A918(UnkStruct_80019C38 *entry) {
             }
         }
     }
-    func_800181D4(entry);
+    FREE_ENTRY(entry);
 }
 
 UnkStruct_800A3340 *func_8006AAEC(u8 id) {
