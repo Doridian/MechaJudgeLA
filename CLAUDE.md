@@ -48,6 +48,10 @@ make setup toolchain          # .venv (splat), the pinned PSX GCCs, maspsx, binu
 make VERSION=<v> extract      # the disc cut into assets/, the executable split into asm/
 make VERSION=<v>              # executable and disc rebuilt, both sha1-checked
 make VERSION=<v> check        # that, find-abs (0), the configs current
+make VERSION=<v> assets       # the disc's files to read and change, built into the disc (docs/ASSETS.md)
+make VERSION=<v> views        # models and the ground as .obj, pictures as .png
+make assets-check movies-check  # every file of all three discs there and back; every movie decodes
+make VERSION=<v> move-check   # a disc with moved and grown files, played (docs/LAYOUT.md)
 make VERSION=<v> shift-check  # the shifted build played against the original (docs/LAYOUT.md)
 make symbols                  # Psy-Q's names and objects, then objects, vermaps, configs (docs/LIBRARIES.md)
 make selftest                 # what CI checks without a disc
@@ -111,6 +115,8 @@ under `nice -n 10`, headless.
 - docs/LAYOUT.md: the discs, the executables' layout, postsplit, the
   objects, the versions, the shift check and what depends on code
   addresses.
+- docs/ASSETS.md: the disc's files, their formats, and the tools that
+  make them readable and back.
 - docs/LIBRARIES.md: Psy-Q's objects, how they are found, the release.
 - `../FutureTankSR`: CLAUDE.md, docs/LAYOUT.md (disc and executable
   rebuild, objects, the shift check), docs/LIBRARIES.md,
