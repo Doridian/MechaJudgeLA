@@ -406,8 +406,7 @@ void func_8005A9C4(UnkStruct_80047088 *obj);
 void func_8005AB8C(UnkStruct_80047088 *obj, UnkStruct_80044610 *arg1, UnkStruct_80044610 *arg2);
 /* (3D084's func_8004EDC8, for each actor it shows: its place, a colour of
    3D084's D_800A6F60, 0x5C or 0xC by the player, the top 3 bits of its
-   unk23.) */
-/* 1, or 0 if the place is too far. */
+   unk23.) 1, or 0 if the place is too far. */
 s32 func_8005B088(UnkStruct_80044610 *pos, s32 colour, s32 arg2, s32 arg3);
 void func_8005B3D4(s32 dt);
 /* (piece: of 64904's object.) */

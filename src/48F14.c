@@ -76,8 +76,20 @@ UnkStruct_8005A0C4 D_8009AFA0 = { 300, 300, 0x600000 / 300, 300 / 3, 2, { 0, 0x1
 
 UnkStruct_8009AFB4 D_8009AFB4[3] = { { 0x18, -3 }, { 0x1E, 0 }, { 0x18, 3 } };
 
+/* The top of a player's map (func_8005AB8C), 56 by 56, and its middle. */
+#if VERSION_US
+#define MAP_Y 16
+#else
+#define MAP_Y 10
+#endif
+#define MAP_MIDDLE (MAP_Y + 28)
+
 UnkStruct_8001C214 D_8009AFC0[5] = {
-    { { 12, 16, 56, 1 } }, { { 12, 71, 56, 1 } }, { { 12, 17, 1, 54 } }, { { 67, 17, 1, 54 } }, { { 13, 17, 54, 54 } },
+    { { 12, MAP_Y, 56, 1 } },
+    { { 12, MAP_Y + 55, 56, 1 } },
+    { { 12, MAP_Y + 1, 1, 54 } },
+    { { 67, MAP_Y + 1, 1, 54 } },
+    { { 13, MAP_Y + 1, 54, 54 } },
 };
 
 /* Commons in the .bss. */
@@ -878,9 +890,9 @@ void func_8005A740(s32 x, s32 angle, s32 colour) {
     SET_TAG(p, 3);
     SET_COLOUR(p, 0x40808080);
     p->x0 = (x + cos * 24) >> 16;
-    p->y0 = (sin * 24 + 0x2C0000) >> 16;
+    p->y0 = (sin * 24 + (MAP_MIDDLE << 16)) >> 16;
     p->x1 = (x + cos * 30) >> 16;
-    p->y1 = (sin * 30 + 0x2C0000) >> 16;
+    p->y1 = (sin * 30 + (MAP_MIDDLE << 16)) >> 16;
 }
 
 void func_8005A828(s32 x, s32 angle, s32 colour) {
@@ -897,7 +909,7 @@ void func_8005A828(s32 x, s32 angle, s32 colour) {
     SET_COLOUR(p, colour | 0x20000000);
     for (i = 0; i < 3; i++) {
         v[i].vx = (x + (cos * D_8009AFB4[i].unk0 - sin * D_8009AFB4[i].unk2)) >> 16;
-        v[i].vy = (sin * D_8009AFB4[i].unk0 + cos * D_8009AFB4[i].unk2 + 0x2C0000) >> 16;
+        v[i].vy = (sin * D_8009AFB4[i].unk0 + cos * D_8009AFB4[i].unk2 + (MAP_MIDDLE << 16)) >> 16;
     }
 }
 
@@ -986,7 +998,7 @@ void func_8005AB8C(UnkStruct_80047088 *obj, UnkStruct_80044610 *pos, UnkStruct_8
         p->sprt.code = 0x66;
         setRGB0(&p->sprt, 0x80, 0x80, 0x80);
         p->sprt.x0 = left + 12;
-        p->sprt.y0 = 16;
+        p->sprt.y0 = MAP_Y;
         p->sprt.u0 = 0xC7;
         p->sprt.v0 = 0x94;
         p->sprt.w = 56;
@@ -1024,13 +1036,13 @@ void func_8005AB8C(UnkStruct_80047088 *obj, UnkStruct_80044610 *pos, UnkStruct_8
             if (!(D_8009FA58[i]->unk0.unk24 & 0x20)) {
                 func_800694C8(&x, &y, D_8009FA58[i]->unk0.unk28.unk4.unk24.unk8, D_8009FA58[i]->unk0.unk28.unk4.unk24.unk0);
                 x += left;
-                func_8001C214(0xFFFF, (x + 13) * 2, (y + 17) * 2, 4, 4, 0);
+                func_8001C214(0xFFFF, (x + 13) * 2, (y + MAP_Y + 1) * 2, 4, 4, 0);
             }
         }
         if (D_8009F9EC != NULL && D_8009FA94->unk5C == 1) {
             func_800694C8(&x, &y, D_8009F9EC->unk50.unk8, D_8009F9EC->unk50.unk0);
             x += left;
-            func_8001C214(0xFFFF, (x + 13) * 2, (y + 17) * 2, 4, 4, 0);
+            func_8001C214(0xFFFF, (x + 13) * 2, (y + MAP_Y + 1) * 2, 4, 4, 0);
         }
         map = obj->unkAC->unk300;
         if (map != NULL) {
@@ -1047,7 +1059,7 @@ void func_8005AB8C(UnkStruct_80047088 *obj, UnkStruct_80044610 *pos, UnkStruct_8
                         SET_TAG(&p->rect, 3);
                         SET_COLOUR(&p->rect, colour | 0x60000000);
                         p->rect.x0 = x + 13;
-                        p->rect.y0 = y + 17;
+                        p->rect.y0 = y + MAP_Y + 1;
                         *(s32 *) &p->rect.w = 0x20002;
                     }
                     flags >>= 3;
@@ -1055,7 +1067,7 @@ void func_8005AB8C(UnkStruct_80047088 *obj, UnkStruct_80044610 *pos, UnkStruct_8
             }
         }
     } else if (obj->unk0.unk24 & 0x10) {
-        func_8001C214(0xFFFF, 78, 86, 4, 4, 0);
+        func_8001C214(0xFFFF, 78, MAP_MIDDLE * 2 - 2, 4, 4, 0);
     }
 }
 
@@ -1105,7 +1117,7 @@ s32 func_8005B088(UnkStruct_80044610 *pos, s32 colour, s32 arg2, s32 arg3) {
         SET_TAG(sprt, 4);
         SET_COLOUR(sprt, colour | 0x66000000);
         sprt->x0 = (x + (arg2 * 2 + 0x35)) >> 1;
-        sprt->y0 = (b + 0x56) >> 1;
+        sprt->y0 = (b + MAP_MIDDLE * 2 - 2) >> 1;
         sprt->w = 3;
         sprt->h = 3;
         sprt->u0 = 0x80;
@@ -1117,24 +1129,24 @@ s32 func_8005B088(UnkStruct_80044610 *pos, s32 colour, s32 arg2, s32 arg3) {
         SET_TAG(f3, 4);
         SET_COLOUR(f3, colour | 0x20000000);
         f3->x0 = (x + (arg2 * 2 + 0x38)) >> 1;
-        f3->y0 = (b + 0x54) >> 1;
+        f3->y0 = (b + MAP_MIDDLE * 2 - 4) >> 1;
         f3->x1 = (x + (arg2 * 2 + 0x40)) >> 1;
-        f3->y1 = (b + 0x5C) >> 1;
+        f3->y1 = (b + MAP_MIDDLE * 2 + 4) >> 1;
         f3->x2 = (x + (arg2 * 2 + 0x30)) >> 1;
-        f3->y2 = (b + 0x5C) >> 1;
+        f3->y2 = (b + MAP_MIDDLE * 2 + 4) >> 1;
     } else {
         POLY_F4 *f4 = &NEW_PRIM()->f4;
 
         SET_TAG(f4, 5);
         SET_COLOUR(f4, colour | 0x28000000);
         f4->x0 = (x + (arg2 * 2 + 0x38)) >> 1;
-        f4->y0 = (b + 0x52) >> 1;
+        f4->y0 = (b + MAP_MIDDLE * 2 - 6) >> 1;
         f4->x1 = (x + (arg2 * 2 + 0x3E)) >> 1;
-        f4->y1 = (b + 0x58) >> 1;
+        f4->y1 = (b + MAP_MIDDLE * 2) >> 1;
         f4->x2 = (x + (arg2 * 2 + 0x32)) >> 1;
-        f4->y2 = (b + 0x58) >> 1;
+        f4->y2 = (b + MAP_MIDDLE * 2) >> 1;
         f4->x3 = (x + (arg2 * 2 + 0x38)) >> 1;
-        f4->y3 = (b + 0x5E) >> 1;
+        f4->y3 = (b + MAP_MIDDLE * 2 + 6) >> 1;
     }
     return 1;
 }
