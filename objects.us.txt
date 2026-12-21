@@ -15,8 +15,10 @@ A7CC                 80019FCC -        -        -        -        -         # ha
 A874                 8001A074 -        -        8009F214 -        -         # after handwritten code; graph: link 1.00, chance 0.04
 CA7C                 8001C27C 80010A8C -        8009F228 -        -         # graph: link 0.03, chance 2.05
 EB18                 8001E318 80010AE8 -        -        -        -         # rdata: string 80010AE8 after jump table 80010AA4; graph: link 0.00, chance 2.59
-119FC                800211FC -        -        8009F268 -        -         # graph: link 3.58, chance 8.12
-14FA8                800247A8 80010B6C -        8009F284 -        -         # gp: $gp and lui both reach 8009FA2C; graph: link 19.29, chance 39.34
+119FC                800211FC -        -        -        -        -         # C: func_800210D0, which nothing calls, has its tables in EB18's .data; graph: link 0.00, chance 2.56
+12C84                80022484 -        -        -        -        -         # C: func_80021740 and func_80022B84 are one function twice, a copy each, and .sbss starts again at 8009F630; graph: link 4.67, chance 1.12
+13B14                80023314 -        -        8009F26C -        -         # gp: $gp and lui both reach 8009F27C; graph: link 15.24, chance 1.70
+14FA8                800247A8 80010B6C -        8009F284 -        -         # gp: $gp and lui both reach 8009FA2C; graph: link 17.20, chance 18.86
 1ADB4                8002A5B4 80010E04 -        -        -        -         # graph: link 9.74, chance 39.68
 228E4                800320E4 80011270 -        -        -        -         # rdata: jump tables 8001123C and 80011270 differ mod 8; graph: link 20.25, chance 9.06
 280BC                800378BC 800113DC -        -        -        -         # rdata: jump tables 800113B0 and 800113DC differ mod 8; graph: link 8.14, chance 3.18

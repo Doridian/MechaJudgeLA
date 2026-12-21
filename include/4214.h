@@ -81,7 +81,11 @@ typedef struct UnkStruct_8006CB58 {
 SIZE_CHECK(UnkStruct_8006CB58, 0x34);
 
 typedef union UnkStruct_8009F9F0 {
+    POLY_F4 f4; /* 4214's func_80015F38, and its f3, g3 and ft3 as these */
+    POLY_FT4 ft4;
+    POLY_GT3 gt3; /* 4214's func_800164F4 */
     POLY_G4 g4;
+    POLY_GT4 gt4; /* 4214's func_80014C64 */
     UnkStruct_80016E6C ft; /* 4214's textured ones (func_80016E6C) */
     DR_TPAGE tpage; /* 5F2F0's func_8006F310 */
     UnkStruct_8006F21C g4w;
@@ -119,6 +123,8 @@ SIZE_CHECK(UnkStruct_8001C148, 0x10);
 #define SET_TAG(p, _len) SET_TAG_Z(p, _len, 0)
 /* A corner (n: 0 to 3) as one word, as func_8001047C puts it on the screen. */
 #define SET_XY(p, n, _xy) (*(s32 *) &(p)->x##n = (_xy))
+/* A corner's texture coordinates, and the clut or the page after them. */
+#define SET_UV(p, n, _uv) (*(u32 *) &(p)->u##n = (_uv))
 #define SET_COLOUR(p, _colour) (*(u32 *) &(p)->r0 = (_colour))
 
 typedef union UnkStruct_8009FA90 {
@@ -128,6 +134,7 @@ typedef union UnkStruct_8009FA90 {
     POLY_F3 f3; /* 48F14's func_8005A828 */
     POLY_F4 f4; /* 48F14's func_8005B088 */
     TILE rect;  /* 48F14's func_8005AB8C */
+    POLY_G3 g3; /* 4214's func_80014490, func_8001484C */
     UnkStruct_8001C148 tile; /* A874's func_8001C148 */
     DR_AREA area;     /* A874's D_800A63E0 */
     DR_OFFSET offset;
@@ -174,6 +181,7 @@ extern u8 D_8009FA8C[2]; /* (48F14's func_8005A044 clears them) */
 extern s32 D_8009FAA4; /* a count of frames: what 39C00's UnkStruct_800498F0's unk4 is
                          compared with */
 extern s32 D_8009FA70;
+extern s32 D_8009FAA0; /* the texture page of the shadows (func_800164F4) */
 extern UnkStruct_8002AD58 *D_8009FA40; /* 3D084's list of the actors */
 extern s32 D_8009FAB4;
 /* What the texts 5A31C's func_80069D68 runs read and write: 32 counts
@@ -317,10 +325,10 @@ s32 func_80013F08(UnkStruct_8003CF6C *inst);
 void func_80014164(UnkStruct_8003B144 *where, UnkStruct_8009AA38 *in, UnkStruct_8009AA38 *out,
                    UnkStruct_8009AA38 *view);
 void func_8001428C(UnkStruct_8003CF6C *inst, UnkStruct_8003B144 *where);
-/* A sprite at a point on the screen (5F2F0's func_80070158: c1 and c2
-   colours, the rest not known). */
-void func_80014490(SVECTOR *pos, u32 c1, u32 c2, u8 arg3, s32 size, s32 arg5, s32 arg6);
-void func_8001484C(SVECTOR *pos, u32 c1, u32 c2, u8 arg3, s32 size, s32 arg5, s32 arg6);
+/* A star and a disc round a point on the screen (5F2F0's func_80070158),
+   of n triangles, near closer than the point's depth. */
+void func_80014490(SVECTOR *pos, u32 c1, u32 c2, s32 n, s32 size, s32 near, s32 angle);
+void func_8001484C(SVECTOR *pos, u32 c1, u32 c2, s32 n, s32 size, s32 near, s32 angle);
 /* A streak between two places (48F14's func_800596C4: arg3 a random
    number). */
 void func_80014C64(UnkStruct_80044610 *from, UnkStruct_80044610 *to, UnkStruct_80014C64 *def, s32 arg3);
@@ -331,13 +339,15 @@ void func_80015F38(UnkStruct_8003A9A0 *poly, UnkStruct_80015830 *ctx, UnkStruct_
                    SVECTOR *normals);
 /* An instance's polygons of the groups that have a bit in groups. */
 void func_80016A64(UnkStruct_8003CF6C *inst, s32 arg1, s32 groups);
-void func_800164F4(UnkStruct_8003CF6C *arg0);
+void func_800164F4(UnkStruct_8003CF6C *inst);
 /* A corner's texture coordinates for a reflection (an environment map). */
 void func_80016C88(SVECTOR *v, SVECTOR *n, UnkStruct_80044610 *eye, u8 *uv);
 /* A reflecting polygon's reflection. */
 void func_80016E6C(UnkStruct_8003A9A0 *poly, UnkStruct_80015830 *ctx, SVECTOR *normals, SVECTOR *verts);
 /* The same, of the polygons that have a bit in mask too. */
 void func_80017058(UnkStruct_8003CF6C *inst, u32 *mask, s32 groups);
+/* A polygon on its own (3B290's func_8004C5C8). */
+s32 func_800172A8(s32 arg0, u8 kind, UnkStruct_800172A8 *tex, UnkStruct_800172A8_Points *at);
 /* Draws an instance unless it has none or flags has 0x20: whether it
    showed. */
 u8 func_80017508(UnkStruct_8003CF6C *inst, u32 *flags, s32 arg2);
