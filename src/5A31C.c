@@ -988,7 +988,8 @@ void func_8006C080(UnkStruct_80047088 *obj) {
             func_800491F8(player->unk84[3 + i], i * 0x29 + 0x33, WEAPONS_Y - 18, D_8009FAA4 & 0x40 ? 9 : 0xC);
         }
         func_8006BF44(i, D_8009FA8C[player->unkC1] != 0 || strong, i * 0x29 + 0x22, WEAPONS_Y);
-        func_800491F8(D_8009FA8C[player->unkC1] != 0 ? player->unk84[3 + i] : player->unk84[i], i * 0x29 + 0x33, WEAPONS_Y - 8, 8);
+        func_800491F8(D_8009FA8C[player->unkC1] != 0 ? player->unk84[3 + i] : player->unk84[i], i * 0x29 + 0x33,
+                      WEAPONS_Y - 8, 8);
     }
     func_8006BF44(-1, D_8009FA8C[player->unkC1], 0xC, WEAPONS_Y);
     if (D_8009F9EC != NULL) {
