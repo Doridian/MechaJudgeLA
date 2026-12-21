@@ -59,8 +59,6 @@ void func_8001C27C(UnkStruct_8001C27C *dst, UnkStruct_8001C27C *src) {
 }
 
 /* pos a sector on (75 sectors a second, 60 seconds a minute), in BCD. */
-#ifdef NON_MATCHING
-/* 69 differing words (us 69, eu 69, de 69): the digits kept in registers where the original reloads them from the stack */
 void func_8001C288(UnkStruct_8001C27C *pos) {
     u8 t[3];
     s32 carry;
@@ -68,25 +66,24 @@ void func_8001C288(UnkStruct_8001C27C *pos) {
     t[0] = (pos->loc.minute >> 4) * 10 + (pos->loc.minute & 0xF);
     t[1] = (pos->loc.second >> 4) * 10 + (pos->loc.second & 0xF);
     t[2] = (pos->loc.sector >> 4) * 10 + (pos->loc.sector & 0xF) + 1;
-    carry = 0;
     if (t[2] == 75) {
         t[2] = 0;
         carry = 1;
+    } else {
+        carry = 0;
     }
     t[1] += carry;
-    carry = 0;
     if (t[1] == 60) {
         t[1] = 0;
         carry = 1;
+    } else {
+        carry = 0;
     }
     t[0] += carry;
     pos->loc.minute = (t[0] / 10) * 16 + t[0] % 10;
     pos->loc.second = (t[1] / 10) * 16 + t[1] % 10;
     pos->loc.sector = (t[2] / 10) * 16 + t[2] % 10;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/CA7C", func_8001C288);
-#endif
 
 s32 func_8001C3F8(UnkStruct_8001C27C *a, UnkStruct_8001C27C *b) {
     if (b->loc.minute > a->loc.minute) {
@@ -204,8 +201,6 @@ void func_8001C718(void) {
 }
 
 /* CdReadyCallback's: a sector read (or the drive's error). */
-#ifdef NON_MATCHING
-/* 182 differing words (us 182, eu 182, de 182): the loads and stores of D_80010000's fields scheduled otherwise, its address kept in other registers */
 void func_8001C808(u8 intr, u8 *result) {
     UnkStruct_8001C27C hdr[3];
     u32 rest[0x48];
@@ -218,57 +213,57 @@ void func_8001C808(u8 intr, u8 *result) {
 
     debug = CdSetDebug(0);
     D_80010000.unkC = 0;
-    if (intr == CdlDataReady) {
-        switch (D_80010000.unk0) {
-            case 1:
-                break;
-            case 2:
-                if (D_8009F250 != 0) {
-                    i = 0;
-                    while (*D_8009F254 & 0x01000000) {
-                        i++;
-                        if (i == 0x10001) {
-                            break;
+    switch (intr) {
+        case CdlDataReady:
+            switch (D_80010000.unk0) {
+                case 1:
+                    break;
+                case 2:
+                    if (D_8009F250 != 0) {
+                        i = 0;
+                        while (*D_8009F254 & 0x01000000) {
+                            i++;
+                            if (i == 0x10001) {
+                                break;
+                            }
                         }
                     }
-                }
-                CdGetSector(hdr, 3);
-                sector = func_8001C588(&hdr[0].loc);
-                want = D_800A6D78[D_80010000.unk10].unkC & ~0x7FF;
-                if (sector != want) {
-                    D_8009F244 = -1;
-                    CdGetSector(D_800A85C0, 0x200);
-                    CdGetSector(rest, 0x46);
-                    if (sector >= want || want >= sector + 0x10) {
-                        func_8001C718();
+                    CdGetSector(hdr, 3);
+                    sector = func_8001C588(&hdr[0].loc);
+                    want = D_800A6D78[D_80010000.unk10].unkC & ~0x7FF;
+                    if (sector != want) {
+                        D_8009F244 = -1;
+                        CdGetSector(D_800A85C0, 0x200);
+                        CdGetSector(rest, 0x46);
+                        if (sector >= want || want >= sector + 0x10) {
+                            func_8001C718();
+                        }
+                        return;
                     }
-                    return;
-                }
-                func_8001C288(&D_8009F61C);
-                ofs = D_800A6D78[D_80010000.unk10].unkC & 0x7FF;
-                n = D_80010000.unk4 + ofs;
-                if (n > 0x800) {
-                    n = 0x800;
-                }
-                n -= ofs;
-                if (n < 0x800) {
-                    if (CdGetSector(D_800A85C0, 0x200) == 1) {
-                        D_8009F244 = D_800A6D78[D_80010000.unk10].unkC & ~0x7FF;
-                        memcpy(D_80010000.unk20, D_800A85C0 + ofs, n);
-                    } else {
+                    func_8001C288(&D_8009F61C);
+                    ofs = D_800A6D78[D_80010000.unk10].unkC & 0x7FF;
+                    n = D_80010000.unk4 + ofs;
+                    if (n > 0x800) {
+                        n = 0x800;
+                    }
+                    n -= ofs;
+                    if (n < 0x800) {
+                        if (CdGetSector(D_800A85C0, 0x200) == 1) {
+                            D_8009F244 = D_800A6D78[D_80010000.unk10].unkC & ~0x7FF;
+                            memcpy(D_80010000.unk20, D_800A85C0 + ofs, n);
+                        } else {
+                            D_80010000.unkC = -0xC;
+                        }
+                    } else if (CdGetSector(D_80010000.unk20, 0x200) == 0) {
                         D_80010000.unkC = -0xC;
                     }
-                } else if (CdGetSector(D_80010000.unk20, 0x200) == 0) {
-                    D_80010000.unkC = -0xC;
-                }
-                CdGetSector(rest, 0x46);
-                if (D_80010000.unkC >= 0) {
-                    D_80010000.unk8 += n;
-                    D_80010000.unk20 += n;
-                    D_800A6D78[D_80010000.unk10].unkC += n;
-                    D_80010000.unk4 -= n;
-                }
-                do { /* fake: a block, as in func_8001CC6C */
+                    CdGetSector(rest, 0x46);
+                    if (D_80010000.unkC >= 0) {
+                        D_80010000.unk20 += n;
+                        D_80010000.unk8 += n;
+                        D_800A6D78[D_80010000.unk10].unkC += n;
+                        D_80010000.unk4 -= n;
+                    }
                     if (D_80010000.unkC < 0 || D_80010000.unk4 <= 0) {
                         D_80010000.unk0 = 0;
                         D_800A6D78[D_80010000.unk10].unk0 = 1;
@@ -280,41 +275,40 @@ void func_8001C808(u8 intr, u8 *result) {
                         D_80010000.unk14(D_80010000.unk8, D_80010000.unkC);
                         D_8009F618 = 0;
                     }
-                } while (0);
-                break;
-            case 0:
-                func_8001C288(&D_8009F61C);
-                if (D_8009F24C != 0 && --D_8009F24C == 0) {
-                    func_8001C680();
-                    D_8009F24C = 0x8CA;
-                }
-                break;
-            default:
-                D_80010000.unkC = -0x18;
-                break;
-        }
-    } else {
-        D_80010000.unkC = -0x1D;
-        D_8009F228 = 1;
-        do {
-            CdControl(CdlNop, NULL, D_800A0798);
-            if (!(D_800A0798[0] & CdlStatShellOpen)) {
-                break;
+                    break;
+                case 0:
+                    func_8001C288(&D_8009F61C);
+                    if (D_8009F24C != 0 && --D_8009F24C == 0) {
+                        func_8001C680();
+                        D_8009F24C = 0x8CA;
+                    }
+                    break;
+                default:
+                    D_80010000.unkC = -0x18;
+                    break;
             }
-            InterruptCallback(2, NULL);
-            CdInit();
-            func_8001C470(&D_8009F61C);
-            D_80010000.unk18 = CdReadyCallback(func_8001C808);
-            D_8009F618 = 0;
-        } while (D_800A0798[0] & CdlStatShellOpen);
-        func_8001C718();
-        D_8009F228 = 0;
+            break;
+        case CdlDiskError:
+        default:
+            D_80010000.unkC = -0x1D;
+            D_8009F228 = 1;
+            do {
+                CdControl(CdlNop, NULL, D_800A0798);
+                if (!(D_800A0798[0] & CdlStatShellOpen)) {
+                    break;
+                }
+                InterruptCallback(2, NULL);
+                CdInit();
+                func_8001C470(&D_8009F61C);
+                D_80010000.unk18 = CdReadyCallback(func_8001C808);
+                D_8009F618 = 0;
+            } while (D_800A0798[0] & CdlStatShellOpen);
+            func_8001C718();
+            D_8009F228 = 0;
+            break;
     }
     CdSetDebug(debug);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/CA7C", func_8001C808);
-#endif
 
 /* What the read wants of the sector in D_800A85C0 (func_8001CE54). */
 void func_8001CC6C(void) {
@@ -331,18 +325,16 @@ void func_8001CC6C(void) {
     memcpy(D_80010000.unk20, D_800A85C0 + ofs, n);
     D_80010000.unk20 += n;
     D_80010000.unk4 -= n;
-    do { /* fake: the block that keeps unk4's store before unk8's load */
-        D_80010000.unk8 += n;
-        D_800A6D78[D_80010000.unk10].unkC += n;
-        if (D_80010000.unk4 <= 0) {
-            D_80010000.unk0 = 0;
-            D_800A6D78[D_80010000.unk10].unk0 = 1;
-            if (D_80010000.unk24 == 1) {
-                D_800A6D78[D_80010000.unk10].unk0 |= 0x100;
-            }
-            D_80010000.unk14(D_80010000.unk8, D_80010000.unkC);
+    D_80010000.unk8 += n;
+    D_800A6D78[D_80010000.unk10].unkC += n;
+    if (D_80010000.unk4 <= 0) {
+        D_80010000.unk0 = 0;
+        D_800A6D78[D_80010000.unk10].unk0 = 1;
+        if (D_80010000.unk24 == 1) {
+            D_800A6D78[D_80010000.unk10].unk0 |= 0x100;
         }
-    } while (0);
+        D_80010000.unk14(D_80010000.unk8, D_80010000.unkC);
+    }
 }
 
 void *func_8001CDD0(s32 size, s32 arg1) {
@@ -364,10 +356,9 @@ s32 func_8001CE10(void) {
 /* Starts reading `size` bytes of file `index` into dst (modes 1 and
    0x11; -7 for the others); `done` (or func_8001C60C) is called at the
    end.  What is read already (from D_800A85C0's sector). */
-#ifdef NON_MATCHING
-/* 20 differing words (us 20, eu 20, de 20): the file's address computed in the other order, the result loaded through D_80010000's address */
 s32 func_8001CE54(s32 index, u8 *dst, s32 size, void (*done)(s32, s32)) {
-    UnkStruct_800A6D78 *file = &D_800A6D78[index];
+    UnkStruct_800A6D78 *base = D_800A6D78;
+    UnkStruct_800A6D78 *file = &base[index];
     s32 ret;
 
     if (file->unk10 != 1 && file->unk10 != 0x11) {
@@ -424,10 +415,6 @@ s32 func_8001CE54(s32 index, u8 *dst, s32 size, void (*done)(s32, s32)) {
     }
     return D_80010000.unk8;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/CA7C", func_8001CE54);
-#endif
-
 
 /* Seeks file `index`'s next read (modes 1 and 0x11); -4 if it fails. */
 s32 func_8001D0A0(s32 index) {
@@ -445,11 +432,8 @@ s32 func_8001D0A0(s32 index) {
 /* Starts the drive for reading in mode 1 or 0x11 (the others are -6):
    -0x10 while a read is in progress, -3 with the shell open, -4 if
    CdlSetmode fails. */
-#ifdef NON_MATCHING
-/* 43 differing words (us 43, eu 43, de 43): D_800A0798's address taken before CdInit in the original, the registers otherwise */
 s32 func_8001D130(s32 mode) {
-    s32 ret;
-
+s32 ret;
     if (mode != 1 && mode != 0x11) {
         return -6;
     }
@@ -467,20 +451,15 @@ s32 func_8001D130(s32 mode) {
     D_8009F618 = 0;
     CdControl(CdlNop, NULL, D_800A0798);
     CdControl(CdlNop, NULL, D_800A0798);
-    ret = -3;
-    if (!(D_800A0798[0] & CdlStatShellOpen)) {
-        D_8009F610[1] = 0x82;
-        D_8009F610[0] = 0xA2;
-        ret = 0;
-        if (CdControl(CdlSetmode, D_8009F610, D_800A0798) == 0) {
-            ret = -4;
-        }
+    if (D_800A0798[0] & CdlStatShellOpen) {
+        return -3;
     }
-    return ret;
+    D_8009F610[1] = 0x82;
+    D_8009F610[0] = 0xA2;
+    ret = CdControl(CdlSetmode, D_8009F610, D_800A0798);
+    if (ret == 0) ret = -4; else ret = 0;
+ return ret;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/CA7C", func_8001D130);
-#endif
 
 /* Sets up reading: the block functions (both or neither: func_8001CDD0's
    and func_8001CDF0 then), the files closed, each mode 1 to 3 tried
@@ -554,8 +533,6 @@ s32 func_8001D3A8(u32 index) {
 /* Opens `name` in `dir` (func_8001DC48 makes the path) for reading in
    `mode` (-mode as well; 2 and 3 read as 1): the file's index, < 0 if
    it fails (-0xA: none free; -5: not found). */
-#ifdef NON_MATCHING
-/* 58 differing words (us 58, eu 58, de 58): the returns of -0xA and -5 branched otherwise, D_800A6DD8's address held in another register */
 s32 func_8001D424(char *name, s32 mode, char *dir) {
     s32 i;
     s32 ret;
@@ -575,9 +552,7 @@ s32 func_8001D424(char *name, s32 mode, char *dir) {
     if (i == 4) {
         return -0xA;
     }
-    if (mode < 0) {
-        mode = -mode;
-    }
+    mode = abs(mode);
     if ((mode & 0xF) == 3) {
         mode = 1;
     }
@@ -588,31 +563,32 @@ s32 func_8001D424(char *name, s32 mode, char *dir) {
     if (ret < 0) {
         return ret;
     }
-    if (mode != 1 && mode != 0x11) {
-        return -6;
-    }
-    ret = func_8001C478(mode);
-    if (ret < 0) {
-        return ret;
-    }
-    for (tries = 0; tries < 5; tries++) {
-        if (CdSearchFile(&D_800A6E20, D_800A6DD8) != NULL) {
+    switch (mode) {
+        case 1:
+        case 0x11:
+            ret = func_8001C478(mode);
+            if (ret < 0) {
+                return ret;
+            }
+            for (tries = 0; tries < 5; tries++) {
+                if (CdSearchFile(&D_800A6E20, D_800A6DD8) != NULL) {
+                    break;
+                }
+            }
+            if (tries == 5) {
+                return -5;
+            }
+            D_800A6D78[i].unk4 = func_8001C588(&D_800A6E20.pos);
+            D_800A6D78[i].unk8 = D_800A6E20.size;
+            D_800A6D78[i].unk10 = mode;
+            D_800A6D78[i].unkC = D_800A6D78[i].unk4;
+            D_800A6D78[i].unk0 = 1;
             break;
-        }
+        default:
+            return -6;
     }
-    if (tries == 5) {
-        return -5;
-    }
-    D_800A6D78[i].unk4 = func_8001C588(&D_800A6E20.pos);
-    D_800A6D78[i].unk10 = mode;
-    D_800A6D78[i].unk8 = D_800A6E20.size;
-    D_800A6D78[i].unkC = D_800A6D78[i].unk4;
-    D_800A6D78[i].unk0 = 1;
     return i;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/CA7C", func_8001D424);
-#endif
 
 /* Opens `name` from the places of D_8009F240's list `list`, in turn. */
 s32 func_8001D5E4(char *name, s32 list) {
@@ -644,14 +620,12 @@ s32 func_8001D5E4(char *name, s32 list) {
 
 /* Seeks file `index` (whence & 7: 0 from its start, 1 from here, 2 from
    its end, 3 only where it is; & 8: the drive too): where it is now. */
-#ifdef NON_MATCHING
-/* 51 differing words (us 51, eu 51, de 51): the switch's cases laid out otherwise and the variables in other registers */
 s32 func_8001D6D0(u32 index, s32 offset, s32 whence) {
     s32 ret;
-    s32 start;
     s32 pos;
     s32 at;
-    s32 rel;
+    s32 size;
+    s32 end; /* (the size again) */
 
     ret = FILE_STATE(index);
     if (ret < 0) {
@@ -666,51 +640,50 @@ s32 func_8001D6D0(u32 index, s32 offset, s32 whence) {
             return ret;
         }
     }
-    start = D_800A6D78[index].unk4;
+    ret = D_800A6D78[index].unk4;
     pos = D_800A6D78[index].unkC;
     switch (whence & 7) {
-        default:
+        case 3:
+            return pos - ret;
         case 0:
-            at = start + offset;
+        default:
+            at = ret + offset;
             break;
         case 1:
             at = pos + offset;
             break;
         case 2:
-            at = start + D_800A6D78[index].unk8 + offset;
+            at = ret + D_800A6D78[index].unk8 + offset;
             break;
-        case 3:
-            return pos - start;
     }
-    rel = at - start;
-    if (rel > D_800A6D78[index].unk8 || rel < 0) {
-        rel = D_800A6D78[index].unk8;
-        if (rel < 0) {
-            rel = 0;
+    size = D_800A6D78[index].unk8;
+    offset = at - ret;
+    if (offset > size || offset < 0) {
+        if (offset < 0) {
+            offset = 0;
+        } else {
+            offset = size;
         }
-        at = rel + start;
+        at = offset + ret;
     }
     D_800A6D78[index].unkC = at;
     if (whence & 8) {
-        ret = func_8001D0A0(index);
-        if (ret < 0) {
-            return ret;
+        s32 err = func_8001D0A0(index);
+
+        if (err < 0) {
+            return err;
         }
     }
+    end = D_800A6D78[index].unk8;
     D_800A6D78[index].unk0 = 1;
-    if (rel >= D_800A6D78[index].unk8) {
+    if (offset >= end) {
         D_800A6D78[index].unk0 |= 0x100;
     }
-    return rel;
+    return offset;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/CA7C", func_8001D6D0);
-#endif
 
 /* Reads `size` bytes of file `index` into dst, `done` called at the end:
    how many (-0xE at its end). */
-#ifdef NON_MATCHING
-/* 51 differing words (us 51, eu 51, de 51): the read's result and count in each other's registers */
 s32 func_8001D90C(u32 index, u8 *dst, s32 size, void (*done)(s32, s32)) {
     s32 end = 0;
     s32 mode = D_800A6D78[index].unk10;
@@ -718,6 +691,7 @@ s32 func_8001D90C(u32 index, u8 *dst, s32 size, void (*done)(s32, s32)) {
     s32 fsize;
     s32 pos;
     s32 n;
+    s32 kind;
 
     do {
         st = FILE_STATE(index);
@@ -729,13 +703,12 @@ s32 func_8001D90C(u32 index, u8 *dst, s32 size, void (*done)(s32, s32)) {
         }
     } while (st == 2 || st == 3);
     D_800A6D78[index].unk0 = 3;
-    fsize = D_800A6D78[index].unk8;
     pos = D_800A6D78[index].unkC - D_800A6D78[index].unk4;
+    fsize = D_800A6D78[index].unk8;
     if (pos >= fsize) {
         D_800A6D78[index].unk0 = 0x101;
         return -0xE;
     }
-    st = 0;
     if (pos + size >= fsize) {
         size = fsize - pos;
         end = 0x100;
@@ -743,21 +716,21 @@ s32 func_8001D90C(u32 index, u8 *dst, s32 size, void (*done)(s32, s32)) {
             D_80010000.unk24 = 0;
         }
     }
-    n = 0;
+    n = st = 0;
     if ((mode & 0xF) != 1) {
         D_800A6D78[index].unk0 = 2;
         st = func_8001D0A0(index);
     }
     if (st >= 0) {
-        n = func_8001CE54(index, dst, size, done);
-        st = 0;
-        if (n < 0) {
-            st = n;
-            n = 0;
-        } else if ((mode & 0xF) != 1) {
-            D_800A6D78[index].unkC += n;
+        if ((st = func_8001CE54(index, dst, size, done)) >= 0) {
+            n = st;
+            st = 0;
+            if ((mode & 0xF) != 1) {
+                D_800A6D78[index].unkC += n;
+            }
         }
     }
+    kind = mode & 0xF;
     if (st < 0) {
         D_800A6D78[index].unk0 = 1;
         if (done != NULL) {
@@ -765,7 +738,7 @@ s32 func_8001D90C(u32 index, u8 *dst, s32 size, void (*done)(s32, s32)) {
         }
         return st;
     }
-    if ((mode & 0xF) != 1) {
+    if (kind != 1) {
         D_800A6D78[index].unk0 = end | 1;
         if (done != NULL) {
             done(n, st);
@@ -773,9 +746,6 @@ s32 func_8001D90C(u32 index, u8 *dst, s32 size, void (*done)(s32, s32)) {
     }
     return n;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/CA7C", func_8001D90C);
-#endif
 
 /* func_8001D90C, waiting for the end in mode 1 (as 0x11 meanwhile). */
 s32 func_8001DB60(s32 index, u8 *dst, s32 size, void (*done)(s32, s32)) {
@@ -821,8 +791,6 @@ s32 func_8001DB60(s32 index, u8 *dst, s32 size, void (*done)(s32, s32)) {
    (mode 1) a name in upper case, '/' as '\', a "cdrom:" prefix's ':'
    dropping what came before, ".;1" completed: its length, < 0 if it is
    no name (-0x13) or too long (-0x12). */
-#ifdef NON_MATCHING
-/* 222 differing words (us 222, eu 222, de 222): out's index strength-reduced to a pointer, the colon's tests folded */
 s32 func_8001DC48(s32 mode, char *name, char *dir, char *out) {
     char buf[0x40];
     s32 last;
@@ -833,7 +801,6 @@ s32 func_8001DC48(s32 mode, char *name, char *dir, char *out) {
     s32 dot = -9;
     s32 colon = -9;
     s32 colon2 = -9;
-    s32 i;
     u8 c;
 
     mode &= 0xF;
@@ -872,19 +839,14 @@ s32 func_8001DC48(s32 mode, char *name, char *dir, char *out) {
         strcat(buf, name);
     }
     last = strlen(buf) - 1;
-    n = i = -1;
+    n = nlen = -1;
     for (;;) {
-        i++;
-        c = toupper(buf[i]);
-        if (c >= 1 && c <= 0x2C && c != '!' && c != '*') {
-            continue;
-        }
-        if (c >= '=' && c <= '@' && c != '?') {
-            continue;
-        }
-        if (c >= '[' && c != '\\' && c != '_') {
-            continue;
-        }
+        /* the next character that a name may have */
+        do {
+            c = toupper(buf[++nlen]);
+        } while ((c >= 1 && c <= 0x2C && c != '!' && c != '*') ||
+                 (c >= '=' && c <= '@' && c != '?') ||
+                 (c >= '[' && c != '\\' && c != '_'));
         if (mode == 1) {
             switch (c) {
                 case ':':
@@ -895,17 +857,14 @@ s32 func_8001DC48(s32 mode, char *name, char *dir, char *out) {
                     n = -1;
                     break;
                 case ';':
-                    if (n == -1) {
+                    if (n == -1 || semi == 1) {
                         return -0x13;
                     }
-                    if (semi == 1) {
-                        return -0x13;
-                    }
-                    if (i == last) {
+                    if (nlen == last) {
                         c = 0xFF;
                     } else if (dot < 0) {
                         dot = n + 1;
-                        i--;
+                        nlen--;
                         c = '.';
                     } else {
                         semi = 1;
@@ -946,9 +905,6 @@ s32 func_8001DC48(s32 mode, char *name, char *dir, char *out) {
     }
     return n;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/CA7C", func_8001DC48);
-#endif
 
 /* func_8001E004's read's callback. */
 void func_8001DFF0(s32 size, s32 err) {

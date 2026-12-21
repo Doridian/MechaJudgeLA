@@ -6,8 +6,10 @@
 #include "356F8.h"
 #include "3D084.h"
 #include "48F14.h"
+#include "51FD8.h"
 #include "5A31C.h"
 #include "A874.h"
+#include "C948.h"
 #include "4214.h"
 #include "psyq/libc.h"
 #include "psyq/libgpu.h"
@@ -100,7 +102,71 @@ void func_80047868(void) {
     func_80048F3C();
 }
 
-INCLUDE_ASM("asm/nonmatchings/3803C", func_80047888);
+void func_80047888(UnkStruct_80047088 *obj) {
+    UnkStruct_80044610 pts[3];
+    SVECTOR v[3];
+    u8 flags[4];
+    UnkStruct_8002AD58 *target;
+    UnkStruct_8009FA90 *p;
+    u32 page;
+    s32 i;
+    s32 z;
+
+    target = obj->unkAC->unk6C;
+    if (target == NULL || (obj->unk0.unk24 & 0x1000000)) {
+        return;
+    }
+    pts[2] = target->unk28.unk34;
+    func_80017668(&obj->unkDC->unk0.unk28, 0, &pts[0]);
+    if (func_800684AC(&pts[0], &pts[2], &pts[1], 0, 1) == 0) {
+        pts[1] = pts[2];
+    }
+    for (i = 0; i < 3; i++) {
+        v[i].vx = (pts[i].unk0 - D_8009F9E4->unk58.unk24.unk0) >> 4;
+        v[i].vy = (pts[i].unk4 - D_8009F9E4->unk58.unk24.unk4) >> 4;
+        v[i].vz = (pts[i].unk8 - D_8009F9E4->unk58.unk24.unk8) >> 4;
+    }
+    func_80010820(&D_8009F9E4->unk28.unk0);
+    func_8001047C(v, (UnkStruct_8001047C *) v, flags, 3);
+    if (flags[2] & 1) {
+        return;
+    }
+
+    p = &NEW_PRIM()[0];
+    setaddr(&p->tpage, 0);
+    page = D_800A8E80[8];
+    setlen(&p->tpage, 1);
+    p->tpage.code[0] = (page & 0x9FF) | 0xE1000000;
+
+    p = &NEW_PRIM()[0];
+    p->sprt.code = 0x66;
+    p->sprt.clut = page >> 16;
+    setRGB0(&p->sprt, 0x80, 0x80, 0x80);
+    p->sprt.u0 = 0;
+    p->sprt.v0 = 0xD2;
+    p->sprt.w = 16;
+    p->sprt.h = 16;
+    setaddr(&p->sprt, 0);
+    setlen(&p->sprt, 4);
+    p->sprt.x0 = v[2].vx - 8;
+    p->sprt.y0 = v[2].vy - 8;
+
+    z = MAX(v[0].vz, 0x400);
+    p = &NEW_PRIM()[0];
+    setlen(&p->tpage, 1);
+    p->tpage.code[0] = 0xE10006A0;
+    setaddr(&p->tpage, z);
+
+    p = &NEW_PRIM()[0];
+    p->f2.code = 0x42;
+    setRGB0(&p->f2, 0x30, 0, 0);
+    setaddr(&p->f2, z);
+    setlen(&p->f2, 3);
+    p->f2.x0 = v[0].vx;
+    p->f2.y0 = v[0].vy;
+    p->f2.x1 = v[1].vx;
+    p->f2.y1 = v[1].vy;
+}
 
 void func_80047BE8(s32 x, s32 y, s32 len, s32 r, s32 g, s32 b, s32 blink) {
     POLY_G4 *p;
@@ -169,8 +235,6 @@ void func_80047BE8(s32 x, s32 y, s32 len, s32 r, s32 g, s32 b, s32 blink) {
     func_8001C214(0x7FFF, x * 2, y * 2 - 0x18, 4, 2, 0);
 }
 
-#ifdef NON_MATCHING
-/* 19 differing words (us 19, eu 23, de 23): blink and left in each other's registers */
 void func_80047F30(UnkStruct_80047088 *obj) {
     char buf[0x20];
     UnkStruct_800471C4 *player;
@@ -205,13 +269,14 @@ void func_80047F30(UnkStruct_80047088 *obj) {
 #else
             name = D_8009F348[obj->unkAC->unkA4];
 #endif
-            x = 0xC;
 #if VERSION_US
             if (obj->unkAC->unkC1 != 0) {
 #else
             if (obj->unkAC->unkC1 == 1) {
 #endif
                 x = 0x94 - func_80049340(name) / 2;
+            } else {
+                x = 0xC;
             }
             func_80049100(name, x, Y(0x4A, 0x44), 8);
         }
@@ -222,8 +287,8 @@ void func_80047F30(UnkStruct_80047088 *obj) {
             n = D_8009FA94->unk64[obj->unkAC->unkC1];
             sprintf(buf, "%03ld", n);
             blink = 0;
-            if (n >= 30 && (D_8009FAA4 & 0x80)) {
-                blink = D_8009FA94->unk84[0] + D_8009FA94->unk84[1] < 4;
+            if (n >= 30 && (D_8009FAA4 & 0x80) && D_8009FA94->unk84[0] + D_8009FA94->unk84[1] < 4) {
+                blink = 1;
             }
             wide = 0;
             if (n >= 1000) {
@@ -243,8 +308,8 @@ void func_80047F30(UnkStruct_80047088 *obj) {
                     n = D_8009FA94->unk64[1];
                     sprintf(buf, "%03ld", n);
                     blink = 0;
-                    if (n >= 30 && (D_8009FAA4 & 0x80)) {
-                        blink = D_8009FA94->unk84[0] + D_8009FA94->unk84[1] < 4;
+                    if (n >= 30 && (D_8009FAA4 & 0x80) && D_8009FA94->unk84[0] + D_8009FA94->unk84[1] < 4) {
+                        blink = 1;
                     }
                     wide = 0;
                     if (n >= 1000) {
@@ -277,18 +342,8 @@ void func_80047F30(UnkStruct_80047088 *obj) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/3803C", func_80047F30);
-#endif
 
-#ifndef NON_MATCHING
-/* func_80047F30's strings, in .sdata ("%03ld", "L%02d") and .rodata */
-char D_8009F34C[] = "%03ld";
-char D_8009F354[] = "L%02d";
-const char D_800117C0[] = "%02ld/%02ld";
-#endif
-
-/* .sdata, after func_80047F30's strings */
+/* .sdata, after func_80047F30's strings (its literals) */
 UnkStruct_800A19A0 *D_8009F35C = NULL;
 s32 D_8009F360 = 0;
 s32 D_8009F364 = 0;
@@ -380,14 +435,15 @@ void func_800487CC(u8 arg0) {
     }
 }
 
-#ifdef NON_MATCHING
-/* 27 differing words (us 27, eu 27, de 27): the registers of the loop */
-void func_800488A4(s32 index, s32 blue, s32 green, s32 red) {
+void func_800488A4(s32 index, u8 blue, u8 green, u8 red) {
     s32 i;
     s32 bshift;
     s32 gshift;
     s32 top;
     s32 hi;
+    s32 b;
+    s32 g;
+    s32 r;
 
     if (index < 0 || D_8009F360 < index) {
         return;
@@ -397,20 +453,17 @@ void func_800488A4(s32 index, s32 blue, s32 green, s32 red) {
     D_800A1E10[index][0] = 0;
     i = 2;
     hi = 0x8000;
-    red &= 0xFF;
-    green &= 0xFF;
-    blue &= 0xFF;
     for (; i < 0x11; i++) {
         top = 0;
         if (i < 8) {
             top = hi;
         }
-        D_800A1E10[index][i - 1] = top | (((red * i) / 16) | (((green * i) / 16) << gshift) | (((blue * i) / 16) << bshift));
+        b = (blue * i / 16) << bshift;
+        g = (green * i / 16) << gshift;
+        r = red * i / 16;
+        D_800A1E10[index][i - 1] = top | (r | (b | g));
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/3803C", func_800488A4);
-#endif
 
 void func_80048978(u8 blue, u8 green, u8 red) {
     if (D_8009F360 < 0x14) {
@@ -435,7 +488,7 @@ s32 func_800489EC(UnkStruct_80048BF8 *image) {
 }
 
 #ifdef NON_MATCHING
-/* 101 differing words (us 101, eu 101, de 101): font->unk10 not loaded again for the loop */
+/* 83 differing words (us 83, eu 83, de 83): one instruction short before the loop (the original has slt and beqz where this has blez), the rest the same but shifted */
 void func_80048A14(UnkStruct_80048A14 *data, UnkStruct_80048A14 *block) {
     UnkStruct_800A19A0 *font;
     UnkStruct_80048BF8 *image;
@@ -447,23 +500,28 @@ void func_80048A14(UnkStruct_80048A14 *data, UnkStruct_80048A14 *block) {
         image = (UnkStruct_80048BF8 *) ((u8 *) data + data->unk1C);
         font->unk18 = block;
         font->unk2 = (s8) data->unk12;
-        font->unk6 = 0;
         font->unk4 = (s8) data->unk13;
-        font->unk14 = image;
+        font->unk6 = 0;
         font->unkC = data->unkA;
+        font->unk14 = image;
+        font->unk10 = (UnkStruct_800489C8 *) ((u8 *) data + data->unk14);
         font->unk8 = 0;
         font->unkA = 0;
-        font->unk10 = (UnkStruct_800489C8 *) ((u8 *) data + data->unk14);
         c = font->unk10;
-        for (i = 0; i < font->unkC; i++, c++) {
-            font->unk1C[c->unk0] = i;
-            font->unkA += c->unk2;
-            if (font->unk8 < c->unk2) {
-                font->unk8 = c->unk2;
-            }
-            if (font->unk6 < c->unk3) {
-                font->unk6 = c->unk3;
-            }
+        i = 0;
+        if (font->unkC > 0) {
+            do {
+                font->unk1C[c->unk0] = i;
+                font->unkA += c->unk2;
+                if (c->unk2 > font->unk8) {
+                    font->unk8 = c->unk2;
+                }
+                if (c->unk3 > font->unk6) {
+                    font->unk6 = c->unk3;
+                }
+                c++;
+                i++;
+            } while (i < font->unkC);
         }
         font->unkA /= font->unkC;
         font->unk0 = func_800489EC(image);
@@ -479,12 +537,11 @@ void func_80048A14(UnkStruct_80048A14 *data, UnkStruct_80048A14 *block) {
 INCLUDE_ASM("asm/nonmatchings/3803C", func_80048A14);
 #endif
 
-#ifdef NON_MATCHING
-/* 63 differing words (us 63, eu 63, de 63): the loads around the first LoadImage in another order */
 void func_80048BF8(s32 index) {
     RECT rect;
     RECT clut;
     s16 h;
+    u8 *pixels;
     UnkStruct_80048BF8 *image;
     s32 size;
     s32 i;
@@ -499,11 +556,12 @@ void func_80048BF8(s32 index) {
             D_800A1970[index] = D_8009F76A;
             h = image->unk6;
             rect.x = 0x380;
+            pixels = image->unk10;
             rect.y = D_800A1970[index] + 0x100;
             D_8009F76A += h;
             rect.w = image->unk4 / 4;
             rect.h = image->unk6;
-            LoadImage(&rect, (u32 *) image->unk10);
+            LoadImage(&rect, (u32 *) pixels);
             DrawSync(0);
             D_800A1940[index] = getTPage(0, 0, 0x380, D_800A1970[index] + 0x100);
             if (index == 0) {
@@ -518,9 +576,6 @@ void func_80048BF8(s32 index) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/3803C", func_80048BF8);
-#endif
 
 void func_80048DEC(void) {
     if (D_8009F76C == 0 && D_8009F364 == 1) {
