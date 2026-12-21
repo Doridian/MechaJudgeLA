@@ -385,7 +385,84 @@ void func_8005920C(UnkStruct_80052D7C *obj, UnkStruct_8003AA94 *def, s32 arg2) {
     obj->unk0.unk24 = (obj->unk0.unk24 & ~0x40000000) | 0xA20210;
 }
 
+#ifdef NON_MATCHING
+/* 2 differing words (us 2, eu 2, de 2): y's shift in $v0, then $v1 */
+void func_800592D0(UnkStruct_80047088 *obj) {
+    UnkStruct_8009AA38 m;
+    UnkStruct_8009AA38 view;
+    UnkStruct_8001047C v[7];
+    u8 flags[7];
+    s32 near;
+    s32 level;
+    UnkStruct_80047088 *other;
+    UnkStruct_8009FA90 *p;
+    s32 y;
+    s32 z;
+    s32 c;
+    s32 colour;
+
+    if (D_8009FA0C >= 2 && D_8009FA94->unk5C == 0) {
+        func_800536B4(&near, &level);
+        if (level != 0) {
+            colour = obj->unkAC->unkBC;
+            m.unk24.unk0 = obj->unk0.unk28.unk4.unk24.unk0;
+            y = -(colour * 0x166) >> 16;
+            y = y * 16 + 0x27C0;
+            m.unk24.unk4 = obj->unk0.unk28.unk4.unk24.unk4 + y;
+            m.unk24.unk8 = obj->unk0.unk28.unk4.unk24.unk8;
+            other = D_8009FA58[1 - obj->unkAC->unkC1];
+            func_80018DC0((ratan2(other->unk0.unk28.unk4.unk24.unk0 - obj->unk0.unk28.unk4.unk24.unk0,
+                                  other->unk0.unk28.unk4.unk24.unk8 - obj->unk0.unk28.unk4.unk24.unk8) << 12) >> 12,
+                          0, 0, &m.unk0);
+            func_800178DC(&m, &view);
+            func_80010750(&view);
+            func_800101D4(D_8009AF3C.unk4, (SVECTOR *) v, 1);
+            if ((u8) func_80019E70((SVECTOR *) v, 0x400) == 2) {
+                func_8001047C(D_8009AF3C.unk4, v, flags, 7);
+                z = (v[0].unk4 + v[1].unk4) / 2;
+                z -= 0x100;
+                TAKE_PRIM(p);
+                setlen(&p->tpage, 1);
+                p->tpage.code[0] = 0xE10006A0;
+                setaddr(&p->tpage, z);
+                colour = (level << 7) >> 16;
+                c = 0x7F;
+                if ((u32) colour < 0x80) {
+                    c = colour;
+                }
+                colour = c << 8;
+                TAKE_PRIM(p);
+                SET_TAG_Z(&p->f4, 5, z);
+                SET_COLOUR(&p->f4, colour | 0x2A000000);
+                SET_XY(&p->f4, 0, v[0].unk0);
+                SET_XY(&p->f4, 1, v[1].unk0);
+                SET_XY(&p->f4, 3, v[2].unk0);
+                SET_XY(&p->f4, 2, v[3].unk0);
+                TAKE_PRIM(p);
+                SET_TAG_Z(&p->f3, 4, z);
+                SET_COLOUR(&p->f3, colour | 0x22000000);
+                SET_XY(&p->f3, 0, v[4].unk0);
+                SET_XY(&p->f3, 1, v[0].unk0);
+                SET_XY(&p->f3, 2, v[5].unk0);
+                TAKE_PRIM(p);
+                SET_TAG_Z(&p->f3, 4, z);
+                SET_COLOUR(&p->f3, colour | 0x22000000);
+                SET_XY(&p->f3, 0, v[5].unk0);
+                SET_XY(&p->f3, 1, v[0].unk0);
+                SET_XY(&p->f3, 2, v[1].unk0);
+                TAKE_PRIM(p);
+                SET_TAG_Z(&p->f3, 4, z);
+                SET_COLOUR(&p->f3, colour | 0x22000000);
+                SET_XY(&p->f3, 0, v[5].unk0);
+                SET_XY(&p->f3, 1, v[1].unk0);
+                SET_XY(&p->f3, 2, v[6].unk0);
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/48F14", func_800592D0);
+#endif
 
 void func_800596C4(UnkStruct_80047088 *obj) {
     UnkStruct_80044610 from;
@@ -2026,7 +2103,163 @@ u8 func_8005D690(UnkStruct_8002AD58 *actor, UnkStruct_800607B8 *def, UnkStruct_8
     return ret;
 }
 
+#ifdef NON_MATCHING
+/* 12 differing words (us 12, eu 12, de 12): the distance and the reach in $v0 and $v1, swapped */
+u8 func_8005D8F4(UnkStruct_8005D3FC *shield, s32 dt) {
+    UnkStruct_80044610 d;
+    UnkStruct_8003C9FC hit;
+    UnkStruct_8002AD58 *actor;
+    UnkStruct_80047088 *player;
+    UnkStruct_80073590 *start;
+    s32 size;
+    s32 twice;
+    s32 square;
+    s32 dist;
+    s16 *counts;
+    s32 i;
+    s32 count;
+    u8 side;
+    s8 strong;
+    s32 limit;
+    s32 r;
+    s32 x;
+    s32 y;
+    s32 z;
+    u8 still;
+
+    if (shield->unk4 != NULL && shield->unk4->unk8 != shield->unk8) {
+        return 0;
+    }
+    if (shield->unk52 & 1) {
+        still = 1;
+        size = shield->unk48;
+        shield->unk4A += (((shield->unk4C - size) * 2 - shield->unk4A * 8) * dt) >> 8;
+        shield->unk48 += shield->unk4A;
+        twice = size * 2;
+        square = (size * size) >> 12;
+        if (shield->unk4->unk16 == 1) {
+            shield->unk18.unk0.unk0[0].unk0 = shield->unk4->unk28.unk4.unk0.unk0[0].unk0;
+            shield->unk18.unk0.unk0[0].unk4 = shield->unk4->unk28.unk4.unk0.unk0[0].unk4;
+            shield->unk18.unk0.unk0[0].unk8 = shield->unk4->unk28.unk4.unk0.unk0[0].unk8;
+            shield->unk18.unk0.unk0[1].unk0 = shield->unk4->unk28.unk4.unk0.unk0[1].unk0;
+            shield->unk18.unk0.unk0[1].unk4 = shield->unk4->unk28.unk4.unk0.unk0[1].unk4;
+            shield->unk18.unk0.unk0[1].unk8 = shield->unk4->unk28.unk4.unk0.unk0[1].unk8;
+            shield->unk18.unk0.unk0[2].unk0 = shield->unk4->unk28.unk4.unk0.unk0[2].unk0;
+            shield->unk18.unk0.unk0[2].unk4 = shield->unk4->unk28.unk4.unk0.unk0[2].unk4;
+            shield->unk18.unk0.unk0[2].unk8 = shield->unk4->unk28.unk4.unk0.unk0[2].unk8;
+            shield->unk18.unk24.unk0 = shield->unk4->unk28.unk4.unk24.unk0;
+            shield->unk18.unk24.unk4 = shield->unk4->unk28.unk4.unk24.unk4;
+            shield->unk18.unk24.unk8 = shield->unk4->unk28.unk4.unk24.unk8;
+            shield->unk18.unk24.unk4 += 0x1000;
+        } else {
+            shield->unk18.unk0.unk0[0].unk0 = shield->unk4->unk28.unk4.unk0.unk0[0].unk0;
+            shield->unk18.unk0.unk0[0].unk4 = shield->unk4->unk28.unk4.unk0.unk0[0].unk4;
+            shield->unk18.unk0.unk0[0].unk8 = shield->unk4->unk28.unk4.unk0.unk0[0].unk8;
+            shield->unk18.unk0.unk0[1].unk0 = shield->unk4->unk28.unk4.unk0.unk0[1].unk0;
+            shield->unk18.unk0.unk0[1].unk4 = shield->unk4->unk28.unk4.unk0.unk0[1].unk4;
+            shield->unk18.unk0.unk0[1].unk8 = shield->unk4->unk28.unk4.unk0.unk0[1].unk8;
+            shield->unk18.unk0.unk0[2].unk0 = shield->unk4->unk28.unk4.unk0.unk0[2].unk0;
+            shield->unk18.unk0.unk0[2].unk4 = shield->unk4->unk28.unk4.unk0.unk0[2].unk4;
+            shield->unk18.unk0.unk0[2].unk8 = shield->unk4->unk28.unk4.unk0.unk0[2].unk8;
+            shield->unk18.unk24.unk0 = shield->unk4->unk28.unk4.unk24.unk0;
+            shield->unk18.unk24.unk4 = shield->unk4->unk28.unk4.unk24.unk4;
+            shield->unk18.unk24.unk8 = shield->unk4->unk28.unk4.unk24.unk8;
+            func_80017668(&shield->unk4->unk28, 0, &shield->unk18.unk24);
+        }
+        for (i = 0; i < 12; i++) {
+            func_8005D060(shield, &shield->unk58[i]);
+        }
+        if (shield->unk4->unk16 == 1) {
+            if (D_8009FAA4 > shield->unkC && D_8009FAA4 > shield->unk14) {
+                player = (UnkStruct_80047088 *) shield->unk4;
+                counts = player->unkAC->unk8A;
+                count = counts[shield->unk54];
+                strong = count > 0;
+                func_8006C488(&player->unk0);
+                if (!strong) {
+                    count = player->unkAC->unk84[shield->unk54];
+                }
+                if (count > 0) {
+                    count--;
+                    if (count <= 0) {
+                        count = 0;
+                        shield->unk52 &= ~1;
+                    }
+                } else {
+                    shield->unk52 &= ~1;
+                }
+                if (strong) {
+                    counts = player->unkAC->unk8A;
+                    counts[shield->unk54] = count;
+                } else {
+                    player->unkAC->unk84[shield->unk54] = count;
+                }
+                shield->unk14 = D_8009FAA4 + shield->unk10;
+            }
+        } else if (D_8009FAA4 > shield->unkC) {
+            shield->unk52 &= ~1;
+        }
+        for (i = 0; i < D_800A8F90.unk0; i++) {
+            actor = D_800A8F90.unk8[i];
+            side = actor->unk18;
+            if (actor->unk8 > 0 && side != shield->unk4->unk18 && !(actor->unk24 & 0x1000084)) {
+                limit = shield->unk4E << 4;
+                d.unk0 = actor->unk28.unk34.unk0 - shield->unk18.unk24.unk0;
+                d.unk4 = actor->unk28.unk34.unk4 - shield->unk18.unk24.unk4;
+                d.unk8 = actor->unk28.unk34.unk8 - shield->unk18.unk24.unk8;
+                if ((((d.unk0 >> 31) + d.unk0) ^ (d.unk0 >> 31)) < limit &&
+                    (((d.unk4 >> 31) + d.unk4) ^ (d.unk4 >> 31)) < limit &&
+                    (((d.unk8 >> 31) + d.unk8) ^ (d.unk8 >> 31)) < limit &&
+                    (!(shield->unk0->unk18 & 4) || func_8001AB00(&d, &shield->unk18.unk0.unk0[2]) >= 0)) {
+                    r = (s16) actor->unk28.unk46;
+                    if ((((d.unk0 >> 4) * (d.unk0 >> 4)) >> 12) + (((d.unk4 >> 4) * (d.unk4 >> 4)) >> 12) +
+                            (((d.unk8 >> 4) * (d.unk8 >> 4)) >> 12) <
+                        square + (((r + twice) * r) >> 12)) {
+                        shield->unk1AE = 4;
+                        if (shield->unk52 & 4) {
+                            shield->unk4A = -0x50;
+                        } else {
+                            shield->unk4A = -0x10;
+                        }
+                    strike:
+                        hit.unk6 = 8;
+                        if (actor->unk16 == 2 || actor->unk16 == 7 || actor->unk16 == 0xF) {
+                            if (shield->unk52 & 4) {
+                                hit.unk4 = 1000;
+                            } else {
+                                hit.unk4 = (func_80019668() & 7) == 7 ? 300 : 0;
+                            }
+                        } else {
+                            hit.unk4 = shield->unk50;
+                        }
+                        hit.unk0 = shield->unk4->unk14;
+                        hit.unk8 = shield->unk4;
+                        actor->unk4(0xE, actor, (uintptr_t) &hit, 0);
+                    }
+                    if ((shield->unk52 & 4) && still && func_8005CED4(shield, &d, actor)) {
+                        start = func_80073500(&d, 0, 0x18, 0);
+                        func_8007377C(start, func_80073590(actor, NULL, -1, 0, 0x18, 0), 0x20, 1, 0x7F, 0x7F, 0xFF, 0x2AA,
+                                      0x4000, -0x3000, 0, 0, 0, 1);
+                        goto strike;
+                    }
+                    still = 0;
+                }
+            }
+        }
+        if (still) {
+            for (i = 0; i < 12; i++) {
+                shield->unk58[i].unk19 &= ~1;
+            }
+        }
+    } else {
+        shield->unk48 = 0;
+        shield->unk4A = 0;
+    }
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/48F14", func_8005D8F4);
+#endif
 
 void func_8005DFF0(UnkStruct_8005D3FC *shield) {
     u8 r;
