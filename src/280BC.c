@@ -488,9 +488,17 @@ void func_80038754(UnkStruct_80039298 *obj, UnkStruct_8004D444 *def, s32 arg3) {
         (angle) = ((angle) + n) & 0xFFF;                                            \
     }
 
+/* Row f of the owner's matrix, tilted about its x axis. */
+#define TILT(f)                                                                                     \
+    {                                                                                               \
+        s32 a = owner->unk0.unk28.unk4.unk0.unk0[1].f;                                              \
+        s32 b = owner->unk0.unk28.unk4.unk0.unk0[2].f;                                              \
+                                                                                                    \
+        obj->unk0.unk28.unk4.unk0.unk0[1].f = MUL_FIXED16(cosine, a) - MUL_FIXED16(sine, b);        \
+        obj->unk0.unk28.unk4.unk0.unk0[2].f = MUL_FIXED16(cosine, b) + MUL_FIXED16(sine, a);        \
+    }
+
 /* A turret: it aims, and fires. */
-#ifdef NON_MATCHING
-/* 23 differing words (us 23, eu 23, de 23): the order of the first products of the tilted matrix, and their registers */
 void func_80038A00(UnkStruct_80039298 *obj, s32 dt) {
     UnkStruct_80044610 d;
     UnkStruct_800382B4 *owner;
@@ -499,6 +507,7 @@ void func_80038A00(UnkStruct_80039298 *obj, s32 dt) {
     s32 heading;
     s32 off;
     s32 n;
+    s32 events;
     s32 q;
     s32 sine;
     s32 cosine;
@@ -577,31 +586,19 @@ void func_80038A00(UnkStruct_80039298 *obj, s32 dt) {
             obj->unk0.unk28.unk4.unk0.unk0[2].unk4 = owner->unk0.unk28.unk4.unk0.unk0[2].unk4;
             obj->unk0.unk28.unk4.unk0.unk0[2].unk8 = owner->unk0.unk28.unk4.unk0.unk0[2].unk8;
         } else {
-            s32 a;
-            s32 b;
-            s32 c;
-
             func_8001846C(obj->unkDE, &sine, &cosine);
             obj->unk0.unk28.unk4.unk0.unk0[0] = owner->unk0.unk28.unk4.unk0.unk0[0];
-            c = cosine;
-            off = sine;
-#define TILT(f)                                                                     \
-    a = owner->unk0.unk28.unk4.unk0.unk0[1].f;                                      \
-    b = owner->unk0.unk28.unk4.unk0.unk0[2].f;                                      \
-    obj->unk0.unk28.unk4.unk0.unk0[1].f = MUL_FIXED16(c, a) - MUL_FIXED16(off, b);  \
-    obj->unk0.unk28.unk4.unk0.unk0[2].f = MUL_FIXED16(c, b) + MUL_FIXED16(off, a)
             TILT(unk0);
             TILT(unk4);
             TILT(unk8);
-#undef TILT
         }
     }
     MODEL_POINT(obj->unk0.unk28);
     obj->unk0.unk78 = obj->unk0.unk28.unk4.unk0.unk0[2];
     if (obj->unk0.unk28.unk0->unk10 != NULL) {
-        n = func_80044B34(&obj->unk0, &obj->unkC8, dt, 0) >> 1;
-        while (n != 0) {
-            switch (n & 0x3F) {
+        events = func_80044B34(&obj->unk0, &obj->unkC8, dt, 0) >> 1;
+        while (events != 0) {
+            switch (events & 0x3F) {
                 case 2:
                     obj->unkE8 |= 0x8000;
                     /* fallthrough */
@@ -614,7 +611,7 @@ void func_80038A00(UnkStruct_80039298 *obj, s32 dt) {
                     obj->unkE8 &= 0x7FFF;
                     break;
             }
-            n >>= 6;
+            events >>= 6;
         }
         func_800175F8(&obj->unk0.unk28, obj->unkC8.unkC);
     }
@@ -635,9 +632,7 @@ void func_80038A00(UnkStruct_80039298 *obj, s32 dt) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/280BC", func_80038A00);
-#endif
+#undef TILT
 
 /* The turrets' handler. */
 s32 func_80039298(s32 msg, UnkStruct_80039298 *obj, uintptr_t arg2, s32 arg3) {
