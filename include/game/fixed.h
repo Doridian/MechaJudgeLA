@@ -57,6 +57,11 @@
 
 /* (a << 16) / b, for a b of 2 or more: by b's reciprocal. */
 #define DIVU_FIXED16(a, b) MULU_FIXED16(a, 0x80000000U / ((b) >> 1))
+/* The same with signs (48F14's func_8005E624). */
+#define DIV_FIXED16(a, b)                                                    \
+    ((a) > 0 ? ((b) > 0 ? DIVU_FIXED16(a, b) : -DIVU_FIXED16(a, -(b)))       \
+             : ((b) > 0 ? -DIVU_FIXED16(-(a), b) : DIVU_FIXED16(-(a), -(b))))
+
 /* MUL_FIXED16 without the locals: a constant operand is loaded by GCC's
    reload, in the register it reloads hi into (41EA0's func_800564A8 and
    func_80052F54 match only so). */
@@ -79,13 +84,6 @@
     })
 #endif
 
-/* (a << 16) / b, by way of 1 / b (3F8F0's func_8004F764, 280BC's
-   func_80037B28). */
-#define DIV_FIXED16(a, b)                                                           \
-    ((a) > 0 ? ((b) > 0 ? MULU_FIXED16(a, 0x80000000U / ((b) >> 1))                 \
-                        : -MULU_FIXED16(a, 0x80000000U / (-(b) >> 1)))              \
-             : ((b) > 0 ? -MULU_FIXED16(-(a), 0x80000000U / ((b) >> 1))             \
-                        : MULU_FIXED16(-(a), 0x80000000U / (-(b) >> 1))))
 /* |x| without a branch. */
 #define ABS_SHIFT(x) ((((x) >> 31) + (x)) ^ ((x) >> 31))
 

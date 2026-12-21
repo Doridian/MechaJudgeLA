@@ -5,6 +5,7 @@
 #include "119FC.h"
 #include "14FA8.h"
 #include "228E4.h"
+#include "280BC.h"
 #include "2B10C.h"
 #include "2FD70.h"
 #include "30BD0.h"
@@ -18,8 +19,11 @@
 #include "550BC.h"
 #include "game/fixed.h"
 #include "5A31C.h"
+#include "73BA8.h"
 #include "A874.h"
 #include "text0.h"
+
+static UnkStruct_800319D4 *D_8009F6F8; /* the boxes that run a text */
 
 /* Takes a command out of the actor's unkC. */
 void func_8002A5B4(UnkStruct_8002AD58 *arg0, s32 index) {
@@ -2058,40 +2062,570 @@ s32 func_80030960(s32 msg, UnkStruct_80030960 *obj, uintptr_t arg2, s32 arg3) {
     return func_8002AD58(msg, &obj->unk0, arg2, arg3);
 }
 
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_80030AD4);
+s32 func_80030AD4(UnkStruct_80030D3C *obj, UnkStruct_8004D444 *def, s32 arg2) {
+    UnkStruct_80030AD4 *rec;
+    s32 k;
 
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_80030C60);
+    func_8002AD58(2, &obj->unk0, (uintptr_t) def, arg2);
+    rec = (UnkStruct_80030AD4 *) def->unk8;
+    obj->unkA0.unk8 = rec->unk24 * 2;
+    obj->unkA0.unk4 = 0;
+    obj->unkA0.unk0 = rec->unk28 * 2;
+    k = GROUND_KIND(rec->unk2E);
+    obj->unkA0.unk4 = func_80067684(&obj->unkA0, k) + (rec->unk2C << 4);
+    k = GROUND_KIND(rec->unk2F);
+    obj->unk0.unk28.unk4.unk24.unk4 = obj->unk0.unk28.unk34.unk4 = func_80067684(&obj->unk0.unk28.unk4.unk24, k) + (rec->unk36 << 4);
+    obj->unk0.unk28.unk46 = obj->unk0.unk28.unk44 = rec->unk34;
+    obj->unk0.unk28.unk40 = rec->unk34 << 4;
+    obj->unkAD = rec->unk31;
+    obj->unkAE = rec->unk32;
+    if (obj->unk0.unk24 & 0x80000) {
+        obj->unk0.unk28.unk4A &= ~0x10;
+    }
+    obj->unkAC = rec->unk30;
+    obj->unk0.unk24 |= 0xA00011;
+    if (obj->unkAD == 1 && obj->unkAE == 1) {
+        obj->unkAD = 8;
+    }
+    return 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_80030D3C);
+s32 func_80030C60(UnkStruct_80030D3C *obj, UnkStruct_8002AD58 *other, s32 arg2) {
+    if (other->unk16 == 0x12) {
+        other = &((UnkStruct_80035B7C *) other)->unkB4->unk0;
+    }
+    other->unk28.unk4.unk24 = obj->unkA0;
+    func_80010750(&other->unk28.unk4);
+    func_80010234(&other->unk28.unk0->unk34->unk8[other->unk28.unk48].unk0, &other->unk28.unk34, 1);
+    if (other->unk16 == 1) {
+        D_8009FA44[((UnkStruct_80047088 *) other)->unkAC->unkC1] = 300;
+    }
+    if (obj->unk0.unk94 != NULL) {
+        func_80069D68(obj->unk0.unk94, 0, other->unk14 & 0x7FFF, &obj->unk0);
+    }
+    return 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_80030DE0);
+s32 func_80030D3C(s32 msg, UnkStruct_80030D3C *obj, uintptr_t arg2, s32 arg3) {
+    switch (msg) {
+        case 1:
+            return sizeof(UnkStruct_80030D3C);
+        case 2:
+            return func_80030AD4(obj, (UnkStruct_8004D444 *) arg2, arg3);
+        case 0xA:
+            return func_8002F8B8(obj->unkAD, obj->unkAE, (UnkStruct_8002AD58 *) arg2, 0);
+        case 0xB:
+            return func_80030C60(obj, (UnkStruct_8002AD58 *) arg2, arg3);
+        case 3:
+        case 4:
+        case 5:
+        case 6:
+        case 7:
+        case 8:
+        case 9:
+        case 0xC:
+        case 0xD:
+            return 0;
+        default:
+            return func_8002AD58(msg, &obj->unk0, arg2, arg3);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_80031004);
+s32 func_80030DE0(UnkStruct_8003151C *obj, UnkStruct_8004D444 *def, s32 arg2) {
+    UnkStruct_80030DE0 *rec;
+    s32 flat;
+    s32 all;
+    s32 k;
 
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_80031120);
+    func_8002AD58(2, &obj->unk0, (uintptr_t) def, arg2);
+    rec = (UnkStruct_80030DE0 *) def->unk8;
+    obj->unk0.unk28.unk40 = rec->unk24 << 4;
+    obj->unk0.unk28.unk46 = obj->unk0.unk28.unk44 = rec->unk24;
+    obj->unkA1 = rec->unk29;
+    obj->unkA2 = rec->unk2A;
+    obj->unkA4 = 0;
+    obj->unkA0 = rec->unk28;
+    if (obj->unk0.unk16 == 0x26) {
+        obj->unkA8 = NULL;
+        obj->unkAC = rec->unk2C;
+        obj->unkB1 = 1;
+        obj->unkB0 = rec->unk2E - 1;
+        obj->unkB2 = rec->unk32 / 2;
+        obj->unkB4 = rec->unk34 / 2;
+        obj->unkB6 = rec->unk30 / 2;
+        flat = (obj->unkB2 * obj->unkB2 + obj->unkB6 * obj->unkB6) >> 8;
+        all = flat + ((obj->unkB4 * obj->unkB4) >> 8);
+        flat = SquareRoot12(flat) << 2;
+        all = SquareRoot12(all) << 2;
+        obj->unk0.unk28.unk40 = all;
+        obj->unk0.unk28.unk46 = flat >> 4;
+        obj->unk0.unk28.unk44 = rec->unk34 / 2;
+    }
+    if (obj->unk0.unk24 & 0x80000) {
+        obj->unk0.unk28.unk4A &= ~0x10;
+    }
+    k = GROUND_KIND(rec->unk26);
+    obj->unk0.unk28.unk4.unk24.unk4 = obj->unk0.unk28.unk34.unk4 = func_80067684(&obj->unk0.unk28.unk4.unk24, k);
+    obj->unk0.unk24 |= 0xA00011;
+    if (obj->unkA0 & 8) {
+        obj->unkA1 = 7;
+    }
+    return 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_80031238);
+/* Its commands: 0x78 and 0x79, what may enter; 0x7A, on or off. */
+void func_80031004(UnkStruct_8003151C *obj) {
+    s32 i;
+    s32 what;
+    s32 arg;
 
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_800313F0);
+    i = 0;
+    while (i < 4) {
+        what = obj->unk0.unkC[i].unk0;
+        if (what == 0) {
+            break;
+        }
+        arg = obj->unk0.unkC[i].unk1;
+        switch (what) {
+            case 0x78:
+                obj->unkA2 = arg;
+                break;
+            case 0x79:
+                obj->unkA1 = arg;
+                break;
+            case 0x7A:
+                if (arg != 0) {
+                    obj->unkA0 &= ~0x10;
+                    if ((obj->unkA0 & 0x20) && obj->unk0.unk9C != NULL && *obj->unk0.unk9C != 0) {
+                        func_80069D68(obj->unk0.unk9C, 0, -1, &obj->unk0);
+                    }
+                } else {
+                    obj->unkA0 |= 0x10;
+                }
+                break;
+            default:
+                i++;
+                continue;
+        }
+        func_8002A5B4(&obj->unk0, i);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_8003151C);
+s32 func_80031120(UnkStruct_8003151C *obj, UnkStruct_8002AD58 *other, s32 arg2) {
+    UnkStruct_80036624 *shot;
 
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_80031690);
+    obj->unkA4 = D_8009FAA4;
+    if (obj->unkA0 & 8) {
+        shot = (UnkStruct_80036624 *) other;
+        shot->unkC4 = shot->unkC8;
+        shot->unkC8 = &obj->unk0;
+        shot->unkD8 = shot->unkC4->unk8;
+        shot->unkCC = obj->unk0.unk8;
+        shot->unkE0 = 1;
+        shot->unkD4 = 218;
+        shot->unkD2 = 0x100;
+        shot->unk0.unk84 = 0;
+        shot->unk0.unk78.unk0 >>= 1;
+        shot->unk0.unk78.unk4 >>= 1;
+        shot->unk0.unk78.unk8 >>= 1;
+    }
+    if (obj->unkA0 & 1) {
+        other->unk24 |= 0x4000000;
+        func_8004D958(other);
+    }
+    if (obj->unkA0 & 2) {
+        if (obj->unk0.unk94 != NULL) {
+            func_80069D68(obj->unk0.unk94, 0, other->unk14 & 0x7FFF, &obj->unk0);
+        }
+    } else {
+        func_8004D958(&obj->unk0);
+    }
+    return 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_800317BC);
+/* Whether the actor is in its box, which its matrix turns. */
+s32 func_80031238(UnkStruct_8003151C *obj, UnkStruct_8002AD58 *other) {
+    UnkStruct_800188D0 m;
+    UnkStruct_80044610 d;
+    UnkStruct_8003CF6C *a;
+    UnkStruct_8003CF6C *b;
+    s32 r;
 
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_8003190C);
+    a = &obj->unk0.unk28;
+    b = &other->unk28;
+    r = (a->unk46 + b->unk46) << 4;
+    if (ABS_SHIFT(a->unk34.unk0 - b->unk34.unk0) > r || ABS_SHIFT(a->unk34.unk8 - b->unk34.unk8) > r
+        || ABS_SHIFT(a->unk34.unk4 - b->unk34.unk4) > (a->unk44 + b->unk44) << 4) {
+        return 0;
+    }
+    func_80019470(&other->unk28.unk4.unk0, &m);
+    d.unk0 = b->unk34.unk0 - a->unk4.unk24.unk0;
+    d.unk4 = b->unk34.unk4 - a->unk4.unk24.unk4;
+    d.unk8 = b->unk34.unk8 - a->unk4.unk24.unk8;
+    func_80010820(&m);
+    func_8001006C(&d, &d, 1);
+    r = b->unk46;
+    if (ABS_SHIFT(d.unk0 >> 4) > r + obj->unkB2) {
+        return 0;
+    }
+    if (ABS_SHIFT(d.unk8 >> 4) > r + obj->unkB6) {
+        return 0;
+    }
+    return ABS_SHIFT(d.unk4 >> 4) <= obj->unkB4 + b->unk44;
+}
 
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_80031984);
+void func_800313F0(UnkStruct_8003151C *obj) {
+    UnkStruct_8002AD58 *on;
 
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_80031990);
+    if (obj->unkB1 != 0) {
+        obj->unkB1 = 0;
+        on = func_8004D69C(obj->unkAC);
+        if (on != NULL) {
+            obj->unkA8 = on;
+            obj->unkAC = on->unk8;
+        }
+    }
+    on = obj->unkA8;
+    if (on != NULL && on->unk8 == obj->unkAC) {
+        obj->unk0.unk28.unk4.unk0.unk0[0].unk0 = on->unk28.unk4.unk0.unk0[0].unk0;
+        obj->unk0.unk28.unk4.unk0.unk0[0].unk4 = on->unk28.unk4.unk0.unk0[0].unk4;
+        obj->unk0.unk28.unk4.unk0.unk0[0].unk8 = on->unk28.unk4.unk0.unk0[0].unk8;
+        obj->unk0.unk28.unk4.unk0.unk0[1].unk0 = on->unk28.unk4.unk0.unk0[1].unk0;
+        obj->unk0.unk28.unk4.unk0.unk0[1].unk4 = on->unk28.unk4.unk0.unk0[1].unk4;
+        obj->unk0.unk28.unk4.unk0.unk0[1].unk8 = on->unk28.unk4.unk0.unk0[1].unk8;
+        obj->unk0.unk28.unk4.unk0.unk0[2].unk0 = on->unk28.unk4.unk0.unk0[2].unk0;
+        obj->unk0.unk28.unk4.unk0.unk0[2].unk4 = on->unk28.unk4.unk0.unk0[2].unk4;
+        obj->unk0.unk28.unk4.unk0.unk0[2].unk8 = on->unk28.unk4.unk0.unk0[2].unk8;
+        if (obj->unkB0 < 0) {
+            obj->unk0.unk28.unk4.unk24 = on->unk28.unk4.unk24;
+        } else {
+            func_80017668(&on->unk28, obj->unkB0, &obj->unk0.unk28.unk4.unk24);
+        }
+        obj->unk0.unk28.unk34 = obj->unk0.unk28.unk4.unk24;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_800319D4);
+s32 func_8003151C(s32 msg, UnkStruct_8003151C *obj, uintptr_t arg2, s32 arg3) {
+    s32 yes;
 
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_80031B40);
+    switch (msg) {
+        case 1:
+            return sizeof(UnkStruct_8003151C);
+        case 2:
+            return func_80030DE0(obj, (UnkStruct_8004D444 *) arg2, arg3);
+        case 0xA:
+            if (obj->unkA0 & 0x10) {
+                return 0;
+            }
+            yes = func_8002F8B8(obj->unkA1, obj->unkA2, (UnkStruct_8002AD58 *) arg2, (obj->unkA0 >> 2) & 1);
+            if (yes) {
+                if (obj->unk0.unk16 == 0x26) {
+                    yes = func_80031238(obj, (UnkStruct_8002AD58 *) arg2);
+                }
+                if (yes && obj->unkA4 == D_8009FAA4 && (obj->unkA0 & 4)) {
+                    yes = 0;
+                }
+            }
+            return yes;
+        case 0xB:
+            return func_80031120(obj, (UnkStruct_8002AD58 *) arg2, arg3);
+        case 6:
+            if (obj->unk0.unkC[0].unk0 != 0) {
+                func_80031004(obj);
+            }
+            if (obj->unk0.unk16 == 0x26) {
+                func_800313F0(obj);
+            }
+            return 0;
+        case 3:
+        case 4:
+        case 5:
+        case 7:
+        case 8:
+        case 9:
+        case 0xC:
+        case 0xD:
+            return 0;
+        default:
+            return func_8002AD58(msg, &obj->unk0, arg2, arg3);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_80031BEC);
+/* What is left where an actor was: a still model (73BA8), or, without room
+   for one or without the actor's flag 0x1000, a kind 0x17. */
+void func_80031690(UnkStruct_8002AD58 *obj) {
+    UnkStruct_8004D444 def;
+    UnkStruct_800317BC rec;
+    UnkStruct_80083A10 still;
 
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_80031C74);
+    if (obj->unk24 & 0x1000) {
+        still.unk1D = 0;
+        still.unk1E = 0;
+        still.unk22 = 0;
+        still.unk0.unk1 = obj->unk8 + 0x10000;
+        if ((u8) func_80083A10(&still, obj->unk74, obj->unk24 & 0x800 ? -1 : 18000, &obj->unk28.unk4)) {
+            return;
+        }
+    }
+    def.unk0 = func_8003190C;
+    def.unk4 = NULL;
+    def.unk8 = &rec.unk0;
+    def.unkC = NULL;
+    rec.unk0.unk4 = 0x17;
+    rec.unk0.unk21 = 0;
+    rec.unk0.unk20 = 0;
+    rec.unk0.unk0.unk1 = 0;
+    rec.unk0.unk1D = 0;
+    rec.unk0.unk1E = 0;
+    rec.unk0.unk1F = 0;
+    rec.unk0.unk22 = 0;
+    rec.unk0.unk23 = 0;
+    rec.unk0.unk18 = 0;
+    rec.unk0.unk1A = 0;
+    rec.unk28 = &obj->unk28.unk4;
+    rec.unk0.unk14 = 0xD1;
+    rec.unk24 = obj->unk74;
+    if (obj->unk24 & 0x1000) {
+        rec.unk0.unk14 = 0xD5;
+    } else {
+        rec.unk0.unk14 = 0xD1;
+    }
+    rec.unk0.unk8 = obj->unk28.unk4.unk24;
+    func_8004D4D4(&def);
+}
 
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_80031DE8);
+void func_800317BC(UnkStruct_8002AD58 *obj, UnkStruct_8004D444 *def, s32 arg2) {
+    UnkStruct_800317BC *rec;
+
+    func_8002AD58(2, obj, (uintptr_t) def, arg2);
+    rec = (UnkStruct_800317BC *) def->unk8;
+    func_80013BD8(&obj->unk28, rec->unk24, 0);
+    obj->unk28.unk4.unk0.unk0[0].unk0 = rec->unk28->unk0.unk0[0].unk0;
+    obj->unk28.unk4.unk0.unk0[0].unk4 = rec->unk28->unk0.unk0[0].unk4;
+    obj->unk28.unk4.unk0.unk0[0].unk8 = rec->unk28->unk0.unk0[0].unk8;
+    obj->unk28.unk4.unk0.unk0[1].unk0 = rec->unk28->unk0.unk0[1].unk0;
+    obj->unk28.unk4.unk0.unk0[1].unk4 = rec->unk28->unk0.unk0[1].unk4;
+    obj->unk28.unk4.unk0.unk0[1].unk8 = rec->unk28->unk0.unk0[1].unk8;
+    obj->unk28.unk4.unk0.unk0[2].unk0 = rec->unk28->unk0.unk0[2].unk0;
+    obj->unk28.unk4.unk0.unk0[2].unk4 = rec->unk28->unk0.unk0[2].unk4;
+    obj->unk28.unk4.unk0.unk0[2].unk8 = rec->unk28->unk0.unk0[2].unk8;
+    obj->unk78 = obj->unk28.unk4.unk0.unk0[2];
+    func_80010750(&obj->unk28.unk4);
+    func_80010234(&obj->unk28.unk0->unk34->unk8[obj->unk28.unk48].unk0, &obj->unk28.unk34, 1);
+}
+
+s32 func_8003190C(s32 msg, UnkStruct_8002AD58 *obj, uintptr_t arg2, s32 arg3) {
+    switch ((u32) msg) {
+        case 1:
+            return sizeof(UnkStruct_8002AD58);
+        case 2:
+            func_800317BC(obj, (UnkStruct_8004D444 *) arg2, arg3);
+        case 4:
+            return 0;
+        case 6:
+            return 0;
+    }
+    return func_8002AD58(msg, obj, arg2, arg3);
+}
+
+void func_80031984(void) {
+    D_8009F6F8 = NULL;
+}
+
+void func_80031990(void) {
+    UnkStruct_800319D4 *box;
+    UnkStruct_800319D4 *next;
+
+    for (box = D_8009F6F8; box != NULL; box = next) {
+        next = box->unk24;
+        func_800181D4(box);
+    }
+    D_8009F6F8 = NULL;
+}
+
+void func_800319D4(UnkStruct_80019C38 *entry) {
+    UnkStruct_800319D4_2 *rec;
+    UnkStruct_800319D4 *box;
+    s32 k;
+
+    rec = (UnkStruct_800319D4_2 *) (func_80019C38(entry->unk0, entry->unk20, 0x74414354, entry->unk1C) - 4);
+    box = func_80017EBC(sizeof(UnkStruct_800319D4), 3);
+    box->unk24 = D_8009F6F8;
+    D_8009F6F8 = box;
+    box->unk18 = entry->unk24;
+    box->unk8 = rec->unk0;
+    box->unk0 = rec->unk8.unk0 >> 8;
+    box->unk4 = rec->unk8.unk8 >> 8;
+    k = GROUND_KIND(rec->unk1A);
+    box->unk2 = func_80067684(&rec->unk8, k) >> 8;
+    box->unkC = rec->unk16 / 2;
+    box->unkE = rec->unk18 / 2;
+    box->unk10 = rec->unk14 / 2;
+    box->unk12 = rec->unk1C;
+    box->unk14 = rec->unk1B;
+    box->unk1C = NULL;
+    box->unk20 = -1;
+    box->unk15 = 0;
+    box->unk16 = func_80019668() & 0xFF;
+    func_800181D4(entry);
+}
+
+/* Whether a circle touches a box of flag 0x40. */
+s32 func_80031B40(UnkStruct_80044610 *pos, s32 radius) {
+    UnkStruct_800319D4 *box;
+    s32 found;
+    s32 d;
+
+    found = 0;
+    for (box = D_8009F6F8; box != NULL; box = box->unk24) {
+        if (box->unk14 & 0x40) {
+            d = pos->unk0 - (box->unk0 << 8);
+            if (ABS_SHIFT(d) - radius <= box->unkC << 4) {
+                d = pos->unk8 - (box->unk4 << 8);
+                if (ABS_SHIFT(d) - radius <= box->unk10 << 4) {
+                    found = 1;
+                    break;
+                }
+            }
+        }
+    }
+    return found;
+}
+
+/* Command 0x7C of the box `key`: on (1), off (0) or gone. */
+void func_80031BEC(s32 key, s32 what, s32 arg) {
+    UnkStruct_800319D4 *box;
+
+    for (box = D_8009F6F8; box != NULL; box = box->unk24) {
+        if (box->unk8 == key) {
+            if (what == 0x7C) {
+                if (arg == 1) {
+                    box->unk16 = 0;
+                    box->unk14 &= ~0x10;
+                } else if (arg == 0) {
+                    box->unk14 |= 0x10;
+                } else {
+                    box->unk15 = 1;
+                }
+            }
+            return;
+        }
+    }
+}
+
+/* Runs the box's text if the actor is in it: whether the box goes. */
+u8 func_80031C74(UnkStruct_800319D4 *box, UnkStruct_8002AD58 *actor) {
+    s32 r;
+    s32 d;
+
+    r = actor->unk28.unk40;
+    d = (box->unk0 << 8) - actor->unk28.unk4.unk24.unk0;
+    if (ABS_SHIFT(d) - r - (box->unkC << 4) >= 0) {
+        return 0;
+    }
+    d = (box->unk4 << 8) - actor->unk28.unk4.unk24.unk8;
+    if (ABS_SHIFT(d) - r - (box->unk10 << 4) >= 0) {
+        return 0;
+    }
+    d = (box->unk2 << 8) - actor->unk28.unk4.unk24.unk4;
+    if (ABS_SHIFT(d) - r - (box->unkE << 4) >= 0) {
+        return 0;
+    }
+    if (actor->unk16 == 1 && (box->unk14 & 4) && ((UnkStruct_80047088 *) actor)->unkAC->unk3C.unk4 != 0) {
+        return 0;
+    }
+    if (box->unk18 != NULL) {
+        func_80069D68(box->unk18, 0, actor->unk14 & 0x7FFF, NULL);
+    }
+    if (actor->unk16 != 1 && (box->unk14 & 1)) {
+        actor->unk24 |= 0x4000000;
+        func_8004D958(actor);
+    }
+    return !(box->unk14 & 2);
+}
+
+void func_80031DE8(s32 dt) {
+    UnkStruct_800319D4 *box;
+    UnkStruct_800319D4 *last;
+    UnkStruct_8002AD58 *actor;
+    UnkStruct_8002AD58 *near;
+    s32 i;
+    s32 dz;
+    s32 dx;
+    s32 least;
+    s32 dist;
+
+    last = NULL;
+    for (box = D_8009F6F8; box != NULL;) {
+        if (box->unk15 != 0) {
+            goto gone;
+        }
+        if (!(box->unk14 & 0x10)) {
+            if (box->unk12 != -1) {
+                if (box->unk1C != NULL && box->unk20 != box->unk1C->unk8) {
+                    box->unk1C = NULL;
+                    box->unk16 = 600;
+                    goto next;
+                }
+                if (box->unk16 < dt) {
+                    near = NULL;
+                    for (i = 0; i < D_800A8F90.unk0; i++) {
+                        actor = D_800A8F90.unk8[i];
+                        if (actor->unk8 > 0 && actor->unk14 == box->unk12 && actor->unk16 != 0x15 && actor->unk16 != 0x12) {
+                            dz = actor->unk28.unk4.unk24.unk0 - (box->unk0 << 8);
+                            dz = ABS_SHIFT(dz);
+                            dx = actor->unk28.unk4.unk24.unk8 - (box->unk4 << 8);
+                            dx = ABS_SHIFT(dx);
+                            dist = dz + (dx - (dx < dz ? dx : dz) / 2);
+                            if (near == NULL || dist < least) {
+                                near = actor;
+                                least = dist;
+                            }
+                        }
+                    }
+                    if (box->unk1C != near) {
+                        box->unk1C = near;
+                        if (near != NULL) {
+                            box->unk20 = near->unk8;
+                        }
+                    }
+                    box->unk16 += 600 + (func_80019668() & 0x3F);
+                    if (near == NULL) {
+                        goto next;
+                    }
+                    box->unk16 += 600;
+                }
+                near = box->unk1C;
+                box->unk16 -= dt;
+            } else {
+                i = 0;
+            again:
+                near = &D_8009FA58[i]->unk0;
+            }
+            if (near != NULL && func_80031C74(box, near)) {
+            gone:
+                if (last != NULL) {
+                    last->unk24 = box->unk24;
+                } else {
+                    D_8009F6F8 = box->unk24;
+                }
+                func_800181D4(box);
+                box = last;
+            } else if (box->unk12 == -1) {
+                i++;
+                while (i < 2) {
+                    if (D_8009FA58[i] != NULL) {
+                        goto again;
+                    }
+                    i++;
+                }
+            }
+        }
+    next:
+        last = box;
+        if (box == NULL) {
+            break;
+        }
+        box = box->unk24;
+    }
+}

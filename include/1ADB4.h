@@ -309,6 +309,124 @@ typedef struct UnkStruct_8002C584_108 {
 } UnkStruct_8002C584_108;
 SIZE_CHECK(UnkStruct_8002C584_108, 0x2C);
 
+/* What moves what touches it to another place (kind 0x1D; its handler is
+   func_80030D3C, func_80030AD4 sets it up from an UnkStruct_80030AD4). */
+typedef struct UnkStruct_80030D3C {
+    UnkStruct_8002AD58 unk0;
+    UnkStruct_80044610 unkA0; /* the other place */
+    u8 unkAC; /* 1: only a player it was made for ... (func_80030AD4) */
+    u8 unkAD; /* whom it moves (func_8002F8B8) */
+    s16 unkAE;
+} UnkStruct_80030D3C;
+SIZE_CHECK(UnkStruct_80030D3C, 0xB0);
+
+/* What an UnkStruct_80030D3C is made from. */
+typedef struct UnkStruct_80030AD4 {
+    UnkStruct_8002A5F4 unk0;
+    s32 unk24; /* the other place: x, z (/ 2) */
+    s32 unk28;
+    s16 unk2C; /* and how high above the ground (x 16) */
+    s8 unk2E; /* the ground there (GROUND_KIND) */
+    u8 unk2F; /* the ground it is on */
+    u8 unk30; /* its unkAC to unkAE */
+    u8 unk31;
+    s16 unk32;
+    s16 unk34; /* its radius */
+    s16 unk36; /* how high above the ground (x 16) */
+} UnkStruct_80030AD4;
+SIZE_CHECK(UnkStruct_80030AD4, 0x38);
+
+/* A place that something enters (kinds 0xE and 0x26; their handler is
+   func_8003151C, func_80030DE0 sets it up from an UnkStruct_80030DE0): it
+   runs its text, or goes off itself.  A kind 0x26 is a box, on another
+   actor. */
+typedef struct UnkStruct_8003151C {
+    UnkStruct_8002AD58 unk0;
+    /* flags: 1, what enters goes; 2, its unk94 runs (else it goes itself);
+       4, once a frame; 8, a shot turns back to whose it is; 0x10, off
+       (command 0x7A); 0x20, its unk9C runs as it goes on */
+    u8 unkA0;
+    u8 unkA1; /* what may enter (func_8002F8B8) */
+    s16 unkA2;
+    s32 unkA4; /* D_8009FAA4 as something last did */
+    UnkStruct_8002AD58 *unkA8; /* kind 0x26: what it is on */
+    s32 unkAC; /* its key (3D084's func_8004D69C), then its unk8 */
+    s8 unkB0; /* which of its model's vertices, negative: its middle */
+    s8 unkB1; /* 1: unkAC is still a key */
+    s16 unkB2; /* half its box */
+    s16 unkB4;
+    s16 unkB6;
+} UnkStruct_8003151C;
+SIZE_CHECK(UnkStruct_8003151C, 0xB8);
+
+/* What an UnkStruct_8003151C is made from. */
+typedef struct UnkStruct_80030DE0 {
+    UnkStruct_8002A5F4 unk0;
+    s16 unk24; /* its radius */
+    s16 unk26; /* the ground it is on (GROUND_KIND) */
+    u8 unk28; /* its unkA0 to unkA2 */
+    u8 unk29;
+    s16 unk2A;
+    s16 unk2C; /* its unkAC */
+    u8 unk2E; /* its unkB0 + 1 */
+    u8 unk2F;
+    s16 unk30; /* its box: x, z, y */
+    s16 unk32;
+    s16 unk34;
+    u8 unk36[2];
+} UnkStruct_80030DE0;
+SIZE_CHECK(UnkStruct_80030DE0, 0x38);
+
+/* What func_80031690 leaves where an actor was (kind 0x17; its handler is
+   func_8003190C) is made from: a model and its matrix. */
+typedef struct UnkStruct_800317BC {
+    UnkStruct_8002A5F4 unk0;
+    UnkStruct_8003CDAC *unk24;
+    UnkStruct_8009AA38 *unk28;
+} UnkStruct_800317BC;
+SIZE_CHECK(UnkStruct_800317BC, 0x2C);
+
+/* A box that runs a text when something enters it, not an actor
+   (D_8009F6F8's list; func_800319D4 makes one from an UnkStruct_800319D4_2
+   of the mission). */
+typedef struct UnkStruct_800319D4 {
+    s16 unk0; /* its middle (/ 256) */
+    s16 unk2;
+    s16 unk4;
+    u8 unk6[2];
+    s32 unk8; /* its key */
+    s16 unkC; /* its half size (/ 16) */
+    s16 unkE;
+    s16 unk10;
+    s16 unk12; /* an actor's unk14, -1: the players' */
+    /* flags: 1, what enters goes; 2, it stays; 4, only a player whose
+       unkAC's unk3C.unk4 is 0; 0x10, off (func_80031BEC);
+       0x40, func_80031B40 finds it */
+    u8 unk14;
+    u8 unk15; /* 1: it goes */
+    u16 unk16; /* how long until it looks again */
+    u8 *unk18; /* its text (5A31C's func_80069D68) */
+    UnkStruct_8002AD58 *unk1C; /* the nearest of unk12's, or NULL */
+    s32 unk20; /* its unk8 */
+    struct UnkStruct_800319D4 *unk24; /* the next */
+} UnkStruct_800319D4;
+SIZE_CHECK(UnkStruct_800319D4, 0x28);
+
+/* What an UnkStruct_800319D4 is made from. */
+typedef struct UnkStruct_800319D4_2 {
+    s32 unk0; /* its unk8 */
+    u8 unk4[4];
+    UnkStruct_80044610 unk8; /* its middle */
+    s16 unk14; /* its size: x, z, y */
+    s16 unk16;
+    s16 unk18;
+    s8 unk1A; /* the ground it is on (GROUND_KIND) */
+    u8 unk1B; /* its unk14 */
+    s16 unk1C; /* its unk12 */
+    u8 unk1E[2];
+} UnkStruct_800319D4_2;
+SIZE_CHECK(UnkStruct_800319D4_2, 0x20);
+
 /* (The ground an actor stands on, for 550BC's func_80067684: -1, -2 or
    from 0, as a record has it.) */
 #define GROUND_KIND(k) ((k) == 0 ? -1 : (k) == 1 ? -2 : (k) - 2)
@@ -326,8 +444,6 @@ s32 func_8002AD58(s32 msg, UnkStruct_8002AD58 *obj, uintptr_t arg2, s32 arg3);
 /* The handler of the actors of kind `kind` (48F14's func_80060E74 makes
    it an UnkStruct_8004D444's). */
 s32 (*func_8002AE54(u8 kind))(s32, UnkStruct_8002AD58 *, uintptr_t, s32);
-/* (3D084's func_8004DC64, for message 0x7C.) */
-void func_80031BEC(s32 key, s32 what, s32 arg);
 void func_8002C584(UnkStruct_8002D664 *obj, UnkStruct_8004D444 *def, s32 arg2);
 void func_8002CB20(UnkStruct_8002D664 *obj);
 s32 func_8002CC30(UnkStruct_8002D664 *obj, s32 dt);
@@ -356,6 +472,25 @@ void func_800302E8(UnkStruct_80030960 *obj, uintptr_t arg1, s32 arg2);
 void func_80030498(UnkStruct_80030960 *obj, UnkStruct_8002AD58 *other);
 s32 func_800306A0(UnkStruct_80030960 *obj, s32 dt);
 s32 func_80030960(s32 msg, UnkStruct_80030960 *obj, uintptr_t arg2, s32 arg3);
+s32 func_80030AD4(UnkStruct_80030D3C *obj, UnkStruct_8004D444 *def, s32 arg2);
+s32 func_80030C60(UnkStruct_80030D3C *obj, UnkStruct_8002AD58 *other, s32 arg2);
+s32 func_80030D3C(s32 msg, UnkStruct_80030D3C *obj, uintptr_t arg2, s32 arg3);
+s32 func_80030DE0(UnkStruct_8003151C *obj, UnkStruct_8004D444 *def, s32 arg2);
+void func_80031004(UnkStruct_8003151C *obj);
+s32 func_80031120(UnkStruct_8003151C *obj, UnkStruct_8002AD58 *other, s32 arg2);
+s32 func_80031238(UnkStruct_8003151C *obj, UnkStruct_8002AD58 *other);
+void func_800313F0(UnkStruct_8003151C *obj);
+s32 func_8003151C(s32 msg, UnkStruct_8003151C *obj, uintptr_t arg2, s32 arg3);
 void func_80031690(UnkStruct_8002AD58 *obj);
+void func_800317BC(UnkStruct_8002AD58 *obj, UnkStruct_8004D444 *def, s32 arg2);
+s32 func_8003190C(s32 msg, UnkStruct_8002AD58 *obj, uintptr_t arg2, s32 arg3);
+void func_80031984(void);
+void func_80031990(void);
+void func_800319D4(UnkStruct_80019C38 *entry);
+s32 func_80031B40(UnkStruct_80044610 *pos, s32 radius);
+/* (3D084's func_8004DC64, for message 0x7C.) */
+void func_80031BEC(s32 key, s32 what, s32 arg);
+u8 func_80031C74(UnkStruct_800319D4 *box, UnkStruct_8002AD58 *actor);
+void func_80031DE8(s32 dt);
 
 #endif /* OBJ_1ADB4_H */

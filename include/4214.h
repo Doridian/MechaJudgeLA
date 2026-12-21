@@ -33,6 +33,7 @@ extern UnkStruct_8009AA38 D_8009AA38;
 
 /* In the .sbss after 4214's (its owner not known yet). */
 extern volatile s32 D_8009FA2C; /* a count of frames, read twice in a row (356F8's func_800462D0) */
+extern s16 D_8009FA44[2]; /* one per player: 300 as 1ADB4's func_80030C60 moves it */
 extern struct UnkStruct_80047088 *D_8009FA58[2]; /* one per player (356F8's func_80047554) */
 
 /* Two buffers of 0x34-byte and 0x1C-byte slots for the GPU's primitives,

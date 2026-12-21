@@ -122,7 +122,8 @@ typedef struct UnkStruct_800471C4 {
     s16 unkDC;
     u8 unkDE; /* not 0: 48F14's func_80058D78 does less, and clears it */
     u8 unkDF; /* func_800579D4 clears it */
-    UnkStruct_80044610 unkE0; /* added to its place once (func_80055988) */
+    UnkStruct_80044610 unkE0; /* added to its place once (func_80055988; 280BC's
+                                 func_8003A160 pushes it) */
     UnkStruct_800518A8 unkEC;
     s16 unk174[2]; /* counted down: each of unk178 kicks back; 0x84 when
                        the second weapon fires (5A31C's func_8006ACB0) */
