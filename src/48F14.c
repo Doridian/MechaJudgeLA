@@ -32,10 +32,12 @@
 
 /* Commons ($gp-relative, in the .sbss after 3D084's). */
 #if VERSION_US
-/* one per player: a demo's run's unk2 << 16 (func_80059DB8); in eu and
-   de they are elsewhere, and func_80059DB8 reaches them with lui */
+/* one per player: a demo's run's unk2 << 16 (func_80059DB8).  In eu and
+   de another object's array (below) */
 s32 D_8009F7C0;
 s32 D_8009F7C4;
+#else
+extern s32 D_8009F7C0[2];
 #endif
 UnkStruct_80059BFC *D_8009F7D0; /* the demo (func_80059BFC) */
 static UnkStruct_8005A654 **D_8009F7D8; /* the strips func_8005A414 loads */
@@ -644,15 +646,17 @@ void func_80059BFC(s32 players, s32 seed, char *name) {
 void func_80059DB0(char *name) {
 }
 
-/* eu and de: D_8009F7C0 and D_8009F7C4 are not $gp-relative (above) */
-#if VERSION_US
 s32 func_80059DB8(void) {
     UnkStruct_80059BFC *demo;
     UnkStruct_80059DB8 *run;
     UnkStruct_80059DB8_2 *run2;
     s32 i;
 
+#if VERSION_US
     if (D_8009F7C0 != 0 || D_8009F7C4 != 0) {
+#else
+    if (D_8009F7C0[0] != 0 || D_8009F7C0[1] != 0) {
+#endif
         return -1;
     }
     demo = D_8009F7D0;
@@ -666,7 +670,9 @@ s32 func_80059DB8(void) {
             demo->unk14[i] = run;
         }
         run->unk0--;
-#ifdef TARGET_PC
+#if !VERSION_US
+        D_8009F7C0[i] = run->unk2 << 16;
+#elif defined(TARGET_PC)
         *(i == 0 ? &D_8009F7C0 : &D_8009F7C4) = run->unk2 << 16;
 #else
         /* fake: indexes past D_8009F7C0 into D_8009F7C4, the next word.
@@ -684,9 +690,6 @@ s32 func_80059DB8(void) {
     run2->unk0--;
     return run2->unk1;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/48F14", func_80059DB8);
-#endif
 
 /* The original counts D_8009FA94's words from its start, with the player's
    number added first (addiu 0x21; sll 2; addu): not &unk84[player]. */
