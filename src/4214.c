@@ -226,13 +226,26 @@ s32 D_8009F5AC;
    it). */
 u16 *D_8009F5B0;
 
-/* COPY_ROTATION (4214.h) and the place after it. */
+/* A vector's word i, as an s32[3]'s (func_80016A64, func_80017058): the
+   loads and stores of their eye are ordered so, not as a struct's. */
+#define AXIS(v, i) (((s32 *) &(v))[i])
+
+/* A matrix and its place copied, both as s32[12]s (as COPY_ROTATION in
+   4214.h, which copies the rotation alone). */
 #define COPY_MATRIX(dst, src)                                                  \
     {                                                                          \
-        COPY_ROTATION((dst)->unk0.unk0, (src));                                \
-        (dst)->unk24.unk0 = (src)[9];                                          \
-        (dst)->unk24.unk4 = (src)[10];                                         \
-        (dst)->unk24.unk8 = (src)[11];                                         \
+        (dst)[0] = (src)[0];                                                   \
+        (dst)[1] = (src)[1];                                                   \
+        (dst)[2] = (src)[2];                                                   \
+        (dst)[3] = (src)[3];                                                   \
+        (dst)[4] = (src)[4];                                                   \
+        (dst)[5] = (src)[5];                                                   \
+        (dst)[6] = (src)[6];                                                   \
+        (dst)[7] = (src)[7];                                                   \
+        (dst)[8] = (src)[8];                                                   \
+        (dst)[9] = (src)[9];                                                   \
+        (dst)[10] = (src)[10];                                                 \
+        (dst)[11] = (src)[11];                                                 \
     }
 
 void func_80013A14(void) {
@@ -418,8 +431,7 @@ void func_80014164(UnkStruct_8003B144 *where, UnkStruct_8009AA38 *in, UnkStruct_
     out->unk24.unk8 += view->unk24.unk8;
 }
 
-#ifdef NON_MATCHING
-/* 49 differing words (us 49, eu 49, de 49): the matrices' copy, its registers one apart and the base built late */
+/* An instance whose parts each go somewhere else (2B10C's kind 4's pieces). */
 void func_8001428C(UnkStruct_8003CF6C *inst, UnkStruct_8003B144 *where) {
     UnkStruct_8009AA38 m;
     UnkStruct_8009AA38 view;
@@ -428,37 +440,21 @@ void func_8001428C(UnkStruct_8003CF6C *inst, UnkStruct_8003B144 *where) {
     UnkStruct_8001047C *screen;
     u8 *clip;
     s32 i;
-    s32 *src;
-    UnkStruct_8009AA38 *mats;
-    SVECTOR *normals;
 
     model = inst->unk0;
     func_800178DC(&inst->unk4, &view);
     clip = D_8009F57C;
     screen = D_8009F578;
-    mats = D_800A0300;
-    src = (s32 *) &D_8009AA38;
-    mats->unk0.unk0[0].unk4 = src[1];
-    mats->unk0.unk0[0].unk8 = src[2];
-    mats->unk0.unk0[1].unk0 = src[3];
-    mats->unk0.unk0[1].unk4 = src[4];
-    mats->unk0.unk0[1].unk8 = src[5];
-    mats->unk0.unk0[2].unk0 = src[6];
-    mats->unk0.unk0[2].unk4 = src[7];
-    mats->unk0.unk0[2].unk8 = src[8];
-    mats->unk24.unk0 = src[9];
-    mats->unk24.unk4 = src[10];
-    mats->unk24.unk8 = src[11];
-    mats->unk0.unk0[0].unk0 = src[0];
+    COPY_MATRIX((s32 *) &D_800A0300[0], (s32 *) &D_8009AA38);
     part = model->unk14;
     D_8009F570 = D_8009FAE0;
-    D_800A02F0 = D_800A02E0;
     D_8009F574 = model->unk1C->unk4[0]->unk4;
+    D_800A02F0 = D_800A02E0;
     func_80013ECC(&D_800A02F0);
     for (;;) {
         i = part->unk0;
         func_80013CB8(i, part, model->unk18, inst->unk48);
-        func_80014164(where, &mats[i], &m, &view);
+        func_80014164(where, &D_800A0300[i], &m, &view);
         func_80010750(&m);
         func_8001010C(&model->unk20->unk4[0]->unk4[part->unk1], &D_8009FAE0[part->unk1], part->unk2);
         func_8001047C(&model->unk1C->unk4[0]->unk4[part->unk3], &screen[part->unk3], &clip[part->unk3],
@@ -470,9 +466,6 @@ void func_8001428C(UnkStruct_8003CF6C *inst, UnkStruct_8003B144 *where) {
         where++;
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/4214", func_8001428C);
-#endif
 
 INCLUDE_ASM("asm/nonmatchings/4214", func_80014490);
 
@@ -507,8 +500,6 @@ INCLUDE_ASM("asm/nonmatchings/4214", func_80015F38);
 
 INCLUDE_ASM("asm/nonmatchings/4214", func_800164F4);
 
-#ifdef NON_MATCHING
-/* 32 differing words (us 32, eu 32, de 32): the eye's vector, its loads and subtractions scheduled apart; the swap's order */
 void func_80016A64(UnkStruct_8003CF6C *inst, s32 arg1, s32 groups) {
     UnkStruct_800188D0 rot;
     UnkStruct_80015830 ctx;
@@ -520,6 +511,7 @@ void func_80016A64(UnkStruct_8003CF6C *inst, s32 arg1, s32 groups) {
     SVECTOR *verts;
     s32 depth;
     s32 n;
+    s32 group;
     u8 flags;
 
     verts = NULL;
@@ -539,20 +531,21 @@ void func_80016A64(UnkStruct_8003CF6C *inst, s32 arg1, s32 groups) {
         verts = D_8009F574;
         func_80019470(&inst->unk4.unk0, &rot);
         func_80010820(&rot);
-        ctx.unk18.unk4 = D_8009F9E4->unk0.unk4 - inst->unk4.unk24.unk4;
-        ctx.unk18.unk0 = D_8009F9E4->unk0.unk0 - inst->unk4.unk24.unk0;
-        ctx.unk18.unk8 = D_8009F9E4->unk0.unk8 - inst->unk4.unk24.unk8;
+        AXIS(ctx.unk18, 0) = D_8009F9E4->unk0.unk0 - inst->unk4.unk24.unk0;
+        AXIS(ctx.unk18, 1) = D_8009F9E4->unk0.unk4 - inst->unk4.unk24.unk4;
+        AXIS(ctx.unk18, 2) = D_8009F9E4->unk0.unk8 - inst->unk4.unk24.unk8;
         func_8001006C(&ctx.unk18, &ctx.unk18, 1);
         func_80010820(&inst->unk4.unk0);
         ctx.unk24 = D_800A8EA4;
-        ctx.unk18.unk8 >>= 2;
-        ctx.unk18.unk0 >>= 2;
         ctx.unk15 = (model->unkC.unk0 >> 28) & 2;
+        ctx.unk18.unk0 >>= 2;
         ctx.unk18.unk4 >>= 2;
+        ctx.unk18.unk8 >>= 2;
     }
     ctx.unk14 = arg1;
     for (n = model->unk24->unk0; n > 0; n--) {
-        if (((1 << ((poly->unk0 >> 12) & 7)) & groups) && func_80015B68(poly, &ctx, sizes, depth) != 0) {
+        group = 1 << ((poly->unk0 >> 12) & 7);
+        if ((groups & group) && func_80015B68(poly, &ctx, sizes, depth) != 0) {
             if (((poly->unk0 >> 15) & 1)) {
                 func_80016E6C(poly, &ctx, normals, verts);
             }
@@ -561,9 +554,6 @@ void func_80016A64(UnkStruct_8003CF6C *inst, s32 arg1, s32 groups) {
         poly++;
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/4214", func_80016A64);
-#endif
 
 /* A corner's texture coordinates from its normal n and where the eye is
    (16ths, in the model's space): the eye's direction (d) reflected about n
@@ -633,8 +623,6 @@ void func_80016E6C(UnkStruct_8003A9A0 *poly, UnkStruct_80015830 *ctx, SVECTOR *n
     }
 }
 
-#ifdef NON_MATCHING
-/* 32 differing words (us 32, eu 32, de 32): as func_80016A64's, the eye's vector and the swap */
 void func_80017058(UnkStruct_8003CF6C *inst, u32 *mask, s32 groups) {
     UnkStruct_800188D0 rot;
     UnkStruct_80015830 ctx;
@@ -646,6 +634,7 @@ void func_80017058(UnkStruct_8003CF6C *inst, u32 *mask, s32 groups) {
     SVECTOR *verts;
     s32 depth;
     s32 n;
+    s32 group;
     u8 flags;
 
     verts = NULL;
@@ -665,20 +654,21 @@ void func_80017058(UnkStruct_8003CF6C *inst, u32 *mask, s32 groups) {
         verts = D_8009F574;
         func_80019470(&inst->unk4.unk0, &rot);
         func_80010820(&rot);
-        ctx.unk18.unk4 = D_8009F9E4->unk0.unk4 - inst->unk4.unk24.unk4;
-        ctx.unk18.unk0 = D_8009F9E4->unk0.unk0 - inst->unk4.unk24.unk0;
-        ctx.unk18.unk8 = D_8009F9E4->unk0.unk8 - inst->unk4.unk24.unk8;
+        AXIS(ctx.unk18, 0) = D_8009F9E4->unk0.unk0 - inst->unk4.unk24.unk0;
+        AXIS(ctx.unk18, 1) = D_8009F9E4->unk0.unk4 - inst->unk4.unk24.unk4;
+        AXIS(ctx.unk18, 2) = D_8009F9E4->unk0.unk8 - inst->unk4.unk24.unk8;
         func_8001006C(&ctx.unk18, &ctx.unk18, 1);
         func_80010820(&inst->unk4.unk0);
         ctx.unk24 = D_800A8EA4;
-        ctx.unk18.unk8 >>= 2;
-        ctx.unk18.unk0 >>= 2;
         ctx.unk15 = (model->unkC.unk0 >> 28) & 2;
+        ctx.unk18.unk0 >>= 2;
         ctx.unk18.unk4 >>= 2;
+        ctx.unk18.unk8 >>= 2;
     }
     ctx.unk14 = 0;
     for (n = model->unk24->unk0; n > 0; n--) {
-        if (((1 << ((poly->unk0 >> 12) & 7)) & groups) && (mask[n / 32] & (1 << (n & 31))) &&
+        group = 1 << ((poly->unk0 >> 12) & 7);
+        if ((groups & group) && (mask[n / 32] & (1 << (n & 31))) &&
             func_80015B68(poly, &ctx, sizes, depth) != 0) {
             if (((poly->unk0 >> 15) & 1)) {
                 func_80016E6C(poly, &ctx, normals, verts);
@@ -688,9 +678,6 @@ void func_80017058(UnkStruct_8003CF6C *inst, u32 *mask, s32 groups) {
         poly++;
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/4214", func_80017058);
-#endif
 
 INCLUDE_ASM("asm/nonmatchings/4214", func_800172A8);
 
@@ -802,8 +789,8 @@ s32 func_80017994(void) {
     UnkStruct_80017994 *tail;
 
     node = func_80017EBC(sizeof(UnkStruct_80017994), 2);
-    COPY_MATRIX(&node->unk28, (s32 *) &D_8009AA38);
-    COPY_MATRIX(&node->unk58, (s32 *) &D_8009AA38);
+    COPY_MATRIX((s32 *) &node->unk28, (s32 *) &D_8009AA38);
+    COPY_MATRIX((s32 *) &node->unk58, (s32 *) &D_8009AA38);
     node->unk88 = D_8009F58C++;
     node->unk8C = NULL;
     node->unk90 = NULL;
