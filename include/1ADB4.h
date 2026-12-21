@@ -6,6 +6,8 @@
 #include "game/object.h"
 
 void func_8002A5B4(UnkStruct_8002AD58 *arg0, s32 index);
+/* (Draws the actor's model, with 4214's func_80017508: whether it shows.) */
+s32 func_8002ACB4(UnkStruct_8002AD58 *actor, u8 arg1);
 /* The actors' default handler (a kind's handler passes it what it doesn't
    handle): message 1, the base's size; 2, func_8002A5F4. */
 s32 func_8002AD58(s32 msg, UnkStruct_8002AD58 *obj, uintptr_t arg2, s32 arg3);

@@ -67,7 +67,8 @@ typedef struct UnkStruct_800471C4 {
     s16 unkD0; /* below 0x100: 41EA0's func_80057358 adds to it */
     u8 unkD2[0xD];
     u8 unkDF; /* func_800579D4 clears it */
-    u8 unkE0[0x98];
+    UnkStruct_80044610 unkE0; /* pushes (280BC's func_8003A160 adds to it) */
+    u8 unkEC[0x8C];
     /* two models of its own: their points (41EA0's func_80052D7C) */
     UnkStruct_8003CF6C unk178[2];
     u8 unk210[0x4C];

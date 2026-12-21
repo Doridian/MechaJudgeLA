@@ -56,7 +56,7 @@ segments:
       - [0x136C, rodata, 14FA8]
       - [0x1604, rodata, 1ADB4]
       - [0x1A70, rodata, 228E4]
-      - [0x1BDC, rodata, 280BC]
+      - [0x1BDC, .rodata, 280BC]
       - [0x1D10, .rodata, 2B10C]
       - [0x1E00, rodata, 2B10C_80011600]
       - [0x1E60, .rodata, 30BD0]

@@ -156,7 +156,7 @@ SIZE_CHECK(UnkStruct_8003A960, 0x10);
 typedef struct UnkStruct_8003CDAC {
     u8 unk0[0xC];
     u32 unkC; /* flags: bit 25, the points are unk38's */
-    u8 unk10[4];
+    struct UnkStruct_80044988 *unk10; /* its frames' track (34DB0), or NULL (280BC's func_800378BC) */
     UnkStruct_8003A90C *unk14; /* its groups of faces (func_8003A960) */
     s16 *unk18; /* the groups' values; a model's unk48 is where its frame's start (func_8003AA94) */
     UnkStruct_8003CEA4 *unk1C; /* else unk30's indices into these */
@@ -183,7 +183,7 @@ typedef struct UnkStruct_8003CF6C {
     u16 unk46; /* a radius (5F2F0's func_80070730 reads it signed: a player's) */
     s16 unk48; /* the frame of unk0 */
     u8 unk4A; /* flags: 0x10 (func_8003CF6C) */
-    u8 unk4B;
+    s8 unk4B; /* how many turrets (280BC's func_800397AC) */
 } UnkStruct_8003CF6C;
 SIZE_CHECK(UnkStruct_8003CF6C, 0x4C); /* (the part known) */
 
@@ -245,7 +245,9 @@ typedef struct UnkStruct_8002AD58 {
     s32 unk74;
     UnkStruct_80044610 unk78; /* where it faces (3D084's func_8004E5F0; a player's: its unkA0) */
     s32 unk84;
-    s32 unk88; /* 3D084's func_8004EC74 sends 0xD while it isn't 0 */
+    /* an actor in its way: 3D084's func_8004EC74 sends 0xD while it isn't
+       NULL (280BC's func_80037B28 slows down for it) */
+    struct UnkStruct_8002AD58 *unk88;
     u8 unk8C[4];
     s16 unk90; /* 0x7F00 (func_8002A5F4) */
     u8 unk92; /* both 0 or not (func_8003B2D0) */

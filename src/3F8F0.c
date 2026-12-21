@@ -16,14 +16,6 @@
 #define TAG_AAPH 0x61415048 /* "aAPH" */
 #define TAG_TAPH 0x74415048 /* "tAPH" */
 
-/* (a << 16) / b, by way of 1 / b. */
-#define DIV_FIXED16(a, b)                                                           \
-    ((a) > 0 ? ((b) > 0 ? MULU_FIXED16(a, 0x80000000U / ((b) >> 1))                 \
-                        : -MULU_FIXED16(a, 0x80000000U / (-(b) >> 1)))              \
-             : ((b) > 0 ? -MULU_FIXED16(-(a), 0x80000000U / ((b) >> 1))             \
-                        : MULU_FIXED16(-(a), 0x80000000U / (-(b) >> 1))))
-#define ABS_SHIFT(x) ((((x) >> 31) + (x)) ^ ((x) >> 31))
-
 static s32 D_8009F7B8; /* how many of D_800A2210 */
 static UnkStruct_800A2210 *D_800A2210[0x20]; /* the paths (func_800511E4) */
 
@@ -36,32 +28,6 @@ static inline s32 reciprocal(s32 x) {
     }
     return x;
 }
-
-/* The length of (x, y), roughly (as A874's func_8001A074). */
-#define LENGTH2(x, y)                                                               \
-    ({                                                                              \
-        s32 __x, __y, __s;                                                          \
-        __x = (x);                                                                  \
-        if (__x < 0) {                                                              \
-            __x = -__x;                                                             \
-        }                                                                           \
-        __y = (y);                                                                  \
-        if (__y < 0) {                                                              \
-            __y = -__y;                                                             \
-        }                                                                           \
-        if (__x < __y) {                                                            \
-            __x ^= __y;                                                             \
-            __y ^= __x;                                                             \
-            __x ^= __y;                                                             \
-        }                                                                           \
-        if ((__x >> 1) < __y) {                                                     \
-            __s = __x + __y;                                                        \
-            __s = (__s << 6) + (__s << 3) + (__s << 1) + __x + (__y << 5);          \
-            __y = __x - __y;                                                        \
-            __x = __s >> 7;                                                         \
-        }                                                                           \
-        __x + (__y >> 2) - (__y >> 6);                                              \
-    })
 
 /* Opens (what 0) or closes (1) a node of a path. */
 void func_8004F0F0(s32 index, u32 what, s32 node) {
@@ -327,11 +293,11 @@ void func_8004F764(UnkStruct_8005027C *walk, UnkStruct_8002AD58 *actor, u8 corne
     if (!corner) {
         if (!(walk->unk3C.unk0 & 0x100)) {
             walk->unk54 = walk->unk52 = walk->unk56;
-            func_8001846C(walk->unk54, &sine, &walk->unk68);
+            func_8001846C(walk->unk54, &sine, &walk->unk64.unk4);
         }
         if (!(walk->unk3C.unk0 & 0x1000)) {
             walk->unk4E = walk->unk4C = walk->unk50;
-            func_8001846C(walk->unk4E, &walk->unk64, &walk->unk6C);
+            func_8001846C(walk->unk4E, &walk->unk64.unk0, &walk->unk64.unk8);
         }
         return;
     }
@@ -518,12 +484,12 @@ s32 func_8005027C(UnkStruct_8005027C *walk, s32 dt, UnkStruct_8002AD58 *actor) {
                         s32 sine;
 
                         walk->unk54 = walk->unk52 = walk->unk56;
-                        func_8001846C(walk->unk54, &sine, &walk->unk68);
+                        func_8001846C(walk->unk54, &sine, &walk->unk64.unk4);
                         changed |= 2;
                     }
                     if (walk->unk4E != walk->unk50 && !(walk->unk3C.unk0 & 0x1000)) {
                         walk->unk4E = walk->unk4C = walk->unk50;
-                        func_8001846C(walk->unk4E, &walk->unk64, &walk->unk6C);
+                        func_8001846C(walk->unk4E, &walk->unk64.unk0, &walk->unk64.unk8);
                         changed |= 2;
                     }
                 }
@@ -542,7 +508,7 @@ s32 func_8005027C(UnkStruct_8005027C *walk, s32 dt, UnkStruct_8002AD58 *actor) {
                 func_800188D0((walk->unk50 + 0x800) & 0xFFF, 0, 0, &actor->unk28.unk4.unk0);
                 func_80010750(&actor->unk28.unk4);
                 func_80010234(&actor->unk28.unk0->unk34->unk8[actor->unk28.unk48].unk0, &actor->unk28.unk34, 1);
-                func_80037EB4(actor);
+                func_80037EB4((UnkStruct_800382B4 *) actor);
                 if (!(walk->unk3C.unk0 & 0x1000)) {
                     walk->unk4E = walk->unk4C = walk->unk50 = ratan2(actor->unk78.unk0, actor->unk78.unk8) & 0xFFF;
                 }
@@ -610,10 +576,10 @@ s32 func_8005027C(UnkStruct_8005027C *walk, s32 dt, UnkStruct_8002AD58 *actor) {
                     if (!(walk->unk3C.unk0 & 0x100)) {
                         s32 sine;
 
-                        func_8001846C(walk->unk54, &sine, &walk->unk68);
+                        func_8001846C(walk->unk54, &sine, &walk->unk64.unk4);
                     }
                     if (!(walk->unk3C.unk0 & 0x1000)) {
-                        func_8001846C(walk->unk4E, &walk->unk64, &walk->unk6C);
+                        func_8001846C(walk->unk4E, &walk->unk64.unk0, &walk->unk64.unk8);
                     }
                 }
             } else {
@@ -625,8 +591,8 @@ s32 func_8005027C(UnkStruct_8005027C *walk, s32 dt, UnkStruct_8002AD58 *actor) {
                         if (!(walk->unk3C.unk0 & 0x1000)) {
                             s32 sine;
 
-                            func_8001846C(walk->unk54, &sine, &walk->unk68);
-                            func_8001846C(walk->unk4E, &walk->unk64, &walk->unk6C);
+                            func_8001846C(walk->unk54, &sine, &walk->unk64.unk4);
+                            func_8001846C(walk->unk4E, &walk->unk64.unk0, &walk->unk64.unk8);
                         }
                     }
                 } else if (walk->unk46 < 0) {
@@ -798,10 +764,10 @@ void func_80050E0C(UnkStruct_80050E0C *def, UnkStruct_8005027C *walk, UnkStruct_
     walk->unk20 = len >> 8;
     func_8001AB78(reciprocal(len), &actor->unk78);
     walk->unk4C = walk->unk4E = walk->unk50 = ratan2(actor->unk78.unk0, actor->unk78.unk8) & 0xFFF;
-    func_8001846C(walk->unk50, &walk->unk64, &walk->unk6C);
+    func_8001846C(walk->unk50, &walk->unk64.unk0, &walk->unk64.unk8);
     walk->unk52 = walk->unk54 = walk->unk56 =
         (0xFFF - ((ratan2(actor->unk78.unk4, LENGTH2(actor->unk78.unk0, actor->unk78.unk8)) << 12) >> 12)) & 0xFFF;
-    walk->unk68 = actor->unk78.unk4;
+    walk->unk64.unk4 = actor->unk78.unk4;
     walk->unk26 = def->unk4;
     t = walk->unk26 << 4;
     if (t > 0 && (walk->unk3C.unk0 & 0x10)) {
@@ -921,8 +887,6 @@ s32 func_800513D0(UnkStruct_80051318 *walk, UnkStruct_80044610 *pos, s32 dt, s32
     return again;
 }
 
-#ifdef NON_MATCHING
-/* 16 differing words (us 16, eu 16, de 16): entry in $s0 and out in $s1, the other way round in the original */
 s32 func_80051580(UnkStruct_80019C38 *entry, s32 n, UnkStruct_80044610 *out) {
     UnkStruct_80051580 *step;
 
@@ -936,14 +900,14 @@ s32 func_80051580(UnkStruct_80019C38 *entry, s32 n, UnkStruct_80044610 *out) {
         func_8001AB78(step->unk8, out);
         return 1;
     }
-    out->unk0 = 0;
-    out->unk4 = 0;
-    out->unk8 = 0;
-    return 0;
+    /* fake: the block (the original's may be a macro's) */
+    do {
+        out->unk0 = 0;
+        out->unk4 = 0;
+        out->unk8 = 0;
+        return 0;
+    } while (0);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/3F8F0", func_80051580);
-#endif
 
 /* The loader of a path of steps: it stays in A16C's list. */
 void func_80051650(UnkStruct_80019C38 *entry) {

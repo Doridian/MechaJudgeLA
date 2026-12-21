@@ -119,10 +119,9 @@ typedef struct UnkStruct_8005027C {
     s16 unk5A;
     UnkStruct_8002AD58 *unk5C; /* the actor it goes to or away from */
     s32 unk60; /* its unk8 */
-    s32 unk64; /* the sine and cosine of its heading (unk64, unk6C), and
-                  the tilt's cosine */
-    s32 unk68;
-    s32 unk6C;
+    /* the sine and cosine of its heading (unk0, unk8), and the tilt's
+       cosine */
+    UnkStruct_80044610 unk64;
     UnkStruct_80044610 unk70; /* unk10's direction */
 } UnkStruct_8005027C;
 SIZE_CHECK(UnkStruct_8005027C, 0x7C);
