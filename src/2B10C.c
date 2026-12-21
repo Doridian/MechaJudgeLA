@@ -68,11 +68,6 @@ void func_8003A960(UnkStruct_8003BA50 *arg0, UnkStruct_8003CDAC *mesh, s32 index
 }
 
 
-#ifdef NON_MATCHING
-/* 260 differing words (us 260, eu 260, de 260): a draft, its registers and stack slots apart (arg1 in s6, not s7; the first matrix word copied first) */
-/* Makes a kind 4 actor from another (message 2 of func_8003B2D0): its
-   model copied, a piece per group of the mesh, each sent off from where
-   the group is (or at random), and the faces each in one group marked. */
 s32 func_8003AA94(s32 msg, UnkStruct_8003BA50 *arg1, UnkStruct_8003AA94 *arg2) {
     UnkStruct_80044610 push;
     UnkStruct_80044610 pos;
@@ -84,16 +79,16 @@ s32 func_8003AA94(s32 msg, UnkStruct_8003BA50 *arg1, UnkStruct_8003AA94 *arg2) {
     s32 fall;
     UnkStruct_8003AAC8 *src;
     UnkStruct_8002AD58 *from;
+    s32 count;
     UnkStruct_8003CDAC *mesh;
-    UnkStruct_8003A90C *g;
     UnkStruct_8003B144 *p;
     UnkStruct_8003A9A0 *e;
-    UnkStruct_8003A90C *grp;
+    UnkStruct_8003A90C *g;
     UnkStruct_8009AA38 *parent;
     UnkStruct_8009AA38 *mat;
     s16 *values;
     s32 frame;
-    s32 count;
+    s32 v;
     s32 first;
     s32 last;
     s32 i;
@@ -108,23 +103,23 @@ s32 func_8003AA94(s32 msg, UnkStruct_8003BA50 *arg1, UnkStruct_8003AA94 *arg2) {
     from = src->unk0;
     arg1->unkC8.unk0 = func_80017EBC(sizeof(UnkStruct_8003B144) * 12, 3);
     arg1->unk0.unk28 = from->unk28;
+    arg1->unkA0 = src->unkC;
     arg1->unk0.unk22 = -1;
     arg1->unk0.unk20 = 0;
     arg1->unk0.unk21 = 0;
     arg1->unk0.unk23 = 0;
-    arg1->unkA0 = src->unkC;
-    arg1->unk0.unk28.unk4A &= ~0x10;
     arg1->unk0.unk24 = from->unk24;
-    arg1->unk0.unk16 = 4;
+    arg1->unk0.unk28.unk4A &= ~0x10;
     arg1->unk0.unk14 = from->unk14 | 0x800;
+    arg1->unk0.unk16 = 4;
     arg1->unk0.unk92 = from->unk92;
+    arg1->unk0.unk93 = from->unk93;
     arg1->unk0.unk94 = 0;
     arg1->unk0.unk98 = 0;
     arg1->unk0.unk9C = 0;
     arg1->unk0.unk84 = 0;
     arg1->unk0.unk24 = (arg1->unk0.unk24 | 0x120001D) & ~0x402000;
-    arg1->unk0.unk93 = from->unk93;
-    for (i = 3; i >= 0; i--) {
+    for (i = 0; i < 4; i++) {
         arg1->unk0.unkC[i].unk0 = 0;
     }
     count = 0;
@@ -132,7 +127,7 @@ s32 func_8003AA94(s32 msg, UnkStruct_8003BA50 *arg1, UnkStruct_8003AA94 *arg2) {
     p = arg1->unkC8.unk0;
     g = mesh->unk14;
     if (src->unk4 != NULL) {
-        mats[0].unk0.unk0[0].unk0 = D_8009AA38.unk0.unk0[0].unk0;
+        *&mats[0].unk0.unk0[0].unk0 = D_8009AA38.unk0.unk0[0].unk0;
         mats[0].unk0.unk0[0].unk4 = D_8009AA38.unk0.unk0[0].unk4;
         mats[0].unk0.unk0[0].unk8 = D_8009AA38.unk0.unk0[0].unk8;
         mats[0].unk0.unk0[1].unk0 = D_8009AA38.unk0.unk0[1].unk0;
@@ -194,13 +189,15 @@ s32 func_8003AA94(s32 msg, UnkStruct_8003BA50 *arg1, UnkStruct_8003AA94 *arg2) {
             mat->unk24.unk0 += parent->unk24.unk0;
             mat->unk24.unk4 += parent->unk24.unk4;
             mat->unk24.unk8 += parent->unk24.unk8;
-            pos = mat->unk24;
+            pos.unk0 = mat->unk24.unk0;
+            pos.unk4 = mat->unk24.unk4;
+            pos.unk8 = mat->unk24.unk8;
             func_8004B310(src->unk4, &pos, &push, pushed, &spin, &unused, &fall, &vel);
             p->unk6 = vel.unk0 >> 4;
             p->unk8 = vel.unk4 >> 4;
+            p->unkA = vel.unk8 >> 4;
             p->unk10 = fall >> 4;
             p->unk12 = spin >> 4;
-            p->unkA = vel.unk8 >> 4;
             p->unk13 = spin >> 4;
             if (g->unk7 & 0x80) {
                 break;
@@ -233,25 +230,31 @@ s32 func_8003AA94(s32 msg, UnkStruct_8003BA50 *arg1, UnkStruct_8003AA94 *arg2) {
     arg1->unkA2 = count;
     arg1->unkA4 = (i - arg1->unk0.unk28.unk34.unk4) >> 3;
     arg1->unkA1 = count;
-    for (i = 7; i >= 0; i--) {
+    for (i = 0; i < 8; i++) {
         arg1->unkA8.unk0[i] = 0;
     }
     i = mesh->unk24->unk0;
     for (e = mesh->unk24->unk4; i > 0; e++, i--) {
-        grp = func_8003A90C(mesh->unk14, e->unk4[0]);
-        first = grp->unk3;
-        last = first + grp->unk4 - 1;
-        if (e->unk4[0] >= first && e->unk4[0] <= last && e->unk4[1] >= first && e->unk4[1] <= last
-            && e->unk4[2] >= first && e->unk4[2] <= last
-            && (((e->unk0 >> 8) & 0xF) != 4 || (e->unk4[3] >= first && e->unk4[3] <= last))) {
-            arg1->unkA8.unk0[i / 32] |= 1 << (i & 31);
+        g = func_8003A90C(mesh->unk14, e->unk4[0]);
+        first = g->unk3;
+        last = first + g->unk4 - 1;
+        v = e->unk4[0];
+        if (v >= first && v <= last) {
+            v = e->unk4[1];
+            if (v >= first && v <= last) {
+                v = e->unk4[2];
+                if (v >= first && v <= last) {
+                    v = e->unk4[3];
+                    if (((e->unk0 >> 8) & 0xF) != 4 || (v >= first && v <= last)) {
+                        arg1->unkA8.unk0[i / 32] |= 1 << (i & 31);
+                    }
+                }
+            }
         }
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/2B10C", func_8003AA94);
-#endif
+
 
 /* Moves the actor's pieces; one that falls below unkA4 stops. */
 void func_8003B144(s32 arg0, UnkStruct_8003BA50 *arg1, s32 dt) {
