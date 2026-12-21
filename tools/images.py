@@ -17,6 +17,11 @@ def rgba(v):
     return tuple(c << 3 | c >> 2 for c in (r, g, b)) + (0 if v == 0 else 128 if v & 0x8000 else 255,)
 
 
+def seen(v):
+    """The colour as it is drawn when nothing is mixed (for the views)."""
+    return rgba(v)[:3] + (255 if v else 0,)
+
+
 def colour(c):
     r, g, b, a = c if len(c) == 4 else tuple(c) + (255,)
     v = r >> 3 | g >> 3 << 5 | b >> 3 << 10

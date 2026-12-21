@@ -21,7 +21,8 @@ _lib = None
 if os.path.exists(LIB_PATH):
     _lib = ctypes.CDLL(LIB_PATH)
     _lib.mdec_unpack.restype = _lib.mdec_pack.restype = ctypes.c_size_t
-    _lib.mdec_unpack.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.c_size_t, ctypes.c_void_p, ctypes.c_void_p]
+    _lib.mdec_unpack.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.c_size_t, ctypes.c_void_p, ctypes.c_void_p,
+                                 ctypes.c_char_p]
     _lib.mdec_pack.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_char_p, ctypes.c_size_t, ctypes.c_void_p]
     _lib.mdec_picture.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_char_p]
     _lib.mdec_analyse.argtypes = [ctypes.c_char_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_void_p]
@@ -36,14 +37,15 @@ def _blocks(w, h):
     return (w + 15) // 16 * ((h + 15) // 16) * 6
 
 
-def unpack(data, w, h):
-    """(coefficients, bytes used, how many codes) of a picture."""
+def unpack(data, w, h, meanings=None):
+    """(coefficients, bytes used, how many codes) of a picture; meanings: a
+    movie's own (its VLC0 chunk's data)."""
     _need()
     if struct.unpack_from("<H", data, 2)[0] != 0x3800 or struct.unpack_from("<H", data, 6)[0] != 2:
         raise ValueError("not a version 2 picture")
     n, codes = _blocks(w, h), ctypes.c_uint32()
     out = (ctypes.c_int16 * (n * 64))()
-    bits = _lib.mdec_unpack(bytes(data), len(data), n, out, ctypes.byref(codes))
+    bits = _lib.mdec_unpack(bytes(data), len(data), n, out, ctypes.byref(codes), meanings)
     if bits == 0:
         raise ValueError("not a picture's codes")
     return out, -(-bits // 16) * 2, codes.value
@@ -64,12 +66,15 @@ def unpacked_size(codes):
     return (-(-codes // 2) + 31) // 32 * 32
 
 
-def picture(data, w, h):
+def picture(data, w, h, meanings=None):
     """Its pixels, RGB."""
-    coefficients = unpack(data, w, h)[0]
+    return pixels(unpack(data, w, h, meanings)[0], struct.unpack_from("<H", data, 4)[0], w, h)
+
+
+def pixels(coefficients, scale, w, h):
     pw, ph = (w + 15) // 16 * 16, (h + 15) // 16 * 16
     out = ctypes.create_string_buffer(pw * ph * 3 + 1)
-    _lib.mdec_picture(coefficients, struct.unpack_from("<H", data, 4)[0], pw, ph, out)
+    _lib.mdec_picture(coefficients, scale, pw, ph, out)
     rgb = out.raw[:-1]
     if (pw, ph) != (w, h):
         rgb = b"".join(rgb[y * pw * 3:(y * pw + w) * 3] for y in range(h))

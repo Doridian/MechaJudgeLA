@@ -6,7 +6,12 @@
    unpacked codes take (32s of words, of 4 bytes), 0x3800, the quantiser's
    scale and the version.  Then macroblocks of 16 by 16, down each column in
    turn: Cr, Cb and four of Y; a block is its DC (10 bits), then the others
-   along the zigzag as (zeros before it, level) and an end code. */
+   along the zigzag as (zeros before it, level) and an end code.
+
+   A movie says itself which code means what (its VLC0 chunk, 78EC8's
+   func_80089A40): 224 values, zeros << 10 | level, in the order of the
+   table here, each code's positive one then its negative, the end code
+   (0xFE00) first and the escape (0x7C1F) after the 11th. */
 #include <stdint.h>
 #include <stddef.h>
 #include <string.h>
@@ -42,8 +47,10 @@ static const Code CODES[] = {
     {0x1E, 16, 28, 1}, {0x1D, 16, 29, 1}, {0x1C, 16, 30, 1}, {0x1B, 16, 31, 1},
 };
 #define N_CODES (sizeof(CODES) / sizeof(CODES[0]))
-#define ESCAPE 0xFE
-#define END 0xFF
+#define N_VALUES (N_CODES * 2 + 2)
+#define BEFORE_ESCAPE 11
+#define ESCAPE 0x7C1F
+#define END 0xFE00
 
 /* libpress's default quantiser table, along the zigzag */
 static const uint8_t QUANT[64] = {
@@ -64,33 +71,50 @@ static const int16_t COS[8][8] = {
     {784, -1892, 1892, -784, -784, 1892, -1892, 784},     {400, -1138, 1703, -2009, 2009, -1703, 1138, -400},
 };
 
-static uint8_t lookup[0x10000][3]; /* by the next 16 bits: length, run, level */
-static uint8_t by_level[64][41];   /* CODES' index + 1 */
+static struct {
+    uint16_t value;
+    uint8_t length;
+} lookup[1 << 17]; /* by the next 17 bits */
+static uint16_t standard[N_VALUES], current[N_VALUES];
+static uint8_t by_level[64][41]; /* CODES' index + 1 */
 static int ready;
 
-static void init(void) {
-    if (ready) {
+static void slot(uint32_t bits, int length, uint16_t value) {
+    for (uint32_t k = 0; k < 1u << (17 - length); k++) {
+        lookup[(bits << (17 - length)) + k].length = length;
+        lookup[(bits << (17 - length)) + k].value = value;
+    }
+}
+
+static void init(const uint16_t *values) {
+    if (!ready) {
+        uint16_t *p = standard;
+        *p++ = END;
+        for (size_t i = 0; i < N_CODES; i++) {
+            if (i == BEFORE_ESCAPE) {
+                *p++ = ESCAPE;
+            }
+            *p++ = CODES[i].run << 10 | CODES[i].level;
+            *p++ = CODES[i].run << 10 | (-CODES[i].level & 0x3FF);
+            by_level[CODES[i].run][CODES[i].level] = i + 1;
+        }
+    }
+    if (values == NULL) {
+        values = standard;
+    }
+    if (ready && memcmp(values, current, sizeof(current)) == 0) {
         return;
     }
-    for (size_t i = 0; i < N_CODES; i++) {
-        const Code *c = &CODES[i];
-        uint32_t first = (uint32_t) c->bits << (16 - c->length);
-        for (uint32_t k = 0; k < 1u << (16 - c->length); k++) {
-            lookup[first + k][0] = c->length;
-            lookup[first + k][1] = c->run;
-            lookup[first + k][2] = c->level;
-        }
-        by_level[c->run][c->level] = i + 1;
-    }
-    for (uint32_t k = 0; k < 0x4000; k++) {
-        lookup[0x8000 + k][0] = 2;
-        lookup[0x8000 + k][2] = END;
-    }
-    for (uint32_t k = 0; k < 0x400; k++) {
-        lookup[0x400 + k][0] = 6;
-        lookup[0x400 + k][2] = ESCAPE;
-    }
+    memcpy(current, values, sizeof(current));
     ready = 1;
+    slot(2, 2, *values++);
+    for (size_t i = 0; i < N_CODES; i++) {
+        if (i == BEFORE_ESCAPE) {
+            slot(1, 6, *values++);
+        }
+        slot(CODES[i].bits << 1, CODES[i].length + 1, *values++);
+        slot(CODES[i].bits << 1 | 1, CODES[i].length + 1, *values++);
+    }
 }
 
 static uint32_t halfword(const uint8_t *data, size_t size, size_t i) {
@@ -106,11 +130,13 @@ static uint32_t peek(const uint8_t *data, size_t size, size_t bit, int n) {
 
 /* The coefficients of `blocks` blocks, 64 each along the zigzag, as they are
    packed (the DC signed).  Returns the bits read, header, end code and all, 0
-   if they aren't what they should be.  codes: how many halfwords they unpack to. */
-size_t mdec_unpack(const uint8_t *data, size_t size, size_t blocks, int16_t *out, uint32_t *codes) {
+   if they aren't what they should be.  codes: how many halfwords they unpack
+   to.  values: the codes' meanings, NULL for the standard's. */
+size_t mdec_unpack(const uint8_t *data, size_t size, size_t blocks, int16_t *out, uint32_t *codes,
+                   const uint16_t *values) {
     size_t bit = 64;
 
-    init();
+    init(values);
     *codes = 0;
     memset(out, 0, blocks * 64 * sizeof(*out));
     for (; blocks; blocks--, out += 64) {
@@ -118,24 +144,21 @@ size_t mdec_unpack(const uint8_t *data, size_t size, size_t blocks, int16_t *out
         out[0] = (int16_t) (peek(data, size, bit, 10) << 6) >> 6;
         bit += 10;
         for (;;) {
-            const uint8_t *c = lookup[peek(data, size, bit, 16)];
-            int run = c[1], level = c[2];
-            if (c[0] == 0 || bit > size * 8) {
+            uint32_t next = peek(data, size, bit, 17);
+            int length = lookup[next].length, value = lookup[next].value;
+            if (length == 0 || bit > size * 8) {
                 return 0;
             }
-            bit += c[0];
+            bit += length;
             ++*codes;
-            if (level == END) {
+            if (value == END) {
                 break;
             }
-            if (level == ESCAPE) {
-                uint32_t w = peek(data, size, bit, 16);
+            if (value == ESCAPE) {
+                value = peek(data, size, bit, 16);
                 bit += 16;
-                run = w >> 10;
-                level = (int16_t) (w << 6) >> 6;
-            } else if (peek(data, size, bit++, 1)) {
-                level = -level;
             }
+            int run = value >> 10, level = (int16_t) (value << 6) >> 6;
             at += run + 1;
             if (at > 63) {
                 return 0;
@@ -161,7 +184,7 @@ static void put(uint8_t *out, size_t size, size_t *bit, uint32_t v, int n) {
 size_t mdec_pack(const int16_t *in, size_t blocks, uint8_t *out, size_t size, uint32_t *codes) {
     size_t bit = 64;
 
-    init();
+    init(NULL);
     *codes = 0;
     memset(out, 0, size);
     for (; blocks; blocks--, in += 64) {

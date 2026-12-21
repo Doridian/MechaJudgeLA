@@ -66,8 +66,12 @@ def extract_mission(data, out):
     return mission.Mission.parse(data).extract(out, structs())
 
 
+def load_mission(src):
+    return mission.Mission.load(src, structs())
+
+
 def build_mission(src):
-    return mission.Mission.load(src, structs()).build()
+    return load_mission(src).build()
 
 
 # --- .LSC, a loading screen: 14FA8.c's UnkStruct_80025370, the sizes of the
@@ -202,10 +206,10 @@ def convert(path, load, out):
     return ex(load(path), out)
 
 
-def make(path, src):
+def make(path, src, build=None):
     try:
-        return CONVERTERS[os.path.splitext(path)[1]][1](src)
-    except (KeyError, FileNotFoundError, ValueError, AssertionError, struct.error) as e:
+        return (build or CONVERTERS[os.path.splitext(path)[1]][1])(src)
+    except (KeyError, FileNotFoundError, TypeError, ValueError, AssertionError, struct.error) as e:
         raise RuntimeError(f"{src}: {type(e).__name__}: {e}\n(if a struct's fields changed since it was extracted, "
                            "extract it again: make assets)") from e
 

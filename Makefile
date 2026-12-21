@@ -11,7 +11,7 @@ endif
 
 # asm/ and assets/ hold one version at a time; leftovers from another
 # VERSION would link in silently and only show as a sha1 mismatch.
-ifneq ($(filter-out clean distclean setup toolchain selftest disc-check assets-check,$(or $(MAKECMDGOALS),all)),)
+ifneq ($(filter-out clean distclean setup toolchain selftest disc-check assets-check movies-check,$(or $(MAKECMDGOALS),all)),)
 TREE_VERSION := $(shell cat .version 2>/dev/null)
 ifneq ($(TREE_VERSION),)
 ifneq ($(TREE_VERSION),$(VERSION))
@@ -94,7 +94,7 @@ ASSET_LIBS = build/tools/libvag.so build/tools/libmdec.so
 .PHONY: all setup toolchain check disc-check extract exe disc clean distclean selftest layout-check \
 	find-abs shift-check shift-build move-check stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
-	units-check offline-decomp-status assets assets-check FORCE
+	units-check offline-decomp-status assets assets-check movies-check views FORCE
 
 all: disc
 
@@ -256,9 +256,17 @@ FORCE:
 assets: assets/disc/layout.yaml $(ASSET_LIBS)
 	$(PYTHON) $(TOOLS_DIR)/assets.py extract $(VERSION)
 
+# models and ground as .obj, the menus' pictures (tools/views.py): one way
+views: $(EXE_OUT)
+	$(if $(wildcard assets/game),,$(error make assets first))$(PYTHON) $(TOOLS_DIR)/views.py $(VERSION)
+
 # every such file of the three discs there and back, byte for byte
 assets-check: $(foreach v,$(VERSIONS),.disc.$(v).ok) $(ASSET_LIBS)
 	$(PYTHON) $(TOOLS_DIR)/assets.py test $(VERSIONS)
+
+# every movie of the three discs decodes, its pictures and its sound
+movies-check: $(foreach v,$(VERSIONS),.disc.$(v).ok) $(ASSET_LIBS)
+	$(PYTHON) $(TOOLS_DIR)/movie.py check $(VERSIONS)
 
 build/tools/lib%.so: $(TOOLS_DIR)/src/%.c
 	@mkdir -p $(dir $@)
