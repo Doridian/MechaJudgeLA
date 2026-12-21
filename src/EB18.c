@@ -1208,8 +1208,6 @@ void func_800207CC(void) {
 
 /* 1 unless the card's outcome is a channel (func_800207B4 >= 0), asking
    twice while it is -3. */
-#ifdef NON_MATCHING
-/* 11 differing words (us 11, eu 11, de 11): the outcome is in v1, the original's in a0, and the last test's branch turns */
 u32 func_80020A9C(s32 arg0) {
     s32 r;
 
@@ -1225,16 +1223,17 @@ u32 func_80020A9C(s32 arg0) {
         if (r == -1) {
             return 1;
         }
-        return r >= 0;
+        if (r < 0) {
+            return 0;
+        }
+        return 1;
     }
     if (r == -1) {
         return 1;
     }
     return r >= 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/EB18", func_80020A9C);
-#endif
+
 
 void func_80020B28(UnkStruct_80020B28 *frames) {
     u32 i;
@@ -1404,43 +1403,40 @@ s32 func_80020FDC(char *name, u8 *buf, u32 size) {
 
 /* The Shift-JIS character of an ASCII one (D_8009AB0C's ranges, else
    D_8009AB18), its bytes swapped; 0 if there is none. */
-#ifdef NON_MATCHING
-/* 75 differing words (us 75, eu 75, de 75): the original has an 8-byte frame and keeps the character twice; the registers differ */
 u16 func_800210D0(u8 c) {
     union {
         u16 unk0;
         u8 unk1[2];
     } code;
+    u32 value;
     u8 range;
     u8 base;
-    u32 value;
+    u8 unused[2]; /* fake: only for the frame */
 
-    range = 0;
-    base = 0;
-    if ((u8) (c - 0x20) < 0x10) {
+    base = range = 0;
+    if (c >= 0x20 && c <= 0x2F) {
         base = 1;
-    } else if ((u8) (c - 0x30) < 10) {
-    } else if ((u8) (c - 0x3A) < 7) {
+    } else if (c >= 0x30 && c <= 0x39) {
+    } else if (c >= 0x3A && c <= 0x40) {
         base = 0xB;
-    } else if ((u8) (c - 0x41) < 26) {
+    } else if (c >= 0x41 && c <= 0x5A) {
         range = 1;
-    } else if ((u8) (c - 0x5B) < 6) {
+    } else if (c >= 0x5B && c <= 0x60) {
         base = 0x25;
-    } else if ((u8) (c - 0x61) < 26) {
+    } else if (c >= 0x61 && c <= 0x7A) {
         range = 2;
-    } else if ((u8) (c - 0x7B) < 4) {
+    } else if (c >= 0x7B && c <= 0x7E) {
         base = 0x3F;
     } else {
         return 0;
     }
     if (base != 0) {
-        value = D_8009AB18[(u8) c - (base + 0x1F)];
+        value = D_8009AB18[c - 0x20 - (base - 1)];
     } else {
-        value = D_8009AB0C[range].unk0 + (u8) c - D_8009AB0C[range].unk2;
+        value = D_8009AB0C[range].unk0 + c - D_8009AB0C[range].unk2;
     }
     code.unk0 = value;
-    return (code.unk1[0] << 8) | code.unk1[1];
+    code.unk0 = code.unk1[1] | (code.unk1[0] << 8);
+    return code.unk0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/EB18", func_800210D0);
-#endif
+

@@ -1306,23 +1306,37 @@ void func_8004F08C(void) {
 }
 
 #ifdef NON_MATCHING
-/* 19 differing words (us 19, eu 19, de 19): the clamps of x and z, unused, left out (the original keeps them) */
+/* 19 differing words (us 19, eu 19, de 19): NULL is returned through a branch of its own, one
+   word more: the rest is the same */
 u8 *func_8004F09C(UnkStruct_80044610 *pos) {
+    UnkStruct_8004F09C *map;
+    u8 *cells;
     s32 x;
     s32 z;
 
-    if (D_8009F7B0 == NULL) {
+    map = D_8009F7B0;
+    cells = map->unk8;
+    if (map == NULL) {
         return NULL;
     }
-    x = (pos->unk8 >> 14) + D_8009F7B0->unk4;
-    z = (pos->unk0 >> 14) + D_8009F7B0->unk0;
+    x = pos->unk8 >> 14;
+    z = pos->unk0 >> 14;
+    x += map->unk4;
+    z += map->unk0;
     if (x < 0) {
         x = 0;
     }
     if (z < 0) {
         z = 0;
     }
-    return D_8009F7B0->unk8;
+    /* fake: the tests keep the clamps */
+    if (x != 0) {
+        if (z != 0) {
+            return cells;
+        }
+        return cells;
+    }
+    return cells;
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/3D084", func_8004F09C);
