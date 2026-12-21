@@ -10,6 +10,15 @@
 #include "CA7C.h"
 #include "EB18.h"
 
+/* A model's normals turned: eu and de make them face down a little. */
+#if VERSION_EU
+#define LIGHT_NORMALS func_8001016C_eu
+#elif VERSION_DE
+#define LIGHT_NORMALS func_8001016C_de
+#else
+#define LIGHT_NORMALS func_8001010C
+#endif
+
 /* .data */
 
 /* A direction (func_80013C80 turns it by the current view's rotation into
@@ -161,15 +170,6 @@ UnkStruct_8009AA38 D_8009AA38 = {
 static s32 D_8009F214 = 0x89696798;
 
 /* .sbss */
-
-/* A model's normals turned: eu and de make them face down a little. */
-#if VERSION_EU
-#define LIGHT_NORMALS func_8001016C_eu
-#elif VERSION_DE
-#define LIGHT_NORMALS func_8001016C_de
-#else
-#define LIGHT_NORMALS func_8001010C
-#endif
 
 /* A model's normals turned (func_8001010C) and the vertices drawn from
    (func_80013F08). */
@@ -668,22 +668,23 @@ void func_8001484C(SVECTOR *pos, u32 c1, u32 c2, s32 n, s32 size, s32 near, s32 
     }                                                                  \
     len = x + (y >> 2) - (y >> 6)
 
+#if VERSION_US
+#define SCREEN_H 240
+#else
+#define SCREEN_H 256
+#endif
 /* Whether a four-cornered primitive is right of the screen or below it. */
-#define OFF_SCREEN(p)                              \
-    (((p)->x0 >= 320 || (p)->y0 >= 240) &&         \
-     ((p)->x1 >= 320 || (p)->y1 >= 240) &&         \
-     ((p)->x2 >= 320 || (p)->y2 >= 240) &&         \
-     ((p)->x3 >= 320 || (p)->y3 >= 240))
+#define OFF_SCREEN(p) \
+    (((p)->x0 >= 320 || (p)->y0 >= SCREEN_H) && \
+     ((p)->x1 >= 320 || (p)->y1 >= SCREEN_H) && \
+     ((p)->x2 >= 320 || (p)->y2 >= SCREEN_H) && \
+     ((p)->x3 >= 320 || (p)->y3 >= SCREEN_H))
 
 /* A streak from one place to another (48F14's func_800596C4: a player's
    gun's beam), as wide at each end as def says. */
-#ifdef NON_MATCHING
-/* 7 differing words (us 7, eu 7, de 7): depth and clut have each other's
-   registers. */
 void func_80014C64(UnkStruct_80044610 *from, UnkStruct_80044610 *to, UnkStruct_80014C64 *def, s32 arg3) {
-    SVECTOR a;
-    SVECTOR b;
-    u8 clip[8];
+    SVECTOR pts[2];
+    u8 clip[2];
     u8 uv[2];
     UnkStruct_8009F9F0 *q;
     s32 ra;
@@ -708,25 +709,25 @@ void func_80014C64(UnkStruct_80044610 *from, UnkStruct_80044610 *to, UnkStruct_8
     u8 tex;
 
     fade = (def->unk18 & 5) == 4;
-    a.vx = (from->unk0 - D_8009F9E4->unk58.unk24.unk0) >> 4;
-    a.vy = (from->unk4 - D_8009F9E4->unk58.unk24.unk4) >> 4;
-    a.vz = (from->unk8 - D_8009F9E4->unk58.unk24.unk8) >> 4;
-    b.vx = (to->unk0 - D_8009F9E4->unk58.unk24.unk0) >> 4;
-    b.vy = (to->unk4 - D_8009F9E4->unk58.unk24.unk4) >> 4;
-    b.vz = (to->unk8 - D_8009F9E4->unk58.unk24.unk8) >> 4;
+    pts[0].vx = (from->unk0 - D_8009F9E4->unk58.unk24.unk0) >> 4;
+    pts[0].vy = (from->unk4 - D_8009F9E4->unk58.unk24.unk4) >> 4;
+    pts[0].vz = (from->unk8 - D_8009F9E4->unk58.unk24.unk8) >> 4;
+    pts[1].vx = (to->unk0 - D_8009F9E4->unk58.unk24.unk0) >> 4;
+    pts[1].vy = (to->unk4 - D_8009F9E4->unk58.unk24.unk4) >> 4;
+    pts[1].vz = (to->unk8 - D_8009F9E4->unk58.unk24.unk8) >> 4;
     func_80010820(&D_8009F9E4->unk28.unk0);
-    func_8001047C(&a, (UnkStruct_8001047C *) &a, clip, 2);
+    func_8001047C(pts, (UnkStruct_8001047C *) pts, clip, 2);
     if ((clip[0] | clip[1]) & 1) {
         return;
     }
     ra = def->unk8;
-    za = a.vz;
+    za = pts[0].vz;
     ra = (ra << 9) / za;
-    zb = b.vz;
+    zb = pts[1].vz;
     rb = def->unkC;
     depth = ((za + zb) >> 1) - 200;
-    dy = dy2 = b.vy - a.vy;
-    dx = dx2 = a.vx - b.vx;
+    dy = dy2 = pts[1].vy - pts[0].vy;
+    dx = dx2 = pts[0].vx - pts[1].vx;
     rb = (rb << 9) / zb;
     LENGTH(len, dy, dx, x, y, sum);
     if (len > 0) {
@@ -759,7 +760,6 @@ void func_80014C64(UnkStruct_80044610 *from, UnkStruct_80044610 *to, UnkStruct_8
         } else {
             q = D_8009F9F0++;
         }
-
         setlen(q, 1);
         q->tpage.code[0] = 0xE10006A0;
         setaddr(q, depth);
@@ -769,16 +769,15 @@ void func_80014C64(UnkStruct_80044610 *from, UnkStruct_80044610 *to, UnkStruct_8
     } else {
         q = D_8009F9F0++;
     }
-
     if (fade) {
-        q->g4.x1 = a.vx;
-        q->g4.y1 = a.vy;
-        q->g4.x3 = a.vx - dy;
-        q->g4.y3 = a.vy - dx;
-        q->g4.x2 = b.vx - dy2;
-        q->g4.y2 = b.vy - dx2;
-        q->g4.x0 = b.vx;
-        q->g4.y0 = b.vy;
+        q->g4.x1 = pts[0].vx;
+        q->g4.y1 = pts[0].vy;
+        q->g4.x3 = pts[0].vx - dy;
+        q->g4.y3 = pts[0].vy - dx;
+        q->g4.x2 = pts[1].vx - dy2;
+        q->g4.y2 = pts[1].vy - dx2;
+        q->g4.x0 = pts[1].vx;
+        q->g4.y0 = pts[1].vy;
         if (OFF_SCREEN(&q->g4)) {
             D_8009F9F0--;
         } else {
@@ -794,21 +793,19 @@ void func_80014C64(UnkStruct_80044610 *from, UnkStruct_80044610 *to, UnkStruct_8
             tex = def->unk14;
             clut = getClut((((u32) tex << 6) & 0x100) + 0x180, (tex & 3) + (((u32) tex << 5) | 0xFC)) << 16;
             if (def->unk18 & 2) {
-                q->gt4.x1 = a.vx + dy;
-                q->gt4.y1 = a.vy + dx;
-                q->gt4.x3 = a.vx - dy;
-                q->gt4.y3 = a.vy - dx;
-                q->gt4.x2 = b.vx - dy2;
-                q->gt4.y2 = b.vy - dx2;
-
+                q->gt4.x1 = pts[0].vx + dy;
+                q->gt4.y1 = pts[0].vy + dx;
+                q->gt4.x3 = pts[0].vx - dy;
+                q->gt4.y3 = pts[0].vy - dx;
+                q->gt4.x2 = pts[1].vx - dy2;
+                q->gt4.y2 = pts[1].vy - dx2;
                 page = getTPage(1, 1, (((u32) tex >> 1) << 7) + 0x180, (tex & 1) << 8) << 16;
-                q->gt4.x0 = b.vx + dy;
-                q->gt4.y0 = b.vy + dx;
+                q->gt4.x0 = pts[1].vx + dy;
+                q->gt4.y0 = pts[1].vy + dx;
                 if (OFF_SCREEN(&q->gt4)) {
                     D_8009F9F0--;
                     return;
                 }
-
                 setlen(q, 12);
                 *(u32 *) &q->gt4.r1 = colour;
                 SET_COLOUR(&q->gt4, colour2);
@@ -822,23 +819,20 @@ void func_80014C64(UnkStruct_80044610 *from, UnkStruct_80044610 *to, UnkStruct_8
                 *(u16 *) &q->gt4.u3 = *(u16 *) uv;
                 *(u16 *) uv = def->unk10.unk0[0] | (def->unk10.unk0[3] << 8);
                 SET_UV(&q->gt4, 1, *(u16 *) uv | page);
-
             } else {
-                q->ft4.x1 = a.vx + dy;
-                q->ft4.y1 = a.vy + dx;
-                q->ft4.x3 = a.vx - dy;
-                q->ft4.y3 = a.vy - dx;
-                q->ft4.x2 = b.vx - dy2;
-                q->ft4.y2 = b.vy - dx2;
-
+                q->ft4.x1 = pts[0].vx + dy;
+                q->ft4.y1 = pts[0].vy + dx;
+                q->ft4.x3 = pts[0].vx - dy;
+                q->ft4.y3 = pts[0].vy - dx;
+                q->ft4.x2 = pts[1].vx - dy2;
+                q->ft4.y2 = pts[1].vy - dx2;
                 page = getTPage(1, 0, (((u32) tex >> 1) << 7) + 0x180, (tex & 1) << 8) << 16;
-                q->ft4.x0 = b.vx + dy;
-                q->ft4.y0 = b.vy + dx;
+                q->ft4.x0 = pts[1].vx + dy;
+                q->ft4.y0 = pts[1].vy + dx;
                 if (OFF_SCREEN(&q->ft4)) {
                     D_8009F9F0--;
                     return;
                 }
-
                 setlen(q, 9);
                 SET_COLOUR(&q->ft4, colour);
                 *(u16 *) uv = def->unk10.unk0[0] | (def->unk10.unk0[1] << 8);
@@ -851,26 +845,28 @@ void func_80014C64(UnkStruct_80044610 *from, UnkStruct_80044610 *to, UnkStruct_8
                 SET_UV(&q->ft4, 1, *(u16 *) uv | page);
             }
         } else {
-            q->g4.x1 = a.vx + dy;
-            q->g4.y1 = a.vy + dx;
-            q->g4.x3 = a.vx - dy;
-            q->g4.y3 = a.vy - dx;
-            q->g4.x2 = b.vx - dy2;
-            q->g4.y2 = b.vy - dx2;
-            q->g4.x0 = b.vx + dy;
-            q->g4.y0 = b.vy + dx;
+            q->g4.x1 = pts[0].vx + dy;
+            q->g4.y1 = pts[0].vy + dx;
+            q->g4.x3 = pts[0].vx - dy;
+            q->g4.y3 = pts[0].vy - dx;
+            q->g4.x2 = pts[1].vx - dy2;
+            q->g4.y2 = pts[1].vy - dx2;
+            q->g4.x0 = pts[1].vx + dy;
+            q->g4.y0 = pts[1].vy + dx;
             if (OFF_SCREEN(&q->g4)) {
                 D_8009F9F0--;
                 return;
             }
-
             setlen(q, 8);
             *(u32 *) &q->g4.r1 = colour;
             SET_COLOUR(&q->g4, colour2);
             *(u32 *) &q->g4.r3 = colour;
             *(u32 *) &q->g4.r2 = colour2;
         }
-        setaddr(q, depth);
+        /* fake: the loop gives depth its register */
+        do {
+            setaddr(q, depth);
+        } while (0);
         return;
     }
 again:
@@ -879,15 +875,14 @@ again:
     } else {
         q = D_8009F9F0++;
     }
-
-    q->g4.x2 = a.vx;
-    q->g4.y2 = a.vy;
-    q->g4.x0 = b.vx;
-    q->g4.y0 = b.vy;
-    q->g4.x1 = b.vx + dy2;
-    q->g4.y1 = b.vy + dx2;
-    q->g4.x3 = a.vx + dy;
-    q->g4.y3 = a.vy + dx;
+    q->g4.x2 = pts[0].vx;
+    q->g4.y2 = pts[0].vy;
+    q->g4.x0 = pts[1].vx;
+    q->g4.y0 = pts[1].vy;
+    q->g4.x1 = pts[1].vx + dy2;
+    q->g4.y1 = pts[1].vy + dx2;
+    q->g4.x3 = pts[0].vx + dy;
+    q->g4.y3 = pts[0].vy + dx;
     if (OFF_SCREEN(&q->g4)) {
         D_8009F9F0--;
         goto again;
@@ -899,9 +894,6 @@ again:
     *(u32 *) &q->g4.r1 = 0;
     setaddr(q, depth);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/4214", func_80014C64);
-#endif
 
 /* A line between two points, sizes wide at each (over its depth), as the
    four corners of a polygon: 0 when an end is off the screen. (The points
