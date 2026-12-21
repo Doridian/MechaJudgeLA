@@ -7,6 +7,7 @@
 #include "game/object.h"
 #include "game/player.h"
 #include "34DB0.h"
+#include "3D084.h"
 
 /* An actor of the player's (its unkB4; 48F14's func_8005908C passes it to
    func_80057E40): the part known. */
@@ -92,7 +93,7 @@ s32 func_80052410(UnkStruct_80047088 *obj, UnkStruct_80044610 *corners, UnkStruc
 s32 func_80052550(UnkStruct_80047088 *obj, UnkStruct_80044610 *move);
 void func_80052708(UnkStruct_80047088 *obj, s32 twice);
 void func_80052960(UnkStruct_8003CF6C *model, UnkStruct_8009AA38 *a, UnkStruct_8009AA38 *b);
-void func_80052D7C(UnkStruct_80052D7C *obj);
+void func_80052D7C(UnkStruct_80052D7C *obj, s32 dt);
 void func_80052E28(UnkStruct_80047088 *obj);
 s32 func_80052F54(UnkStruct_80047088 *obj, s32 speed);
 void func_80053514(UnkStruct_80047088 *obj, UnkStruct_8002AD58 *on);
@@ -120,6 +121,8 @@ void func_80057864(void);
 s32 func_800578B4(s32 msg, UnkStruct_8002AD58 *actor, uintptr_t arg2, s32 arg3);
 s32 func_800578E4(s32 msg, UnkStruct_8002AD58 *actor, uintptr_t arg2, s32 arg3);
 UnkStruct_80052D7C *func_80057914(UnkStruct_80047088 *obj);
+void func_800579D4(UnkStruct_80047088 *obj, UnkStruct_8004D444 *def, s32 arg2);
+void func_80057E40(UnkStruct_80052D7C *obj, s32 dt);
 void func_80058210(UnkStruct_80047088 *obj, s32 damage);
 void func_80058378(UnkStruct_80047088 *obj, s32 damage, s32 from);
 s32 func_800584BC(s32 msg, UnkStruct_80047088 *obj, uintptr_t arg2);

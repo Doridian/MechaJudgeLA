@@ -541,7 +541,7 @@ void func_80052708(UnkStruct_80047088 *obj, s32 twice) {
 
 INCLUDE_ASM("asm/nonmatchings/41EA0", func_80052960);
 
-void func_80052D7C(UnkStruct_80052D7C *obj) {
+void func_80052D7C(UnkStruct_80052D7C *obj, s32 dt) {
     UnkStruct_800471C4 *p;
 
     p = obj->unkB4->unkAC;
@@ -1271,9 +1271,237 @@ UnkStruct_80052D7C *func_80057914(UnkStruct_80047088 *obj) {
     return (UnkStruct_80052D7C *) func_8004D444(&def);
 }
 
-INCLUDE_ASM("asm/nonmatchings/41EA0", func_800579D4);
+/* Sets a player up. */
+void func_800579D4(UnkStruct_80047088 *obj, UnkStruct_8004D444 *def, s32 arg2) {
+    UnkStruct_800471C4 *p;
+    UnkStruct_80060F34 *list;
+    s32 health;
+    s32 kind;
+    s32 index;
+    s32 i;
 
-INCLUDE_ASM("asm/nonmatchings/41EA0", func_80057E40);
+    p = obj->unkAC = func_80017EBC(sizeof(UnkStruct_800471C4), 2);
+    for (i = 0; i < 16; i++) {
+        p->unk0[i] = 0;
+    }
+    for (i = 0; i < 4; i++) {
+        p->unk20[i] = 0;
+    }
+    func_8002AD58(2, &obj->unk0, (uintptr_t) def, arg2);
+    func_80044988(obj->unk0.unk28.unk0->unk10, &obj->unkC8, 1, 0);
+    obj->unk0.unk28.unk4A &= ~0x10;
+    obj->unk0.unk28.unk4A |= 0x20;
+    D_8009FA0C++;
+    index = ((UnkStruct_800573A4 *) def->unk8)->unk27;
+    if (index == -1 || D_8009FA58[index] != NULL) {
+        for (index = 0; D_8009FA58[index] != NULL; index++) {
+        }
+    }
+    D_8009FA58[index] = obj;
+    p->unkC1 = index;
+    p->unkDF = 0;
+    func_800573A4((UnkStruct_800573A4 *) def->unk8, obj);
+    obj->unkC4 = NULL;
+    list = def->unk4;
+    if (list->unk4[2].unk4.unk1 != NULL) {
+        obj->unkE0 = list->unk4[2].unk4.unk1->unk0;
+    } else {
+        obj->unkE0 = NULL;
+    }
+    if (list->unk4[3].unk4.unk1 != NULL) {
+        obj->unkE4 = (UnkStruct_8003CDAC *) list->unk4[3].unk4.unk1->unk0;
+    } else {
+        obj->unkE4 = NULL;
+    }
+    if (list->unk4[4].unk4.unk1 != NULL) {
+        obj->unkE8 = (UnkStruct_8003CDAC *) list->unk4[4].unk4.unk1->unk0;
+    } else {
+        obj->unkE8 = NULL;
+    }
+    if (list->unk4[5].unk4.unk1 != NULL) {
+        obj->unkEC = list->unk4[5].unk4.unk1->unk0;
+    } else {
+        obj->unkEC = NULL;
+    }
+    p->unk174[0] = p->unk174[1] = 0;
+    func_80013BD8(&p->unk178[0], obj->unkE4, 0);
+    func_80013BD8(&p->unk178[1], obj->unkE4, 0);
+    func_80013BD8(&p->unk210, obj->unkE8, 0);
+    obj->unk0.unk24 = (obj->unk0.unk24 & 0xFEFFFFAE) | 0x40800300;
+    obj->unkDC = func_80057914(obj);
+    obj->unkDC->unk0.unk24 |= 0x10;
+    obj->unk0.unk24 |= 8;
+    obj->unkDC->unk0.unk24 |= 8;
+    obj->unkB6 = 0;
+    obj->unk0.unk8C = 0;
+    kind = ((UnkStruct_800573A4 *) def->unk8)->unk26;
+    kind = kind != 0 ? (kind != 1 ? kind - 2 : -2) : -1;
+    obj->unk0.unk28.unk4.unk24.unk4 = func_80067684(&obj->unk0.unk28.unk4.unk24, kind) + 0x200;
+    p->unkC4 = obj->unk0.unk28.unk4.unk24;
+    p->unkD2 = ((UnkStruct_800573A4 *) def->unk8)->unk24;
+    p->unk313 = 0;
+    p->unk311 = 0;
+    p->unk300 = 0;
+    p->unk2FE = 0;
+    health = obj->unk0.unk1E;
+    if (D_8009FA94->unkC == 2 && D_8009FA94->unk5C == 0) {
+        health += health / 2;
+    }
+    switch (*(obj->unkAC->unkC1 != 0 ? &D_8009FA94->unk98 : &D_8009FA94->unk8)) {
+        case 2:
+            health *= 150;
+            break;
+        case 1:
+            health *= 125;
+            break;
+        case 0:
+            health *= 100;
+            break;
+        case 3:
+            health = 32767 * 100;
+            D_8009FA8C[obj->unkAC->unkC1] = 1;
+            break;
+    }
+    health /= 100;
+    if (health > 0x7FFF) {
+        health = 0x7FFF;
+    }
+    obj->unk0.unk1C = health;
+    obj->unk0.unk1E = health;
+    func_8005A0C4(p->unk54, obj->unk0.unk1C, obj->unk0.unk1E);
+    func_80051AF8(obj);
+}
+
+/* A frame of the player's companion: it turns to what the player aims at
+   (unk6C), and what is on it goes with it. */
+void func_80057E40(UnkStruct_80052D7C *obj, s32 dt) {
+    UnkStruct_80044610 d;
+    UnkStruct_80047088 *player;
+    UnkStruct_800471C4 *p;
+    UnkStruct_8002AD58 *target;
+    UnkStruct_80044610 *pos;
+    s32 pitch;
+    s32 yaw;
+    s32 v;
+    s32 angle;
+    s32 left;
+    s32 scale;
+    s32 a;
+    s32 b;
+    s32 t;
+    s32 i;
+
+    player = obj->unkB4;
+    obj->unk0.unk84 = player->unk0.unk84;
+    func_80017668(&player->unk0.unk28, 0, &obj->unk0.unk28.unk4.unk24);
+    p = player->unkAC;
+    target = p->unk6C;
+    pitch = 0;
+    if (target != NULL) {
+        if (p->unk68 != target->unk8) {
+            p->unk6C = NULL;
+            target = NULL;
+        }
+    }
+    if (target != NULL) {
+        d.unk0 = target->unk28.unk34.unk0 - obj->unk0.unk28.unk4.unk24.unk0;
+        d.unk4 = target->unk28.unk34.unk4 - obj->unk0.unk28.unk4.unk24.unk4;
+        d.unk8 = target->unk28.unk34.unk8 - obj->unk0.unk28.unk4.unk24.unk8;
+        a = d.unk0;
+        if (a < 0) {
+            a = -a;
+        }
+        b = d.unk8;
+        if (b < 0) {
+            b = -b;
+        }
+        if (a < b) {
+            a ^= b;
+            b ^= a;
+            a ^= b;
+        }
+        if ((a >> 1) < b) {
+            t = a + b;
+            t = (t << 6) + (t << 3) + (t << 1) + a + (b << 5);
+            b = a - b;
+            a = t >> 7;
+        }
+        pitch = -(ratan2(d.unk4, a + (b >> 2) - (b >> 6)) << 12) >> 12;
+        angle = -400;
+        if (pitch >= -400) {
+            angle = 400;
+            if (pitch <= 400) {
+                angle = pitch;
+            }
+        }
+        pitch = angle;
+    }
+    v = pitch - player->unkC0;
+    if (v < 0) {
+        if (v < -23) {
+            player->unkC0 -= 24;
+        } else {
+            player->unkC0 = pitch;
+        }
+    } else {
+        if (v < 24) {
+            player->unkC0 = pitch;
+        } else {
+            player->unkC0 += 24;
+        }
+    }
+    angle = 0;
+    if (target != NULL) {
+        angle = (ratan2(d.unk0, d.unk8) << 12 >> 12) - player->unkB0;
+        angle &= 0xFFF;
+        if (angle > 0x800) {
+            angle -= 0x1000;
+        }
+        yaw = -128;
+        if (angle >= -128) {
+            yaw = 128;
+            if (angle <= 128) {
+                yaw = angle;
+            }
+        }
+        angle = yaw;
+    }
+    v = angle - player->unkBE;
+    if (v < 0) {
+        if (v < -23) {
+            player->unkBE -= 24;
+        } else {
+            player->unkBE = angle;
+        }
+    } else {
+        if (v < 24) {
+            player->unkBE = angle;
+        } else {
+            player->unkBE += 24;
+        }
+    }
+    func_800188D0(player->unkB0 + player->unkBE, player->unkC0, player->unkF0, &obj->unk0.unk28.unk4.unk0);
+    obj->unk0.unk78 = player->unk0.unk78;
+    func_80010750(&obj->unk0.unk28.unk4);
+    func_80010234(&obj->unk0.unk28.unk0->unk34->unk8[obj->unk0.unk28.unk48].unk0, &obj->unk0.unk28.unk34, 1);
+    func_80052D7C(obj, dt);
+    for (i = 0; i < 2; i++) {
+        left = p->unk174[i];
+        if (left > 0) {
+            left -= dt;
+            if (left > 0) {
+                scale = left >= 89 ? (left - 132) << 4 : -left << 3;
+                pos = &p->unk178[i].unk4.unk24;
+                func_8001AC28(pos, &p->unk178[i].unk4.unk0.unk0[2], scale, pos);
+            } else {
+                left = 0;
+            }
+            p->unk174[i] = left;
+        }
+    }
+    COPY_ROTATION(p->unk210.unk4.unk0, obj->unk0.unk28.unk4.unk0);
+    func_80017668(&obj->unk0.unk28, 2, &p->unk210.unk4.unk24);
+}
 
 void func_80058210(UnkStruct_80047088 *obj, s32 damage) {
     s16 health;
