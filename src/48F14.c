@@ -103,7 +103,7 @@ UnkStruct_8003BE2C D_800A22A0; /* the pool of UnkStruct_8005B934s */
 UnkStruct_8003BE2C D_800A22B0; /* of UnkStruct_8005CA04s */
 UnkStruct_8005B3D4 D_800A22C0;
 UnkStruct_8005D3FC *D_800A22F0[4]; /* the shields */
-UnkStruct_800A2300 D_800A2300[1];
+UnkStruct_800A2300 D_800A2300[0x10];
 
 
 void func_80058714(UnkStruct_80047088 *obj) {
@@ -849,7 +849,7 @@ u8 func_8005A2BC(UnkStruct_8005A654 **strips, s32 count) {
     u32 x;
     s32 y;
 
-    out = func_80017EBC(count * sizeof(UnkStruct_8005A2BC) + sizeof(s32), 2);
+    out = func_80017EBC(count * sizeof(UnkStruct_8005A2BC) + OFFSETOF(UnkStruct_8009F77C, unk4), 2);
     if (out == NULL) {
         return 0;
     }
@@ -3388,7 +3388,7 @@ void func_80060E74(UnkStruct_80019C38 *entry) {
     /* (its pointers don't fit in the chunk) */
     sac = port_entry_block(entry, sizeof(UnkStruct_80060E74));
     func_8001E318(sac, func_80019CA0(entry->unk0, entry->unk20, 0x74534143, entry->unk1C),
-                  __builtin_offsetof(UnkStruct_80060E74, unk18));
+                  OFFSETOF(UnkStruct_80060E74, unk18));
 #else
     sac = (UnkStruct_80060E74 *) func_80019CA0(entry->unk0, entry->unk20, 0x74534143, entry->unk1C);
 #endif

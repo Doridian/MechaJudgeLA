@@ -17,6 +17,9 @@ UnkStruct_8001996C *func_8001996C(UnkStruct_80019CA0 *chunks, s32 size) {
 UnkStruct_8001996C *func_8001996C(UnkStruct_80019CA0 *chunks, s32 size, s32 *depth, u8 **lkup) {
 #endif
     UnkStruct_8001996C *ccb;
+#ifdef TARGET_PC
+    static UnkStruct_8001996C host_ccb;
+#endif
     u8 *pix;
     u8 *plut;
     UnkStruct_80019CA0 *p;
@@ -38,7 +41,12 @@ UnkStruct_8001996C *func_8001996C(UnkStruct_80019CA0 *chunks, s32 size, s32 *dep
         data = (u8 *) &p->unk8;
         switch (p->unk0) {
             case TAG_CCB:
+#ifdef TARGET_PC
+                /* (the file has 4 bytes for each pointer; only they are read) */
+                ccb = &host_ccb;
+#else
                 ccb = (UnkStruct_8001996C *) (p + 1);
+#endif
                 break;
             case TAG_PLUT:
                 plut = (u8 *) (p + 1);

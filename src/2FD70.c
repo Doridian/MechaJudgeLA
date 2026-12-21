@@ -108,7 +108,7 @@ void func_8003F79C(char *name) {
     D_8009F310 = 0;
     func_8006EDC4();
     func_8005E1BC();
-    D_8009F70C = func_800194DC(0x100, 8, 1);
+    D_8009F70C = func_800194DC(0x100, sizeof(UnkStruct_8003FA34), 1);
     D_8009F314 = NULL;
     for (i = 6; i >= 0; i--) {
         D_800A1070[i] = NULL;

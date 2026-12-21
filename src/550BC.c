@@ -371,7 +371,9 @@ void func_80065134(UnkStruct_8006429C *tile, UnkStruct_8009FA08 *verts, s32 z, s
     /* (a byte offset, in the file) */
     poly = (u32 *) ((u8 *) tile->unk5D0 + (tile->unk3CC[first] >> 4));
     coords = tile->unk0;
+#ifndef TARGET_PC
     tile = (UnkStruct_8006429C *) &coords; /* fake: the parameter used again for its copy */
+#endif
     do {
         p = *poly++;
         side = ((u8 *) SCRATCHPAD)[(p >> 15) & 0x7F] & 7;
@@ -418,7 +420,11 @@ void func_80065134(UnkStruct_8006429C *tile, UnkStruct_8009FA08 *verts, s32 z, s
     draw:
         at = cell + (cell >> 4);
         at *= 3;
+        #ifdef TARGET_PC
+        func_800648E8(&verts[at], p, &coords, cell);
+#else
         func_800648E8(&verts[at], p, &tile->unk0, cell);
+#endif
     } while (n < 16);
 }
 
@@ -1182,8 +1188,13 @@ void func_80066E98(s32 player, UnkStruct_80047088 *actor) {
     func_8003F6E4(player);
 }
 
-#define E cell
-#define IDX2 index
+/* A shift by 0, of the normal's: by 32 in the original, whose low five bits
+   the R3000A takes. */
+#ifdef TARGET_PC
+#define SHIFT_0 0
+#else
+#define SHIFT_0 0x20
+#endif
 s32 func_80066F78(UnkStruct_80044610 *pos, UnkStruct_80044610 *up, s32 *kind, UnkStruct_8002AD58 **on) {
     s32 da;
     s32 best;
@@ -1309,37 +1320,37 @@ s32 func_80066F78(UnkStruct_80044610 *pos, UnkStruct_80044610 *up, s32 *kind, Un
         db = c - a;
         if (type >= 0x3C) {
             if (fx < fz) {
-                bx = 0x20;
+                bx = SHIFT_0;
                 az = 5;
                 bz = 5;
             } else {
                 da = db;
                 bz = 5;
                 bx = 5;
-                az = 0x20;
+                az = SHIFT_0;
                 db = points[corners[3]] - a;
             }
         } else {
             half = D_8009B1A4[type];
             switch (half >> 3) {
                 case 0:
-                    az = 0x20;
-                    bx = 0x20;
+                    az = SHIFT_0;
+                    bx = SHIFT_0;
                     bz = 5;
                     break;
                 case 1:
                     bx = 5;
-                    bz = 0x20;
+                    bz = SHIFT_0;
                     az = 5;
                     neg = 1;
                     break;
                 case 2:
-                    az = 0x20;
+                    az = SHIFT_0;
                     bz = 5;
                     bx = 5;
                     break;
                 case 3:
-                    bx = 0x20;
+                    bx = SHIFT_0;
                     az = 5;
                     bz = 5;
                     break;

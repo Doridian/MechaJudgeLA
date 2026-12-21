@@ -307,7 +307,7 @@ SIZE_CHECK(UnkStruct_8002A5F4, 0x24);
 /* What a kind's handler gets with message 2 (its third argument), which
    it passes on to func_8002AD58: the part known. */
 typedef struct UnkStruct_8003AA94 {
-    u8 unk0[8];
+    void *unk0[2]; /* (3D084's UnkStruct_8004D444's) */
     union {
         UnkStruct_8002A5F4 *unk0; /* what the actor is made from (func_8002A5F4) */
         struct UnkStruct_8003AAC8 *unk1; /* kind 4 (2B10C's func_8003AA94) */

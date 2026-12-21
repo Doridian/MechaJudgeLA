@@ -967,7 +967,13 @@ s32 func_8001E110(char *name, s32 list, void **data, s32 *size, s32 arg4) {
         *data = NULL;
         return 0;
     }
+#ifdef TARGET_PC
+    /* (78EC8's func_80089BBC reads two halfwords past a picture's end, whose
+       bits it doesn't use) */
+    *data = D_8009F230(FILE_SIZE(index) + 4, arg4);
+#else
     *data = D_8009F230(FILE_SIZE(index), arg4);
+#endif
     if (*data == NULL) {
         return -0x16;
     }

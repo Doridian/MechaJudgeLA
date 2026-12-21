@@ -991,7 +991,7 @@ UnkStruct_80012E1C *func_80063428(void) {
     s32 i;
     u8 *p;
 
-    for (i = 0x200, p = D_800A2730.unk0 + i; i >= 0; i--) {
+    for (i = 0x200, p = (u8 *) &D_800A2730 + i; i >= 0; i--) {
         *p-- = 0;
     }
     func_80063134();

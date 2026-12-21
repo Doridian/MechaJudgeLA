@@ -242,6 +242,14 @@ typedef struct ShdrChunk {
 #define ShdrChunk UnkStruct_80019C38
 #endif
 
+#ifdef TARGET_PC
+/* Zeros after each file's data: some readers go past its end, where the
+   original has the heap's next block, and use nothing of it: a picture's
+   (78EC8's func_80089BBC, two halfwords), a record's last fields when the
+   file leaves them out (30BD0's func_80042504). */
+#define FILE_SLACK 0x40
+#endif
+
 s32 func_80028BCC(UnkStruct_80028BCC *file, ShdrChunk *header) {
     u8 *first;
     u8 *text;
@@ -274,7 +282,7 @@ s32 func_80028BCC(UnkStruct_80028BCC *file, ShdrChunk *header) {
         }
 #ifdef TARGET_PC
         /* (room for the pointers' size, the texts' word more than 8 apart) */
-        total = header->unk20 + sizeof(UnkStruct_80019C38);
+        total = header->unk20 + sizeof(UnkStruct_80019C38) + FILE_SLACK;
         size = (size + 7) & ~7;
 #else
         total = header->unk20 + 0x30;
@@ -292,6 +300,7 @@ s32 func_80028BCC(UnkStruct_80028BCC *file, ShdrChunk *header) {
         entry->unk28 = (u8 *) (uintptr_t) (u32) header->unk24[1];
         entry->unk2C = (u8 *) (uintptr_t) (u32) header->unk24[2];
         entry->host = NULL;
+        memset((u8 *) entry + size + total - FILE_SLACK, 0, FILE_SLACK);
         if (size != 0) {
             entry->unk30 = header->unk30;
             entry->unk34 = header->unk34;

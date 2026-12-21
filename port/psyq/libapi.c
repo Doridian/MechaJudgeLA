@@ -5,6 +5,7 @@
 #include "common.h"
 #include "psyq/libapi.h"
 #include "port.h"
+#include "port_heap.h"
 
 /* the scratchpad (include/common.h) */
 s64 port_scratchpad[0x80];
@@ -99,6 +100,33 @@ void free3(void *block) {
         ((HeapBlock *) ((u8 *) block + MALLOC_SHORT) - 1)->used = 0;
     }
 }
+
+/* the game's own allocator, for the sanitizers (port_heap.h) */
+#ifdef PORT_HEAP_ASAN
+/* (the compiler's sanitizer/ headers aren't always installed) */
+void __asan_poison_memory_region(void const volatile *addr, size_t size);
+void __asan_unpoison_memory_region(void const volatile *addr, size_t size);
+
+void port_heap_take(void *block, s32 size, s32 room) {
+    __asan_poison_memory_region(block, (size_t) room);
+    __asan_unpoison_memory_region(block, (size_t) size);
+}
+
+void port_heap_give(void *block, s32 room) {
+    __asan_poison_memory_region(block, (size_t) room);
+}
+#elif defined(PORT_HEAP_MSAN)
+void __msan_allocated_memory(const volatile void *addr, size_t size);
+
+void port_heap_take(void *block, s32 size, s32 room) {
+    (void) size;
+    __msan_allocated_memory(block, (size_t) room);
+}
+
+void port_heap_give(void *block, s32 room) {
+    __msan_allocated_memory(block, (size_t) room);
+}
+#endif
 
 void FlushCache(void) {
 }

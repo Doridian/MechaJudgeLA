@@ -91,6 +91,14 @@ extern s64 port_scratchpad[0x80];
 
 #define ARRAY_COUNT(a) (sizeof(a) / sizeof((a)[0]))
 
+/* A field's place in its struct: what comes before the array a block's size
+   is counted for (GCC 2.7.2 has no __builtin_offsetof). */
+#ifdef TARGET_PC
+#define OFFSETOF(type, field) __builtin_offsetof(type, field)
+#else
+#define OFFSETOF(type, field) ((u32) &((type *) 0)->field)
+#endif
+
 /* After every struct of the game's: fails to compile if a field moved.
    The sizes are the PlayStation's, with 4-byte pointers: the port
    (TARGET_PC) doesn't check them. */
