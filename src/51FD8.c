@@ -135,7 +135,7 @@ s32 func_800618CC(UnkStruct_800175F8 *box, UnkStruct_80044610 *pos, s32 radius, 
 /* Which of count boxes one more, turned and moved by m, touches: a bit
    each, from bit 31 down. */
 #ifdef NON_MATCHING
-/* 61 differing words (us 61, eu ?, de ?): the sums' and the mask's registers, the first loads' order */
+/* 39 differing words (us 39, eu 39, de 39): the sums' and the mask's registers, the first loads' order */
 s32 func_800619C0(UnkStruct_8009AA38 *m, UnkStruct_800175F8 *box, UnkStruct_800175F8 *boxes, s32 count, s32 stride) {
     UnkStruct_80044610 in[4];
     UnkStruct_80044610 out[4];
@@ -482,7 +482,7 @@ void func_80062504(UnkStruct_800A2990 *acell, UnkStruct_800A2990 *bcell) {
 /* Each pair of actors in the same cell of the grid, or in cells next to
    each other. */
 #ifdef NON_MATCHING
-/* 122 differing words (us 122, eu ?, de ?): one more induction variable in the inner loop (next - 1) */
+/* 156 differing words (us 156, eu 156, de 156): one more induction variable in the inner loop (next - 1) */
 void func_80062614(void) {
     UnkStruct_800A2990 *entry;
     u8 *cell;
@@ -1281,37 +1281,71 @@ void func_80063C20(UnkStruct_80019C38 *entry) {
     func_800639D4(entry->unk0, entry->unk20, entry->unk1C);
 }
 
-/* A texture of the ground's (the entry's unk1C, from 1) into VRAM. */
+/* A texture of the ground's into VRAM: the entry's unk1C says which, from 1
+   (eu's and de's take its chunks, and which from 0). */
+#if VERSION_US
 void func_80063C5C(UnkStruct_80019C38 *entry) {
-    RECT rect;
-    RECT rect2;
+#else
+void func_80063C5C(UnkStruct_80019CA0 *chunks, s32 size, s32 index) {
+#endif
     UnkStruct_8001996C *image;
+#if VERSION_US
     s32 index;
+#else
+    s32 depth;
+    u8 *lkup;
+#endif
     s32 x;
     s32 y;
     u32 tpage;
     u32 clut;
 
+#if VERSION_US
     index = entry->unk1C - 1;
     image = func_8001996C(entry->unk0, entry->unk20);
+#else
+    image = func_8001996C(chunks, size, &depth, &lkup);
+#endif
     y = (index & 1) << 8;
     x = ((index >> 1) << 7) + 0x180;
-    setRECT(&rect, x, y, 0x80, 0xFC);
-    LoadImage(&rect, (u32 *) image->unk28);
-    DrawSync(0);
+    {
+        RECT rect;
+
+        setRECT(&rect, x, y, 0x80, 0xFC);
+        LoadImage(&rect, (u32 *) image->unk28);
+        DrawSync(0);
+    }
     tpage = getTPage(1, 0, x, y);
     x = ((index / 4) << 8 & 0x100) + 0x180;
     y = (index & 3) + (((index / 8) << 8) | 0xFC);
-    setRECT(&rect2, x, y, 0x100, 1);
-    LoadImage(&rect2, (u32 *) (image->unk2C + 8));
-    DrawSync(0);
+    {
+        RECT rect;
+
+        setRECT(&rect, x, y, 0x100, 1);
+        LoadImage(&rect, (u32 *) (image->unk2C + 8));
+        DrawSync(0);
+    }
     if (index == 9) {
         func_80048DEC();
     }
     clut = getClut(x, y);
     D_800A8E80[index] = (clut << 16) | tpage;
+#if VERSION_US
+    func_800181D4(entry);
+#endif
+}
+
+#if VERSION_EU
+void func_8006445C_eu(UnkStruct_80019C38 *entry) {
+    func_80063C5C(entry->unk0, entry->unk20, entry->unk1C - 1);
     func_800181D4(entry);
 }
+#elif VERSION_DE
+void func_80064098_de(UnkStruct_80019C38 *entry) {
+    func_80063C5C(entry->unk0, entry->unk20, entry->unk1C - 1);
+    func_800181D4(entry);
+}
+#endif
 
 /* The grid of sectors: its chunk (the entry stays). */
 void func_80063DC8(UnkStruct_80019C38 *entry) {
@@ -1319,7 +1353,6 @@ void func_80063DC8(UnkStruct_80019C38 *entry) {
     UnkStruct_80044610 pos;
     s32 z;
     s32 *data;
-    s32 tag;
     s32 y;
 
     D_8009F810 = entry;

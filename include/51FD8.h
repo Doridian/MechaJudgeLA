@@ -171,7 +171,17 @@ void func_800634F4(void);
 void func_80063568(s32 elapsed);
 void func_800639D4(UnkStruct_80019CA0 *chunks, s32 size, s32 index);
 void func_80063C20(UnkStruct_80019C38 *entry);
+#if VERSION_US
 void func_80063C5C(UnkStruct_80019C38 *entry);
+#else
+void func_80063C5C(UnkStruct_80019CA0 *chunks, s32 size, s32 index);
+#endif
+/* us's func_80063C5C: what the loader calls in eu and de. */
+#if VERSION_EU
+void func_8006445C_eu(UnkStruct_80019C38 *entry);
+#elif VERSION_DE
+void func_80064098_de(UnkStruct_80019C38 *entry);
+#endif
 void func_80063DC8(UnkStruct_80019C38 *entry);
 s32 func_80063FF8(SVECTOR *v, s32 radius);
 
