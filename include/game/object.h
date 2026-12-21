@@ -245,7 +245,8 @@ typedef struct UnkStruct_8002AD58 {
     s32 unk74;
     UnkStruct_80044610 unk78; /* where it faces (3D084's func_8004E5F0; a player's: its unkA0) */
     s32 unk84;
-    s32 unk88; /* 3D084's func_8004EC74 sends 0xD while it isn't 0 */
+    struct UnkStruct_8002AD58 *unk88; /* the nearest actor (51FD8's func_800620D8), unk90 its distance:
+                                         3D084's func_8004EC74 sends 0xD while it isn't NULL */
     u8 unk8C[4];
     s16 unk90; /* 0x7F00 (func_8002A5F4) */
     u8 unk92; /* both 0 or not (func_8003B2D0) */

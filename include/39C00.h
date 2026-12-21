@@ -92,9 +92,11 @@ SIZE_CHECK(UnkStruct_800498F0, 0x44);
 /* What 550BC passes func_8004A924: 5 by 5 of them, a cell's each. */
 typedef struct UnkStruct_8004A924 {
     s32 unk0; /* the mask of the cell's objects' unk12 to look at */
-    u8 unk4[0xC];
+    struct UnkStruct_800639D4 *unk4; /* the cell's sector (51FD8.h) */
+    s32 unk8;
+    s32 unkC;
 } UnkStruct_8004A924;
-SIZE_CHECK(UnkStruct_8004A924, 0x10); /* (the part known) */
+SIZE_CHECK(UnkStruct_8004A924, 0x10);
 
 void func_80049400(void);
 void func_80049410(void);
