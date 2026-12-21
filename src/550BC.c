@@ -2,21 +2,27 @@
    heights and what is between two places on it. */
 #include "550BC.h"
 #include "2FD70.h"
+#include "3803C.h"
 #include "39C00.h"
 #include "3D084.h"
 #include "4214.h"
 #include "51FD8.h"
 #include "5491C.h"
+#include "54EBC.h"
 #include "5CCC4.h"
 #include "73BA8.h"
+#include "A874.h"
+#include "C948.h"
 #include "game/fixed.h"
 #include "game/player.h"
 #include "text0.h"
 
 /* 51FD8's (and 5491C's), $gp-relative here too: one file in the original. */
+#ifndef TARGET_PC /* (51FD8's) */
 UnkStruct_8006429C **D_8009F808;
 UnkStruct_8009F80C *D_8009F80C;
 UnkStruct_8009FA08 *D_8009FA08;
+#endif
 
 /* 51FD8's: the first tile of each player's of D_800AB3B8, z and x. */
 extern u8 D_8009F834[2][2];
@@ -105,7 +111,10 @@ static s16 D_8009F83C; /* what to add to the scrolling polygons' texture coordin
 #define CLAMP_MAP(x) ((x) < 0 ? 0 : (x) > 0x35 ? 0x35 : (x))
 /* A polygon's texture: tile->unk4[poly >> 22].
    fake: the offset in bytes (an index is shifted right and left, not masked) */
-#define TILE_TEXTURE(tile, poly) ((UnkStruct_80016C88 *) ((u32) (tile)->unk4 + (((poly) >> 21) & 0x7FE)))
+#define TILE_TEXTURE(tile, poly) ((UnkStruct_80016C88 *) ((uintptr_t) (tile)->unk4 + (((poly) >> 21) & 0x7FE)))
+/* A polygon's scrolling texture coordinates, after D_8009B1A4's copy
+   (0x1F800070). */
+#define MOVED_UV ((UnkStruct_80016C88 *) ((s32 *) SCRATCHPAD + 0x1C))
 /* The three colours of a polygon's corner n, the same. */
 #define SET_GREY(p, n, c)     \
     {                         \
@@ -202,13 +211,13 @@ void func_800648E8(UnkStruct_8009FA08 *verts, u32 poly, UnkStruct_800648E8 *coor
     flags = tex->unk1;
     uv = &coords->unk8.unk1[(poly >> 1) & 0x3FF];
     if (flags & 0x800) {
-        moved = (UnkStruct_80016C88 *) (SCRATCHPAD + 0x1C); /* 0x1F800070 */
+        moved = MOVED_UV;
         move = D_8009F83C;
         moved[0].unk1 = uv[0].unk1 + move;
         moved[1].unk1 = uv[1].unk1 + move;
         moved[2].unk1 = uv[2].unk1 + move;
         moved[3].unk1 = uv[3].unk1 + move;
-        uv = (UnkStruct_80016C88 *) (SCRATCHPAD + 0x1C);
+        uv = MOVED_UV;
     }
     page = D_800A8E80[(flags >> 8) & 7];
     kind = flags >> 13;
@@ -436,7 +445,7 @@ void func_8006531C(s32 z, s32 x, UnkStruct_80064460 *tiles) {
     verts = D_8009FA08;
     to = SCRATCHPAD;
     D_800A6F38.unk1 = -1;
-    for (; (s32) to < (s32) SCRATCHPAD + (s32) sizeof(D_8009B1A4); to++, from++) {
+    for (; (intptr_t) to < (intptr_t) SCRATCHPAD + (intptr_t) sizeof(D_8009B1A4); to++, from++) {
         *to = *from;
     }
     for (i = 5; i > 0; i--) {
@@ -632,7 +641,7 @@ void func_80065834(UnkStruct_8002AD58 *actor, UnkStruct_800A3190 *from, UnkStruc
             tile = D_8009FA90;
         }
         at.unk0 += off;
-        tile->tpage.tag = 0x03000000;
+        SET_TAG(&tile->tpage, 3);
         tile->tpage.code[0] = colour | 0x60000000;
 
         px = at.unk0 + 0xD;
@@ -699,7 +708,7 @@ void func_80065834(UnkStruct_8002AD58 *actor, UnkStruct_800A3190 *from, UnkStruc
     if (sum <= 0) {
         sum = 1;
     }
-    p->g4.tag = sum | 0x06000000;
+    SET_TAG_Z(&p->g4, 6, sum);
     p->g4w.unk4 = 0x30808080;
     p->g4w.unk14 = colour;
     p->g4w.unkC = colour;
@@ -801,13 +810,13 @@ void func_80065CA8(UnkStruct_8006429C *tile, s32 cell, s32 z, s32 x) {
         flags = tex->unk1;
         uv = &tile->unk0.unk8.unk1[(word >> 1) & 0x3FF];
         if (flags & 0x800) {
-            moved = (UnkStruct_80016C88 *) (SCRATCHPAD + 0x1C);
+            moved = MOVED_UV;
             move = D_8009F83C;
             moved[0].unk1 = uv[0].unk1 + move;
             moved[1].unk1 = uv[1].unk1 + move;
             moved[2].unk1 = uv[2].unk1 + move;
             moved[3].unk1 = uv[3].unk1 + move;
-            uv = (UnkStruct_80016C88 *) (SCRATCHPAD + 0x1C);
+            uv = MOVED_UV;
         }
         page = D_800A8E80[(flags >> 8) & 7];
         kind = flags >> 13;

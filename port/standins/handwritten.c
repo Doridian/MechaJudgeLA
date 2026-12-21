@@ -1,5 +1,6 @@
 /* MechaJudgeLA: the game's handwritten assembly in C, for the port: text0,
-   4214's func_80013ECC, A104, A7CC, 2FD30, 34A60, 48ED4, 548D8 and 54EBC.
+   4214's func_80013ECC, A104, A7CC, 2FD30, 34A60, 48ED4, 548D8, 54EBC and
+   550BC's func_800648BC.
    Each gives bit for bit what the original's instructions do, which
    port/tests/test_handwritten.c checks against them, run by an R3000
    interpreter from the player's own executable.  The GTE's registers are
@@ -21,6 +22,8 @@
 #include "4214.h"
 #include "48ED4.h"
 #include "548D8.h"
+#include "54EBC.h"
+#include "550BC.h"
 #include "A104.h"
 #include "A7CC.h"
 #include "A874.h"
@@ -33,6 +36,7 @@
 #define GTE_RT    0x4A480012 /* rotation x V0 + translation */
 #define GTE_RTV0  0x4A486012 /* rotation x V0 */
 #define GTE_OP    0x4B78000C /* outer product */
+#define GTE_NCLIP 0x4B400006 /* which way round SXY0 to SXY2 are */
 
 /* the screen's halves func_8001047C and func_800646BC keep to */
 #define SCREEN_WIDTH() (D_8009FA0C == 1 ? 0x140 : 0xA0)
@@ -373,25 +377,10 @@ STANDIN s32 func_800640D8(SVECTOR *v, SVECTOR *out) {
 
 /* ---- 54EBC ---- */
 
-/* 550BC's: a ground tile's 17 x 17 x 3 heights, as they are in its file
-   after 0xC bytes (-0x80: none), onto the screen.  `at` is the corner's
-   place, a row 0x200 further along x, a cell 0x200 further along z; `mask`
-   has 4 x 4 bits, a bit a block of 4 x 4 cells (its edges too). */
-typedef struct UnkStruct_800646BC {
-    s16 unk0; /* its place on the screen */
-    s16 unk2;
-    s16 unk4; /* its depth */
-    u8 unk6;
-    u8 unk7; /* 0: no point, or too near; else which sides it is on: 2, 4,
-                8 and 0x10, 0x20 bits (an AND of the corners' is not 0 when
-                they are all off one side) */
-} UnkStruct_800646BC;
-
-void func_800646BC(s8 *tile, UnkStruct_800646BC *out, SVECTOR *at, u32 mask);
-
-STANDIN void func_800646BC(s8 *tile, UnkStruct_800646BC *out, SVECTOR *at, u32 mask) {
+STANDIN void func_800646BC(UnkStruct_8006429C *tile, UnkStruct_8009FA08 *verts, UnkStruct_80064678 *at, u32 mask) {
     s32 width = SCREEN_WIDTH();
-    s8 *height = tile + 0xC;
+    s8 *height = tile->unkC[0];
+    UnkStruct_800646BC *out = &verts->ground;
     u32 last = 0;
     u32 bits;
     u32 xy;
@@ -399,7 +388,7 @@ STANDIN void func_800646BC(s8 *tile, UnkStruct_800646BC *out, SVECTOR *at, u32 m
     s32 left;
     s32 cells;
     s32 was;
-    s32 x = at->vx;
+    s32 x = at->unk0.vx;
     s32 z;
     s32 depth;
     s32 i;
@@ -417,7 +406,7 @@ STANDIN void func_800646BC(s8 *tile, UnkStruct_800646BC *out, SVECTOR *at, u32 m
             out += 17 * 3;
             continue;
         }
-        z = at->vz;
+        z = at->unk0.vz;
         left = 17;
         was = 0;
         while (left > 0) {
@@ -436,12 +425,11 @@ STANDIN void func_800646BC(s8 *tile, UnkStruct_800646BC *out, SVECTOR *at, u32 m
                     if (*height == -0x80) {
                         continue;
                     }
-                    vector(halves(x, at->vy + (*height << 4)), z);
+                    vector(halves(x, at->unk0.vy + (*height << 4)), z);
                     psx_gte_op(port_gte(), GTE_RTPS);
                     xy = data(14);
                     depth = data(19);
                     out->unk0 = xy;
-                    out->unk2 = xy >> 16;
                     out->unk4 = depth;
                     if (depth <= 0x600) {
                         continue;
@@ -463,4 +451,14 @@ STANDIN void func_800646BC(s8 *tile, UnkStruct_800646BC *out, SVECTOR *at, u32 m
             z += skip * 0x200;
         }
     }
+}
+
+/* ---- 550BC ---- */
+
+STANDIN s32 func_800648BC(s32 a, s32 b, s32 c) {
+    psx_gte_write_data(port_gte(), 12, a);
+    psx_gte_write_data(port_gte(), 13, b);
+    psx_gte_write_data(port_gte(), 14, c);
+    psx_gte_op(port_gte(), GTE_NCLIP);
+    return data(24) < 0;
 }

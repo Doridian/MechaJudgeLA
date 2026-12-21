@@ -51,7 +51,7 @@ extern UnkStruct_800A31A0 D_800A31A0[0x18];
    commons do for the two, and .globl shows 550BC the static. */
 UnkStruct_8006429C **D_8009F808; /* the sectors, by their chunks' third word */
 UnkStruct_8009F80C *D_8009F80C;  /* the grid of them */
-#ifndef PERMUTER
+#if !defined(PERMUTER) && !defined(TARGET_PC)
 __asm__(".globl D_8009F834");
 #endif
 static UnkStruct_80019C38 *D_8009F810;  /* the entry D_8009F80C is in */
@@ -60,7 +60,11 @@ static UnkStruct_8002AD58 **D_8009F818[2]; /* the actors near each player, 0x100
 static u8 *D_8009F820;                  /* a grid: the last of D_800A2990 in each cell */
 static s32 D_8009F828[2];               /* how many D_8009F818 has */
 static void *D_8009F830;
+#ifdef TARGET_PC
+u8 D_8009F834[2][2]; /* (550BC's too) */
+#else
 static u8 D_8009F834[2][2]; /* the first sector of each player's of D_800AB3B8, z and x */
+#endif
 static s32 D_8009F838;      /* how many D_800A31A0 has */
 
 UnkStruct_8009FA04 *D_8009FA04; /* the animated texture coordinates */
@@ -995,7 +999,12 @@ UnkStruct_80012E1C *func_80063428(void) {
     D_8009F810 = NULL;
     D_8009F808 = func_80017EBC(0x68 * sizeof(UnkStruct_8006429C *), 2);
     memset(D_8009F808, 0, func_80018460((s32 *) D_8009F808));
+#ifdef TARGET_PC
+    /* (361C's four tables of pointers, larger than the points here) */
+    D_8009FA08 = func_80017EBC(4 * sizeof(UnkStruct_80012E1C), 2);
+#else
     D_8009FA08 = func_80017EBC(17 * 17 * 3 * sizeof(UnkStruct_8009FA08), 2);
+#endif
     memset(D_8009FA08, 0, func_80018460((s32 *) D_8009FA08));
     for (i = 9; i >= 0; i--) {
         D_800A8E80[i] = 0;
@@ -1177,6 +1186,47 @@ void func_80063568(s32 elapsed) {
     }
 }
 
+#ifdef TARGET_PC
+/* A ScTA chunk as it is in the file: its sector and it are made in blocks of
+   the entry's, since their pointers don't fit in the file's words. */
+typedef struct AnimsChunk {
+    UnkStruct_80019CA0 unk0; /* (its unk8: how many) */
+    struct {
+        u8 unk0[4];
+        s16 unk4[2];
+        s32 unk8; /* from the end of these */
+        s32 unkC; /* from the sector's unk8 */
+    } unkC[1];
+} AnimsChunk;
+
+static UnkStruct_80019C38 *file_entry; /* whose chunks func_800639D4 reads */
+
+static UnkStruct_8006429C *host_sector(UnkStruct_80019CA0 *chunk) {
+    s32 size = chunk->unk4 - sizeof(*chunk);
+    UnkStruct_8006429C *sector = port_entry_block(file_entry, sizeof(sector->unk0) + size);
+
+    sector->unk0.unk8.unk0 = chunk->unk8;
+    memcpy(sector->unkC, chunk + 1, size);
+    return sector;
+}
+
+static UnkStruct_8009FA04 *host_anims(AnimsChunk *chunk, UnkStruct_8006429C *sector) {
+    s32 n = chunk->unk0.unk8;
+    UnkStruct_8009FA04 *anims = port_entry_block(file_entry, sizeof(*anims) + n * sizeof(anims->unkC[0]));
+    u8 *frames = (u8 *) &chunk->unkC[n];
+    s32 i;
+
+    anims->unk4 = chunk->unk0.unk4;
+    anims->unk8 = n;
+    for (i = 0; i < n; i++) {
+        memcpy(&anims->unkC[i], &chunk->unkC[i], 8);
+        anims->unkC[i].unk8 = (UnkStruct_80016C88 *) (frames + chunk->unkC[i].unk8);
+        anims->unkC[i].unkC = (UnkStruct_80016C88 *) ((u8 *) sector->unk0.unk8.unk1 + chunk->unkC[i].unkC);
+    }
+    return anims;
+}
+#endif
+
 /* A sector's chunks, as its file has them: the sector, its animated
    texture coordinates and its lights' effect. */
 void func_800639D4(UnkStruct_80019CA0 *chunks, s32 size, s32 index) {
@@ -1198,7 +1248,11 @@ void func_800639D4(UnkStruct_80019CA0 *chunks, s32 size, s32 index) {
         chunks = (UnkStruct_80019CA0 *) ((u8 *) chunks + chunks->unk4);
         switch (chunk->unk0) {
             case TAG_SECT:
+#ifdef TARGET_PC
+                sector = host_sector(chunk);
+#else
                 sector = (UnkStruct_8006429C *) chunk;
+#endif
                 counts = sector->unk0.unk8.unk0;
                 other = counts & 0xFFFF;
                 counts >>= 16;
@@ -1209,15 +1263,21 @@ void func_800639D4(UnkStruct_80019CA0 *chunks, s32 size, s32 index) {
                 sector->unk36F = -1;
                 break;
             case TAG_SCTA:
+#ifdef TARGET_PC
+                anims = host_anims((AnimsChunk *) chunk, sector);
+#else
                 anims = (UnkStruct_8009FA04 *) chunk;
+#endif
                 anim = anims->unkC;
                 anims->unk0 = D_8009FA04;
                 D_8009FA04 = anims;
                 frames = (UnkStruct_80016C88 *) &anim[anims->unk8];
                 for (i = 0; i < anims->unk8; i++, anim++) {
+#ifndef TARGET_PC
                     /* offsets in bytes, in the file */
                     anim->unk8 = (UnkStruct_80016C88 *) ((u8 *) frames + (s32) anim->unk8);
                     anim->unkC = (UnkStruct_80016C88 *) ((u8 *) sector->unk0.unk8.unk1 + (s32) anim->unkC);
+#endif
                     if (anim->unk2 >= 0x10) {
                         anim->unk4 = 0x20000 / (anim->unk4 * anim->unk0);
                     }
@@ -1251,6 +1311,9 @@ void func_800639D4(UnkStruct_80019CA0 *chunks, s32 size, s32 index) {
 
 void func_80063C20(UnkStruct_80019C38 *entry) {
     func_80019A74(entry);
+#ifdef TARGET_PC
+    file_entry = entry;
+#endif
     func_800639D4(entry->unk0, entry->unk20, entry->unk1C);
 }
 
