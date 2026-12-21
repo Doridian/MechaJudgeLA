@@ -992,7 +992,7 @@ u8 func_8003CDAC(UnkStruct_8003CF6C *arg0, s8 index) {
     if (p == NULL) {
         return 0;
     }
-    if ((p->unkC >> 25) & 1) {
+    if ((p->unkC.unk0 >> 25) & 1) {
         if (p->unk38 != NULL) {
             if (index < 0) {
                 return 0;
@@ -1017,7 +1017,7 @@ void func_8003CE30(UnkStruct_8003CF6C *arg0, u32 index, UnkStruct_80044610 *out)
 
     if (index < 4) {
         p = arg0->unk0;
-        if ((p->unkC >> 25) & 1) {
+        if ((p->unkC.unk0 >> 25) & 1) {
             if (p->unk38 != NULL && (s32) index >= 0 && (s32) index < p->unk38->unk0) {
                 pt = p->unk38->unk4;
                 pt += arg0->unk48 * p->unk38->unk0;
@@ -1092,7 +1092,7 @@ void func_8003D0F0(UnkStruct_8003CF6C *arg0, s8 index, u8 random, UnkStruct_8004
 
     mesh = arg0->unk0;
     if (mesh != NULL) {
-        if (random && !((mesh->unkC >> 25) & 1)) {
+        if (random && !((mesh->unkC.unk0 >> 25) & 1)) {
             n = mesh->unk1C->unk4[arg0->unk48]->unk0;
             pt = &mesh->unk1C->unk4[arg0->unk48]->unk4[(u32) ((func_800196C4() & 0xFFF) * n) >> 12];
         } else {
