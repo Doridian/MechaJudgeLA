@@ -42,8 +42,10 @@ SIZE_CHECK(UnkStruct_800A2600, 0xC);
    triangles too): 0, or what it is (the tile's unk370) << 8 and which side
    of the cell (1 to 4) or 5, a triangle; where into out and height. */
 s32 func_80067914(UnkStruct_800A2600 *from, UnkStruct_800A2600 *to, UnkStruct_80044610 *out, s32 *height, s32 floors);
-/* (41EA0's func_80055EE8: between two places, 0, or a value with flags.) */
-s32 func_800684AC(UnkStruct_80044610 *a, UnkStruct_80044610 *b, UnkStruct_80044610 *out, s32 arg3, s32 arg4);
+/* The same between two places anywhere, the cells of the line one after the
+   other. */
+s32 func_800684AC(UnkStruct_80044610 *a, UnkStruct_80044610 *b, UnkStruct_80044610 *out, s32 *height, s32 floors);
+
 /* Where player arg0 looks, into *out (2FD70's func_8003FF7C). */
 void func_80069580(u32 player, UnkStruct_80044610 *out);
 /* The ground's height at a place: 0, 1 or 2: from the lowest up; -1: the

@@ -1769,7 +1769,186 @@ s32 func_80067914(UnkStruct_800A2600 *from, UnkStruct_800A2600 *to, UnkStruct_80
     return D_800A3280[hit] | (tile->unk370[(D_800A3260[hit] >> 13) & 3] << 8);
 }
 
-INCLUDE_ASM("asm/nonmatchings/550BC", func_800684AC);
+s32 func_800684AC(UnkStruct_80044610 *a, UnkStruct_80044610 *b, UnkStruct_80044610 *out, s32 *height, s32 floors) {
+    s32 x0;
+    s32 dz;
+    s32 y1;
+    s32 stepz;
+    s32 atw;
+    s32 xstep;
+    s32 atz;
+    s32 t;
+    s32 stepw;
+    s32 stepx;
+    s32 z1;
+    s32 x1;
+    s32 dy;
+    UnkStruct_800A2600 from;
+    s32 flags;
+    s32 aty;
+    s32 n;
+    s32 z0;
+    UnkStruct_800A2600 to;
+    s32 atx;
+    s32 zline;
+    s32 limit;
+    s32 stepy;
+    s32 xline;
+    s32 dx;
+    s32 y0;
+
+    flags = 0;
+    x0 = a->unk0 << 5;
+    z0 = a->unk8 << 5;
+    y0 = a->unk4 << 5;
+    x1 = b->unk0 << 5;
+    z1 = b->unk8 << 5;
+    y1 = b->unk4 << 5;
+    limit = (D_8009F80C->unk4 - 1) << 22;
+    if (z0 < 0 || z0 >= limit || z1 < 0 || z1 >= limit) {
+        return 0;
+    }
+    limit = (D_8009F80C->unk8 - 1) << 22;
+    if (x0 < 0 || x0 >= limit || x1 < 0 || x1 >= limit) {
+        return 0;
+    }
+    dy = y1 - y0;
+    dz = z1 - z0;
+    dx = x1 - x0;
+    if (ABS_SHIFT(dz) < ABS_SHIFT(dx)) {
+        flags = 1;
+        SWAP(z0, x0);
+        SWAP(z1, x1);
+        SWAP(dz, dx);
+    }
+    if (dz < 0) {
+        flags |= 2;
+        z0 = -z0;
+        z1 = -z1;
+        x0 = -x0;
+        x1 = -x1;
+        dz = -dz;
+        dx = -dx;
+    }
+    if ((z1 >> 18) == (z0 >> 18)) {
+        zline = 0x40000000;
+    } else {
+        zline = ((z0 >> 18) + 1) << 18;
+        if (dz >= 0x80) {
+            stepx = DIV_FIXED16(dx, dz >> 5);
+        } else {
+            stepx = dx << 10;
+        }
+        atx = x0 + (MUL_FIXED16(zline - z0, stepx) >> 5);
+        if (dz >= 0x80) {
+            stepy = DIV_FIXED16(dy, dz >> 5);
+        } else {
+            stepy = dy << 10;
+        }
+        aty = y0 + (MUL_FIXED16(zline - z0, stepy) >> 5);
+    }
+    n = (x1 >> 18) - (x0 >> 18);
+    if (n > 0) {
+        xline = ((x0 >> 18) + 1) << 18;
+        if (n > 1) {
+            if (dx >= 0x80) {
+                stepz = DIV_FIXED16(dz, dx >> 5);
+            } else {
+                stepz = dz << 10;
+            }
+            atz = z0 + (MUL_FIXED16(xline - x0, stepz) >> 5);
+            if (dx >= 0x80) {
+                stepw = DIV_FIXED16(dy, dx >> 5);
+            } else {
+                stepw = dy << 10;
+            }
+            atw = y0 + (MUL_FIXED16(xline - x0, stepw) >> 5);
+        } else {
+            stepz = 0x40000000;
+            atz = z0 + MUL_FIXED16_K(dz, DIV_FIXED16(xline - x0, dx));
+            atw = y0 + MUL_FIXED16_K(dy, DIV_FIXED16(xline - x0, dx));
+        }
+        xstep = 0x40000;
+    } else if (n < 0) {
+        xline = (x0 >> 18) << 18;
+        if (n < -1) {
+            if (-dx >= 0x80) {
+                stepz = -DIV_FIXED16(dz, dx >> 5);
+            } else {
+                stepz = -dz << 10;
+            }
+            atz = z0 - (MUL_FIXED16(xline - x0, stepz) >> 5);
+            if (-dx >= 0x80) {
+                stepw = -DIV_FIXED16(dy, dx >> 5);
+            } else {
+                stepw = -dy << 10;
+            }
+            atw = y0 - (MUL_FIXED16(xline - x0, stepw) >> 5);
+        } else {
+            stepz = 0x40000000;
+            atz = z0 + MUL_FIXED16_K(dz, DIV_FIXED16(xline - x0, dx));
+            atw = y0 + MUL_FIXED16_K(dy, DIV_FIXED16(xline - x0, dx));
+        }
+        xstep = -0x40000;
+    } else {
+        atz = 0x40000000;
+    }
+    to.unk0 = (z0 + 0x10) >> 5;
+    to.unk4 = (x0 + 0x10) >> 5;
+    to.unk8 = y0 >> 5;
+    if (flags & 2) {
+        to.unk0 = -to.unk0;
+        to.unk4 = -to.unk4;
+    }
+    if (flags & 1) {
+        SWAP(to.unk0, to.unk4);
+    }
+    stepz >>= 3;
+    stepx >>= 3;
+    stepw >>= 3;
+    stepy >>= 3;
+    while (zline < z1 || atz < z1) {
+        from = to;
+        if (zline <= atz) {
+            to.unk0 = (zline + 0x10) >> 5;
+            to.unk4 = (atx + 0x10) >> 5;
+            zline += 0x40000;
+            atx += stepx;
+            to.unk8 = (aty + 0x10) >> 5;
+            aty += stepy;
+        } else {
+            to.unk0 = (atz + 0x10) >> 5;
+            to.unk4 = (xline + 0x10) >> 5;
+            to.unk8 = (atw + 0x10) >> 5;
+            xline += xstep;
+            atz += stepz;
+            atw += stepw;
+        }
+        if (flags & 2) {
+            to.unk0 = -to.unk0;
+            to.unk4 = -to.unk4;
+        }
+        if (flags & 1) {
+            SWAP(to.unk0, to.unk4);
+        }
+        t = func_80067914(&from, &to, out, height, floors);
+        if (t != 0) {
+            return t;
+        }
+    }
+    from = to;
+    to.unk0 = (z1 + 0x10) >> 5;
+    to.unk4 = (x1 + 0x10) >> 5;
+    to.unk8 = y1 >> 5;
+    if (flags & 2) {
+        to.unk0 = -to.unk0;
+        to.unk4 = -to.unk4;
+    }
+    if (flags & 1) {
+        SWAP(to.unk0, to.unk4);
+    }
+    return func_80067914(&from, &to, out, height, floors);
+}
 
 /* The same with a margin of 0x800. */
 s32 func_8006943C(UnkStruct_80044610 *pos) {
