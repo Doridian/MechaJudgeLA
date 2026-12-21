@@ -171,7 +171,7 @@ static SVECTOR *D_8009F574;
 static UnkStruct_8001047C *D_8009F578;
 static u8 *D_8009F57C;
 /* Two bytes (func_80013AA0): passed on to the polygons (func_80016A64). */
-static s16 D_8009F580;
+static u16 D_8009F580;
 /* Never used by the code: an unused variable of the original's, which the
    layout has (eu's and de's too). */
 static s32 D_8009F584;
@@ -823,8 +823,8 @@ s32 func_80015B68(UnkStruct_8003A9A0 *poly, UnkStruct_80015830 *ctx, UnkStruct_8
         if (D_8009F57C[poly->unk4[0]] & 1) {
             return 0;
         }
-        func_8001484C((SVECTOR *) &screen[poly->unk4[0]], *(u32 *) poly->unk4, *(u32 *) poly->unk8, poly->unk0 >> 16,
-                      sizes->unk4[poly->unk8[0]], depth, 0);
+        func_8001484C((SVECTOR *) &screen[poly->unk4[0]], *(u32 *) poly->unk4, *(u32 *) poly->unk8,
+                      poly->unk0 >> 16, sizes->unk4[poly->unk8[0]], depth, 0);
         return 0;
     }
     return 0;
@@ -1002,7 +1002,159 @@ void func_80015F38(UnkStruct_8003A9A0 *poly, UnkStruct_80015830 *ctx, UnkStruct_
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_800164F4);
+/* A point between a and b, half as far again from (cx, cy) as the middle of
+   the two is. */
+#define BULGE(m, a, b)                                             \
+    (m).vx = ((((a).vx + (b).vx - cx2) * 3) >> 2) + cx;            \
+    (m).vy = ((((a).vy + (b).vy - cy2) * 3) >> 2) + cy;            \
+    (m).vz = ((a).vz + (b).vz) >> 1
+
+/* An instance's shadow on the ground under it, fainter the higher it is:
+   an ellipse a quarter larger than its frame (its corners and a point
+   between each two, eight triangles round the middle). */
+void func_800164F4(UnkStruct_8003CF6C *inst) {
+    SVECTOR pts[5];
+    SVECTOR mids[5];
+    UnkStruct_80044610 world[5];
+    u8 clip[5];
+    UnkStruct_8002AD58 *actor;
+    UnkStruct_8002AD58 **on;
+    UnkStruct_800175F8 *size;
+    UnkStruct_80044610 *w;
+    UnkStruct_8009F9F0 *q;
+    SVECTOR *p;
+    SVECTOR *m;
+    SVECTOR *next;
+    s32 ground;
+    s32 shade;
+    s32 middle;
+    s32 edge;
+    s32 rx;
+    s32 rz;
+    s32 x;
+    s32 z;
+    s32 i;
+    s32 c;
+    s32 cz;
+    s32 sum;
+    s32 cx;
+    s32 cy;
+    s32 cx2;
+    s32 cy2;
+    s16 height;
+
+    on = NULL;
+    if (inst->unk4A & 0x20) {
+        on = &actor;
+    }
+    ground = func_80066F78(&inst->unk4.unk24, NULL, NULL, on);
+    height = (inst->unk4.unk24.unk4 - ground) >> 4;
+    if (height < -0x10) {
+        return;
+    }
+    shade = 0x60 - (((height >> 1) * 3) >> 6);
+    if (shade < 0) {
+        return;
+    }
+    size = &inst->unk0->unk34->unk8[inst->unk48];
+    rx = size->unk0.pad;
+    rz = size->unkA;
+    x = size->unk0.vx;
+    z = size->unk0.vz;
+    rx += rx / 4;
+    rz += rz / 4;
+    pts[0].vx = x - rx;
+    pts[0].vy = 0;
+    pts[0].vz = z;
+    pts[1].vx = x;
+    pts[1].vy = 0;
+    pts[1].vz = z - rz;
+    pts[2].vx = x + rx;
+    pts[2].vy = 0;
+    pts[2].vz = z;
+    pts[3].vx = x;
+    pts[3].vy = 0;
+    pts[3].vz = z + rz;
+    pts[4].vx = x;
+    pts[4].vy = 0;
+    pts[4].vz = z;
+    func_80010750(&inst->unk4);
+    func_80010234(pts, world, 5);
+    w = world;
+    for (i = 0; i < 5; i++) {
+        pts[i].vx = (w->unk0 - D_8009F9E4->unk58.unk24.unk0) >> 4;
+        pts[i].vy = (ground - D_8009F9E4->unk58.unk24.unk4) >> 4;
+        pts[i].vz = (w->unk8 - D_8009F9E4->unk58.unk24.unk8) >> 4;
+        w++;
+    }
+    func_80010820(&D_8009F9E4->unk28.unk0);
+    if (func_8001047C(pts, (UnkStruct_8001047C *) pts, clip, 5) & 0x01C66000) {
+        return;
+    }
+    c = clip[0] | clip[1] | clip[2] | clip[3];
+    if (c & 1) {
+        return;
+    }
+    if (c == 0xC0) {
+        middle = shade | (shade << 8) | (shade << 16) | 0x36000000;
+        shade >>= 8;
+        edge = shade | (shade << 8) | (shade << 16) | 0xFF000000;
+        cx = pts[4].vx;
+        cy = pts[4].vy;
+        cx2 = cx * 2;
+        cy2 = cy * 2;
+        BULGE(mids[0], pts[0], pts[1]);
+        BULGE(mids[1], pts[1], pts[2]);
+        BULGE(mids[2], pts[2], pts[3]);
+        BULGE(mids[3], pts[3], pts[0]);
+        p = pts;
+        m = mids;
+        for (i = 3; i >= 0; i--) {
+            next = p + 1;
+            if (i == 0) {
+                next = p - 3;
+            }
+            if (D_8009F9F0 >= D_8009FA28) {
+                q = D_8009F9F0;
+            } else {
+                q = D_8009F9F0++;
+            }
+            setlen(q, 9);
+            cz = pts[4].vz;
+            sum = cz + p->vz + m->vz;
+            sum += cz + sum * 4;
+            SET_COLOUR(&q->gt3, middle);
+            *(u32 *) &q->gt3.r1 = *(u32 *) &q->gt3.r2 = edge;
+            setaddr(q, (sum >> 4) - 0x200);
+            SET_XY(&q->gt3, 0, *(s32 *) &pts[4]);
+            SET_XY(&q->gt3, 1, *(s32 *) p);
+            SET_XY(&q->gt3, 2, *(s32 *) m);
+            SET_UV(&q->gt3, 0, 0);
+            SET_UV(&q->gt3, 1, (D_8009FAA0 << 16) | 0x101);
+            *(u16 *) &q->gt3.u2 = 1;
+            if (D_8009F9F0 >= D_8009FA28) {
+                q = D_8009F9F0;
+            } else {
+                q = D_8009F9F0++;
+            }
+            setlen(q, 9);
+            cz = pts[4].vz;
+            sum = cz + m->vz + next->vz;
+            sum += cz + sum * 4;
+            SET_COLOUR(&q->gt3, middle);
+            *(u32 *) &q->gt3.r1 = *(u32 *) &q->gt3.r2 = edge;
+            setaddr(q, (sum >> 4) - 0x200);
+            SET_XY(&q->gt3, 0, *(s32 *) &pts[4]);
+            SET_XY(&q->gt3, 1, *(s32 *) m);
+            SET_XY(&q->gt3, 2, *(s32 *) next);
+            SET_UV(&q->gt3, 0, 0);
+            SET_UV(&q->gt3, 1, (D_8009FAA0 << 16) | 0x101);
+            *(u16 *) &q->gt3.u2 = 1;
+            m++;
+            p++;
+        }
+    }
+}
 
 void func_80016A64(UnkStruct_8003CF6C *inst, s32 arg1, s32 groups) {
     UnkStruct_800188D0 rot;
@@ -1183,7 +1335,90 @@ void func_80017058(UnkStruct_8003CF6C *inst, u32 *mask, s32 groups) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_800172A8);
+/* As func_80015F38, but of four points and a normal of its own, always lit
+   (its first argument is not used). */
+s32 func_800172A8(s32 arg0, u8 kind, UnkStruct_800172A8 *tex, UnkStruct_800172A8_Points *at) {
+    u32 colour[1]; /* (an array: its store stays before p's load) */
+    UnkStruct_8009F9F0 *p;
+    SVECTOR *normal;
+    u32 page;
+    u32 uv;
+    u32 c;
+    u32 clut;
+    s32 xy0;
+    s32 xy1;
+    s32 xy2;
+
+    clut = D_8009F580;
+    normal = &at->unk20;
+    if (D_8009F9F0 >= D_8009FA28) {
+        p = D_8009F9F0;
+    } else {
+        p = D_8009F9F0++;
+    }
+    c = (kind & 2) << 24;
+    colour[0] = c;
+    setaddr(p, at->unk0[0].unk4);
+    uv = tex->unk0;
+    uv >>= 8;
+    colour[0] = c | uv;
+    xy0 = at->unk0[0].unk0;
+    xy1 = at->unk0[1].unk0;
+    xy2 = at->unk0[2].unk0;
+    switch (kind >> 4) {
+    case 0:
+    case 2:
+        SET_XY(&p->f4, 0, xy0);
+        SET_XY(&p->f4, 1, xy1);
+        SET_XY(&p->f4, 2, xy2);
+        setlen(p, 4);
+        colour[0] |= 0x20000000;
+        func_80015F14(normal, (CVECTOR *) colour, (CVECTOR *) &p->f4.r0);
+        break;
+    case 1:
+    case 3:
+        SET_XY(&p->ft4, 0, xy0);
+        SET_XY(&p->ft4, 1, xy1);
+        SET_XY(&p->ft4, 2, xy2);
+        setlen(p, 7);
+        colour[0] |= 0x24000000;
+        func_80015F14(normal, (CVECTOR *) colour, (CVECTOR *) &p->ft4.r0);
+        uv = tex->unk4;
+        page = tex->unkC;
+        SET_UV(&p->ft4, 0, ((uv & 0xFFFF) + clut) | (page & 0xFFFF0000));
+        SET_UV(&p->ft4, 1, ((uv >> 16) + clut) | (page << 16));
+        *(u16 *) &p->ft4.u2 = tex->unk8 + clut;
+        break;
+    case 4:
+    case 6:
+        SET_XY(&p->f4, 0, xy0);
+        SET_XY(&p->f4, 1, xy1);
+        SET_XY(&p->f4, 3, xy2);
+        SET_XY(&p->f4, 2, at->unk0[3].unk0);
+        setlen(p, 5);
+        colour[0] |= 0x28000000;
+        func_80015F14(normal, (CVECTOR *) colour, (CVECTOR *) &p->f4.r0);
+        break;
+    case 5:
+    case 7:
+        SET_XY(&p->ft4, 0, xy0);
+        SET_XY(&p->ft4, 1, xy1);
+        SET_XY(&p->ft4, 3, xy2);
+        SET_XY(&p->ft4, 2, at->unk0[3].unk0);
+        setlen(p, 9);
+        colour[0] |= 0x2C000000;
+        func_80015F14(normal, (CVECTOR *) colour, (CVECTOR *) &p->ft4.r0);
+        uv = tex->unk4;
+        page = tex->unkC;
+        SET_UV(&p->ft4, 0, ((uv & 0xFFFF) + clut) | (page & 0xFFFF0000));
+        SET_UV(&p->ft4, 1, ((uv >> 16) + clut) | (page << 16));
+        uv = tex->unk8;
+        *(u16 *) &p->ft4.u3 = uv + clut;
+        *(u16 *) &p->ft4.u2 = (uv >> 16) + clut;
+        break;
+    }
+    return 1;
+}
 
 u8 func_80017508(UnkStruct_8003CF6C *inst, u32 *flags, s32 arg2) {
     u8 shown;
