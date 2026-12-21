@@ -1,4 +1,4 @@
-/* MechaJudgeLA: the MDEC (port/mdec/mdec.h, port/mdec/README.md).
+/* MechaJudgeLA: the MDEC (port/mdec/mdec.h, FutureTankSR's port/mdec/README.md).
 
    The arithmetic is the hardware's as psx-spx describes it and as
    Mednafen and DuckStation found it on the console: the dequantization's
@@ -6,7 +6,7 @@
    then rows) with 15-bit rounding after each and the second clamped to 9
    bits and then to a signed byte, and the colour conversion's fixed-point
    factors with green's partial products truncated.  Written from those
-   descriptions; tools/src/mdec_oracle.c checks it against Mednafen's. */
+   descriptions; FutureTankSR's tools/src/mdec_oracle.c checks it against Mednafen's. */
 #include "mdec.h"
 
 #include <math.h>

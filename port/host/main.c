@@ -136,7 +136,7 @@ static void usage(int code) {
           "  --input FILE      the pads' buttons by frame (docs/PORT.md, \"Input\")\n"
           "  --wav FILE        the sound to a .wav\n"
           "  --no-sound        no sound device\n"
-          "  --gpulog FILE     what the GPU is fed (tools/src/psx_run.c's format)\n"
+          "  --gpulog FILE     what the GPU is fed (FutureTankSR's tools/src/psx_run.c's format)\n"
           "  --card1, --card2 FILE|none|blank   the memory cards\n"
           "  -q                quiet\n",
           code ? stderr : stdout);

@@ -1,6 +1,6 @@
 /* MechaJudgeLA: a stereo resampler from one fixed
    rate to another, for the sound's way out (port/host/audio.c: the SPU's
-   44100 Hz to the device's rate with --hq-audio).  README.md, "Better
+   44100 Hz to the device's rate with --hq-audio).  FutureTankSR's port/spu/README.md, "Better
    sound". */
 #ifndef PSX_RESAMPLE_H
 #define PSX_RESAMPLE_H

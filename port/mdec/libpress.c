@@ -1,7 +1,7 @@
 /* MechaJudgeLA: Psy-Q's LIBPRESS as the game calls it (include/psyq/
    libpress.h), over the MDEC (mdec.h) and DecDCTvlc (vlc.h).  Written
    from the library's documented interface and from what the game's copy
-   of it (asm/libpress/) does; port/mdec/README.md, "libpress".
+   of it (asm/libpress/) does; FutureTankSR's port/mdec/README.md, "libpress".
 
    The MDEC runs at once: DecDCTin hands it its words, DecDCTout takes
    the pixels and its callback runs when the transfer would have ended

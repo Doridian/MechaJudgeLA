@@ -75,7 +75,7 @@ void libgpu_port_set_otag_hook(void (*fn)(const void *ot));
 void libgpu_port_draw_alt(const void *ot, const PsxRenderer *r, LibgpuOtWalk walk);
 
 /* The recorder: what libgpu feeds the GPU, written to a file in the format
-   of tools/src/psx_run.c's $PSX_RUN_GPULOG (GP0 words, GP1 words, GPUREAD
+   of FutureTankSR's tools/src/psx_run.c's $PSX_RUN_GPULOG (GP0 words, GP1 words, GPUREAD
    words, and at each frame's end its number and VRAM's changes), so that
    the port's run can be compared with an emulator's (port/tools/
    port_check.c).  libgpu_port_log_open() starts it (a range from frame 1,

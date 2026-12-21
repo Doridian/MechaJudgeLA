@@ -1,6 +1,6 @@
 /* MechaJudgeLA: the movies' sectors (.STR) taken apart: video frames put
    together from their Form 1 sectors, the XA-ADPCM audio sectors handed
-   on (port/mdec/README.md, "The .STR files").  For libcd's streaming
+   on (FutureTankSR's port/mdec/README.md, "The .STR files").  For libcd's streaming
    (StSetRing, StGetNext, StFreeRing), which feeds it the sectors as the
    drive reads them; nothing here reads the disc. */
 #ifndef PORT_MDEC_STR_H

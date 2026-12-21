@@ -92,7 +92,7 @@ CDSECTOR_LIB = build/tools/libcdsector.so
 .PHONY: all setup toolchain check disc-check extract exe disc clean distclean selftest layout-check \
 	find-abs shift-check shift-build stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
-	units-check offline-decomp-status
+	units-check offline-decomp-status port port-test
 
 all: disc
 
@@ -164,6 +164,15 @@ nonmatching-check: $(ELF)
 	$(PYTHON) $(TOOLS_DIR)/nonmatching.py --check $(VERSION)
 
 # what CI checks without a disc
+# The PC port (docs/PORT.md) of the version extracted and built: build/port-<v>/mechajudgela
+PORT_FLAGS ?=
+port: exe
+	cmake -S port -B build/port-$(VERSION) -G Ninja -DPORT_VERSION=$(VERSION) $(PORT_FLAGS)
+	cmake --build build/port-$(VERSION)
+
+port-test: port
+	ctest --test-dir build/port-$(VERSION) --output-on-failure
+
 selftest: $(CDSECTOR_LIB)
 	$(PYTHON) $(TOOLS_DIR)/disc.py selftest
 	$(PYTHON) -m py_compile $(wildcard $(TOOLS_DIR)/*.py)

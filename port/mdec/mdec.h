@@ -1,5 +1,5 @@
 /* MechaJudgeLA: the PlayStation's MDEC, the
-   movie decoder, as the hardware does it (port/mdec/README.md).
+   movie decoder, as the hardware does it (FutureTankSR's port/mdec/README.md).
 
    The MDEC takes a stream of words at its command port (MDEC0, or DMA
    channel 0): a command word, then its parameters.  Commands:

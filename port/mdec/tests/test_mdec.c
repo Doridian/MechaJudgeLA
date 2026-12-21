@@ -3,7 +3,7 @@
    tables, the MDEC's arithmetic on blocks worked out by hand (the 9-bit
    wrap included), libpress's transfers and callbacks, and the .STR
    demuxer on synthetic sectors.  The checks against the hardware's
-   behaviour are elsewhere (port/mdec/README.md, "Tests"). */
+   behaviour are elsewhere (FutureTankSR's port/mdec/README.md, "Tests"). */
 #include "common.h"
 #include "psyq/libpress.h"
 

@@ -1,7 +1,7 @@
 /* MechaJudgeLA: the two pads, as the PlayStation's send their buttons
    (active low; bit 0 SELECT, 3 START, 4-7 UP RIGHT DOWN LEFT, 8-11 L2 R2
    L1 R1, 12-15 TRIANGLE CIRCLE CROSS SQUARE), from the keyboard and SDL's
-   game controllers, and from --input's script (tools/src/psx_run.c's
+   game controllers, and from --input's script (FutureTankSR's tools/src/psx_run.c's
    format).  A pad is digital unless a game controller drives it or the
    script's line has a stick (LX=N, LY=N, RX=N, RY=N, or ANALOG): then a
    DualShock in its analog mode.  From FutureTankSR's port/host/input.c, its

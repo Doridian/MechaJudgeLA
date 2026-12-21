@@ -1,6 +1,6 @@
 /* port/xa's disc-free tests: the ADPCM decoder on hand-made sound groups,
    the resampler's tables and rates, CD-DA's passthrough.  Mednafen's
-   decoder is the independent check (tools/src/xa_oracle.c, make
+   decoder is the independent check (FutureTankSR's tools/src/xa_oracle.c, make
    xa-oracle-check); these hold the rules themselves. */
 #include <math.h>
 #include <stdio.h>
@@ -234,7 +234,7 @@ static void hq_tone(int rate18900, double f, double fimg, double *zig, double *h
 
 static void test_hq(void) {
     double z, h, zl, hl, z1, h1;
-    /* the level of 1 kHz: the tables' gain (about -0.85 dB: README.md), and
+    /* the level of 1 kHz: the tables' gain (about -0.85 dB: FutureTankSR's port/xa/README.md), and
        the HQ resampler's, the same */
     hq_tone(0, 1000, 5000, &z, &h, &z1, &h1);
     printf("test_xa: 37800 Hz, 1 kHz: zigzag %.2f dB, HQ %.2f dB\n", z1, h1);

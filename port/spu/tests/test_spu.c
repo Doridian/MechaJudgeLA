@@ -130,7 +130,7 @@ static void test_regs(void) {
 }
 
 /* libspu's SpuInit, register by register: the hash of the 181 writes
-   PCSX-ReARMed recorded of the game's (tools/src/psx_run.c,
+   PCSX-ReARMed recorded of the game's (FutureTankSR's tools/src/psx_run.c,
    $PSX_RUN_SPULOG) */
 static uint32_t init_hash;
 static int init_writes;

@@ -1,5 +1,5 @@
 /* MechaJudgeLA: the PlayStation's GPU, split as the port's two back ends
- * need it (port/gpu/README.md).
+ * need it (FutureTankSR's port/gpu/README.md).
  *
  * The front end (gpu.c) takes what the GPU takes, GP0 and GP1 words,
  * assembles the commands and keeps the GPU's state (the E1-E6 settings, the

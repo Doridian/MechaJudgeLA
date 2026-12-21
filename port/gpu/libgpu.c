@@ -96,7 +96,7 @@ void libgpu_port_send_direct(const void *prim) {
 }
 
 /* ------------------------------------------------------------------ */
-/* the recorder (libgpu_port_log_open): tools/src/psx_run.c's format */
+/* the recorder (libgpu_port_log_open): FutureTankSR's tools/src/psx_run.c's format */
 
 static FILE *glog;
 static u32 *glog_gp0;      /* GP0 words not yet written: one record */

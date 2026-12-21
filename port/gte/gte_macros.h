@@ -1,6 +1,6 @@
 /* The game's GTE macros (include/psyq/gte.h) as functions over the port's
    one GTE: port_gte_<macro without "gte_">, one per macro, same arguments,
-   each doing what the macro's instructions do (port/gte/README.md, "The
+   each doing what the macro's instructions do (FutureTankSR's port/gte/README.md, "The
    macros").  include/psyq/gte.h's TARGET_PC branch maps each gte_* macro
    to its function here.
 

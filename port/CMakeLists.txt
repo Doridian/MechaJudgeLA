@@ -3,8 +3,7 @@
 #
 # Reads the version's extract and build (make VERSION=us extract && make
 # VERSION=us: port/tools/exe_data.py reads the link's symbols and the
-# executable) or, without them, the snapshot of what it reads there
-# (port/snapshot/<v>, PORT_SNAPSHOT):
+# executable):
 #   cmake -S port -B build/port -G Ninja -DCMAKE_C_COMPILER=clang
 #   cmake --build build/port
 #   build/port/mechajudgela "disc/us/<the disc>.cue"
@@ -29,7 +28,7 @@ endif()
 string(TOUPPER "VERSION_${PORT_VERSION}" PORT_VERSION_DEFINE)
 option(PORT_SDL "a window, sound and input (SDL2); off: headless only" ON)
 option(PORT_SANITIZE "AddressSanitizer and UndefinedBehaviorSanitizer, for the game and the host" OFF)
-option(PORT_GAME "the game itself; off: the libraries and their tests only (no extract, no snapshot)" ON)
+option(PORT_GAME "the game itself; off: the libraries and their tests only (no extract)" ON)
 
 get_filename_component(ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
 set(PORT ${CMAKE_CURRENT_SOURCE_DIR})
@@ -92,6 +91,7 @@ endfunction()
 port_test(gpu gpu/tests/test_gpu.c psx_gpu)
 port_test(spu spu/tests/test_spu.c psx_spu)
 port_test(mdec mdec/tests/test_mdec.c psx_mdec)
+port_test(gte tests/test_gte.c psx_gte)
 port_test(xa xa/tests/test_xa.c psx_xa)
 
 if(NOT PORT_GAME)
@@ -99,43 +99,18 @@ if(NOT PORT_GAME)
 endif()
 
 # ---- what exe_data.py reads: the extract (asm/, assets/, build/<v>/: one
-# version at a time) and the PlayStation build's link, or the snapshot of
-# what it reads there ----
-set(PORT_SNAPSHOT AUTO CACHE STRING "build from port/snapshot/<v> in place of the extract: AUTO, ON or OFF")
-set_property(CACHE PORT_SNAPSHOT PROPERTY STRINGS AUTO ON OFF)
+# version at a time) and the PlayStation build's link ----
 set(EXTRACTED "")
 if(EXISTS ${ROOT}/.version)
     file(READ ${ROOT}/.version EXTRACTED)
     string(STRIP "${EXTRACTED}" EXTRACTED)
 endif()
 set(PSX_ELF ${ROOT}/build/${PORT_VERSION}/fc.${PORT_VERSION}.elf)
-set(SNAPSHOT_DIR ${PORT}/snapshot/${PORT_VERSION})
-set(USE_SNAPSHOT ${PORT_SNAPSHOT})
-if(PORT_SNAPSHOT STREQUAL "AUTO")
-    if(EXTRACTED STREQUAL PORT_VERSION AND EXISTS ${PSX_ELF})
-        set(USE_SNAPSHOT OFF)
-    else()
-        set(USE_SNAPSHOT ON)
-    endif()
+if(NOT EXTRACTED STREQUAL PORT_VERSION OR NOT EXISTS ${PSX_ELF})
+    message(FATAL_ERROR "no extract and build of ${PORT_VERSION}: make VERSION=${PORT_VERSION} extract && "
+        "make VERSION=${PORT_VERSION} first, or -DPORT_GAME=OFF")
 endif()
-if(USE_SNAPSHOT)
-    if(NOT EXISTS ${SNAPSHOT_DIR}/symbols.txt OR NOT EXISTS ${SNAPSHOT_DIR}/exe.json)
-        message(FATAL_ERROR "no snapshot in ${SNAPSHOT_DIR}: make VERSION=${PORT_VERSION} extract && make "
-            "VERSION=${PORT_VERSION} first (docs/PORT.md, \"The snapshot\"), or -DPORT_GAME=OFF")
-    endif()
-    message(STATUS "the executable's data: from the snapshot (port/snapshot/${PORT_VERSION})")
-    set(EXE_DATA_INPUT --snapshot ${SNAPSHOT_DIR} --strict)
-    set(EXE_DATA_DEPENDS ${SNAPSHOT_DIR}/symbols.txt ${SNAPSHOT_DIR}/exe.json)
-else()
-    if(NOT EXTRACTED STREQUAL PORT_VERSION OR NOT EXISTS ${PSX_ELF})
-        message(FATAL_ERROR "no extract and build of ${PORT_VERSION}: make VERSION=${PORT_VERSION} extract && "
-            "make VERSION=${PORT_VERSION} first")
-    endif()
-    message(STATUS "the executable's data: from the extract and build/${PORT_VERSION}")
-    find_program(NM NAMES llvm-nm nm REQUIRED)
-    set(EXE_DATA_INPUT --nm ${NM})
-    set(EXE_DATA_DEPENDS ${PSX_ELF})
-endif()
+find_program(NM NAMES llvm-nm nm REQUIRED)
 # (the C is read through clang's AST, whatever compiles it)
 if(CMAKE_C_COMPILER_ID MATCHES "Clang")
     set(PORT_AST_CLANG ${CMAKE_C_COMPILER} CACHE FILEPATH "the clang exe_data.py reads the C with")
@@ -158,9 +133,9 @@ endforeach()
 add_custom_command(
     OUTPUT ${GAME_TUS} ${GEN}/exe_fill.c ${GEN}/port_aliases.h
     COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/exe_data.py --root ${ROOT}
-        --version ${PORT_VERSION} --gen ${GEN} --clang ${PORT_AST_CLANG} ${EXE_DATA_INPUT}
+        --version ${PORT_VERSION} --gen ${GEN} --clang ${PORT_AST_CLANG} --nm ${NM}
         --extra ${PORT}/standins --port-include ${PORT}/include --port-include ${PORT}/gte
-    DEPENDS ${GAME_SRCS} ${STANDIN_SRCS} ${GAME_HEADERS} ${EXE_DATA_DEPENDS} ${PORT}/tools/exe_data.py
+    DEPENDS ${GAME_SRCS} ${STANDIN_SRCS} ${GAME_HEADERS} ${PSX_ELF} ${PORT}/tools/exe_data.py
         ${PORT}/gte/gte_macros.h
     COMMENT "port/tools/exe_data.py: the executable's data the C declares"
     VERBATIM)
@@ -177,20 +152,11 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang")
     list(APPEND GAME_FLAGS -Wno-sometimes-uninitialized -Wno-incompatible-pointer-types-discards-qualifiers
         -Wno-deprecated-non-prototype -Wno-visibility)
 else()
-    list(APPEND GAME_FLAGS -Wno-maybe-uninitialized -Wno-discarded-qualifiers -Wno-discarded-array-qualifiers -Wno-stringop-overflow
-        -Wno-stringop-overread -Wno-builtin-declaration-mismatch -Wno-address -Wno-misleading-indentation
+    list(APPEND GAME_FLAGS -Wno-maybe-uninitialized -Wno-return-mismatch -Wno-multichar -Wno-discarded-qualifiers
+        -Wno-discarded-array-qualifiers -Wno-stringop-overflow -Wno-stringop-overread -Wno-builtin-declaration-mismatch -Wno-address -Wno-misleading-indentation
         -Wno-unknown-warning-option)
 endif()
-# Objects not yet clean for a 64-bit host (docs/PORT.md, "Objects still to
-# do"): the errors above only warnings.
-set(PORT_NOT_CLEAN)
-set(NOT_CLEAN_FLAGS -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-error=int-to-pointer-cast
-    -Wno-error=pointer-to-int-cast -Wno-error=return-mismatch -Wno-error=implicit-function-declaration)
-foreach(name ${PORT_NOT_CLEAN})
-    if(EXISTS ${ROOT}/src/${name}.c)
-        set_property(SOURCE ${GEN}/tu/${name}.c APPEND PROPERTY COMPILE_OPTIONS ${NOT_CLEAN_FLAGS})
-    endif()
-endforeach()
+
 add_library(game OBJECT ${GAME_TUS})
 target_compile_definitions(game PRIVATE ${PORT_DEFS} NON_MATCHING PORT_ALIASES main=func_80076A2C)
 target_include_directories(game PRIVATE ${ROOT}/include ${PORT}/include ${PORT}/gte)
@@ -201,12 +167,8 @@ target_compile_options(game PRIVATE ${GAME_FLAGS})
 set(PSX_EXE_us SLUS_007.39)
 set(PSX_EXE_eu SLES_014.49)
 set(PSX_EXE_de SLES_014.82)
-if(USE_SNAPSHOT)
-    set(TEST_SYMBOLS ${SNAPSHOT_DIR}/symbols.txt)
-else()
-    set(TEST_SYMBOLS ${GEN}/symbols.txt)
-    add_custom_command(OUTPUT ${TEST_SYMBOLS} COMMAND ${NM} -S ${PSX_ELF} > ${TEST_SYMBOLS} DEPENDS ${PSX_ELF} VERBATIM)
-endif()
+set(TEST_SYMBOLS ${GEN}/symbols.txt)
+add_custom_command(OUTPUT ${TEST_SYMBOLS} COMMAND ${NM} -S ${PSX_ELF} > ${TEST_SYMBOLS} DEPENDS ${PSX_ELF} VERBATIM)
 set(PORT_TEST_EXE ${ROOT}/assets/disc/files/${PSX_EXE_${PORT_VERSION}} CACHE FILEPATH "the executable of the disc, for the tests")
 add_executable(test_handwritten tests/test_handwritten.c tests/r3000.c standins/handwritten.c ${TEST_SYMBOLS})
 target_include_directories(test_handwritten PRIVATE standins)

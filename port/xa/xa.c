@@ -1,5 +1,5 @@
 /* MechaJudgeLA: XA-ADPCM and CD-DA, the CD's audio (port/xa/xa.h,
-   port/xa/README.md).
+   FutureTankSR's port/xa/README.md).
 
    The decoding is psx-spx's ("CDROM XA Audio ADPCM Compression"), with
    the rounding the console has as Mednafen and DuckStation found it (each
@@ -10,7 +10,7 @@
    18900 Hz, the same tables cut to 25 points stepped at 3/7 of an input
    sample per output, as Mednafen does (psx-spx: "lower-pitch zigzag ...
    spread across about fifty 44100Hz samples").  Written from those
-   descriptions; tools/src/xa_oracle.c compares it with Mednafen's. */
+   descriptions; FutureTankSR's tools/src/xa_oracle.c compares it with Mednafen's. */
 #include "xa.h"
 
 #include <math.h>

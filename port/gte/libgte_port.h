@@ -12,7 +12,7 @@ extern "C" {
 
 /* ratan2's table, from the player's executable (its PS-X EXE file, whole
    or its text): 0, or -1 when it isn't there.  Until then ratan2 uses an
-   approximation of it, not bit-exact (port/gte/README.md). */
+   approximation of it, not bit-exact (FutureTankSR's port/gte/README.md). */
 int port_libgte_load_tables(const void *exe, size_t size);
 
 /* 1 once ratan2's table is the executable's */

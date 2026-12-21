@@ -6,7 +6,7 @@
  * DuckStation follows too): the ADPCM decoder fed four samples at a time
  * into a 32-sample ring, the four-sample delay after a key-on, the envelope
  * and sweep counters, the reverb's 22050 Hz unit with its resampling
- * filters.  Written for this port; port/spu/README.md lists the rules.
+ * filters.  Written for this port; FutureTankSR's port/spu/README.md lists the rules.
  *
  * Addresses inside the SPU are in halfwords (sound RAM is 0x40000 of them);
  * the registers that hold addresses count 8-byte units (<< 2).
@@ -89,7 +89,7 @@ struct PsxSpu {
     void *interp_ctx;
     uint64_t ticks;
 
-    /* the high-quality path (psxspu_set_hq, "Better sound" in README.md):
+    /* the high-quality path (psxspu_set_hq, "Better sound" in FutureTankSR's port/spu/README.md):
        computed beside the hardware's, never read by it */
     int hq;
     float *hq_ram; /* the reverb's work area at full precision (RAM_HW) */
@@ -453,7 +453,7 @@ static void reverb(PsxSpu *spu, const int16_t in[2], int32_t out[2]) {
 
 
 /* ------------------------------------------------------------------------ */
-/* The high-quality path ("Better sound", README.md).  Beside the hardware's
+/* The high-quality path ("Better sound", FutureTankSR's port/spu/README.md).  Beside the hardware's
    output, never instead of it: every voice is also resampled from its ADPCM
    stream (the same decoded ring, so loops, ends, key on and off and pitch
    modulation are the hardware's) by a band-limited windowed sinc at its

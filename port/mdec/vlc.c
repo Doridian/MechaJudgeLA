@@ -5,7 +5,7 @@
    input, a damaged one included: the same lookups in tables of the same
    layout, the same bit buffer, the same places the output limit is
    checked.  The tables are generated here from MPEG-1's code tables;
-   tools/src/mdec_check.c compares them with the executable's, byte for
+   FutureTankSR's tools/src/mdec_check.c compares them with the executable's, byte for
    byte, and runs the executable's DecDCTvlc against this one. */
 #include "vlc.h"
 

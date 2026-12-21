@@ -1,4 +1,4 @@
-/* The GTE in C, bit-exact (gte.h, port/gte/README.md).
+/* The GTE in C, bit-exact (gte.h, FutureTankSR's port/gte/README.md).
 
    The arithmetic, as the hardware does it (psx-spx, "Geometry
    Transformation Engine"):

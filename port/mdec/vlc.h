@@ -1,6 +1,6 @@
 /* MechaJudgeLA: libpress's DecDCTvlc, the movies' bitstream to the MDEC's
    run-level halfwords, done by the CPU on the PlayStation
-   (port/mdec/README.md, "The bitstream").
+   (FutureTankSR's port/mdec/README.md, "The bitstream").
 
    A frame (what StGetNext gives: the .STR sectors' payloads put
    together) starts with four halfwords: the run-level data's size in
@@ -49,7 +49,7 @@ uint32_t psx_vlc_size(PsxVlc *v, int32_t n);
    bs NULL; out is then ignored, the last one goes on). */
 int psx_vlc_decode(PsxVlc *v, const void *bs, uint32_t *out);
 
-/* libpress's lookup tables, generated (port/mdec/README.md): the AC
+/* libpress's lookup tables, generated (FutureTankSR's port/mdec/README.md): the AC
    table by the bitstream's top 13 bits (two words: the first code's
    halfword << 16 | the bits it and the codes packed with it use, then up
    to two more halfwords, low first; 0 for a code longer than that), the

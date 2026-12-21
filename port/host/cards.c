@@ -20,7 +20,7 @@
    ~/.local/share/mechajudgela; %APPDATA%\MechaJudgeLA on Windows,
    ~/Library/Application Support/MechaJudgeLA on macOS) and slot 2
    to none; headless runs default to a blank card in slot 1 and none in
-   slot 2, as tools/src/psx_run.c runs the emulator, so that a test run
+   slot 2, as FutureTankSR's tools/src/psx_run.c runs the emulator, so that a test run
    never depends on the user's saves.
 
    --card-event FRAME,SLOT,SPEC puts a card in or takes it out at a frame,

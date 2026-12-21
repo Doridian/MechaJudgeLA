@@ -1,8 +1,8 @@
 /* Psy-Q's LIBGTE as the game links it (lib_objects.<v>.txt: MSC00, MSC01,
    REG10, REG12, REG13, CMB_06, CMB_07, FGO_01, RATAN; PATCHGTE is
    InitGeom's), in C over the port's GTE (gte_macros.h), giving what the
-   library's asm gives (port/gte/README.md, "libgte"; checked by
-   tools/src/equiv_libgte.c against that asm).
+   library's asm gives (FutureTankSR's port/gte/README.md, "libgte"; checked by
+   FutureTankSR's tools/src/equiv_libgte.c against that asm).
 
    The library's tables:
    - SquareRoot0's (192 halfwords, 4096 * sqrt(i / 64) for i = 64..255,
@@ -149,7 +149,7 @@ s32 SquareRoot0(s32 a) {
     t = even >= 24 ? (s32) ((u32) a << (even - 24)) : a >> (24 - even);
     if (t < 0x40 || t > 0xFF) {
         /* a negative a: the library reads the 0x280 bytes before its
-           table, other libraries' variables (port/gte/README.md) */
+           table, other libraries' variables (FutureTankSR's port/gte/README.md) */
         return 0;
     }
     root = (s32) ((u32) (s32) sqrt_tbl[t - 0x40] << ((31 - even) >> 1));

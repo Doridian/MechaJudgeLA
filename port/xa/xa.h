@@ -1,7 +1,7 @@
 /* MechaJudgeLA: the CD controller's audio output,
    what it hands the SPU's CD input: XA-ADPCM sectors decoded and resampled
    to 44100 Hz as the hardware does, and red-book (CD-DA) sectors passed
-   through (port/xa/README.md).
+   through (FutureTankSR's port/xa/README.md).
 
    The caller (libcd) gives it the sectors the drive plays, as it reads
    them: an XA-ADPCM sector (Form 2, the subheader's audio bit; with the
@@ -73,7 +73,7 @@ size_t psx_cdaudio_cdda(PsxCdAudio *a, const uint8_t *sector);
 size_t psx_cdaudio_available(const PsxCdAudio *a);
 size_t psx_cdaudio_read(PsxCdAudio *a, int16_t *lr, size_t n);
 
-/* High quality (README.md, "High quality"): beside the hardware's frames,
+/* High quality (FutureTankSR's port/xa/README.md, "High quality"): beside the hardware's frames,
    each XA sector also resampled to 44100 Hz by a band-limited windowed sinc
    (64 taps, Kaiser), CD-DA as it is: as many frames as the hardware's, in
    step with them, about 34 input samples later.  psx_cdaudio_read_hq takes

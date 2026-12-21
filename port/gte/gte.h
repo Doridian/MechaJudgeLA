@@ -1,9 +1,9 @@
 /* The PlayStation's geometry coprocessor (the GTE, coprocessor 2) in C,
    bit-exact: every command, every FLAG bit, the saturations, the UNR
    divider, and the registers as reads and writes see them on the hardware
-   (port/gte/README.md).  Our own code, written from the GTE's documented
+   (FutureTankSR's port/gte/README.md).  Our own code, written from the GTE's documented
    behaviour (psx-spx, "Geometry Transformation Engine"), tested against
-   two emulators' GTEs (tools/src/gte_oracle.c).
+   two emulators' GTEs (FutureTankSR's tools/src/gte_oracle.c).
 
    A PsxGte is one GTE's whole state; any number of them may exist (the
    port uses one, port/gte/gte_macros.c).  Registers are numbered as the

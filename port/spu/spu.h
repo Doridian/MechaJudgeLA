@@ -1,5 +1,5 @@
 /* MechaJudgeLA: the PlayStation's SPU in software.
- * port/spu/README.md has the model and its sources (psx-spx; Mednafen's
+ * FutureTankSR's port/spu/README.md has the model and its sources (psx-spx; Mednafen's
  * findings on the hardware where psx-spx leaves things open).
  *
  * The interface is the hardware's: 16-bit registers at their offsets from
@@ -7,7 +7,7 @@
  * at 44100 Hz per psxspu_tick().  Nothing here knows about the game, or
  * about Psy-Q's libraries (port/spu/libspu.c sits on top).
  *
- * Not thread-safe: one thread drives it (README.md, "The host").
+ * Not thread-safe: one thread drives it (FutureTankSR's port/spu/README.md, "The host").
  */
 #ifndef PSX_SPU_H
 #define PSX_SPU_H
@@ -62,7 +62,7 @@ void psxspu_set_irq_callback(PsxSpu *spu, void (*fn)(void *ctx), void *ctx);
 /* NULL: the Gaussian interpolation */
 void psxspu_set_interpolator(PsxSpu *spu, PsxSpuInterp fn, void *ctx);
 
-/* The high-quality output (README.md, "Better sound"): computed beside the
+/* The high-quality output (FutureTankSR's port/spu/README.md, "Better sound"): computed beside the
    hardware's, which stays as it is (the game and the CD drive see the same
    SPU either way).  On: each voice resampled by a band-limited windowed sinc
    at its pitch, the reverb at full precision, the CD audio from the HQ CD
@@ -79,7 +79,7 @@ void psxspu_tick_hq(PsxSpu *spu, int16_t out[2], float hq[2]);
 uint16_t *psxspu_ram(PsxSpu *spu);
 
 /* the Gaussian interpolation, and its 512-entry table (computed at start,
-   README.md, "Interpolation") */
+   FutureTankSR's port/spu/README.md, "Interpolation") */
 int32_t psxspu_interp_gauss(void *ctx, const int16_t s[4], unsigned phase);
 const int16_t *psxspu_gauss_table(void);
 
