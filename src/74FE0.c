@@ -1284,10 +1284,22 @@ u8 func_80087D3C(void) {
 
 /* Frees what func_80087EA0 allocated. */
 void func_80087D48(void) {
+#ifdef TARGET_PC
+    static UnkStruct_8009F4BC none;
+#endif
+
     func_80085A24();
     if (!(D_8009F4DC & 0x20)) {
+#ifdef TARGET_PC
+        /* (func_80085A24 has just made it NULL: the original writes to and
+           reads from the kernel's RAM at 0) */
+        D_8009F4BC = &none;
+#endif
         func_80085AC4(1, 0);
         func_8001C088((u8) func_800858E0(), 0);
+#ifdef TARGET_PC
+        D_8009F4BC = NULL;
+#endif
         VSync(0);
         func_8001BFE4();
     }

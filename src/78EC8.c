@@ -444,6 +444,7 @@ void *func_80089404(s32 *size) {
         if (D_8009F970->unk43C != 0) {
             return NULL;
         }
+        port_idle();
         waits++;
         if (waits > 4000000) {
             D_8009F970->unk424 += 2;
