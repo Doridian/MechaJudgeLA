@@ -234,10 +234,9 @@ struct, and the game built (its table of corners is the executable's).
 
 ## What is left
 
-- Tiles are hex until UnkStruct_8006429C is whole in include/, two kinds of
-  a model's chunks (`3DTA`, `3DAL`) until UnkStruct_80013358 and
-  UnkStruct_800135DC are there. The converters for both are done and were
-  run with those headers: every file then comes back typed.
+- Tiles are hex, and `make views` leaves the ground out, until
+  UnkStruct_8006429C is whole in include/. The converter is done and was run
+  with that header: every tile then comes back typed.
 - Demos can't be played as pad scripts yet (tools/inputs/): the game's bits
   for the buttons have to be led back to the pad's.
 - The executable's own texts and tables aren't extracted.

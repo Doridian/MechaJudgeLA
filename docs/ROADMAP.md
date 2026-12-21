@@ -175,8 +175,8 @@ Future-Cop-MIT readers (docs/RESEARCH.md) are prior art for the formats.
 - [ ] **Missions** (`.MIS`, chunked IFF: `CTRL`, `SHOC`, `SWVR`, `VAGM`,
       `VAGB`, ...) and their loading screens (`.LSC`): typed records with a
       byte-exact rebuild; what isn't understood stays hex. Models, maps and
-      textures in a viewable form. (All done but the tiles and two of a
-      model's chunks, which wait for their structs in include/.)
+      textures in a viewable form. (All done but the tiles, which wait
+      for their struct in include/.)
 - [x] **Movies** (`.WVE`, `EA_LOGO.FSV`): decoded for checking, kept as
       they are on the disc. eu's French copies, de's German ones.
 - [x] **Sound**: VAG banks as ADPCM samples (WAV), eu's `XLATBANK`.
