@@ -105,13 +105,15 @@ void func_8002A5F4(UnkStruct_8002AD58 *obj, UnkStruct_8004D444 *def) {
     func_8003FA34(obj);
 }
 
+#ifdef NON_MATCHING
+/* 3 differing words (us 3, eu 3, de 3): the actor's kind in $v1, not $a1 */
 /* The actor goes (message 4): 0 if it was going already.  arg2: what its
    unk20 makes; arg1: its text (3D084's func_8004D958). */
 s32 func_8002A810(UnkStruct_8002AD58 *obj, u8 arg1, u8 arg2) {
     UnkStruct_8003D680 desc;
     UnkStruct_8003D680 *p;
     UnkStruct_8002AD58 *by;
-    s32 x;
+    s32 dz;
 
     if (obj->unk24 & 0x1000000) {
         return 0;
@@ -124,14 +126,13 @@ s32 func_8002A810(UnkStruct_8002AD58 *obj, u8 arg1, u8 arg2) {
     if (obj->unk20 != 0) {
         p = NULL;
         if (by != NULL && by->unk16 == 2) {
-x = by->unk78.unk0;
-desc.unk4.unk4 = by->unk78.unk4;
-desc.unk49 = 2;
-desc.unk4.unk8 = by->unk78.unk8;
-desc.unk40 = by->unk1A;
-desc.unk4.unk0 = x;
-p = &desc;
-
+            desc.unk49 = 2;
+            dz = by->unk78.unk0;
+            desc.unk4.unk4 = by->unk78.unk4;
+            desc.unk4.unk8 = by->unk78.unk8;
+            desc.unk40 = by->unk1A;
+            desc.unk4.unk0 = dz;
+            p = &desc;
         }
         if (arg2) {
             func_8003B898(obj->unk20, obj, p, (obj->unk19 >> 3) & 0x1E, 2);
@@ -145,6 +146,9 @@ p = &desc;
     }
     return 1;
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/1ADB4", func_8002A810);
+#endif
 
 /* Message 9: hit by what went off near it; how much. */
 s32 func_8002A940(UnkStruct_8002AD58 *obj, UnkStruct_800410BC *msg) {
@@ -2291,13 +2295,10 @@ u8 func_8002F8B8(u8 how, s16 what, UnkStruct_8002AD58 *other, u8 pressed) {
             what &= 1 << value;
             break;
         case 7:
-            if (other->unk16 == 2) {
-                other = ((UnkStruct_8003BA50 *) other)->unkC8.unk1;
-                if (other != NULL) {
-                    if (other->unk16 == 0x12) {
-                        goto yes;
-                    }
-                    goto none;
+if (other->unk16 == 2) {
+                other = ((UnkStruct_80036624 *) other)->unkC8;
+                if (other != NULL && other->unk16 == 0x12) {
+                    return 1;
                 }
             }
             return 0;
@@ -2311,10 +2312,8 @@ u8 func_8002F8B8(u8 how, s16 what, UnkStruct_8002AD58 *other, u8 pressed) {
                 }
             }
         }
-    yes:
         return 1;
     }
-none:
     return 0;
 }
 
@@ -2866,16 +2865,16 @@ s32 func_80031120(UnkStruct_8003151C *obj, UnkStruct_8002AD58 *other, s32 arg2) 
     if (obj->unkA0 & 8) {
         shot = (UnkStruct_80036624 *) other;
         shot->unkC4 = shot->unkC8;
-        shot->unkC8 = &obj->unk0;
         shot->unkD8 = shot->unkC4->unk8;
+        shot->unkC8 = &obj->unk0;
         shot->unkCC = obj->unk0.unk8;
         shot->unkE0 = 1;
         shot->unkD4 = 218;
         shot->unkD2 = 0x100;
-        shot->unk0.unk84 = 0;
         shot->unk0.unk78.unk0 >>= 1;
         shot->unk0.unk78.unk4 >>= 1;
         shot->unk0.unk78.unk8 >>= 1;
+        shot->unk0.unk84 = 0;
     }
     if (obj->unkA0 & 1) {
         other->unk24 |= 0x4000000;
@@ -3214,7 +3213,10 @@ u8 func_80031C74(UnkStruct_800319D4 *box, UnkStruct_8002AD58 *actor) {
         actor->unk24 |= 0x4000000;
         func_8004D958(actor);
     }
-    return !(box->unk14 & 2);
+if (box->unk14 & 2) {
+        return 0;
+    }
+    return 1;
 }
 
 void func_80031DE8(s32 dt) {
