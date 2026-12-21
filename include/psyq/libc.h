@@ -40,6 +40,7 @@ s32 setjmp(s32 *env);
 s32 sprintf(char *buf, char *fmt, ...);
 void exit(s32 status);
 s32 toupper(s32 c);
+s32 abs(s32 x); /* (GCC's built-in: no call) */
 
 #endif
 
