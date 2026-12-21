@@ -102,9 +102,13 @@ void func_80053730(UnkStruct_80047088 *obj, UnkStruct_80044610 *arg1);
 void func_800537D0(UnkStruct_80047088 *obj, s32 speed, s32 side, UnkStruct_80044610 *out, s32 diag);
 u8 func_800538C8(UnkStruct_800471C4 *p, u32 *buttons, s32 *y, s32 *x);
 void func_80055E10(UnkStruct_80047088 *obj);
+void func_80053A74(UnkStruct_80047088 *obj, s32 dt, s32 arg2, u32 buttons);
+void func_80054590(UnkStruct_80047088 *obj, s32 speed, s32 side, UnkStruct_80044610 *out, s32 diag);
+void func_800549F0(UnkStruct_80047088 *obj, s32 dt, s32 arg2, u32 buttons);
+void func_80055988(UnkStruct_80047088 *obj, s32 dt, s32 arg2, s32 *flags);
 s32 func_80055EE8(UnkStruct_80044610 *from, UnkStruct_80044610 *to);
 s32 func_8005605C(s32 from, s32 to, s32 n);
-void func_8005612C(UnkStruct_80044610 *pos, s16 heading, s32 angle, s16 arg3, s32 arg4, UnkStruct_80044610 *arg5,
+void func_8005612C(UnkStruct_80044610 *pos, s32 heading, s32 angle, s32 arg3, s32 arg4, UnkStruct_80044610 *arg5,
                    UnkStruct_80044610 *out, s32 arg7, s32 arg8);
 s32 func_800564A8(s16 angle);
 s32 func_80056530(UnkStruct_80047088 *obj, s32 dt, s32 n);

@@ -805,11 +805,224 @@ u8 func_800538C8(UnkStruct_800471C4 *p, u32 *buttons, s32 *y, s32 *x) {
 
 INCLUDE_ASM("asm/nonmatchings/41EA0", func_80053A74);
 
-INCLUDE_ASM("asm/nonmatchings/41EA0", func_80054590);
+/* func_800537D0, and what slows it down: its last motion and the ground's
+   slope. */
+void func_80054590(UnkStruct_80047088 *obj, s32 speed, s32 side, UnkStruct_80044610 *out, s32 diag) {
+    s32 slope[2];
+    UnkStruct_800518A8 *box;
+    s32 x;
+    s32 z;
+    s32 v;
+    s32 t;
+    s32 neg;
+    s32 y;
+    s32 n;
+
+    if (speed != 0) {
+        x = obj->unkA0.unk0;
+        z = obj->unkA0.unk8;
+        v = speed;
+        if (side == 0) {
+            if (diag != 0) {
+                speed *= 181;
+                neg = speed; /* speed / 256 */
+                if (neg < 0) {
+                    neg += 255;
+                }
+                speed = neg >> 8;
+                v = speed;
+                neg = speed <= 0;
+                side = neg ^ 1;
+                if (diag == 1 ? neg : side) {
+                    side = x;
+                    x -= z;
+                    z += side;
+                } else {
+                    side = x;
+                    x += z;
+                    z -= side;
+                }
+            }
+        } else {
+            side = x;
+            x = z;
+            z = -side;
+        }
+        out->unk0 = MUL_FIXED16(v, x);
+        out->unk8 = MUL_FIXED16(speed, z);
+    } else {
+        out->unk0 = 0;
+        out->unk8 = 0;
+    }
+    z = obj->unkAC->unkEC.unk5B;
+    if (z != 0) {
+        side = z * 5;
+        v = out->unk0;
+        out->unk0 = v * side / 128;
+        speed = out->unk8;
+        out->unk8 = speed * side / 128;
+    }
+    func_80053730(obj, out);
+    box = &obj->unkAC->unkEC;
+    if ((obj->unkB9 & 1) || obj->unkBB == 11 || obj->unkBB == 12 || obj->unkBB == 14 || obj->unkBB == 16) {
+        t = box->unk70.unk0;
+        out->unk0 -= MUL_FIXED16_K(t, 0x666);
+        t = box->unk70.unk8;
+        out->unk8 -= MUL_FIXED16_K(t, 0x666);
+    } else {
+        v = box->unk7C.unk0;
+        y = box->unk7C.unk4;
+        speed = box->unk7C.unk8;
+        slope[0] = v;
+        slope[1] = speed;
+        side = func_8001A7AC(slope);
+        if (side < 0x4CCC) {
+            side = 0;
+        } else {
+            side -= 0x4CCC;
+            side = MUL_FIXED16(side, MUL_FIXED16(side, side));
+            side *= 40;
+        }
+        func_8001ABE0(side, slope);
+        v = slope[0];
+        speed = slope[1];
+        n = obj->unkAC->unkEC.unk5B;
+        if (n != 0) {
+            n = 4 - n;
+            v += v * n / 4;
+            speed += speed * n / 4;
+        }
+        y = y < 0 ? 0 : (y > 0x10000 ? 0x10000 : y);
+        if (y > 0xD999) {
+            y = 0x10000;
+        } else {
+            y += 0x2666;
+        }
+        side = MUL_FIXED16_K(0x9800, y);
+        out->unk0 += MUL_FIXED16(v, side);
+        out->unk4 += MUL_FIXED16(y, side);
+        out->unk8 += MUL_FIXED16(speed, side);
+        side = -0x6000;
+        if (n != 0) {
+            side *= n;
+            side /= 32;
+        }
+        out->unk0 += MUL_FIXED16(box->unk70.unk0, side);
+        t = box->unk70.unk4;
+        out->unk4 += MUL_FIXED16_K(t, -0x6000);
+        out->unk8 += MUL_FIXED16(box->unk70.unk8, side);
+    }
+    out->unk4 -= 0x9800;
+}
 
 INCLUDE_ASM("asm/nonmatchings/41EA0", func_800549F0);
 
-INCLUDE_ASM("asm/nonmatchings/41EA0", func_80055988);
+/* A frame of its motion: its change from one of its two ways to be (unkAD)
+   to the other, and the frame of the one it is in. */
+void func_80055988(UnkStruct_80047088 *obj, s32 dt, s32 arg2, s32 *flags) {
+    UnkStruct_800471C4 *p;
+    UnkStruct_80052D7C *mate;
+    u32 buttons;
+    s32 y;
+
+    *flags = 0;
+    p = obj->unkAC;
+    mate = obj->unkDC;
+    if (p->unkE0.unk0 != 0 || p->unkE0.unk4 != 0 || p->unkE0.unk8 != 0) {
+        obj->unk0.unk28.unk4.unk24.unk0 += p->unkE0.unk0;
+        obj->unk0.unk28.unk4.unk24.unk4 += p->unkE0.unk4;
+        obj->unk0.unk28.unk4.unk24.unk8 += p->unkE0.unk8;
+        p->unkE0.unk0 = p->unkE0.unk4 = p->unkE0.unk8 = 0;
+    }
+    buttons = p->unk30;
+    if (p->unk310 != 0) {
+        buttons = 0;
+    }
+    if ((buttons & 0x2800000) == 0x2800000 && p->unkC0 == 0 && D_8009F9A0 == NULL && obj->unkAC->unkDE == 0) {
+        if (obj->unkAC->unkEC.unk5A != 0) {
+            func_80046C84(0x2A, obj);
+        } else {
+            p->unk2FD = 1 - p->unkAD;
+        }
+    }
+    if (p->unkAD != p->unk2FD) {
+        if (p->unkBC == 0) {
+            p->unkC0 = 1;
+            func_800448D8(&mate->unkA0, 2, 1, 0);
+            func_800448D8(&obj->unkC8, 12, 1, 0);
+            p->unkAD = 1;
+            p->unkC2 = 0;
+        } else {
+            p->unkC0 = -1;
+            func_800448D8(&mate->unkA0, 2, -1, 0);
+            func_800448D8(&obj->unkC8, 12, -1, 0);
+        }
+        p->unk2FD = p->unkAD;
+        *flags |= 1;
+    }
+    if (p->unkC0 != 0) {
+        if (p->unkC0 < 0) {
+            p->unkBC -= dt * 160;
+            if (p->unkBC < 0) {
+                p->unkBC = 0;
+                p->unkC0 = 0;
+                func_800448D8(&mate->unkA0, 0, 1, 0);
+                obj->unkF0 = 0;
+                p->unkDC = 0;
+                func_800448D8(&obj->unkC8, 0, 1, 0);
+                p->unkAD = 0;
+                p->unk2FD = 0;
+                func_800471C4(0xFF, obj);
+            }
+        } else if (p->unkC0 > 0) {
+            p->unkBC += dt * 160;
+            if (p->unkBC > 0x10000) {
+                p->unkBC = 0x10000;
+                p->unkC0 = 0;
+                func_800448D8(&mate->unkA0, 1, 1, 0);
+                func_800448D8(&obj->unkC8, 13, 1, 0);
+                obj->unkF0 = 0;
+                p->unkDC = 0;
+            }
+        }
+        func_800518A8(&obj->unk0.unk28, &p->unkEC, p->unkBC, obj);
+        y = p->unkBC << 12 >> 16;
+        obj->unk0.unk28.unk4.unk24.unk4 += y - obj->unkF2;
+        obj->unkF2 = y;
+        if (p->unkC0 != 0) {
+            func_80044B34(&obj->unk0, &mate->unkA0, p->unkBC, 0);
+            func_80044B34(&obj->unk0, &obj->unkC8, p->unkBC, 0);
+            func_8001E930(obj, 1);
+        } else {
+            func_8001E930(obj, 0);
+        }
+        func_800175F8(&mate->unk0.unk28, mate->unkA0.unkC);
+        func_800175F8(&obj->unk0.unk28, obj->unkC8.unkC);
+        buttons &= 0xC0000;
+        p->unk30 &= 0x54C0000;
+    }
+    if (D_8009F9A0 == NULL) {
+        if (p->unk31A > 0 || obj->unkAC->unkDE != 0) {
+            buttons &= 0xC0000;
+            p->unk30 &= 0xC0000;
+        }
+    } else {
+        if (p->unk30 & 0x80000) {
+            func_8004D958(D_8009F9A0);
+            p->unk31C.unk4 = 3;
+        }
+        buttons &= 0xC0000;
+        p->unk30 &= 0xC0000;
+    }
+    if ((buttons & 0x300000) == 0x300000) {
+        buttons &= ~0x300000;
+    }
+    if (p->unkAD != 1) {
+        func_800549F0(obj, dt, arg2, buttons);
+    } else {
+        func_80053A74(obj, dt, arg2, buttons);
+    }
+}
 
 void func_80055E10(UnkStruct_80047088 *obj) {
     UnkStruct_800471C4 *p;
@@ -913,7 +1126,74 @@ s32 func_8005605C(s32 from, s32 to, s32 n) {
     return from;
 }
 
-INCLUDE_ASM("asm/nonmatchings/41EA0", func_8005612C);
+/* The place of a view: arg4 up from half pos's height, and as far back
+   along `angle` as `arg3` (its pitch) makes that, from arg5 turned by
+   `heading`. */
+void func_8005612C(UnkStruct_80044610 *pos, s32 heading, s32 angle, s32 arg3, s32 arg4, UnkStruct_80044610 *arg5,
+                   UnkStruct_80044610 *out, s32 arg7, s32 arg8) {
+    UnkStruct_80044610 from;
+    UnkStruct_80044610 off;
+    s32 turn[3]; /* the heading's sine and cosine */
+    s32 psin;
+    s32 pcos;
+    s32 asin;
+    s32 acos;
+    s32 dist;
+    s32 a;
+    s32 b;
+    s32 x;
+    s32 z;
+    s32 k;
+    s32 t;
+
+    from = *pos;
+    func_8001846C(heading, &turn[0], &turn[1]);
+    off = *arg5;
+    k = 0x100 - arg7 / 2;
+    off.unk0 = off.unk0 * k / 256;
+    off.unk4 = off.unk4 * k / 256 - ((arg8 * 0x1500) >> 16);
+    off.unk8 = off.unk8 * k / 256;
+    off.unk4 += pos->unk4;
+    arg4 += pos->unk4 / 2;
+    if (D_8009F9A0 != NULL) {
+        off.unk0 = 0;
+        off.unk4 = 0;
+        off.unk8 = 0;
+    }
+    func_8001846C(arg3, &psin, &pcos);
+    a = pcos;
+    if (a > 0) {
+        b = psin;
+        if (b > 0) {
+            goto pos;
+        }
+        b = -b;
+        goto neg;
+    }
+    b = psin;
+    if (b > 0) {
+        a = -a;
+    neg:
+        dist = -MULU_FIXED16(a, 0x80000000U / (b >> 1));
+    } else {
+        a = -a;
+        b = -b;
+    pos:
+        dist = MULU_FIXED16(a, 0x80000000U / (b >> 1));
+    }
+    dist = MUL_FIXED16(arg4 - off.unk4, dist);
+    if (dist < 0) {
+        dist = -dist;
+    }
+    z = MUL_FIXED16(turn[1], off.unk8) - MUL_FIXED16(turn[0], off.unk0);
+    x = MUL_FIXED16(turn[0], off.unk8) + MUL_FIXED16(turn[1], off.unk0);
+    func_8001846C(angle, &asin, &acos);
+    t = MUL_FIXED16(dist, asin);
+    out->unk0 = x + from.unk0 - t;
+    out->unk4 = arg4;
+    t = MUL_FIXED16(dist, acos);
+    out->unk8 = z + from.unk8 - t;
+}
 
 s32 func_800564A8(s16 angle) {
     s32 t;

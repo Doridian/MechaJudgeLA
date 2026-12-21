@@ -41,7 +41,7 @@ typedef struct UnkStruct_800518A8 {
     s32 unk50;
     s32 unk54;
     s16 unk58;
-    u8 unk5A;
+    s8 unk5A;
     s8 unk5B;
     s32 unk5C;
     s32 unk60;
