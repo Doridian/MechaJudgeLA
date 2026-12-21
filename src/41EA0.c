@@ -71,7 +71,6 @@ void func_800516A0(UnkStruct_80047088 *obj) {
 }
 
 #ifdef NON_MATCHING
-/* 25 differing words (us 25): w and t in each other's registers (s1, s2) */
 /* Its box from the model's frame and how far it is from unkAD 0 (0) to 1
    (0x10000), and its unk25C's size. */
 void func_800518A8(UnkStruct_8003CF6C *model, UnkStruct_800518A8 *box, s32 t, UnkStruct_80047088 *obj) {
@@ -126,13 +125,13 @@ void func_800518A8(UnkStruct_8003CF6C *model, UnkStruct_800518A8 *box, s32 t, Un
     frame->unk0.vy = top;
     frame->unk0.vz = z;
     frame->unk8 = h;
-    y = w + y;
-    y += d;
-    v = SquareRoot12(y >> 8) << 2;
-    own->unk40 = v;
-    frame->unkC = v >> 4;
+    v = SquareRoot12((w + y + d) >> 8);
     w += d;
-    v = (SquareRoot12(w >> 8) << 2) >> 4;
+    w >>= 8;
+    own->unk40 = v << 2;
+    frame->unkC = v << 2 >> 4;
+    v = SquareRoot12(w) << 2;
+    v >>= 4;
     own->unk46 = v;
     frame->unkE = v;
 }
@@ -539,7 +538,57 @@ void func_80052708(UnkStruct_80047088 *obj, s32 twice) {
     }
 }
 
+#ifdef NON_MATCHING
+/* The model's parts to its fifth, each its own turn and place put after
+   the part's before it: the third's is b, the fifth's a. */
+void func_80052960(UnkStruct_8003CF6C *model, UnkStruct_8009AA38 *a, UnkStruct_8009AA38 *b) {
+    UnkStruct_8009AA38 part;
+    UnkStruct_8009AA38 parts[4];
+    UnkStruct_8009AA38 *prev;
+    UnkStruct_8009AA38 *cur;
+    UnkStruct_8003CDAC *mesh;
+    UnkStruct_8003A90C *group;
+    s16 *keys;
+    s32 frame;
+    s32 depth;
+    s32 flags;
+    s32 i;
+
+    mesh = model->unk0;
+    COPY_MATRIX(parts[0], model->unk4);
+    group = mesh->unk14;
+    keys = mesh->unk18;
+    frame = model->unk48;
+    for (i = 1;; group++, i++) {
+        flags = group->unk7;
+        depth = group->unk0;
+        func_80018DC0(flags & 4 ? group->unkE : keys[frame + group->unkE], flags & 2 ? group->unk10 : keys[frame + group->unk10],
+                      flags & 1 ? group->unk12 : keys[frame + group->unk12], &part.unk0);
+        part.unk24.unk0 = (flags & 0x20 ? group->unk8 : keys[frame + group->unk8]) << 4;
+        part.unk24.unk4 = (flags & 0x10 ? group->unkA : keys[frame + group->unkA]) << 4;
+        part.unk24.unk8 = (flags & 8 ? group->unkC : keys[frame + group->unkC]) << 4;
+        prev = &parts[depth - 1];
+        cur = &parts[depth];
+        func_80010820(&prev->unk0);
+        func_8001006C(part.unk0.unk0, cur->unk0.unk0, 4);
+        cur->unk24.unk0 += prev->unk24.unk0;
+        cur->unk24.unk4 += prev->unk24.unk4;
+        cur->unk24.unk8 += prev->unk24.unk8;
+        if (group->unk7 & 0x80) {
+            break;
+        }
+        if (i == 3) {
+            COPY_MATRIX(*b, *cur);
+        }
+        if (i == 5) {
+            COPY_MATRIX(*a, *cur);
+            break;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/41EA0", func_80052960);
+#endif
 
 void func_80052D7C(UnkStruct_80052D7C *obj, s32 dt) {
     UnkStruct_800471C4 *p;
@@ -644,7 +693,128 @@ s32 func_80052F54(UnkStruct_80047088 *obj, s32 speed) {
     return 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/41EA0", func_80053188);
+/* What it stands on does to it, by its kind: moves it along, changes how
+   it goes, hurts or heals it. */
+void func_80053188(UnkStruct_80047088 *obj, s32 kind) {
+    UnkStruct_8003C9FC rec;
+    s32 slow;
+    s32 v;
+
+    slow = 0;
+    switch (kind) {
+        case 0x20:
+            obj->unk0.unk28.unk4.unk24.unk8 += 0x200;
+            break;
+        case 0x21:
+            obj->unk0.unk28.unk4.unk24.unk8 += 0x400;
+            break;
+        case 0x22:
+            obj->unk0.unk28.unk4.unk24.unk8 -= 0x200;
+            break;
+        case 0x23:
+            obj->unk0.unk28.unk4.unk24.unk8 -= 0x400;
+            break;
+        case 0x24:
+            obj->unk0.unk28.unk4.unk24.unk0 += 0x200;
+            break;
+        case 0x25:
+            obj->unk0.unk28.unk4.unk24.unk0 += 0x400;
+            break;
+        case 0x26:
+            obj->unk0.unk28.unk4.unk24.unk0 -= 0x200;
+            break;
+        case 0x27:
+            obj->unk0.unk28.unk4.unk24.unk0 -= 0x400;
+            break;
+        case 0x2B:
+            obj->unk0.unk28.unk4.unk24.unk0 -= 146;
+            break;
+        case 0x2A:
+            obj->unk0.unk28.unk4.unk24.unk0 += 146;
+            break;
+        case 0x28:
+            obj->unk0.unk28.unk4.unk24.unk8 += 146;
+            break;
+        case 0x29:
+            obj->unk0.unk28.unk4.unk24.unk8 -= 146;
+            break;
+        case 0x2F:
+            obj->unk0.unk28.unk4.unk24.unk0 -= 292;
+            break;
+        case 0x2E:
+            obj->unk0.unk28.unk4.unk24.unk0 += 292;
+            break;
+        case 0x2C:
+            obj->unk0.unk28.unk4.unk24.unk8 += 292;
+            break;
+        case 0x2D:
+            obj->unk0.unk28.unk4.unk24.unk8 -= 292;
+            break;
+        default:
+            rec.unk4 = 0;
+            switch (kind) {
+                case 0:
+                    break;
+                case 1:
+                    obj->unkAC->unkEC.unk5A = 1;
+                    if (*(obj->unkAC->unkC1 != 0 ? &D_8009FA94->unk98 : &D_8009FA94->unk8) == 0) {
+                        if (obj->unkAC->unkAD != 0) {
+                            break;
+                        }
+                        if (D_8009FA8C[obj->unkAC->unkC1] == 0) {
+                            obj->unkAC->unkDE = 1;
+                            obj->unkAC->unk326 = 0;
+                            break;
+                        }
+                    }
+                    if (obj->unkAC->unkAD == 0) {
+                        obj->unkAC->unk2FD = 1;
+                    }
+                    break;
+                case 2:
+                    if (D_8009FA8C[obj->unkAC->unkC1] == 0) {
+                        rec.unk4 = 10000;
+                    }
+                    break;
+                case 3:
+                    slow = 2;
+                    break;
+                case 4:
+                    slow = 1;
+                    break;
+                case 5:
+                    slow = 3;
+                    break;
+                case 6:
+                case 7:
+                case 8:
+                case 9:
+                case 10:
+                case 11:
+                case 12:
+                case 13:
+                case 14:
+                case 15:
+                    if (D_8009FA8C[obj->unkAC->unkC1] == 0 && (kind != 14 || obj->unkAC->unkC1 == 0)
+                        && (kind != 15 || obj->unkAC->unkC1 == 1)) {
+                        v = D_8009ACF4[obj->unkAC->unkAD][kind - 6];
+                        if (v < 0) {
+                            v = 10000;
+                        }
+                        rec.unk4 = v;
+                    }
+                    break;
+            }
+            if ((s16) rec.unk4 != 0) {
+                rec.unk0 = kind - 100;
+                rec.unk6 = 1;
+                rec.unk8 = NULL;
+                func_8005908C(14, &obj->unk0, (uintptr_t) &rec, 0);
+            }
+            break;
+    }
+    obj->unkAC->unkEC.unk5B = slow;
+}
 
 /* It stands on `on` (NULL: nothing): it moves and turns with it. */
 void func_80053514(UnkStruct_80047088 *obj, UnkStruct_8002AD58 *on) {
@@ -803,7 +973,328 @@ u8 func_800538C8(UnkStruct_800471C4 *p, u32 *buttons, s32 *y, s32 *x) {
     return r;
 }
 
-INCLUDE_ASM("asm/nonmatchings/41EA0", func_80053A74);
+/* A frame of its motion as unkAD 1: what the buttons and the stick ask for,
+   then `steps` steps of it.  How much its falls hurt it. */
+s32 func_80053A74(UnkStruct_80047088 *obj, s32 dt, s32 steps, u32 buttons) {
+    UnkStruct_80044610 move;
+    UnkStruct_80044610 tmp;
+    UnkStruct_80044610 old;
+    s32 lean[2]; /* the stick's, y and x */
+    s32 slope[2];
+    s32 flat[2];
+    s32 kind;
+    UnkStruct_8002AD58 *on;
+    s32 kind2;
+    UnkStruct_8002AD58 *on2;
+    s32 hurt;
+    u8 stick;
+    UnkStruct_800471C4 *p;
+    s32 mode;
+    s32 anim;
+    s32 i;
+    s32 still;
+    s32 rub;
+    s32 side;
+    s32 speed;
+    s32 diag;
+    s32 d;
+    s32 k;
+    s32 pushed;
+    s32 max;
+    s32 a;
+    s32 turn;
+    s32 vx;
+    s32 vy;
+    s32 vz;
+    s32 h;
+
+    mode = 0;
+    hurt = 0;
+    p = obj->unkAC;
+    anim = 0x28;
+    stick = func_800538C8(p, &buttons, &lean[0], &lean[1]);
+    if (buttons & 0x2000000) {
+        if (buttons & 0x8000000) {
+            mode = 0x13;
+            anim = 0x2A;
+        } else if (buttons & 0x40000000) {
+            mode = 1;
+            anim = 0x29;
+        } else if (buttons & 0x80000000) {
+            mode = 2;
+            anim = 0x29;
+        } else if (buttons & 0x200000) {
+            mode = 6;
+            anim = 0x29;
+        } else if (buttons & 0x100000) {
+            mode = 5;
+            anim = 0x29;
+        }
+        if (buttons & 0x20000000) {
+            mode |= 0x40;
+            anim = 0x29;
+        } else if (buttons & 0x10000000) {
+            mode |= 0x20;
+            anim = 0x29;
+        }
+    } else {
+        if (buttons & 0x8000000) {
+            mode = 0x13;
+            anim = 0x2A;
+        } else if (buttons & 0x40000000) {
+            mode = 3;
+            anim = 0x29;
+        } else if (buttons & 0x80000000) {
+            mode = 4;
+            anim = 0x29;
+        } else if (buttons & 0x200000) {
+            mode = 8;
+            anim = 0x29;
+        } else if (buttons & 0x100000) {
+            mode = 7;
+            anim = 0x29;
+        }
+        if (buttons & 0x20000000) {
+            mode |= 0x40;
+            anim = 0x29;
+        } else if (buttons & 0x10000000) {
+            mode |= 0x20;
+            anim = 0x29;
+        }
+    }
+    obj->unkBB = mode & 0x1F;
+    if ((mode & 0x1F) == 0) {
+        p->unkDC += dt;
+        if (p->unkDC > 0x800) {
+            p->unkDC = 0x800;
+        }
+    } else {
+        p->unkDC = 0;
+    }
+    func_800471C4(anim, obj);
+    for (i = steps; i > 0; i--) {
+        still = 0;
+        if (stick) {
+            if (mode & 0x40) {
+                p->unkC2 = (lean[1] * 96) >> 7;
+            } else if (mode & 0x20) {
+                p->unkC2 = -(lean[1] * 96) >> 7;
+            } else {
+                p->unkC2 = 0;
+            }
+        } else {
+            if (mode & 0x40) {
+                if (p->unkC2 < 0) {
+                    p->unkC2 = 0;
+                }
+                p->unkC2 += dt;
+            } else if (mode & 0x20) {
+                if (p->unkC2 > 0) {
+                    p->unkC2 = 0;
+                }
+                p->unkC2 -= dt;
+            } else {
+                p->unkC2 = 0;
+            }
+            p->unkC2 = p->unkC2 < -96 ? -96 : (p->unkC2 > 96 ? 96 : p->unkC2);
+        }
+        turn = p->unkC2;
+        obj->unkB0 += obj->unkB8 != 0 ? turn >> 3 : turn >> 1;
+        rub = 0xCCC;
+        if (p->unkDC > 0x700) {
+            rub = (p->unkDC - 0x700) * 0x5334 / 256 + 0xCCC;
+        }
+        if (obj->unkB8 != 0) {
+            rub = 0x6000;
+            if (obj->unkBB != (mode & 0x1F)) {
+                if (obj->unkBB >= 1 && obj->unkBB <= 8) {
+                    obj->unkBB = 0;
+                }
+            }
+            func_80052E28(obj);
+            obj->unkB8 = 0;
+        }
+        obj->unkB0 &= 0xFFF;
+        func_8001846C(obj->unkB0, &obj->unkA0.unk0, &obj->unkA0.unk8);
+        speed = 0;
+        side = 0;
+        obj->unkA0.unk4 = 0;
+        move.unk4 = 0;
+        switch (obj->unkBB) {
+            case 3:
+                speed = 0x6666;
+                break;
+            case 4:
+                speed = -0x6666;
+                break;
+            case 1:
+                speed = 0x3333;
+                break;
+            case 2:
+                speed = -0x3333;
+                break;
+            case 6:
+                speed = 0x1000;
+                side = 1;
+                break;
+            case 5:
+                speed = -0x1000;
+                side = 1;
+                break;
+            case 8:
+                speed = 0x2000;
+                side = 1;
+                break;
+            case 7:
+                speed = -0x2000;
+                side = 1;
+                break;
+            case 19:
+                if (!(obj->unkB9 & 1)) {
+                    rub = 0x2666;
+                }
+                break;
+            case 0:
+                if (!(obj->unkB9 & 1)) {
+                    still = 1;
+                }
+                break;
+        }
+        diag = 0;
+        if (obj->unkBB >= 1 && obj->unkBB <= 4) {
+            if (stick) {
+                speed = (speed * lean[0]) >> 7;
+            }
+            if (buttons & 0x200000) {
+                diag = 1;
+            } else if (buttons & 0x100000) {
+                diag = 2;
+            }
+        }
+        func_800537D0(obj, speed, side, &move, diag);
+        func_80010974(&p->unkEC.unk7C, &move, &tmp);
+        func_80010974(&tmp, &p->unkEC.unk7C, &move);
+        if (!(obj->unkB9 & 1)) {
+            vx = p->unkEC.unk7C.unk0;
+            vy = p->unkEC.unk7C.unk4;
+            vz = p->unkEC.unk7C.unk8;
+            slope[0] = vx;
+            slope[1] = vz;
+            d = func_8001A7AC(slope);
+            if (d < 0x4000) {
+                d = 0;
+            } else {
+                d -= 0x4000;
+                d = MUL_FIXED16(d, MUL_FIXED16(d, d));
+                d *= 32;
+            }
+            func_8001ABE0(d, slope);
+            vx = slope[0];
+            vz = slope[1];
+            vy = vy < 0 ? 0 : (vy > 0x10000 ? 0x10000 : vy);
+            if (vy > 0xD999) {
+                vy = 0x10000;
+            } else {
+                vy += 0x2666;
+            }
+            k = MUL_FIXED16_K(0x9800, vy);
+            move.unk0 += MUL_FIXED16(vx, k);
+            move.unk4 += MUL_FIXED16(vy, k);
+            move.unk8 += MUL_FIXED16(vz, k);
+            move.unk4 -= MUL_FIXED16(p->unkEC.unk70.unk4, rub);
+        }
+        move.unk0 -= MUL_FIXED16(p->unkEC.unk70.unk0, rub);
+        move.unk8 -= MUL_FIXED16(p->unkEC.unk70.unk8, rub);
+        move.unk4 -= 0x9800;
+        pushed = func_80052550(obj, &move);
+        p->unkEC.unk70.unk0 += move.unk0;
+        p->unkEC.unk70.unk4 += move.unk4;
+        p->unkEC.unk70.unk8 += move.unk8;
+        if (p->unkEC.unk70.unk4 < -0xC0000) {
+            p->unkEC.unk70.unk4 = -0xC0000;
+        }
+        flat[0] = p->unkEC.unk70.unk0;
+        flat[1] = p->unkEC.unk70.unk8;
+        if (func_8001A7AC(flat) > 0x92147) {
+            func_8001ABE0(0x92147, flat);
+            p->unkEC.unk70.unk0 = flat[0];
+            p->unkEC.unk70.unk8 = flat[1];
+        }
+        if (pushed == 0 && still != 0) {
+            max = ((p->unkEC.unk70.unk0 >> 31) + p->unkEC.unk70.unk0) ^ (p->unkEC.unk70.unk0 >> 31);
+            a = ((p->unkEC.unk70.unk4 >> 31) + p->unkEC.unk70.unk4) ^ (p->unkEC.unk70.unk4 >> 31);
+            max = a - (((a - max) >> 31) & (a - max));
+            a = ((p->unkEC.unk70.unk8 >> 31) + p->unkEC.unk70.unk8) ^ (p->unkEC.unk70.unk8 >> 31);
+            max = a - (((a - max) >> 31) & (a - max));
+            if (max < 0x2000) {
+                p->unkEC.unk70.unk0 = p->unkEC.unk70.unk4 = p->unkEC.unk70.unk8 = 0;
+            }
+        }
+        old = obj->unk0.unk28.unk4.unk24;
+        obj->unk0.unk28.unk4.unk24.unk0 += p->unkEC.unk70.unk0 >> 8;
+        obj->unk0.unk28.unk4.unk24.unk4 += p->unkEC.unk70.unk4 >> 8;
+        obj->unk0.unk28.unk4.unk24.unk8 += p->unkEC.unk70.unk8 >> 8;
+        func_8006943C(&obj->unk0.unk28.unk4.unk24);
+        tmp.unk0 = obj->unk0.unk28.unk4.unk24.unk0;
+        tmp.unk4 = obj->unk0.unk28.unk4.unk24.unk4 + 0xCCC;
+        tmp.unk8 = obj->unk0.unk28.unk4.unk24.unk8;
+        h = func_80066F78(&tmp, &p->unkEC.unk7C, &kind, &on) + obj->unkF2;
+        func_80053514(obj, on);
+        obj->unkAC->unkEC.unk5B = 0;
+        obj->unkAC->unkEC.unk5A = 0;
+        kind &= ~0xC0;
+        if (kind != 0) {
+            func_80053188(obj, kind);
+        }
+        if (obj->unk0.unk28.unk4.unk24.unk4 < h) {
+            if (obj->unkB9 & 1) {
+                obj->unkB9 = (obj->unkB9 & 0xFE) | 2;
+                d = -p->unkEC.unk70.unk4;
+                if (p->unkEC.unk70.unk4 < 0) {
+                    p->unkEC.unk70.unk4 = 0;
+                }
+                if (d > 0x50000) {
+                    obj->unkBB = 0x12;
+                    hurt += func_80052F54(obj, d);
+                }
+            }
+            obj->unk0.unk28.unk4.unk24.unk4 = h;
+        } else if (obj->unk0.unk28.unk4.unk24.unk4 - h < 0xCC) {
+            obj->unk0.unk28.unk4.unk24.unk4 = h;
+        } else {
+            if (obj->unkBB == 1 || obj->unkBB == 2) {
+                obj->unkBB = 0;
+                tmp.unk0 = old.unk0;
+                tmp.unk4 = old.unk4 + 0xCCC;
+                tmp.unk8 = old.unk8;
+                d = func_80066F78(&tmp, NULL, &kind2, &on2);
+                if (obj->unk0.unk28.unk4.unk24.unk4 < d || obj->unk0.unk28.unk4.unk24.unk4 - h < 0x333) {
+                    obj->unk0.unk28.unk4.unk24 = old;
+                    kind2 &= ~0xC0;
+                    if (kind2 != 0) {
+                        func_80053188(obj, kind2);
+                    }
+                    p->unkEC.unk70.unk0 = 0;
+                    p->unkEC.unk70.unk8 = 0;
+                    goto landed;
+                }
+            }
+            obj->unkB9 |= 1;
+        }
+    landed:
+        if (!(obj->unkB9 & 1)) {
+            func_8001AD20(&p->unkEC.unk7C, &p->unkEC.unk70, &tmp);
+            func_8001AD20(&tmp, &p->unkEC.unk7C, &p->unkEC.unk70);
+        }
+        func_80052708(obj, func_8005220C(obj));
+    }
+    obj->unk0.unk78 = p->unkEC.unk70;
+    obj->unk0.unk84 = func_8001A314(&obj->unk0.unk78) >> 11;
+    if (obj->unk0.unk84 == 0) {
+        obj->unk0.unk78 = obj->unkA0;
+    }
+    return hurt;
+}
 
 /* func_800537D0, and what slows it down: its last motion and the ground's
    slope. */
@@ -915,7 +1406,480 @@ void func_80054590(UnkStruct_80047088 *obj, s32 speed, s32 side, UnkStruct_80044
     out->unk4 -= 0x9800;
 }
 
-INCLUDE_ASM("asm/nonmatchings/41EA0", func_800549F0);
+/* A frame of its motion as unkAD 0, on its legs: what the buttons and the
+   stick ask for, then `steps` steps of it, each with a step of its
+   animation.  How much its falls hurt it. */
+s32 func_800549F0(UnkStruct_80047088 *obj, s32 dt, s32 steps, u32 buttons) {
+    UnkStruct_80044610 move;
+    UnkStruct_80044610 tmp;
+    UnkStruct_80044610 old;
+    UnkStruct_80044610 n;
+    s32 lean[2]; /* the stick's, y and x */
+    UnkStruct_8002AD58 *on;
+    s32 kind;
+    UnkStruct_8002AD58 *on2;
+    s32 kind2;
+    UnkStruct_800471C4 *p;
+    s32 hurt;
+    s32 mode;
+    s32 i;
+    s32 h;
+    s32 below;
+    s32 played;
+    s32 want;
+    s32 still;
+    s32 loop;
+    s32 turn;
+    s32 speed;
+    s32 side;
+    s32 diag;
+    s32 pushed;
+    s32 a;
+    s32 step;
+    s32 rise;
+    s32 rub;
+    s32 v;
+    s32 anim;
+    s32 frame;
+    s32 sound;
+    s32 limit;
+    s32 k;
+    u8 stick;
+
+    p = obj->unkAC;
+    stick = func_800538C8(p, &buttons, &lean[0], &lean[1]);
+    hurt = 0;
+    mode = 0;
+    if ((buttons & 0xA000000) == 0x8000000 && obj->unkBB != 3 && !(obj->unkBB == 13 || obj->unkBB == 14) && !(obj->unkB9 & 0x40)) {
+        tmp.unk0 = obj->unk0.unk28.unk4.unk24.unk0 + (obj->unkA0.unk0 >> 3);
+        tmp.unk4 = obj->unk0.unk28.unk4.unk24.unk4 + 0x10000;
+        tmp.unk8 = obj->unk0.unk28.unk4.unk24.unk8 + (obj->unkA0.unk8 >> 3);
+        h = func_80066F78(&tmp, 0, 0, (s32) &on) - obj->unk0.unk28.unk4.unk24.unk4;
+        mode = 15;
+        if (h >= 0xAE2) {
+            mode = 10;
+            if (!(p->unkDF & 1) && h >= 0x2334) {
+                obj->unkB9 |= 8;
+            }
+        }
+    } else if (buttons & 0x2000000) {
+        if (buttons & 0x40000000) {
+            mode = 1;
+        } else if (buttons & 0x80000000) {
+            mode = 2;
+        } else if (buttons & 0x8000000) {
+            mode = 9;
+        } else if (buttons & 0x200000) {
+            mode = 6;
+        } else if (buttons & 0x100000) {
+            mode = 5;
+        }
+        if (buttons & 0x20000000) {
+            mode |= 0x40;
+        } else if (buttons & 0x10000000) {
+            mode |= 0x20;
+        }
+    } else {
+        if (buttons & 0x40000000) {
+            mode = 3;
+        } else if (buttons & 0x80000000) {
+            mode = 4;
+        } else if (buttons & 0x200000) {
+            mode = 8;
+        } else if (buttons & 0x100000) {
+            mode = 7;
+        }
+        if (buttons & 0x20000000) {
+            mode |= 0x40;
+        } else if (buttons & 0x10000000) {
+            mode |= 0x20;
+        }
+    }
+    for (i = steps; i > 0; i--) {
+        want = 0;
+        if (!(obj->unkB9 & 1)) {
+            if ((obj->unkBB >= 1 && obj->unkBB <= 8) || obj->unkBB == 14) {
+                if (mode == 0) {
+                    obj->unkBB = 0;
+                }
+            }
+        }
+        still = 0;
+        if (obj->unkB9 & 0x41) {
+            obj->unkB9 &= ~0x20;
+        }
+        if (obj->unkBB == 0 && (mode & 0x1F) == 0) {
+            obj->unkB9 &= ~0x32;
+        }
+        loop = 1;
+        if (!(obj->unkB9 & 0x10)) {
+            loop = (obj->unkB9 >> 4) & 2;
+        }
+        if ((buttons & 0x8000000) && obj->unkBB == 3 && loop == 0) {
+            loop = 2;
+        } else if (obj->unkC8.unk4->unk3 & 2) {
+            if (obj->unkB9 & 2) {
+                loop = 1;
+                obj->unkB9 &= ~2;
+                if ((mode & 0x1F) != 0) {
+                    obj->unkBB = mode & 0x1F;
+                }
+            }
+        } else if ((mode & 0x1F) != obj->unkBB && (obj->unkC8.unk11 != 0 || (obj->unkB9 & 2))) {
+            loop = 1;
+            obj->unkB9 &= ~2;
+        } else {
+            obj->unkBB = mode & 0x1F;
+        }
+        obj->unkB9 &= ~2;
+        if (!(obj->unkB9 & 1)) {
+            turn = mode & 0x40 ? 0x20 : (mode & 0x20 ? -0x20 : 0);
+            if (stick) {
+                turn = (turn * lean[1]) >> 7;
+            }
+            if (turn != 0) {
+                turn -= (turn * obj->unk0.unk84) >> 9;
+                obj->unkB0 += turn;
+                want = turn > 0 ? 15 : 14;
+            }
+        }
+        if (obj->unkB8 != 0) {
+            if (obj->unkBB != (mode & 0x1F)) {
+                if ((obj->unkBB >= 1 && obj->unkBB <= 8) || obj->unkBB == 14) {
+                    obj->unkBB = 0;
+                }
+            }
+            func_80052E28(obj);
+            obj->unkB8 = 0;
+        }
+        obj->unkB0 &= 0xFFF;
+        func_8001846C(obj->unkB0, &obj->unkA0.unk0, &obj->unkA0.unk8);
+        obj->unkA0.unk4 = 0;
+        move.unk4 = 0;
+        if (obj->unkC2 != 0) {
+            obj->unkC2--;
+        }
+        speed = 0;
+        side = 0;
+        if ((obj->unkB9 & 0x80) && obj->unkBB != 9) {
+            func_80051AC8(obj, 0);
+            obj->unkB9 &= ~0x80;
+        }
+        if (!(obj->unkB9 & 1)) {
+            switch (obj->unkBB) {
+                case 9:
+                    still = 1;
+                    want = 3;
+                    if (!(obj->unkB9 & 0x80)) {
+                        func_80051AC8(obj, 1);
+                    }
+                    obj->unkB9 |= 0x80;
+                    break;
+                case 10:
+                    want = 4;
+                    break;
+                case 11:
+                    rise = 0x78000;
+                    if (p->unkDF & 1) {
+                        rise = 0xA0000;
+                    }
+                    want = 4;
+                    move.unk4 = rise;
+                    obj->unkC2 = 10;
+                    obj->unkBB = 12;
+                    break;
+                case 16:
+                    rise = 0x58000;
+                    if (p->unkDF & 1) {
+                        rise = 0x75555;
+                    }
+                    speed = 0x40000;
+                    want = 17;
+                    v = want;
+                    move.unk4 = rise;
+                    obj->unkBB = v;
+                    break;
+                case 15:
+                case 17:
+                    want = 17;
+                    break;
+                case 13:
+                    speed = 0x18000;
+                    rise = 0x64000;
+                    if (p->unkDF & 1) {
+                        rise = 0x85555;
+                    }
+                    want = 8;
+                    v = 14;
+                    move.unk4 = rise;
+                    obj->unkBB = v;
+                    break;
+                case 18:
+                    still = 1;
+                    want = 5;
+                    break;
+                case 3:
+                    speed = 0x18000;
+                case 14:
+                    want = 8;
+                    break;
+                case 4:
+                    speed = -0x18000;
+                    want = 9;
+                    break;
+                case 1:
+                    speed = 0xA000;
+                    want = 6;
+                    break;
+                case 2:
+                    speed = -0xA000;
+                    want = 7;
+                    break;
+                case 6:
+                    want = 2;
+                    speed = 0xA000;
+                    side = 1;
+                    break;
+                case 5:
+                    want = 1;
+                    speed = -0xA000;
+                    side = 1;
+                    break;
+                case 8:
+                    want = 11;
+                    speed = 0x10000;
+                    side = 1;
+                    break;
+                case 7:
+                    want = 10;
+                    speed = -0x10000;
+                    side = 1;
+                    break;
+                case 0:
+                    still = 1;
+                    if (mode == 0) {
+                        obj->unkC3++;
+                        if (obj->unkC3 == 0) {
+                            want = 16;
+                        } else if (obj->unkC8.unk11 != 0 && obj->unkBA == 16) {
+                            want = obj->unkBA;
+                            obj->unkC3 = 0;
+                        }
+                    } else {
+                        obj->unkC3 = 0;
+                    }
+                    break;
+            }
+        } else {
+            want = obj->unkBA;
+            if (obj->unkC2 == 1 && obj->unkBB == 12) {
+                if (!(obj->unkB9 & 8)) {
+                    speed = 0x1CCCC;
+                }
+                obj->unkB9 &= ~8;
+            }
+        }
+        diag = 0;
+        if (obj->unkBB >= 1 && obj->unkBB <= 4 && !(buttons & 0x8000000)) {
+            if (stick) {
+                speed = (speed * lean[0]) >> 7;
+            }
+            if (buttons & 0x200000) {
+                diag = 1;
+            } else if (buttons & 0x100000) {
+                diag = 2;
+            }
+        }
+        func_80054590(obj, speed, side, &move, diag);
+        pushed = func_80052550(obj, &move);
+        p->unkEC.unk70.unk0 += move.unk0;
+        p->unkEC.unk70.unk4 += move.unk4;
+        p->unkEC.unk70.unk8 += move.unk8;
+        if (p->unkEC.unk70.unk4 < -0xC0000) {
+            p->unkEC.unk70.unk4 = -0xC0000;
+        }
+        if (pushed == 0 && still != 0) {
+            speed = ((p->unkEC.unk70.unk0 >> 31) + p->unkEC.unk70.unk0) ^ (p->unkEC.unk70.unk0 >> 31);
+            a = ((p->unkEC.unk70.unk4 >> 31) + p->unkEC.unk70.unk4) ^ (p->unkEC.unk70.unk4 >> 31);
+            speed = a - (((a - speed) >> 31) & (a - speed));
+            a = ((p->unkEC.unk70.unk8 >> 31) + p->unkEC.unk70.unk8) ^ (p->unkEC.unk70.unk8 >> 31);
+            speed = a - (((a - speed) >> 31) & (a - speed));
+            rub = obj->unkAC->unkEC.unk5B;
+            if ((speed <= 0x7FFF && rub == 0) || speed < rub << 9) {
+                p->unkEC.unk70.unk0 = p->unkEC.unk70.unk4 = p->unkEC.unk70.unk8 = 0;
+            }
+        }
+        old = obj->unk0.unk28.unk4.unk24;
+        obj->unk0.unk28.unk4.unk24.unk0 += p->unkEC.unk70.unk0 >> 8;
+        obj->unk0.unk28.unk4.unk24.unk4 += p->unkEC.unk70.unk4 >> 8;
+        obj->unk0.unk28.unk4.unk24.unk8 += p->unkEC.unk70.unk8 >> 8;
+        func_8006943C(&obj->unk0.unk28.unk4.unk24);
+        if (p->unkEC.unk70.unk4 > 0x10) {
+            UnkStruct_80044610 from;
+            UnkStruct_80044610 to;
+
+            from.unk0 = old.unk0;
+            from.unk4 = old.unk4 + 0x24C0;
+            from.unk8 = old.unk8;
+            to.unk0 = obj->unk0.unk28.unk4.unk24.unk0;
+            to.unk4 = obj->unk0.unk28.unk4.unk24.unk4 + 0x24C0;
+            to.unk8 = obj->unk0.unk28.unk4.unk24.unk8;
+            if (func_800684AC(&from, &to, NULL, 0, 1) & 7) {
+                p->unkEC.unk70.unk4 = 0;
+                p->unkEC.unk70.unk0 /= 2;
+                p->unkEC.unk70.unk8 /= 2;
+            }
+        }
+        tmp.unk0 = obj->unk0.unk28.unk4.unk24.unk0;
+        tmp.unk4 = obj->unk0.unk28.unk4.unk24.unk4 + 0xCCC;
+        tmp.unk8 = obj->unk0.unk28.unk4.unk24.unk8;
+        h = func_80066F78(&tmp, (s32) &n, (s32) &kind, (s32) &on);
+        if (obj->unkAC->unkDE != 0) {
+            h = obj->unk0.unk28.unk4.unk24.unk4 - 0xC0;
+            obj->unkAC->unkEC.unk70.unk4 = 0;
+        }
+        func_80053514(obj, on);
+        obj->unkAC->unkEC.unk5B = 0;
+        obj->unkAC->unkEC.unk5A = 0;
+        kind &= ~0xC0;
+        if (kind != 0) {
+            func_80053188(obj, kind);
+        }
+        func_8001A6F8(&n, &p->unkEC.unk7C);
+        /* fake: ends the first cse's path */ do {
+            func_8001A180(&p->unkEC.unk7C);
+        } while (0);
+        if (obj->unk0.unk28.unk4.unk24.unk4 < h) {
+            if (obj->unkB9 & 1) {
+                obj->unkB9 = (obj->unkB9 & 0xFE) | 2;
+                speed = -p->unkEC.unk70.unk4;
+                p->unkEC.unk70.unk4 = 0;
+                limit = 0x50000;
+                if (obj->unkC8.unk4->unk3 & 0x10) {
+                    limit = 0x80000;
+                }
+                if (speed > limit) {
+                    obj->unkBB = 18;
+                    hurt += func_80052F54(obj, speed);
+                }
+            } else if (obj->unkBB == 12 && p->unkEC.unk70.unk4 < -0x40) {
+                p->unkEC.unk70.unk4 = 0;
+            }
+            obj->unk0.unk28.unk4.unk24.unk4 = h;
+        } else if (obj->unk0.unk28.unk4.unk24.unk4 - h < 0x333) {
+            obj->unk0.unk28.unk4.unk24.unk4 = h;
+        } else {
+            if ((obj->unkBB == 1 || obj->unkBB == 2 || obj->unkBB == 5) && !(obj->unkB9 & 0x40) && obj->unkAC->unkDE == 0) {
+                obj->unkBB = 0;
+                want = 0;
+                tmp.unk0 = old.unk0;
+                tmp.unk4 = old.unk4 + 0xCCC;
+                tmp.unk8 = old.unk8;
+                below = func_80066F78(&tmp, 0, (s32) &kind2, (s32) &on2);
+                if (obj->unk0.unk28.unk4.unk24.unk4 < below || obj->unk0.unk28.unk4.unk24.unk4 - below < 0x333) {
+                    obj->unk0.unk28.unk4.unk24 = old;
+                    kind2 &= ~0xC0;
+                    if (kind2 != 0) {
+                        func_80053188(obj, kind2);
+                    }
+                    p->unkEC.unk70.unk0 = 0;
+                    p->unkEC.unk70.unk8 = 0;
+                    goto landed;
+                }
+            }
+            obj->unkB9 |= 1;
+        }
+    landed:
+        if (obj->unkBB == 14) {
+            if (!(obj->unkB9 & 2)) {
+                obj->unkB9 |= 1;
+            }
+        }
+        func_80052708(obj, func_8005220C(obj));
+        /* fake: a macro? */ do {
+            if (want != obj->unkBA || (obj->unkC8.unk11 == 0 && want != 0)) {
+                func_800448D8(&obj->unkC8, want, 1, 1);
+                obj->unkBA = want;
+            }
+        } while (0);
+        if (obj->unkBB == 10 || obj->unkBB == 15 || obj->unkBB == 11 || obj->unkBB == 12 || obj->unkBB == 18
+            || obj->unkBB == 9 || obj->unkBB == 17) {
+            step = 0xA0;
+        } else {
+            step = SquareRoot12(func_80019FCC((VECTOR *) &p->unkEC.unk70)) << 2;
+            step >>= 8;
+            if (obj->unkAC->unkEC.unk5B != 0) {
+                step *= 4 - obj->unkAC->unkEC.unk5B;
+            }
+            if (obj->unkBB == 14) {
+                if (step < 0x300) {
+                    step = 0x300;
+                }
+            } else if (obj->unkBB >= 1 && obj->unkBB <= 4) {
+                if (step < 0x100) {
+                    step = 0x100;
+                }
+            } else {
+                if (step < 30) {
+                    step = 30;
+                }
+            }
+        }
+        {
+            s32 slope[2];
+
+            slope[0] = n.unk0;
+            slope[1] = n.unk8;
+            v = func_8001A7AC(slope);
+            obj->unkB9 &= ~0x40;
+            if (v > 0xA000) {
+                obj->unkB9 |= 0x40;
+            }
+        }
+        if (loop == 2 && !(obj->unkB9 & 1)) {
+            if (!(obj->unkB9 & 0x40)) {
+                anim = 0x37;
+                frame = obj->unkC8.unkC;
+                if (!(frame >= 2 && frame <= 5) && !(frame >= 18 && frame <= 31)) {
+                    anim = 0x36;
+                }
+                func_800448D8(&obj->unkC8, anim, 1, 1);
+                obj->unkBB = 13;
+                obj->unkB9 &= ~0x30;
+            }
+            loop = 0;
+        }
+        played = func_80044B34(&obj->unk0, &obj->unkC8, step, loop);
+        if (played & 1) {
+            obj->unkB9 &= ~0x10;
+        } else if (loop != 0) {
+            obj->unkB9 |= 8 << loop;
+        }
+        for (k = (u32) played >> 1; k != 0;) {
+            sound = k & 0x3F;
+            k >>= 6;
+            func_80047088(sound, obj);
+        }
+        if (obj->unkC8.unk4->unk3 & 4) {
+            if (obj->unkBB == 10) {
+                obj->unkBB = 11;
+            } else if (obj->unkBB == 15) {
+                obj->unkBB = 16;
+            }
+        }
+        if (obj->unkC8.unk11 == 0 && (played & 1)) {
+            obj->unkBB = 0;
+            func_80047088(0x27, obj);
+        }
+    }
+    obj->unk0.unk78 = p->unkEC.unk70;
+    obj->unk0.unk84 = func_8001A314(&obj->unk0.unk78) >> 11;
+    if (obj->unk0.unk84 == 0) {
+        obj->unk0.unk78 = obj->unkA0;
+    }
+    func_800175F8(&obj->unk0.unk28, obj->unkC8.unkC);
+    return hurt;
+}
 
 /* A frame of its motion: its change from one of its two ways to be (unkAD)
    to the other, and the frame of the one it is in. */

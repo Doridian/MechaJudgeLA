@@ -168,7 +168,7 @@ typedef struct UnkStruct_80047088 {
     u8 unkBC[2];
     s16 unkBE; /* its companion's (unkDC) angles past its own */
     s16 unkC0;
-    s8 unkC2;
+    u8 unkC2; /* counted down, from 10 (func_800549F0) */
     u8 unkC3;
     /* an actor: 30BD0's func_80041880 looks for its own (handler
        func_80041B6C) in each player's; func_800579D4 clears it;

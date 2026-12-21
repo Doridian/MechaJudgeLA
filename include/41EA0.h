@@ -73,6 +73,9 @@ typedef struct UnkStruct_8009AEC4 {
 SIZE_CHECK(UnkStruct_8009AEC4, 8);
 
 extern UnkStruct_8009AEC4 D_8009AEC4[];
+/* What standing on kinds 6 to 15 does to a player's health, for each unkAD
+   (func_80053188); less than 0: 10000. */
+extern s8 D_8009ACF4[2][10];
 extern UnkStruct_8009AD08 D_8009AD08[]; /* (in 4214's .data; its owner not known) */
 
 /* (A common in 4214's .bss that only 41EA0 uses.) */
@@ -96,15 +99,16 @@ void func_80052960(UnkStruct_8003CF6C *model, UnkStruct_8009AA38 *a, UnkStruct_8
 void func_80052D7C(UnkStruct_80052D7C *obj, s32 dt);
 void func_80052E28(UnkStruct_80047088 *obj);
 s32 func_80052F54(UnkStruct_80047088 *obj, s32 speed);
+void func_80053188(UnkStruct_80047088 *obj, s32 kind);
 void func_80053514(UnkStruct_80047088 *obj, UnkStruct_8002AD58 *on);
 void func_800536B4(s32 *arg0, s32 *arg1);
 void func_80053730(UnkStruct_80047088 *obj, UnkStruct_80044610 *arg1);
 void func_800537D0(UnkStruct_80047088 *obj, s32 speed, s32 side, UnkStruct_80044610 *out, s32 diag);
 u8 func_800538C8(UnkStruct_800471C4 *p, u32 *buttons, s32 *y, s32 *x);
 void func_80055E10(UnkStruct_80047088 *obj);
-void func_80053A74(UnkStruct_80047088 *obj, s32 dt, s32 arg2, u32 buttons);
+s32 func_80053A74(UnkStruct_80047088 *obj, s32 dt, s32 steps, u32 buttons);
 void func_80054590(UnkStruct_80047088 *obj, s32 speed, s32 side, UnkStruct_80044610 *out, s32 diag);
-void func_800549F0(UnkStruct_80047088 *obj, s32 dt, s32 arg2, u32 buttons);
+s32 func_800549F0(UnkStruct_80047088 *obj, s32 dt, s32 steps, u32 buttons);
 void func_80055988(UnkStruct_80047088 *obj, s32 dt, s32 arg2, s32 *flags);
 s32 func_80055EE8(UnkStruct_80044610 *from, UnkStruct_80044610 *to);
 s32 func_8005605C(s32 from, s32 to, s32 n);
