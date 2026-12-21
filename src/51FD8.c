@@ -479,19 +479,18 @@ void func_80062504(UnkStruct_800A2990 *acell, UnkStruct_800A2990 *bcell) {
     } while (acell != NULL);
 }
 
+/* func_80062504 with the actors of another cell. */
+#define NEAR_CELL(c)                                                                \
+    do {                                                                            \
+        s32 n = (c);                                                                \
+                                                                                    \
+        if (n != 0) {                                                               \
+            func_80062504(entry, &entries[n]);                                      \
+        }                                                                           \
+    } while (0)
+
 /* Each pair of actors in the same cell of the grid, or in cells next to
    each other. */
-/* func_80062504 with the actors of another cell. */
-static inline void func_80062504_cell(UnkStruct_800A2990 *entry, UnkStruct_800A2990 *entries, u8 *cell) {
-    u8 n = *cell;
-
-    if (n != 0) {
-        func_80062504(entry, &entries[n]);
-    }
-}
-
-#ifdef NON_MATCHING
-/* 74 differing words (us 74, eu 74, de 74): cell + width is computed in each cell, where the original steps it as a second pointer; the counters' registers */
 void func_80062614(void) {
     UnkStruct_800A2990 *entry;
     UnkStruct_800A2990 *entries;
@@ -499,6 +498,7 @@ void func_80062614(void) {
     s32 width;
     s32 i;
     s32 j;
+    u8 last;
 
     entries = D_800A2990;
     cell = D_8009F820;
@@ -507,27 +507,27 @@ void func_80062614(void) {
         if (*cell != 0) {
             entry = &entries[*cell];
             func_800623FC(entry);
-            func_80062504_cell(entry, entries, &cell[1]);
-            func_80062504_cell(entry, entries, &cell[width]);
-            func_80062504_cell(entry, entries, &cell[width + 1]);
+            NEAR_CELL(cell[1]);
+            NEAR_CELL(cell[width]);
+            NEAR_CELL(cell[width + 1]);
         }
         cell++;
         for (i = width - 2; i > 0; i--) {
             if (*cell != 0) {
                 entry = &entries[*cell];
                 func_800623FC(entry);
-                func_80062504_cell(entry, entries, &cell[1]);
-                func_80062504_cell(entry, entries, &cell[width]);
-                func_80062504_cell(entry, entries, &cell[width + 1]);
-                func_80062504_cell(entry, entries, &cell[width - 1]);
+                NEAR_CELL(cell[1]);
+                NEAR_CELL(cell[width]);
+                NEAR_CELL(cell[width + 1]);
+                NEAR_CELL(cell[width - 1]);
             }
             cell++;
         }
         if (*cell != 0) {
             entry = &entries[*cell];
             func_800623FC(entry);
-            func_80062504_cell(entry, entries, &cell[width]);
-            func_80062504_cell(entry, entries, &cell[width - 1]);
+            NEAR_CELL(cell[width]);
+            NEAR_CELL(cell[width - 1]);
         }
         cell++;
     }
@@ -535,17 +535,15 @@ void func_80062614(void) {
         if (*cell != 0) {
             entry = &entries[*cell];
             func_800623FC(entry);
-            func_80062504_cell(entry, entries, &cell[1]);
+            NEAR_CELL(cell[1]);
         }
         cell++;
     }
-    if (*cell != 0) {
-        func_800623FC(&entries[*cell]);
+    last = *cell;
+    if (last != 0) {
+        func_800623FC(&entries[last]);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/51FD8", func_80062614);
-#endif
 
 /* out = what is nearest to at, no more than size from it, on the way to
    to. */
