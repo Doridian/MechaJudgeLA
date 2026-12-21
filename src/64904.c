@@ -6,6 +6,7 @@
 #include "48F14.h"
 #include "4214.h"
 #include "550BC.h"
+#include "5F2F0.h"
 #include "A16C.h"
 #include "A874.h"
 #include "text0.h"
@@ -30,14 +31,11 @@ UnkStruct_8009B234 D_8009B234[5] = {
     { 8, 0x32, 0xA7, 0x19, 0x2B },
     { 8, 0x4B, 0xA7, 0x19, 0x2B },
 };
-/* func_80074104's: the head of an object's trail as a piece, and for it and
-   the pieces after it (0x28) where they are on the screen, how wide the
-   trail is there and which are off the screen. */
+/* func_80074104's: the head of an object's trail as a piece. For it and the
+   pieces after it (0x28), 5F2F0.h's D_800A6418, D_800A7840, D_800A7898 and
+   D_800AB388 have where they are on the screen, how wide the trail is
+   there and which are off the screen. */
 UnkStruct_800754B8 D_800A3548;
-SVECTOR D_800A6418[0x29];
-s16 D_800A7840[0x29];
-s16 D_800A7898[0x29];
-u8 D_800AB388[0x29];
 
 /* A matrix's nine words. */
 #define COPY_ROTATION_WORDS(dst, src) \
@@ -130,23 +128,23 @@ void func_80074104(UnkStruct_800762B0 *list, UnkStruct_80044610 *pos) {
             D_800A3548.unk0 = p;
             if (obj->unk0.unk1A & 0x100) {
                 func_8001A81C(&mat->unk0, &obj->unk0.unk34.unk24, &q);
-                D_800A6418[n].vx = q.unk0 >> 4;
-                D_800A6418[n].vy = q.unk4 >> 4;
-                D_800A6418[n].vz = q.unk8 >> 4;
+                D_800A6418.in[n].vx = q.unk0 >> 4;
+                D_800A6418.in[n].vy = q.unk4 >> 4;
+                D_800A6418.in[n].vz = q.unk8 >> 4;
             } else if (obj->unk8E & 0x10) {
                 q = obj->unk0.unk28;
-                D_800A6418[n].vx = (q.unk0 - D_8009F9E4->unk58.unk24.unk0) >> 4;
-                D_800A6418[n].vy = (q.unk4 - D_8009F9E4->unk58.unk24.unk4) >> 4;
-                D_800A6418[n].vz = (q.unk8 - D_8009F9E4->unk58.unk24.unk8) >> 4;
+                D_800A6418.in[n].vx = (q.unk0 - D_8009F9E4->unk58.unk24.unk0) >> 4;
+                D_800A6418.in[n].vy = (q.unk4 - D_8009F9E4->unk58.unk24.unk4) >> 4;
+                D_800A6418.in[n].vz = (q.unk8 - D_8009F9E4->unk58.unk24.unk8) >> 4;
             } else {
                 func_80010820(&mat->unk0);
                 func_8001006C(&obj->unk0.unk28, &q, 1);
                 q.unk0 = obj->unk0.unk28.unk0 + mat->unk24.unk0;
                 q.unk4 = obj->unk0.unk28.unk4 + mat->unk24.unk4;
                 q.unk8 = obj->unk0.unk28.unk8 + mat->unk24.unk8;
-                D_800A6418[n].vx = (q.unk0 - D_8009F9E4->unk58.unk24.unk0) >> 4;
-                D_800A6418[n].vy = (q.unk4 - D_8009F9E4->unk58.unk24.unk4) >> 4;
-                D_800A6418[n].vz = (q.unk8 - D_8009F9E4->unk58.unk24.unk8) >> 4;
+                D_800A6418.in[n].vx = (q.unk0 - D_8009F9E4->unk58.unk24.unk0) >> 4;
+                D_800A6418.in[n].vy = (q.unk4 - D_8009F9E4->unk58.unk24.unk4) >> 4;
+                D_800A6418.in[n].vz = (q.unk8 - D_8009F9E4->unk58.unk24.unk8) >> 4;
             }
             n++;
         }
@@ -155,13 +153,13 @@ void func_80074104(UnkStruct_800762B0 *list, UnkStruct_80044610 *pos) {
                 break;
             }
             if (obj->unk0.unk1A & 0x100) {
-                D_800A6418[n].vx = p->unk4.unk0 >> 4;
-                D_800A6418[n].vy = p->unk4.unk4 >> 4;
-                D_800A6418[n].vz = p->unk4.unk8 >> 4;
+                D_800A6418.in[n].vx = p->unk4.unk0 >> 4;
+                D_800A6418.in[n].vy = p->unk4.unk4 >> 4;
+                D_800A6418.in[n].vz = p->unk4.unk8 >> 4;
             } else {
-                D_800A6418[n].vx = (p->unk4.unk0 - D_8009F9E4->unk58.unk24.unk0) >> 4;
-                D_800A6418[n].vy = (p->unk4.unk4 - D_8009F9E4->unk58.unk24.unk4) >> 4;
-                D_800A6418[n].vz = (p->unk4.unk8 - D_8009F9E4->unk58.unk24.unk8) >> 4;
+                D_800A6418.in[n].vx = (p->unk4.unk0 - D_8009F9E4->unk58.unk24.unk0) >> 4;
+                D_800A6418.in[n].vy = (p->unk4.unk4 - D_8009F9E4->unk58.unk24.unk4) >> 4;
+                D_800A6418.in[n].vz = (p->unk4.unk8 - D_8009F9E4->unk58.unk24.unk8) >> 4;
             }
         }
         if (n < 2) {
@@ -186,7 +184,7 @@ void func_80074104(UnkStruct_800762B0 *list, UnkStruct_80044610 *pos) {
         } else {
             func_80010820(&m.unk0);
         }
-        func_8001047C(D_800A6418, (UnkStruct_8001047C *) D_800A6418, D_800AB388, n);
+        func_8001047C(D_800A6418.in, D_800A6418.out, D_800AB388, n);
 
         if (!(obj->unk8E & 0x2000)) {
             p = &D_800A3548;
@@ -200,12 +198,12 @@ void func_80074104(UnkStruct_800762B0 *list, UnkStruct_80044610 *pos) {
                 s32 dy;
                 s32 len;
 
-                size = (p->unk10 << 9) / D_800A6418[prev].vz;
+                size = (p->unk10 << 9) / D_800A6418.in[prev].vz;
                 if (size < 3) {
                     size = 3;
                 }
-                D_800A7840[i] = D_800A6418[next].vy - D_800A6418[prev].vy;
-                D_800A7898[i] = D_800A6418[prev].vx - D_800A6418[next].vx;
+                D_800A7840[i] = D_800A6418.in[next].vy - D_800A6418.in[prev].vy;
+                D_800A7898[i] = D_800A6418.in[prev].vx - D_800A6418.in[next].vx;
                 dy = D_800A7840[i];
                 len = LENGTH2(dy, D_800A7898[i]);
                 if (len > 0) {
@@ -259,17 +257,17 @@ void func_80074104(UnkStruct_800762B0 *list, UnkStruct_80044610 *pos) {
                     page2 = getTPage(1, 1, ((tex->unk0 >> 1) << 7) + 0x180, (tex->unk0 & 1) << 8) << 16;
                     clut2 = getClut(((tex->unk0 << 6) & 0x100) + 0x180, (tex->unk0 & 3) + ((tex->unk0 << 5) | 0xFC)) << 16;
                 }
-                depth = ((D_800A6418[i].vz + D_800A6418[i + 1].vz) >> 1) - 0x100;
+                depth = ((D_800A6418.in[i].vz + D_800A6418.in[i + 1].vz) >> 1) - 0x100;
                 if (tex != NULL) {
                     g = &(D_8009F9F0 < D_8009FA28 ? D_8009F9F0++ : D_8009F9F0)[0];
-                    g->gt4.x0 = D_800A6418[i].vx + D_800A7840[i];
-                    g->gt4.x1 = D_800A6418[i].vx - D_800A7840[i];
-                    g->gt4.y0 = D_800A6418[i].vy + D_800A7898[i];
-                    g->gt4.y1 = D_800A6418[i].vy - D_800A7898[i];
-                    g->gt4.x3 = D_800A6418[i + 1].vx - D_800A7840[i + 1];
-                    g->gt4.x2 = D_800A6418[i + 1].vx + D_800A7840[i + 1];
-                    g->gt4.y3 = D_800A6418[i + 1].vy - D_800A7898[i + 1];
-                    g->gt4.y2 = D_800A6418[i + 1].vy + D_800A7898[i + 1];
+                    g->gt4.x0 = D_800A6418.in[i].vx + D_800A7840[i];
+                    g->gt4.x1 = D_800A6418.in[i].vx - D_800A7840[i];
+                    g->gt4.y0 = D_800A6418.in[i].vy + D_800A7898[i];
+                    g->gt4.y1 = D_800A6418.in[i].vy - D_800A7898[i];
+                    g->gt4.x3 = D_800A6418.in[i + 1].vx - D_800A7840[i + 1];
+                    g->gt4.x2 = D_800A6418.in[i + 1].vx + D_800A7840[i + 1];
+                    g->gt4.y3 = D_800A6418.in[i + 1].vy - D_800A7898[i + 1];
+                    g->gt4.y2 = D_800A6418.in[i + 1].vy + D_800A7898[i + 1];
                     if (OFF_SCREEN(&g->gt4)) {
                         D_8009F9F0--;
                     } else {
@@ -305,14 +303,14 @@ void func_80074104(UnkStruct_800762B0 *list, UnkStruct_80044610 *pos) {
                     SET_TAG_Z(&g->tpage, 1, depth);
                     g->tpage.code[0] = 0xE10006A0;
                     g = &(D_8009F9F0 >= D_8009FA28 ? D_8009F9F0 : D_8009F9F0++)[0];
-                    g->g4.x0 = D_800A6418[i].vx + D_800A7840[i];
-                    g->g4.y0 = D_800A6418[i].vy + D_800A7898[i];
-                    g->g4.x1 = D_800A6418[i].vx;
-                    g->g4.y1 = D_800A6418[i].vy;
-                    g->g4.x2 = D_800A6418[i + 1].vx + D_800A7840[i + 1];
-                    g->g4.y2 = D_800A6418[i + 1].vy + D_800A7898[i + 1];
-                    g->g4.x3 = D_800A6418[i + 1].vx;
-                    g->g4.y3 = D_800A6418[i + 1].vy;
+                    g->g4.x0 = D_800A6418.in[i].vx + D_800A7840[i];
+                    g->g4.y0 = D_800A6418.in[i].vy + D_800A7898[i];
+                    g->g4.x1 = D_800A6418.in[i].vx;
+                    g->g4.y1 = D_800A6418.in[i].vy;
+                    g->g4.x2 = D_800A6418.in[i + 1].vx + D_800A7840[i + 1];
+                    g->g4.y2 = D_800A6418.in[i + 1].vy + D_800A7898[i + 1];
+                    g->g4.x3 = D_800A6418.in[i + 1].vx;
+                    g->g4.y3 = D_800A6418.in[i + 1].vy;
                     if (OFF_SCREEN(&g->g4)) {
                         D_8009F9F0--;
                     } else {
@@ -327,14 +325,14 @@ void func_80074104(UnkStruct_800762B0 *list, UnkStruct_80044610 *pos) {
                         *(u32 *) &g->g4.r3 = colour2 >> 8;
                         SET_TAG_Z(&g->g4, 8, depth);
                         g = &(D_8009F9F0 < D_8009FA28 ? D_8009F9F0++ : D_8009F9F0)[0];
-                        g->g4.x0 = D_800A6418[i].vx;
-                        g->g4.y0 = D_800A6418[i].vy;
-                        g->g4.x1 = D_800A6418[i].vx - D_800A7840[i];
-                        g->g4.y1 = D_800A6418[i].vy - D_800A7898[i];
-                        g->g4.x2 = D_800A6418[i + 1].vx;
-                        g->g4.y2 = D_800A6418[i + 1].vy;
-                        g->g4.x3 = D_800A6418[i + 1].vx - D_800A7840[i + 1];
-                        g->g4.y3 = D_800A6418[i + 1].vy - D_800A7898[i + 1];
+                        g->g4.x0 = D_800A6418.in[i].vx;
+                        g->g4.y0 = D_800A6418.in[i].vy;
+                        g->g4.x1 = D_800A6418.in[i].vx - D_800A7840[i];
+                        g->g4.y1 = D_800A6418.in[i].vy - D_800A7898[i];
+                        g->g4.x2 = D_800A6418.in[i + 1].vx;
+                        g->g4.y2 = D_800A6418.in[i + 1].vy;
+                        g->g4.x3 = D_800A6418.in[i + 1].vx - D_800A7840[i + 1];
+                        g->g4.y3 = D_800A6418.in[i + 1].vy - D_800A7898[i + 1];
                         if (OFF_SCREEN(&g->g4)) {
                             D_8009F9F0--;
                         } else {

@@ -17,6 +17,8 @@ void func_800694C8(s32 *x, s32 *y, s32 posZ, s32 posX);
 s32 func_800684AC(UnkStruct_80044610 *a, UnkStruct_80044610 *b, UnkStruct_80044610 *out, s32 arg3, s32 arg4);
 /* Where player arg0 is, into *out (2FD70's func_8003FF7C). */
 void func_80069580(s32 arg0, UnkStruct_80044610 *out);
+/* (3D084's func_8004D6D4, before the mission's first actor.) */
+void func_800695A8(void);
 /* Given a position (three words, 39C00's func_80049C38). */
 s32 func_80067684(UnkStruct_80044610 *pos, s32 arg1);
 /* The height of the ground at pos, or of what is there (228E4's

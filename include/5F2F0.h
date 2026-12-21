@@ -234,6 +234,17 @@ typedef struct UnkStruct_80074024 {
 SIZE_CHECK(UnkStruct_80074024, 0x68);
 
 extern UnkStruct_8007377C *D_8009F38C;
+/* A strand's points on the screen (func_80071FA4; 64904's func_80074104
+   its pieces'), 42 of them at most: the points, in place as in
+   UnkStruct_80072F7C, half the strand's width across at each, and their
+   flags from func_8001047C. */
+extern union UnkStruct_800A6418 {
+    SVECTOR in[42];
+    UnkStruct_8001047C out[42];
+} D_800A6418;
+extern s16 D_800A7840[42];
+extern s16 D_800A7898[42];
+extern u8 D_800AB388[42];
 
 void func_8006EAF0(UnkStruct_8003C590 *record);
 UnkStruct_8006EB80 *func_8006EB80(UnkStruct_8003C590 *record);

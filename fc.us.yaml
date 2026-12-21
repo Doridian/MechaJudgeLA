@@ -48,7 +48,7 @@ segments:
     subsegments:
       - { start: 0x800, type: data, name: head, linker_section_order: .rodata }
       - { start: 0x830, type: asm, name: text0, linker_section_order: .rodata }
-      - [0x11F8, rodata, 361C]
+      - [0x11F8, .rodata, 361C]
       - [0x1214, .rodata, 4214]
       - [0x128C, .rodata, CA7C]
       - [0x12E8, .rodata, EB18]
@@ -57,17 +57,16 @@ segments:
       - [0x1A70, .rodata, 228E4]
       - [0x1BDC, .rodata, 280BC]
       - [0x1D10, .rodata, 2B10C]
-      - [0x1E00, rodata, 2B10C_80011600]
       - [0x1E60, .rodata, 30BD0]
       - [0x1F30, .rodata, 3803C]
-      - [0x1FCC, rodata, 3D084]
+      - [0x1FCC, .rodata, 3D084]
       - [0x2150, .rodata, 3F8F0]
       - [0x21E4, .rodata, 41EA0]
       - [0x2300, .rodata, 48F14]
       - [0x2400, rodata, 550BC]
       - [0x246C, .rodata, 5A31C]
       - [0x25B8, .rodata, 5CCC4]
-      - [0x25E4, rodata, 5F2F0]
+      - [0x25E4, .rodata, 5F2F0]
       - [0x2610, .rodata, 64904]
       - [0x263C, .rodata, 670C4]
       - [0x2654, .rodata, 67EB8]
@@ -91,7 +90,7 @@ segments:
       - [0x355C, rodata, libspu/s_sca]
       - [0x359C, rodata, libspu/s_sva]
       - [0x35DC, rodata, libspu/sn_sva]
-      - [0x361C, asm, 361C]
+      - [0x361C, c, 361C]
       - [0x4214, c, 4214]
       - [0xA104, asm, A104]
       - [0xA16C, c, A16C]
@@ -312,7 +311,8 @@ segments:
       - [0x8FCBC, .sdata, 74FE0]
       - [0x8FD08, .sdata, 78EC8]
       - [0x8FD24, sdata, 78EC8_8009F524]
-      - { type: sbss, vram: 0x8009F528, name: 361C }
+      - { type: .sbss, vram: 0x8009F528, name: 361C }
+      - { type: sbss, vram: 0x8009F56C, name: 361C_8009F56C }
       - { type: .sbss, vram: 0x8009F570, name: 4214 }
       - { type: sbss, vram: 0x8009F5A8, name: 4214_8009F5A8 }
       - { type: .sbss, vram: 0x8009F5B8, name: A16C }
