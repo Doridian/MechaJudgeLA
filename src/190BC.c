@@ -800,7 +800,6 @@ void func_80029EB8(void) {
     }
 }
 
-#ifdef NON_MATCHING
 /* The stream of the mission file `name` starts. */
 void func_80029F50(char *name) {
     UnkStruct_800A0B70 *stream;
@@ -840,8 +839,11 @@ void func_80029F50(char *name) {
     for (n = STREAM_BUFFERS; n != 0; n--) {
         buf->unk0 = last;
         last = buf;
-        last->unk8 = 0;
-        last->unkC = 0;
+        /* fake: the block (a macro of the original's?) keeps the stores first */
+        do {
+            last->unk8 = 0;
+            last->unkC = 0;
+        } while (0);
         buf = (UnkStruct_80028918 *) ((u8 *) last + step);
     }
     stream = &D_800A0B70;
@@ -881,9 +883,6 @@ void func_80029F50(char *name) {
     D_8009F6E4 = 0;
     D_8009F6E8 = 1;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/190BC", func_80029F50);
-#endif
 
 /* The music starts, or goes on (arg0: if its volume isn't 0). */
 void func_8002A16C(u8 arg0) {
