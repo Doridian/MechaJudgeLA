@@ -734,7 +734,7 @@ void func_8005A2B0(void) {
     D_8009F7D8 = NULL;
 }
 
-s32 func_8005A2BC(UnkStruct_8005A654 **strips, s32 count) {
+u8 func_8005A2BC(UnkStruct_8005A654 **strips, s32 count) {
     UnkStruct_8009F77C *out;
     s32 i;
     s32 j;
@@ -766,7 +766,68 @@ s32 func_8005A2BC(UnkStruct_8005A654 **strips, s32 count) {
     return 1;
 }
 
-INCLUDE_ASM("asm/nonmatchings/48F14", func_8005A414);
+void func_8005A414(UnkStruct_80019C38 *entry) {
+    RECT rect;
+    RECT rest;
+    u32 *data; /* the chunk, its strips, their data */
+    s32 count;
+    s32 size;
+    s32 i;
+    s32 j;
+    s32 x;
+    s32 y;
+
+    data = (u32 *) entry->unk0;
+    count = ((UnkStruct_80019CA0 *) data)->unk8;
+    if (count > 0) {
+        D_8009F7DC = count;
+        D_8009F7D8 = func_80017EBC(count * sizeof(UnkStruct_8005A654 *), 2);
+        data += 3;
+        if (D_8009F7D8 != NULL) {
+            for (i = 0; i < count; i++) {
+                size = ((UnkStruct_8005A414 *) data)->unk2 * sizeof(UnkStruct_8005A654_2);
+                D_8009F7D8[i] = func_80017EBC(size + 8, 2);
+                *(u32 *) D_8009F7D8[i] = *data;
+                memcpy(D_8009F7D8[i]->unk8, ((UnkStruct_8005A414 *) data)->unk4, size);
+                size += 4;
+                data = (u32 *) ((u8 *) data + size);
+            }
+            data += 2;
+            x = 0;
+            y = 0;
+            for (i = 0; i < count; i++) {
+                D_8009F7D8[i]->unk4 = x;
+                D_8009F7D8[i]->unk5 = y;
+                for (j = 0; j < D_8009F7D8[i]->unk2; j++) {
+                    rect.x = x + 0x140;
+                    rect.y = y + 0x1E0;
+                    rect.w = 16;
+                    rect.h = 1;
+                    LoadImage(&rect, data);
+                    DrawSync(0);
+                    x += 16;
+                    data += 8;
+                    if (x == 64) {
+                        x = 0;
+                        y++;
+                    }
+                }
+            }
+            rest.x = 0x140;
+            rest.y = 0;
+            rest.w = 64;
+            rest.h = 0x1E0;
+            LoadImage(&rest, data + 2);
+            DrawSync(0);
+            if (func_8005A2BC(D_8009F7D8, count)) {
+                goto done;
+            }
+        }
+    }
+    func_8005A220();
+done:
+    func_800181D4(entry);
+}
 
 s32 func_8005A654(s32 id) {
     s32 i;
@@ -1427,7 +1488,7 @@ void func_8005C184(UnkStruct_80044610 *pos, s32 arg1, UnkStruct_8005CA04 *node) 
     node->unk29 = 5;
 }
 
-s32 func_8005C2C8(UnkStruct_8005CA04 *node, s32 value) {
+u8 func_8005C2C8(UnkStruct_8005CA04 *node, s32 value) {
     s32 i;
 
     if (node->unk2A >= 10) {
@@ -1443,7 +1504,167 @@ s32 func_8005C2C8(UnkStruct_8005CA04 *node, s32 value) {
     return 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/48F14", func_8005C344);
+void func_8005C344(UnkStruct_8003C14C *made, UnkStruct_8005CA04 *node) {
+    UnkStruct_800762B0 *obj;
+    UnkStruct_8003D680 def;
+    UnkStruct_80044610 dir;
+    UnkStruct_80044610 to;
+    UnkStruct_800754B8 *first;
+    UnkStruct_800754B8 *last;
+    UnkStruct_800754B8 *piece;
+    UnkStruct_8002AD58 *actor;
+    s32 dist;
+    s32 r;
+    s32 along;
+    s32 i;
+    s32 limit;
+
+    if (made->unk20->unk4 != 0x57) {
+        return;
+    }
+    obj = (UnkStruct_800762B0 *) made;
+    last = first = (UnkStruct_800754B8 *) obj->unk64.unk4;
+    if (first == NULL) {
+        return;
+    }
+    while (last->unk0 != NULL) {
+        last = last->unk0;
+    }
+    if (first->unk0 != NULL) {
+        UnkStruct_80044610 hitAt;
+        s32 dx;
+        s32 dz;
+        s32 dx2;
+        s32 dz2;
+
+        if (func_800684AC(&node->unk2C, &last->unk4, &hitAt, 0, 1) != 0) {
+            dx = hitAt.unk0 - node->unk2C.unk0;
+            def.unk10.unk4 = hitAt.unk4 - node->unk2C.unk4;
+            dz = hitAt.unk8 - node->unk2C.unk8;
+            def.unk10.unk0 = dx;
+            def.unk10.unk8 = dz;
+            dist = SquareRoot12(func_80019FCC((VECTOR *) &def.unk10)) * 4 >> 4;
+            dx2 = first->unk4.unk0 - node->unk2C.unk0;
+            def.unk10.unk4 = first->unk4.unk4 - node->unk2C.unk4;
+            dz2 = first->unk4.unk8 - node->unk2C.unk8;
+            def.unk10.unk0 = dx2;
+            def.unk10.unk8 = dz2;
+            dist -= SquareRoot12(func_80019FCC((VECTOR *) &def.unk10)) * 4 >> 4;
+            if (dist < 0) {
+                if (node->unk28 & 2) {
+                    first->unk18 |= 1;
+                    return;
+                }
+                first->unk4 = hitAt;
+                first->unk0->unk18 |= 1;
+                func_8005C184(&hitAt, first->unk10 * 16, node);
+                return;
+            }
+            for (piece = (UnkStruct_800754B8 *) obj->unk64.unk4; piece != NULL && dist >= 0; piece = piece->unk0) {
+                dist -= obj->unk90;
+            }
+            if (piece != NULL) {
+                last = piece;
+                if (last->unk0 != NULL) {
+                    last->unk0->unk18 |= 1;
+                    func_8005C184(&hitAt, first->unk10 * 16, node);
+                }
+                last->unk4 = hitAt;
+            }
+        }
+    } else {
+        UnkStruct_80044610 hitAt;
+
+        if (func_800684AC(&node->unk2C, &first->unk4, &hitAt, 0, 1) != 0) {
+            if (node->unk28 & 2) {
+                first->unk18 |= 1;
+            } else {
+                first->unk4 = hitAt;
+            }
+            func_8005C184(&hitAt, first->unk10 * 16, node);
+        }
+    }
+    if (!(node->unk28 & 8) && first != last) {
+        for (i = 0; i < D_800A8F90.unk0; i++) {
+            actor = D_800A8F90.unk8[i];
+            if (node->unk8->unk14 != actor->unk14 && actor->unk8 > 0) {
+                limit = 0x14000;
+                r = (s16) actor->unk28.unk46 + last->unk10;
+                r = (r * r) >> 8;
+                dir.unk0 = last->unk4.unk0 - first->unk4.unk0;
+                dir.unk4 = last->unk4.unk4 - first->unk4.unk4;
+                dir.unk8 = last->unk4.unk8 - first->unk4.unk8;
+                if ((((dir.unk0 >> 31) + dir.unk0) ^ (dir.unk0 >> 31)) < limit &&
+                    (((dir.unk4 >> 31) + dir.unk4) ^ (dir.unk4 >> 31)) < limit &&
+                    (((dir.unk8 >> 31) + dir.unk8) ^ (dir.unk8 >> 31)) < limit) {
+                    func_8001A180(&dir);
+                    to.unk0 = actor->unk28.unk34.unk0 - last->unk4.unk0;
+                    to.unk4 = actor->unk28.unk34.unk4 - last->unk4.unk4;
+                    to.unk8 = actor->unk28.unk34.unk8 - last->unk4.unk8;
+                    along = func_8001AB00(&to, &dir);
+                    if (along >= 0) {
+                        def.unk10 = last->unk4;
+                        near:
+                        if (func_80019FCC((VECTOR *) &to) < r && !func_8005C2C8(node, (s32) actor)) {
+                            UnkStruct_8003C9FC hit;
+                            UnkStruct_8003C14C *burst;
+                            UnkStruct_8002AD58 *owner;
+
+                            hit.unk6 = node->unk2B;
+                            hit.unk4 = node->unk1C;
+                            hit.unk0 = node->unk8->unk14;
+                            hit.unk8 = node->unk8;
+                            actor->unk4(0xE, actor, (uintptr_t) &hit, 0);
+                            def.unk49 = 5;
+                            def.unk0 = last->unk10 * 16;
+                            D_8009F374 = node->unk8;
+                            burst = func_800402DC(NULL, node->unk1E, &def, func_8003BF50(node->unk8), NULL);
+                            if (burst != NULL) {
+                                owner = node->unk8;
+                                if (owner != NULL) {
+                                    if (owner->unk16 == 1) {
+                                        if (((UnkStruct_80047088 *) owner)->unkAC != NULL) {
+                                            if (((UnkStruct_80047088 *) owner)->unkAC->unkC1 == 0) {
+                                                burst->unk10 |= 8;
+                                            } else {
+                                                burst->unk10 |= 0x10;
+                                            }
+                                        }
+                                    } else if (owner->unk16 == 0x12) {
+                                        if (((UnkStruct_80052D7C *) owner)->unkB4->unkAC != NULL) {
+                                            if (((UnkStruct_80052D7C *) owner)->unkB4->unkAC->unkC1 == 0) {
+                                                burst->unk10 |= 8;
+                                            } else {
+                                                burst->unk10 |= 0x10;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            D_8009F374 = NULL;
+                        }
+                    } else {
+                        UnkStruct_80044610 from;
+
+                        from.unk0 = actor->unk28.unk34.unk0 - first->unk4.unk0;
+                        from.unk4 = actor->unk28.unk34.unk4 - first->unk4.unk4;
+                        from.unk8 = actor->unk28.unk34.unk8 - first->unk4.unk8;
+                        if (func_8001AB00(&from, &dir) <= 0) {
+                            continue;
+                        }
+                        def.unk10.unk0 = last->unk4.unk0 + MUL_FIXED16(dir.unk0, along);
+                        def.unk10.unk4 = last->unk4.unk4 + MUL_FIXED16(dir.unk4, along);
+                        def.unk10.unk8 = last->unk4.unk8 + MUL_FIXED16(dir.unk8, along);
+                        to.unk0 = actor->unk28.unk34.unk0 - def.unk10.unk0;
+                        to.unk4 = actor->unk28.unk34.unk4 - def.unk10.unk4;
+                        to.unk8 = actor->unk28.unk34.unk8 - def.unk10.unk8;
+                        goto near;
+                    }
+                }
+            }
+        }
+    }
+}
 
 s32 func_8005CA04(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3) {
     UnkStruct_8005CA04 *node;
@@ -1471,7 +1692,7 @@ s32 func_8005CA04(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3) {
                 node->unk28 |= 2;
                 obj->unkF |= 1;
             }
-            func_8005C344((UnkStruct_800762B0 *) obj, node);
+            func_8005C344(obj, node);
         }
         break;
     case 2:
@@ -1492,7 +1713,74 @@ UnkStruct_8005CA04 *func_8005CB80(UnkStruct_8003BE2C *pool, UnkStruct_8002AD58 *
     return NULL;
 }
 
-INCLUDE_ASM("asm/nonmatchings/48F14", func_8005CBCC);
+void func_8005CBCC(UnkStruct_8002AD58 *owner, s32 arg1, UnkStruct_8002AD58 *target, UnkStruct_8003CF6C *model, s8 index,
+                   UnkStruct_800607B8 *def) {
+    UnkStruct_8003D680 make;
+    UnkStruct_80044610 d;
+    UnkStruct_8005CA04 *node;
+    s32 table;
+
+    node = func_8005CB80(&D_800A22B0, owner);
+    if (node == NULL) {
+        make.unk49 = 0xC;
+        if (model == NULL || index < 0) {
+            return;
+        }
+        node = (UnkStruct_8005CA04 *) func_8003BEF0(&D_800A22B0);
+        if (node == NULL) {
+            return;
+        }
+        func_80017668(model, index, &make.unk10);
+        node->unk2C = make.unk10;
+        if (target != NULL) {
+            if (def->unk6 > 0) {
+                func_8005E2A0(&make.unk10, &d, def->unk6 * 16, def->unkA * 16, &target->unk28.unk34, &target->unk78, target->unk84);
+            } else {
+                d.unk0 = target->unk28.unk34.unk0 - make.unk10.unk0;
+                d.unk4 = target->unk28.unk34.unk4 - make.unk10.unk4;
+                d.unk8 = target->unk28.unk34.unk8 - make.unk10.unk8;
+                func_8001A180(&d);
+            }
+            func_800193F8(&d, (UnkStruct_800188D0 *) make.unk1C);
+        } else {
+            s32 t = model->unk4.unk0.unk0[0].unk0;
+
+            make.unk1C[1] = model->unk4.unk0.unk0[0].unk4;
+            make.unk1C[2] = model->unk4.unk0.unk0[0].unk8;
+            make.unk1C[3] = model->unk4.unk0.unk0[1].unk0;
+            make.unk1C[4] = model->unk4.unk0.unk0[1].unk4;
+            make.unk1C[5] = model->unk4.unk0.unk0[1].unk8;
+            make.unk1C[6] = model->unk4.unk0.unk0[2].unk0;
+            make.unk1C[7] = model->unk4.unk0.unk0[2].unk4;
+            make.unk1C[8] = model->unk4.unk0.unk0[2].unk8;
+            make.unk1C[0] = t;
+        }
+        D_800A6578[func_8003BF50(owner)][def->unkF].unk0.unk0 &= ~4;
+        table = func_8003BF50(owner);
+        D_800A6578[table][def->unkF].unk0.unk0 |= 1;
+        node->unk20.unk0.unk1 = node;
+        node->unk20.unk4 = func_8005CA04;
+        if (func_800402DC(NULL, def->unkF, make.unk49 != 0 ? &make : NULL, table, &node->unk20) == NULL) {
+            node->unk28 = 1;
+            return;
+        }
+        node->unk2B = def->unk13;
+        node->unk1C = def->unk0;
+        node->unk8 = owner;
+        node->unk1E = def->unkE;
+        node->unk28 = 0;
+        node->unk2A = 0;
+        if (node->unk8 != NULL) {
+            node->unk14 = node->unk8->unk8;
+        }
+        node->unk29 = 0;
+    }
+    node->unk18 = 150;
+    node->unk4 = target;
+    if (target != NULL) {
+        node->unk10 = target->unk8;
+    }
+}
 
 void func_8005CEA8(UnkStruct_8005CEA8 *spark) {
     spark->unk18 = 1;
@@ -1908,7 +2196,43 @@ void func_8005E47C(UnkStruct_800607B8 *def, UnkStruct_80019CA0 *chunks, UnkStruc
     func_8004D444(&make);
 }
 
-INCLUDE_ASM("asm/nonmatchings/48F14", func_8005E624);
+void func_8005E624(s32 speed, UnkStruct_80044610 *out, UnkStruct_80044610 *from, UnkStruct_80044610 *to, s32 gravity) {
+    s32 dir[2];
+    s32 turn[2];
+    s32 dist;
+    s32 up;
+    s32 range;
+    s32 k;
+    s32 t;
+    s32 v;
+
+    dir[0] = to->unk0 - from->unk0;
+    dir[1] = to->unk8 - from->unk8;
+    dist = func_8001A7AC(dir);
+    if (dist < 2) {
+        dist = 2;
+    }
+    up = to->unk4 - from->unk4;
+    range = speed * 300;
+    k = (s32) DIVU_FIXED16(MUL_FIXED16(gravity, dist), MUL_FIXED16(range, range)) / 2;
+    v = k + DIV_FIXED16(up, dist);
+    t = 0x10000 - MUL_FIXED16(k, v) * 4;
+    if (t < 0) {
+        t = 0;
+    } else {
+        t = SquareRoot12(t) * 4;
+    }
+    t += 0x10000;
+    t = DIV_FIXED16(t, k * 2);
+    func_8001846C((ratan2(t, 0x10000) << 12) >> 12, &turn[0], &turn[1]);
+    if (turn[1] < 0) {
+        turn[1] = -turn[1];
+    }
+    func_8001ABE0(MUL_FIXED16(turn[1], range), dir);
+    out->unk0 = dir[0];
+    out->unk4 = MUL_FIXED16(turn[0], range);
+    out->unk8 = dir[1];
+}
 
 void func_8005E9E4(s8 arg0, UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
                    UnkStruct_8002AD58 *owner, s32 arg5, UnkStruct_80044610 *to, s32 flags, s32 arg8) {
@@ -2346,7 +2670,74 @@ void func_80060A00(void) {
     D_8009F7F8 = 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/48F14", func_80060A0C);
+u8 func_80060A0C(u32 word, s32 player) {
+    u8 known;
+    s32 before;
+    s32 n;
+
+    word = func_80060DD8(word);
+    known = 1;
+    switch (word) {
+    case 0x11081:
+    full:
+        before = D_8009FA58[player]->unk0.unk1C;
+        D_8009FA58[player]->unk0.unk1C = D_8009FA58[player]->unk0.unk1E;
+        func_8005A0C4(D_8009FA58[player]->unkAC->unk54, D_8009FA58[player]->unk0.unk1C, D_8009FA58[player]->unk0.unk1E);
+        if (D_8009FA58[player]->unk0.unk20 != 0 && !(D_8009FA58[player]->unk0.unk24 & 0x40000)) {
+            func_8003BA50(&D_8009FA58[player]->unk0, before);
+        }
+        break;
+    case 0x1ADCFED:
+        if (D_8009FA94->unk5C == 1) {
+            D_8009FA70 = 120;
+            n = player - 1;
+            D_8009FA94->unk40 = D_8009FA94->unk44 - n;
+        } else {
+            D_8009FA00 = 0xB;
+            D_8009FA94->unk40 = D_8009FA94->unk44;
+        }
+        break;
+    case 0x16499A4:
+        if (D_8009FA0C == 1 && D_8009FA58[0] != NULL) {
+            D_8009FA58[0]->unk0.unk92 = 0x80 - D_8009FA58[0]->unk0.unk92;
+        }
+        break;
+    case 0x31F78DF:
+        D_8009FA8C[player] = 1;
+        break;
+    case 0x1BD6EFD:
+        func_8006BE90(D_8009FA58[player], 0, -1, 0);
+        break;
+    case 0x3449B84:
+        func_8006BE90(D_8009FA58[player], 1, -1, 0);
+        break;
+    case 0x58E758:
+        func_8006BE90(D_8009FA58[player], 2, -1, 0);
+        break;
+    case 0x32D496D:
+        func_8006BDFC(D_8009FA58[player], 0);
+        break;
+    case 0x4F464F:
+        func_8006BDFC(D_8009FA58[player], 1);
+        break;
+    case 0x63A563:
+        func_8006BDFC(D_8009FA58[player], 2);
+        break;
+    case 0xFEDAE5DA:
+        D_8009FA58[player]->unkAC->unkDF |= 1;
+        break;
+    case 0xF8F778:
+        D_8009FA94->unk64[D_8009FA58[player]->unkAC->unkC1] += 200;
+        break;
+    case 0xA9CF51C:
+        D_8009FA58[player]->unk0.unk1E = 0x7FFF;
+        goto full;
+    default:
+        known = 0;
+        break;
+    }
+    return known ^ 1;
+}
 
 u32 func_80060DD8(u32 state) {
     u32 b17;

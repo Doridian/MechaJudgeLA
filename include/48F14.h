@@ -66,6 +66,15 @@ typedef struct UnkStruct_8005A654 {
 } UnkStruct_8005A654;
 SIZE_CHECK(UnkStruct_8005A654, 0x10);
 
+/* A strip as its file has it. */
+typedef struct UnkStruct_8005A414 {
+    s16 unk0;
+    u8 unk2; /* how many entries */
+    u8 unk3;
+    UnkStruct_8005A654_2 unk4[1]; /* (unk2 of them, and the next strip) */
+} UnkStruct_8005A414;
+SIZE_CHECK(UnkStruct_8005A414, 0xC);
+
 /* A demo's runs, one list per player: unk0 calls of unk2 (func_80059DB8
    puts it in D_8009F7C0's high half); unk0 0, the end. */
 typedef struct UnkStruct_80059DB8 {
@@ -378,7 +387,9 @@ void func_8005A190(UnkStruct_800471C4 *player, s32 index, s32 value);
 void func_8005A220(void);
 void func_8005A290(void);
 void func_8005A2B0(void);
-s32 func_8005A2BC(UnkStruct_8005A654 **strips, s32 count);
+u8 func_8005A2BC(UnkStruct_8005A654 **strips, s32 count);
+/* Loads the strips of a file, or func_8005A220. */
+void func_8005A414(UnkStruct_80019C38 *entry);
 s32 func_8005A654(s32 id);
 
 /* Makes a block of 39C00's (func_80049C38) from `record`, its unk15 the
@@ -414,8 +425,10 @@ void func_8005BDE4(UnkStruct_8002AD58 *owner, s32 arg1, UnkStruct_8002AD58 *targ
 void func_8005C048(UnkStruct_8002AD58 *actor, UnkStruct_800607B8 *def);
 /* Every 5 frames: node's object (its unk1E) at pos. */
 void func_8005C184(UnkStruct_80044610 *pos, s32 arg1, UnkStruct_8005CA04 *node);
-s32 func_8005C2C8(UnkStruct_8005CA04 *node, s32 value);
-void func_8005C344(UnkStruct_800762B0 *obj, UnkStruct_8005CA04 *node);
+u8 func_8005C2C8(UnkStruct_8005CA04 *node, s32 value);
+void func_8005CBCC(UnkStruct_8002AD58 *owner, s32 arg1, UnkStruct_8002AD58 *target, UnkStruct_8003CF6C *model, s8 index,
+                   UnkStruct_800607B8 *def);
+void func_8005C344(UnkStruct_8003C14C *made, UnkStruct_8005CA04 *node);
 s32 func_8005CA04(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3);
 void func_8005CEA8(UnkStruct_8005CEA8 *spark);
 s32 func_8005CED4(UnkStruct_8005D3FC *shield, UnkStruct_80044610 *out, UnkStruct_8002AD58 *actor);
@@ -467,6 +480,9 @@ void func_800607B8(UnkStruct_800607B8 *arg0);
 void func_80060838(UnkStruct_80019C38 *entry);
 void func_800609F4(void);
 void func_80060A00(void);
+/* Does what a word asks for (hashed: func_80060DD8), for a player; 0 if
+   it was one it knows. */
+u8 func_80060A0C(u32 word, s32 player);
 u32 func_80060DD8(u32 state);
 void func_80060E28(void);
 void func_80060E50(void);

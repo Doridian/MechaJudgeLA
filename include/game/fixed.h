@@ -55,4 +55,11 @@
     })
 #endif
 
+/* (a << 16) / b, for a b of 2 or more: by b's reciprocal. */
+#define DIVU_FIXED16(a, b) MULU_FIXED16(a, 0x80000000U / ((b) >> 1))
+/* The same with signs (48F14's func_8005E624). */
+#define DIV_FIXED16(a, b)                                                    \
+    ((a) > 0 ? ((b) > 0 ? DIVU_FIXED16(a, b) : -DIVU_FIXED16(a, -(b)))       \
+             : ((b) > 0 ? -DIVU_FIXED16(-(a), b) : DIVU_FIXED16(-(a), -(b))))
+
 #endif /* GAME_FIXED_H */
