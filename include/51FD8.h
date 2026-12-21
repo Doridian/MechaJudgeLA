@@ -93,15 +93,17 @@ typedef struct UnkStruct_800A3190 {
 SIZE_CHECK(UnkStruct_800A3190, 8);
 
 /* The actors a player's comes near to (func_800620D8), a ring of 8. */
-typedef struct UnkStruct_800A8DC0_2 {
-    s32 unk0; /* its unk8 */
+typedef struct UnkStruct_800A8DC0_4 {
+    s32 unk0; /* its unk8 when it was listed */
     UnkStruct_8002AD58 *unk4;
-} UnkStruct_800A8DC0_2;
-SIZE_CHECK(UnkStruct_800A8DC0_2, 8);
+} UnkStruct_800A8DC0_4;
+SIZE_CHECK(UnkStruct_800A8DC0_4, 8);
 
 typedef struct UnkStruct_800A8DC0 {
-    u8 unk0; /* how many since the frame began */
-    UnkStruct_800A8DC0_2 unk4[8];
+    u8 unk0; /* how many since the frame began: more than 8 overwrite the first
+                (41EA0's func_8005220C takes 8 at most) */
+    u8 unk1[3];
+    UnkStruct_800A8DC0_4 unk4[8];
 } UnkStruct_800A8DC0;
 SIZE_CHECK(UnkStruct_800A8DC0, 0x44);
 
@@ -124,7 +126,7 @@ s32 func_800618CC(UnkStruct_800175F8 *box, UnkStruct_80044610 *pos, s32 radius, 
 s32 func_800619C0(UnkStruct_8009AA38 *m, UnkStruct_800175F8 *box, UnkStruct_800175F8 *boxes, s32 count, s32 stride);
 /* Which of two models' boxes touch: a bit from bit 31 down for each of
    a's, one from bit 15 down for each of b's; 0: none. */
-u32 func_80061CAC(UnkStruct_8003CF6C *a, UnkStruct_8003CF6C *b);
+s32 func_80061CAC(UnkStruct_8003CF6C *a, UnkStruct_8003CF6C *b);
 void func_80062EB8(s32 player);
 void func_80062FB4(void);
 void func_80063134(void);

@@ -219,7 +219,7 @@ if (x < 0) {x = -x;}
 INCLUDE_ASM("asm/nonmatchings/51FD8", func_800619C0);
 #endif
 
-u32 func_80061CAC(UnkStruct_8003CF6C *a, UnkStruct_8003CF6C *b) {
+s32 func_80061CAC(UnkStruct_8003CF6C *a, UnkStruct_8003CF6C *b) {
     UnkStruct_8009AA38 m1;
     UnkStruct_8009AA38 m2;
     UnkStruct_80044610 pos;
@@ -241,10 +241,10 @@ u32 func_80061CAC(UnkStruct_8003CF6C *a, UnkStruct_8003CF6C *b) {
     kinds = 0;
     if (a->unk0 != NULL) {
         amodel = a->unk0->unk34;
-        kinds = (a->unk0->unkC >> 27) & 1;
+        kinds = a->unk0->unkC.unk1.unk3_3;
     }
     if (b->unk0 != NULL) {
-        if ((b->unk0->unkC >> 27) & 1) {
+        if (b->unk0->unkC.unk1.unk3_3) {
             kinds |= 2;
         }
         bmodel = b->unk0->unk34;
@@ -363,7 +363,7 @@ void func_800620D8(UnkStruct_8002AD58 *a, UnkStruct_8002AD58 *b, s32 flags) {
     UnkStruct_8003CF6C *am;
     UnkStruct_8003CF6C *bm;
     UnkStruct_800A8DC0 *near;
-    UnkStruct_800A8DC0_2 *entry;
+    UnkStruct_800A8DC0_4 *entry;
     UnkStruct_80047088 *player;
     UnkStruct_8002AD58 *other;
     s32 dx;
