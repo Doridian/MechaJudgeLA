@@ -86,7 +86,11 @@ INCLUDE_ASM("asm/nonmatchings/670C4", D_80076A0C);
 
 #if VERSION_EU
 /* What of a UnkStruct_80019C38 the data follows here. */
+#ifdef TARGET_PC
+#define HEADER_SIZE sizeof(UnkStruct_80019C38)
+#else
 #define HEADER_SIZE ((u32) &((UnkStruct_80019C38 *) 0)->unk30)
+#endif
 
 /* A file of sounds, as a chunk; NULL if there is none. */
 UnkStruct_80019C38 *func_80077110_eu(char *name, u32 tag) {
@@ -101,10 +105,19 @@ UnkStruct_80019C38 *func_80077110_eu(char *name, u32 tag) {
     if (data != NULL) {
         chunk = func_80017EBC(size + HEADER_SIZE, 2);
         if (chunk != NULL) {
+#ifdef TARGET_PC
+            chunk->unk0 = (UnkStruct_80019CA0 *) (chunk + 1);
+            chunk->host = NULL;
+#else
             chunk->unk0 = (UnkStruct_80019CA0 *) &chunk->unk30;
+#endif
             chunk->unk18 = tag;
             chunk->unk1C = 1;
+#ifdef TARGET_PC
+            func_8001E318(chunk->unk0, data, size);
+#else
             func_8001E318(&chunk->unk30, data, size);
+#endif
         }
         func_800181D4(data);
     }

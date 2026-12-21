@@ -36,7 +36,11 @@
 
 /* the screen's halves func_8001047C and func_800646BC keep to */
 #define SCREEN_WIDTH() (D_8009FA0C == 1 ? 0x140 : 0xA0)
+#if VERSION_US
 #define SCREEN_HEIGHT 0xF0
+#else
+#define SCREEN_HEIGHT 0x100
+#endif
 
 static s32 data(u32 reg) {
     return (s32) psx_gte_read_data(port_gte(), reg);

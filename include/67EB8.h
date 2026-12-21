@@ -316,8 +316,8 @@ extern u8 D_8009F3E5; /* not 0: 14FA8's func_80025370 loads nothing */
 extern char *D_8009F3EC; /* the next mission's name, without its ".mis", or NULL */
 extern s8 D_8009F3F0; /* 14FA8's func_80025370's entry of D_8009B42C */
 
-#if VERSION_EU
-#else
+/* (the PlayStation's eu build is compiled without it) */
+#if !VERSION_EU || defined(TARGET_PC)
 void func_800780C0(s32 language);
 #endif
 void func_800780DC(void);

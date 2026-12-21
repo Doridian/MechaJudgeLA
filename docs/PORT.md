@@ -13,13 +13,14 @@ document has what is different here and what anyone changing `src/` needs.
 
 ## Where it is
 
-It plays the us version's start as the original's code does: the legal screen, the EA
+All three versions play the game's start: the legal screen, the EA
 movie, the intro (picture and sound), the title, the menus of the front
 end (their 3D background, movies, memory card check, zone map, weapons),
-with no complaint from AddressSanitizer or UBSan. Starting a mission stops
-it at `func_80063428`, the first function of 550BC the loader needs,
-which has no C on main yet (exit code 3, "What is missing"). Nothing after that has
-run.
+with no report from AddressSanitizer or UBSan in the runs tried (us's
+most: scripted walks through the menus; eu and de one straight walk
+each). Starting a mission stops it at `func_80063428`, the first function
+of 550BC the loader needs, which has no C on main yet (exit code 3, "What
+is missing"). Nothing after that has run.
 
 It has not been compared frame by frame with an emulator: there is no
 `make port-check` yet.
@@ -177,7 +178,8 @@ three; the game's own clock (300 a second) takes care of the difference.
 ## Not done yet
 
 - A mission: 550BC first.
-- eu and de beyond the build: neither has been run.
+- eu and de beyond one walk through the menus; eu's French.
+- Listening: the sound has only been seen not to be silent.
 - `make port-check` against an emulator, digests, committed references.
 - The window, controllers and sound through SDL are FutureTankSR's code
   and compile, but only headless runs have been tried.
