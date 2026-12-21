@@ -5,7 +5,7 @@
 #define OBJ_190BC_H
 
 #include "common.h"
-#include "119FC.h"
+#include "12C84.h"
 #include "A16C.h"
 #include "4214.h"
 #include "game/object.h"
@@ -66,7 +66,8 @@ typedef struct UnkStruct_80029650 {
             u8 unk0[0xC];
             u16 unkC; /* how many there are */
             u16 unkE; /* which this is */
-            u8 unk10[4]; /* the data */
+            u8 unk10[4]; /* the data (13B14's func_80023CA4) */
+            u8 unk14[0x5F80]; /* a stream's (13B14's func_800246A8): the right channel's half, then the left's */
         } vag;
         struct {
             u8 unk0[0xE];
@@ -78,7 +79,7 @@ typedef struct UnkStruct_80029650 {
         } canm;
     } unk8;
 } UnkStruct_80029650;
-SIZE_CHECK(UnkStruct_80029650, 0x2C); /* (the part known) */
+SIZE_CHECK(UnkStruct_80029650, 0x5F9C); /* (the part known) */
 
 void func_80029650(UnkStruct_80029650 *arg0);
 void func_80029720(void);

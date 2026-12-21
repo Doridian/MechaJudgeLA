@@ -5,7 +5,7 @@
 #include "game/fixed.h"
 #include "game/object.h"
 #include "game/player.h"
-#include "119FC.h"
+#include "13B14.h"
 #include "14FA8.h"
 #include "190BC.h"
 #include "1AD98.h"

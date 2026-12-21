@@ -1,4 +1,5 @@
 #include "common.h"
+#include "13B14.h"
 #include "190BC.h"
 #include "356F8.h"
 #include "5A31C.h"
@@ -422,7 +423,7 @@ void func_8002902C(void) {
                         if (D_8009F6DC == 3) {
                             D_8009F6E0++;
                             if (D_8009F6E0 >= 2) {
-                                if (func_800244A4() == 0) {
+                                if (func_800244A4() == NULL) {
                                     func_8002A544();
                                 } else {
                                     D_8009F6DC = 1;

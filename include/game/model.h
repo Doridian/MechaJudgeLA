@@ -97,6 +97,14 @@ typedef struct UnkStruct_800172A8 {
 } UnkStruct_800172A8;
 SIZE_CHECK(UnkStruct_800172A8, 0x10); /* (the part known) */
 
+/* A polygon on its own (4214's func_800172A8): its corners on the screen
+   and its normal. */
+typedef struct UnkStruct_800172A8_Points {
+    UnkStruct_8001047C unk0[4];
+    SVECTOR unk20;
+} UnkStruct_800172A8_Points;
+SIZE_CHECK(UnkStruct_800172A8_Points, 0x28);
+
 /* A run of sizes (a frame's: func_80015B68's polygons of kinds 5 and 6). */
 typedef struct UnkStruct_8001484C {
     s32 unk0;
