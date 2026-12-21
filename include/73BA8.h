@@ -99,6 +99,7 @@ s32 func_80083A10(UnkStruct_80083A10 *record, UnkStruct_8003CDAC *mesh, s32 time
 void func_80084110(UnkStruct_80019C38 *entry);
 /* Message `msg` to each model `key` names (5A31C's func_80069D68, 0x3E). */
 void func_800841C4(s32 key, s32 msg, s32 arg);
-void func_80084398(s32 z, s32 x, UnkStruct_8004A924 *masks);
+/* (550BC's func_80066E98: with a player's 5 by 5 tiles from (z, x).) */
+void func_80084398(s32 z, s32 x, struct UnkStruct_80064460 *tiles);
 
 #endif /* OBJ_73BA8_H */

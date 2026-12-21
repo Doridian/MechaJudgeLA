@@ -84,16 +84,34 @@ typedef struct UnkStruct_8006CB58 {
 } UnkStruct_8006CB58;
 SIZE_CHECK(UnkStruct_8006CB58, 0x34);
 
+/* libgpu's POLY_FT4 (and POLY_FT3) the same way (550BC's func_800648E8). */
+typedef struct UnkStruct_800648E8_FT {
+    OTTag tag;
+    u32 unk4; /* r0, g0, b0, code */
+    s32 unk8; /* x0, y0 */
+    u32 unkC; /* u0, v0, clut */
+    s32 unk10;
+    u32 unk14; /* u1, v1, tpage */
+    s32 unk18;
+    u16 unk1C; /* u2, v2 */
+    u16 unk1E;
+    s32 unk20;
+    u16 unk24; /* u3, v3 */
+    u16 unk26;
+} UnkStruct_800648E8_FT;
+SIZE_CHECK(UnkStruct_800648E8_FT, 0x28);
+
 typedef union UnkStruct_8009F9F0 {
     POLY_F4 f4; /* 4214's func_80015F38, and its f3, g3 and ft3 as these */
     POLY_FT4 ft4;
     POLY_GT3 gt3; /* 4214's func_800164F4 */
     POLY_G4 g4;
-    POLY_GT4 gt4; /* 4214's func_80014C64 */
+    POLY_GT4 gt4; /* 4214's func_80014C64 (its colours: a POLY_FT3's, POLY_FT4's and POLY_GT3's too) */
     UnkStruct_80016E6C ft; /* 4214's textured ones (func_80016E6C) */
     DR_TPAGE tpage; /* 5F2F0's func_8006F310 */
     UnkStruct_8006F21C g4w;
     UnkStruct_8006CB58 gt4w;
+    UnkStruct_800648E8_FT ftw;
     LINE_F2 f2; /* 5F2F0's func_80072F7C */
     TILE rect; /* 14FA8's func_80025690 */
     DR_MOVE move; /* 14FA8's func_800259D8 */

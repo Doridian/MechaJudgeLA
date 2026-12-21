@@ -262,7 +262,8 @@ typedef struct UnkStruct_8002AD58 {
     UnkStruct_8003CDAC *unk74; /* what is left when it goes: its model (1ADB4's func_80031690) */
     UnkStruct_80044610 unk78; /* where it faces (3D084's func_8004E5F0; a player's: its unkA0) */
     s32 unk84;
-    /* an actor in its way: 3D084's func_8004EC74 sends 0xD while it isn't
+    /* the nearest actor (51FD8's func_800620D8), unk90 its distance,
+       one in its way: 3D084's func_8004EC74 sends 0xD while it isn't
        NULL (280BC's func_80037B28 slows down for it) */
     struct UnkStruct_8002AD58 *unk88;
     s32 unk8C; /* the unk8 of what hit it last, with 0x40000000, or 0 (1ADB4's

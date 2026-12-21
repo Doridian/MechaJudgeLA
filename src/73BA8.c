@@ -523,8 +523,8 @@ void func_800841C4(s32 key, s32 msg, s32 arg) {
 
 /* Draws the models of 5 by 5 cells from (z, x) on, those in the sixteenths
    of masks. */
-void func_80084398(s32 z, s32 x, UnkStruct_8004A924 *masks) {
-    UnkStruct_8004A924 *cells;
+void func_80084398(s32 z, s32 x, UnkStruct_80064460 *masks) {
+    UnkStruct_80064460 *cells;
     s32 sin;
     s32 cos;
     u32 flags;

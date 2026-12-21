@@ -22,6 +22,8 @@
 #include "548D8.h"
 #include "A104.h"
 #include "A7CC.h"
+#include "550BC.h"
+#include "54EBC.h"
 #include "text0.h"
 #include "gte_macros.h"
 #include "libgte_port.h"
@@ -40,9 +42,6 @@ UnkStruct_8009AA38 *func_8003D9C4(UnkStruct_8003C14C *obj) { return &place; }
 s32 func_8001A100(UnkStruct_80044610 *d) { return distance; }
 void func_8003F4A0(s32 dt) {}
 void func_80055988(struct UnkStruct_80047088 *obj, s32 dt, s32 arg2, s32 *flags) {}
-/* 54EBC's, whose types are its caller's (550BC) */
-void func_800646BC(s8 *tile, void *out, SVECTOR *at, u32 mask);
-
 void port_log(const char *fmt, ...) {}
 
 static R3000 cpu;
@@ -225,6 +224,8 @@ static void test_text0(void) {
 
     /* the offsets and the screen's distance */
     gte_random();
+    s32 xy[3];
+
     a = bits(12), b = bits(12), c = bits(12);
     call("func_80010030", (u32) a, (u32) b, (u32) c, 0);
     func_80010030(a, b, c);
@@ -310,6 +311,14 @@ static void test_text0(void) {
     call("func_80013ECC", A0, 0, 0, 0);
     func_80013ECC(&v3[0]);
     gte_same("func_80013ECC");
+
+    gte_random();
+    for (i = 0; i < 3; i++) {
+        xy[i] = rnd();
+    }
+    r = call("func_800648BC", (u32) xy[0], (u32) xy[1], (u32) xy[2], 0);
+    check_word("func_800648BC", (u32) func_800648BC(xy[0], xy[1], xy[2]), (u32) r);
+    gte_same("func_800648BC");
 }
 
 static void test_numbers(void) {
@@ -370,24 +379,24 @@ static void test_colour_matrix(void) {
 
 /* a tile's heights */
 static void test_tile(void) {
-    static s8 tile[0xC + 17 * 17 * 3];
-    static u8 out[17 * 17 * 3 * 8];
-    SVECTOR at;
+    static UnkStruct_8006429C tile;
+    static UnkStruct_8009FA08 out[17 * 17 * 3];
+    UnkStruct_80064678 at;
     u32 mask = rnd() & rnd() & 0xFFFF0000;
     int i;
 
     gte_random();
     psx_gte_write_ctrl(port_gte(), 7, 0x1000 + rnd() % 0x4000);
     cpu.gte = *port_gte();
-    for (i = 0; i < (int) sizeof(tile); i++) {
-        tile[i] = rnd() % 5 == 0 ? -0x80 : (s8) rnd();
+    for (i = 0; i < (int) sizeof(tile.unkC); i++) {
+        tile.unkC[0][i] = rnd() % 5 == 0 ? -0x80 : (s8) rnd();
     }
-    at.vx = bits(13), at.vy = bits(12), at.vz = bits(13), at.pad = 0;
-    put(A0, tile, sizeof(tile));
+    at.unk0.vx = bits(13), at.unk0.vy = bits(12), at.unk0.vz = bits(13), at.unk0.pad = 0;
+    put(A0 + 0xC, tile.unkC, sizeof(tile.unkC));
     put(A2, &at, sizeof(at));
     fill_out(out, sizeof(out));
     call("func_800646BC", A0, A1, A2, mask);
-    func_800646BC(tile, out, &at, mask);
+    func_800646BC(&tile, out, &at, mask);
     check_mem("func_800646BC", out, A1, sizeof(out));
     gte_same("func_800646BC");
 }
