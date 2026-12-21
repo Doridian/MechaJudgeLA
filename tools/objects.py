@@ -350,6 +350,8 @@ class Evidence:
         and by lui in one that has it as an extern, the same in all of the
         file: so where one function loads or stores a datum $gp-relative
         and another the same datum by lui, an object starts between them.
+        (Where the file defines it doesn't matter: at -G8 GCC writes all of
+        a file's data before its functions.)
         Only a load or a store of the datum itself counts (`abs`): the
         address taken, or indexed, is a lui in the datum's own file too
         (48F14's D_8009F7E0, CA7C's D_8009F611)."""
