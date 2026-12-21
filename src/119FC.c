@@ -3,7 +3,7 @@
 #include "psyq/libsnd.h"
 #include "4214.h"
 #include "EB18.h"
-#include "14FA8.h"
+#include "190BC.h"
 
 void (*D_8009F9AC)(void); /* LIBSPU's transfer callback before func_800211FC */
 s32 D_8009FA14; /* LIBSPU's transfer mode before func_800211FC */

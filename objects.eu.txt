@@ -16,8 +16,10 @@ A874                 8001A474 -        -        8009FFF0 -        -         # af
 CA7C                 8001C6B4 80010A8C -        800A0004 -        -         # graph: link 0.03, chance 2.05
 EB18                 8001E750 80010AE8 -        -        -        -         # rdata: string 80010AE8 after jump table 80010AA4; graph: link 0.00, chance 2.59
 119FC                80021634 -        -        800A0044 -        -         # graph: link 3.58, chance 8.12
-14FA8                80024BF8 80010B6C -        800A0060 -        -         # gp: $gp and lui both reach 8009FA2C; graph: link 19.29, chance 39.34
-1ADB4                8002AB0C 8001108C -        -        -        -         # graph: link 9.74, chance 39.68
+14FA8                80024BF8 80010B6C -        800A0060 -        -         # gp: $gp and lui both reach 8009FA2C; graph: link 6.65, chance 27.76
+190BC                80028E14 -        -        -        -        -         # gp: $gp and lui both reach 8009FA24; graph: link 13.48, chance 18.35
+1AD98                8002AAF0 -        -        -        -        -         # sbss: 8009F6F0 starts a part of .sbss: 4 bytes unused after 8009F6E8, in every version; graph: link 0.00, chance 0.07
+1ADB4                8002AB0C 8001108C -        -        -        -         # sbss: 8009F6F8 starts a part of .sbss: 4 bytes unused after 8009F6F0, in every version; graph: link 0.00, chance 0.10
 228E4                8003263C 800114F8 -        -        -        -         # rdata: jump tables 8001123C and 80011270 differ mod 8; graph: link 20.25, chance 9.06
 280BC                80037E14 80011664 -        -        -        -         # rdata: jump tables 800113B0 and 800113DC differ mod 8; graph: link 8.14, chance 3.18
 2B10C                8003AE64 80011798 -        -        -        -         # rdata: jump tables 800114FC and 80011510 differ mod 8; graph: link 1.20, chance 3.50

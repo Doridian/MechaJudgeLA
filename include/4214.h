@@ -252,6 +252,8 @@ extern s32 D_8009FA70; /* (48F14's func_80060A0C sets it to 120) */
 /* Above 0: the number of the demo 48F14's func_80059BFC loads
    ("%s_%c%d.dem"); it clears it if there is none. */
 extern s32 D_8009FA84;
+extern s32 D_8009FA18; /* (1AD98's func_8002A598 clears it) */
+extern s32 D_8009FA24; /* 1: the game is stopped (14FA8's func_800271A4): 190BC starts no music */
 
 /* A pool of `count` blocks of `size` bytes (rounded up to 4), after this
    header in one block of func_80017EBC's (its second argument `arg2`):

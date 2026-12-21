@@ -278,7 +278,7 @@ void func_80041728(UnkStruct_80041B6C *obj);
 s32 func_80041880(UnkStruct_80041B6C *obj, s32 dt);
 s32 func_80041B6C(s32 msg, UnkStruct_80041B6C *obj, uintptr_t arg2, s32 arg3);
 s32 func_80041C6C(s32 msg, UnkStruct_80041C6C *obj, uintptr_t arg2, s32 arg3);
-void func_80041DC4(UnkStruct_8002AD58 *obj, s16 arg1);
+void func_80041DC4(UnkStruct_8002AD58 *obj, s32 arg1);
 s32 func_80041E0C(s32 msg, UnkStruct_80042330 *obj, UnkStruct_8003AA94 *arg2, s32 arg3);
 void func_80042004(s32 uv, UnkStruct_8001047C *pts, u8 *flags);
 void func_80042128(UnkStruct_80042330 *obj);

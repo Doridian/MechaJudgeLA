@@ -582,9 +582,16 @@ BSS_IN_LINK_ORDER = False
 HELD = (
     (0x8001B4A8, 0x8001C148),   # A874 | its last two, func_8001C148 and func_8001C214 (or CA7C's first)
     (0x80022BEC, 0x8002333C),   # 119FC
-    (0x80027510, 0x8002902C),   # 14FA8, with the next
-    (0x800287F4, 0x80029748),   # 14FA8
     (0x80076A2C, 0x800780DC),   # 670C4
+)
+
+# Cuts the C confirmed that nothing above gives (us's addresses, as HELD's),
+# with their evidence.
+CONFIRMED = (
+    (0x8002A58C, 0x8002A598,    # 190BC | 1AD98
+     "8009F6F0 starts a part of .sbss: 4 bytes unused after 8009F6E8, in every version"),
+    (0x8002A5AC, 0x8002A5B4,    # 1AD98 | 1ADB4
+     "8009F6F8 starts a part of .sbss: 4 bytes unused after 8009F6F0, in every version"),
 )
 
 
@@ -627,6 +634,8 @@ def cut_text(ev, lo, hi, located, explain, game=True, hand=()):
                 explain.append(f"  held {f[a]:08X}|..|{f[b]:08X}: {why}")
             continue
         cuts.append((a, b, why))
+    if game and ev.im.v == "us":
+        cuts += [(f.index(a), f.index(b), why) for a, b, why in CONFIRMED]
     need = [(a - lo, b - lo) for a, b, why in cuts]
     adj = graph(ev, lo, hi, located)
     starts, stats = prune(adj, segment(adj, forbid, need), need)
@@ -650,7 +659,7 @@ def cut_text(ev, lo, hi, located, explain, game=True, hand=()):
             elif any(b == k for a, b, w in hand):
                 ev_s = f"after handwritten code; {ev_s}"
             elif why:
-                ev_s = f"{'gp' if why[0].startswith('$gp') else 'rdata'}: {why[0]}; {ev_s}"
+                ev_s = f"{'gp' if why[0].startswith('$gp') else 'sbss' if '.sbss' in why[0] else 'rdata'}: {why[0]}; {ev_s}"
         out.append((k, ev_s))
     return out
 
