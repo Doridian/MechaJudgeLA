@@ -1,0 +1,41 @@
+maspsx 423ffc6: a nop ASPSX adds and maspsx doesn't.
+
+A mult/div needs two instructions between it and an mflo/mfhi.  With one
+load between them maspsx leaves the nop to its load delay handling, which
+adds one only when the mult uses the loaded register.  ASPSX always adds
+it: the game never has mflo, load, mult without a nop, and 3F8F0's
+func_80050B54 (us 0x80050BAC) is the one place where the load is
+independent.  tools/bootstrap_toolchain.sh applies this.
+
+--- a/maspsx/__init__.py
++++ b/maspsx/__init__.py
+@@ -808,6 +808,29 @@
+                 if inst == next_instruction:
+                     op, *_ = inst.strip().split()
+                     if op in load_mnemonics:
++                        # a load of one instruction (a number's offset) that
++                        # the mult doesn't use: no load delay nop will come
++                        # between them, so the hazard needs its own
++                        plain = re.match(
++                            r"^l[a-z]+\s+(\$[a-z0-9]+),\s*(-?[0-9a-fx]+)\(([^)]+)\)",
++                            strip_comments(inst),
++                        )
++                        if (
++                            plain
++                            and is_number(plain.group(2))
++                            and not uses_at(inst)
++                            and not no_reorder
++                            and not line_loads_from_reg(
++                                next_next_instruction, plain.group(1)
++                            )
++                            and not (r_source and line_loads_from_reg(inst, r_source))
++                        ):
++                            res.append(inst)
++                            res.append(
++                                "nop  # DEBUG: mflo/mfhi with mult/div/rem and 1 load"
++                            )
++                            continue
++
+                         # allow for $at handling later in the script
+                         skip = 0
+                         break
