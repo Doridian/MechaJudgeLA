@@ -596,7 +596,7 @@ void func_80086164(void) {
 }
 
 #ifdef NON_MATCHING
-/* 55 differing words (us 55, eu 55, de 55): the registers of codes and codes2, done and y, the slice's size, the wait's */
+/* 53 differing words (us 53, eu 53, de 53): the registers of codes and codes2, done and y, the slice's size, the wait's */
 /* Decodes a picture and loads it at (x, y); 0 if it can't. */
 s32 func_800861E4(UnkStruct_800861E4 *picture, u8 dither, s32 x, s32 y) {
     UnkStruct_8009F51C *codes;
@@ -663,8 +663,10 @@ s32 func_800861E4(UnkStruct_800861E4 *picture, u8 dither, s32 x, s32 y) {
         D_8009F4BC->unk28[0] = D_8009F954;
         D_8009F4BC->unk24 = D_8009F950;
     }
-    left = (u32) (x * D_8009F4C8) >> 1;
-    w = (u32) (picture->unk0 * D_8009F4C8) >> 1;
+    left = x * D_8009F4C8;
+    left >>= 1;
+    w = picture->unk0 * D_8009F4C8;
+    w >>= 1;
     h = picture->unk2;
     D_8009F4BC->unk0[0].y = y;
     D_8009F4BC->unk0[0].h = h;
@@ -1165,8 +1167,6 @@ void func_800879BC(void *block) {
     func_800181D4(block);
 }
 
-#ifdef NON_MATCHING
-/* 1 differing words (us 1, eu 1, de 1): the frames' count from its copy */
 /* Plays the file being read, from `size` bytes on, till its end (1) or a
    button (0). */
 s32 func_800879DC(s32 x, s32 y, s32 first) {
@@ -1240,7 +1240,9 @@ s32 func_800879DC(s32 x, s32 y, s32 first) {
                     func_80086DB4();
                 }
                 func_80086F1C();
-                frames = frame + 1;
+                /* fake: frame + 1 in two steps: in one, GCC adds to frames itself, not its copy */
+                frames = 1;
+                frames += frame;
                 time = func_80086F58(frame);
                 func_8008589C(chunk, x, y);
                 while (func_80086F44() < time) {
@@ -1258,9 +1260,6 @@ s32 func_800879DC(s32 x, s32 y, s32 first) {
     }
     return finished;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/74FE0", func_800879DC);
-#endif
 
 u8 func_80087D3C(void) {
     return D_8009F504;

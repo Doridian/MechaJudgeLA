@@ -164,8 +164,6 @@ void func_800889DC(CdlLOC *start, CdlLOC *pos, s32 sectors) {
     CdIntToPos(CdPosToInt(start) + sectors, pos);
 }
 
-#ifdef NON_MATCHING
-/* 46 differing words (us 46, eu 46, de 46): one word, a load's delay slot filled where the original has a nop, and what it moves */
 /* CdReadyCallback's: a sector. */
 void func_80088A1C(u8 intr, u8 *result) {
     CdlLOC header[8]; /* (3 words of it used) */
@@ -230,8 +228,7 @@ void func_80088A1C(u8 intr, u8 *result) {
         sector = D_8009F970->unk0;
         done = file->unk8;
         end = D_8009F970->unk448 + sector;
-        left = file->unk0;
-        left -= done + sector;
+        left = file->unk0 - (done + sector);
         sectors = func_800886C8(func_800886C8(D_8009F970->unk440 + D_8009F980 - end, D_8009F980 - end % D_8009F980), left);
         if (sectors != 0) {
             if (D_8009F970->unk4 == D_8009F970->unk430->unk30 + D_8009F980 * 0x800) {
@@ -246,9 +243,6 @@ void func_80088A1C(u8 intr, u8 *result) {
         D_8009F970->unk414 = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/78EC8", func_80088A1C);
-#endif
 
 /* CdSyncCallback's: a command is done; the next. */
 void func_80088D74(u8 intr, u8 *unused) {

@@ -11,7 +11,7 @@
 
 /* A file being read (D_8009F974). */
 typedef struct UnkStruct_8009F974 {
-    s32 unk0; /* its sectors */
+    volatile s32 unk0; /* its sectors */
     volatile s32 unk4; /* the bytes used */
     volatile s32 unk8; /* the sectors read */
     CdlFILE unkC;
