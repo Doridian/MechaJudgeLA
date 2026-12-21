@@ -20,6 +20,13 @@
 u8 D_8009FA10;
 u8 D_8009FAC4;
 
+/* A picture's height behind the menus. */
+#if VERSION_US
+#define HEIGHT 240
+#else
+#define HEIGHT 256
+#endif
+
 /* Without branches. */
 #define MIN(a, b) (((((a) - (b)) >> 31) & ((a) - (b))) + (b))
 #define MAX(a, b) ((a) - ((((a) - (b)) >> 31) & ((a) - (b))))
@@ -132,7 +139,7 @@ void func_8007F93C(void);
 s32 func_8007FB04(void);
 void func_80080010(void);
 void func_80080038(s32 what);
-void func_80080984(UnkStruct_80080A5C *options, s32 arg1);
+void func_80080984(UnkStruct_80080A5C *options, u8 arg1);
 void func_80080A5C(UnkStruct_80080A5C *options);
 void func_80080AD4(void);
 void func_80080B70(void);
@@ -256,7 +263,7 @@ u8 D_8009F3F3 = 1;
 static UnkStruct_80019C38 **D_8009F3F4 = NULL;
 static u8 D_8009F3F8[8] = {0, 32, 64, 96, 127, 96, 64, 32}; /* a pulse */
 #if VERSION_EU
-s32 D_800A0204_eu = 0;
+static s8 D_800A0204_eu = 0; /* the language func_800780C0 was given: 4 English, 3 French */
 #endif
 static char *D_8009B324[] = {
     "credits.wve",
@@ -276,7 +283,11 @@ UnkStruct_8009B32C D_8009B32C[14] = {
     {2, 0, 0, {17, 18}},
     {2, 0, 0, {21, 22}},
     {2, 0, 0, {19, 20}},
+#if VERSION_US
     {2, 0, 0, {19, 20}},
+#else
+    {2, 0, 0, {23, 24}},
+#endif
 };
 /* A colour that pulses. */
 u8 D_8009B3D4[8][3] = {
@@ -294,7 +305,7 @@ u8 D_8009B3D4[8][3] = {
 static u8 D_8009C180_eu[0x48] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz\xE0\xE2\xE9\xE8\xEA\xEF\xF4\xE7" "0123456789_ ";
 #endif
 #if VERSION_DE
-static u8 D_8009B3EC[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ\xC4\xD6\xDC" "abcdefghijklmnopqrstuvwxyz\xE4\xF6\xFC\xDF" "0123456789_ ";
+static u8 D_8009B3EC[0x47] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ\xC4\xD6\xDC" "abcdefghijklmnopqrstuvwxyz\xE4\xF6\xFC\xDF" "0123456789_ ";
 #else
 static u8 D_8009B3EC[0x40] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_ ";
 #endif
@@ -435,27 +446,36 @@ UnkStruct_8009B744 D_8009BCBC[3] = {
     {NULL, NULL, &D_800A3808, -1, 1, 0, 87, 122, 12, 2, 14400, 255},
     {NULL, NULL, PREVIOUS_MENU, -1, 1, 0, 87, 132, 12, 2, 14410, 255},
 };
+/* de's texts of the missions' menus are 2 lower, and their unk15 is 2;
+   eu's func_80078B78_eu does the same to them for French. */
+#if VERSION_DE
+#define TEXT_DROP 2
+#define TEXT_UNK15 2
+#else
+#define TEXT_DROP 0
+#define TEXT_UNK15 1
+#endif
 UnkStruct_8009B744 D_8009BD10[6] = {
-    {NULL, func_8007B854, NULL, -1, 1, 0, 87, 60, 12, 1, 3000, 255},
-    {NULL, NULL, &D_800A3778, -1, 1, 0, 87, 86, 12, 1, 3010, 255},
-    {NULL, func_8007BFAC, NULL, -1, 1, 0, 87, 102, 12, 1, 3430, 255},
-    {NULL, NULL, &D_800A36B8, -1, 1, 0, 87, 128, 12, 1, 3020, 255},
-    {NULL, NULL, &D_800A35F8, -1, 1, 0, 87, 144, 12, 1, 3025, 255},
-    {NULL, func_8007F648, NULL, -1, 1, 0, 87, 160, 12, 1, 3030, 255},
+    {NULL, func_8007B854, NULL, -1, 1, 0, 87, 60 + TEXT_DROP, 12, TEXT_UNK15, 3000, 255},
+    {NULL, NULL, &D_800A3778, -1, 1, 0, 87, 86 + TEXT_DROP, 12, TEXT_UNK15, 3010, 255},
+    {NULL, func_8007BFAC, NULL, -1, 1, 0, 87, 102 + TEXT_DROP, 12, TEXT_UNK15, 3430, 255},
+    {NULL, NULL, &D_800A36B8, -1, 1, 0, 87, 128 + TEXT_DROP, 12, TEXT_UNK15, 3020, 255},
+    {NULL, NULL, &D_800A35F8, -1, 1, 0, 87, 144 + TEXT_DROP, 12, TEXT_UNK15, 3025, 255},
+    {NULL, func_8007F648, NULL, -1, 1, 0, 87, 160 + TEXT_DROP, 12, TEXT_UNK15, 3030, 255},
 };
 UnkStruct_8009B744 D_8009BDB8[4] = {
-    {NULL, func_8007B854, NULL, -1, 1, 0, 87, 63, 12, 1, 3000, 255},
-    {NULL, NULL, &D_800A3778, -1, 1, 0, 87, 98, 12, 1, 3010, 255},
-    {NULL, func_8007BF88, NULL, -1, 1, 0, 87, 123, 12, 1, 3430, 255},
-    {NULL, func_8007F648, NULL, -1, 1, 0, 87, 158, 12, 1, 3030, 255},
+    {NULL, func_8007B854, NULL, -1, 1, 0, 87, 63 + TEXT_DROP, 12, TEXT_UNK15, 3000, 255},
+    {NULL, NULL, &D_800A3778, -1, 1, 0, 87, 98 + TEXT_DROP, 12, TEXT_UNK15, 3010, 255},
+    {NULL, func_8007BF88, NULL, -1, 1, 0, 87, 123 + TEXT_DROP, 12, TEXT_UNK15, 3430, 255},
+    {NULL, func_8007F648, NULL, -1, 1, 0, 87, 158 + TEXT_DROP, 12, TEXT_UNK15, 3030, 255},
 };
 UnkStruct_8009B744 D_8009BE28[6] = {
-    {NULL, func_8007B854, NULL, -1, 1, 0, 87, 60, 12, 1, 3000, 255},
-    {NULL, NULL, &D_800A3778, -1, 1, 0, 87, 86, 12, 1, 3010, 255},
-    {NULL, func_8007BF88, NULL, -1, 1, 0, 87, 102, 12, 1, 3430, 255},
-    {NULL, NULL, &D_800A36B8, -1, 1, 0, 87, 128, 12, 1, 3020, 255},
-    {NULL, NULL, &D_800A35F8, -1, 1, 0, 87, 144, 12, 1, 3025, 255},
-    {NULL, func_8007F648, NULL, -1, 1, 0, 87, 160, 12, 1, 3030, 255},
+    {NULL, func_8007B854, NULL, -1, 1, 0, 87, 60 + TEXT_DROP, 12, TEXT_UNK15, 3000, 255},
+    {NULL, NULL, &D_800A3778, -1, 1, 0, 87, 86 + TEXT_DROP, 12, TEXT_UNK15, 3010, 255},
+    {NULL, func_8007BF88, NULL, -1, 1, 0, 87, 102 + TEXT_DROP, 12, TEXT_UNK15, 3430, 255},
+    {NULL, NULL, &D_800A36B8, -1, 1, 0, 87, 128 + TEXT_DROP, 12, TEXT_UNK15, 3020, 255},
+    {NULL, NULL, &D_800A35F8, -1, 1, 0, 87, 144 + TEXT_DROP, 12, TEXT_UNK15, 3025, 255},
+    {NULL, func_8007F648, NULL, -1, 1, 0, 87, 160 + TEXT_DROP, 12, TEXT_UNK15, 3030, 255},
 };
 UnkStruct_8009B744 D_8009BED0[1] = {
     {NULL, func_80077944, NULL, -1, 0, 0, 0, 0, 0, 0, 0, 255},
@@ -686,13 +706,23 @@ void func_80077990(void) {
 void func_80077AD4(s32 language) {
     func_80077884(&D_800A38F8, D_8009BED0, 1);
     D_800A38F8.unk6 = 0;
+#if VERSION_US
     D_800A38F8.unk3 = 0;
+#elif VERSION_EU
+    if (D_800A0188_eu == 4) {
+        D_800A38F8.unk3 = 0;
+    } else {
+        D_800A38F8.unk3 = 12;
+    }
+#else
+    D_800A38F8.unk3 = 10;
+#endif
     D_800A38F8.unk9 = 1;
     D_800A38F8.unk18 = func_800778E4;
-    D_800A38F8.unk4 = 1;
     D_800A38F8.unk10 = func_80077990;
+    D_800A38F8.unk4 = 1;
     D_8009F874 = -1;
-    D_8009F875 = 0;
+    D_8009F875 = D_800A38F8.unk3;
     D_8009F876 = 1;
 
     func_80077884(&D_800A3808, D_8009BBF8, 7);
@@ -845,21 +875,61 @@ void func_80077FFC(void) {
     }
 }
 
+#if VERSION_EU
+static u8 D_800A028B_eu = 0; /* 1 once func_80078B78_eu has moved the texts */
+
+/* Moves the missions' menus' texts 2 down for the smaller letters French
+   has them in, as de's tables have them. */
+void func_80078B78_eu(void) {
+    u32 i;
+
+    if (D_800A028B_eu == 0) {
+        if (D_800A0188_eu == 3) {
+            for (i = 0; i < 6; i++) {
+                D_8009BD10[i].unk12 += 2;
+                D_8009BD10[i].unk15 = 2;
+            }
+            for (i = 0; i < 4; i++) {
+                D_8009BDB8[i].unk12 += 2;
+                D_8009BDB8[i].unk15 = 2;
+            }
+            for (i = 0; i < 6; i++) {
+                D_8009BE28[i].unk12 += 2;
+                D_8009BE28[i].unk15 = 2;
+            }
+        }
+        D_800A028B_eu = 1;
+    }
+}
+#endif
+
+/* The letters names are made of: eu's are the language's. */
 void func_800780C0(s32 language) {
+#if VERSION_EU
+    if (language == 4) {
+        D_8009F878 = D_8009B3EC;
+        D_800A0204_eu = 4;
+        D_8009F87C = sizeof(D_8009B3EC);
+    } else {
+        D_800A0204_eu = 3;
+        D_8009F878 = D_8009C180_eu;
+        D_8009F87C = sizeof(D_8009C180_eu);
+    }
+#else
     D_8009F878 = D_8009B3EC;
     D_8009F87C = sizeof(D_8009B3EC);
+#endif
 }
 
-#if VERSION_EU
-INCLUDE_ASM("asm/nonmatchings/67EB8", func_80078C3C_eu);
-
-#endif
 void func_800780DC(void) {
     u32 i;
 
     D_8009FAC4 = 0;
     D_8009F3F0 = 1;
     D_8009F3EC = NULL;
+#if VERSION_EU
+    func_80078B78_eu();
+#endif
     func_80077FFC();
     D_8009F3F4 = func_80017EBC(30 * sizeof(*D_8009F3F4), 2);
     func_8001E4C0(D_8009F3F4, 0, 30 * sizeof(*D_8009F3F4));
@@ -1171,8 +1241,16 @@ void func_80078B98(void) {
     u32 i;
     s32 font;
 
+#if VERSION_US
     font = 2;
     y = 199;
+#elif VERSION_EU
+    font = D_800A0188_eu == 4 ? 2 : 0;
+    y = 203;
+#else
+    font = 0;
+    y = 203;
+#endif
     for (line = 0; line < 2; line++) {
         for (i = 0; i < 2; i++) {
             if (D_800A3578[line].unk0[i].unk0 != 0) {
@@ -2086,13 +2164,19 @@ void func_8007C0F8(s32 player) {
     s32 dx;
     s32 font;
 
+#if VERSION_US
     font = 2;
+#elif VERSION_EU
+    font = D_800A0188_eu == 4 ? 2 : 0;
+#else
+    font = 0;
+#endif
     title = &D_8009C018[D_8009F902[player]];
-    func_800788F0(D_800A6FE0[player], 40, 52, 15, 0, 1, 8, font);
-    func_800788F0(NULL, 160, 52, 15, title->unk0, 4, 8, font);
-    func_800788F0(NULL, 270, 52, 15, 0x12F2, 2, 8, font);
+    func_800788F0(D_800A6FE0[player], 40, 52, 15, 0, 1, 8, 2);
+    func_800788F0(NULL, 160, 52, 15, title->unk0, 4, 8, 2);
+    func_800788F0(NULL, 270, 52, 15, 0x12F2, 2, 8, 2);
     sprintf(text, "%d", D_8009F900[player] + 1);
-    func_800788F0(text, 270, 52, 15, 0, 1, 8, font);
+    func_800788F0(text, 270, 52, 15, 0, 1, 8, 2);
     picture = 0x48;
     x = 160;
     y = 105;
@@ -3234,7 +3318,17 @@ void func_8007F9CC(void) {
     D_8009F92C = func_80017EBC(sizeof(UnkStruct_8009F92C), 2);
     func_8001E4C0(D_8009F92C, 0, sizeof(UnkStruct_8009F92C));
     D_8009F92C->unk208 = 3;
+#if VERSION_US
     D_8009F92C->unk945 = 2;
+#elif VERSION_EU
+    if (D_800A0188_eu == 4) {
+        D_8009F92C->unk945 = 2;
+    } else {
+        D_8009F92C->unk945 = 0;
+    }
+#else
+    D_8009F92C->unk945 = 0;
+#endif
     D_8009F92C->unk904 = func_80017EBC(func_80020610(), 2);
     D_8009F92C->unk200 = 1;
     func_80020618(0, D_8009F92C->unk904);
@@ -3657,7 +3751,7 @@ void func_80080038(s32 what) {
 }
 
 /* Sets the options as saved. */
-void func_80080984(UnkStruct_80080A5C *options, s32 arg1) {
+void func_80080984(UnkStruct_80080A5C *options, u8 arg1) {
     func_800451B4(options->unk7);
     func_800451F8(options->unk4);
     func_80045238(options->unk5);
@@ -3673,6 +3767,13 @@ void func_80080984(UnkStruct_80080A5C *options, s32 arg1) {
     } else if (func_8002A58C() == 0) {
         func_8002A16C(1);
     }
+#if VERSION_EU
+    if (arg1) {
+        D_800A0188_eu = options->unkC;
+    } else if (options->unkD == 3 && D_800A0204_eu != options->unkD) {
+        func_800780C0(3);
+    }
+#endif
 }
 
 /* The options, to save them. */
@@ -3685,6 +3786,10 @@ void func_80080A5C(UnkStruct_80080A5C *options) {
     options->unkA[1] = func_8001EB2C(1);
     options->unk8[0] = D_8009FA98[0];
     options->unk8[1] = D_8009FA98[1];
+#if VERSION_EU
+    options->unkC = D_800A0188_eu;
+    options->unkD = D_800A0204_eu;
+#endif
 }
 
 void func_80080AD4(void) {
@@ -3860,6 +3965,11 @@ void func_8008125C(s32 what, s32 x, s32 y, s32 colour, s32 item) {
             } else {
                 strcpy(D_8009F92C->unk925, SAVE.unk4);
             }
+#if VERSION_EU
+            if (SAVE.unk50.unkD == 3 && D_800A0204_eu != 3) {
+                func_800780C0(3);
+            }
+#endif
             D_8009F8F8[player] = 0;
             func_8007A9D0(D_8009F92C->unk925, D_800A3928[player], 8, D_8009F878, D_8009F87C);
             if (SAVE.unk4[0] != 0) {
@@ -4278,7 +4388,7 @@ void func_800826A0(void) {
                     top = 0;
                     for (j = 0; j < 2; j++) {
                         if (layers[i].unk2[j] != -1) {
-                            func_800861E4((void *) D_8009F3F4[D_8009B32C[background].unk4[j]]->unk0, D_8009F876,
+                            func_800861E4((UnkStruct_800861E4 *) D_8009F3F4[D_8009B32C[background].unk4[j]]->unk0, D_8009F876,
                                           layers[i].unk2[j] + 320, top + layers[i].unk6[j]);
                         }
                         top += 256;
@@ -4298,7 +4408,7 @@ void func_800826A0(void) {
     p = &(D_8009FA90 >= D_8009F9C0 ? D_8009FA90 : D_8009FA90++)[0];
     p->sprt.code = 0x64;
     p->sprt.w = 160;
-    p->sprt.h = 240;
+    p->sprt.h = HEIGHT;
     setRGB0(&p->sprt, shade, shade, shade);
     p->sprt.u0 = 0;
     p->sprt.v0 = 0;
@@ -4313,7 +4423,7 @@ void func_800826A0(void) {
     p = &(D_8009FA90 >= D_8009F9C0 ? D_8009FA90 : D_8009FA90++)[0];
     p->sprt.code = 0x64;
     p->sprt.w = 160;
-    p->sprt.h = 240;
+    p->sprt.h = HEIGHT;
     setRGB0(&p->sprt, shade, shade, shade);
     p->sprt.x0 = 160;
     p->sprt.u0 = 0;

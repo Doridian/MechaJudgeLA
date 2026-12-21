@@ -165,7 +165,9 @@ typedef struct UnkStruct_80080A5C {
     u8 unk7;                       /* and func_800451E0 */
     s8 unk8[2];                    /* each player's D_8009FA98 */
     u8 unkA[2];                    /* and EB18's func_8001EB2C */
-    u8 unkC[4];
+    s8 unkC;                       /* eu's language (D_800A0188_eu) */
+    s8 unkD;                       /* and the letters' (D_800A0204_eu) */
+    u8 unkE[2];
 } UnkStruct_80080A5C;
 SIZE_CHECK(UnkStruct_80080A5C, 0x10);
 
@@ -322,7 +324,6 @@ extern char *D_8009F3EC; /* the next mission's name, without its ".mis", or NULL
 extern s8 D_8009F3F0; /* 14FA8's func_80025370's entry of D_8009B42C */
 
 #if VERSION_EU
-void func_80078C3C_eu(s32 language);
 #else
 void func_800780C0(s32 language);
 #endif

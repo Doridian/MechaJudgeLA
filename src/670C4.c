@@ -238,7 +238,7 @@ s32 main(void) {
         func_8001B448();
         func_80077088();
 #if VERSION_EU
-        func_80078C3C_eu(D_800A0188_eu);
+        func_800780C0(D_800A0188_eu);
 #elif VERSION_DE
         func_800780C0(1);
 #else
