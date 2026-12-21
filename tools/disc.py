@@ -2,9 +2,10 @@
 """The disc as named pieces, and back (docs/LAYOUT.md, "The disc").
 
     disc.py extract <v>          disc/<v>/'s data track -> assets/disc/, checked to rebuild
-    disc.py build <v> <out.bin> [<disc path>=<file> ...]
-                                 assets/disc/ -> the data track, with built files in place
-                                 of assets/disc/files/'s.  A file may be of any size: the
+    disc.py build <v> <out.bin> [--files <dir>] [<disc path>=<file> ...]
+                                 assets/disc/ -> the data track, with built files (those
+                                 of a directory laid out as the disc, and ones named) in
+                                 place of assets/disc/files/'s.  A file may be of any size: the
                                  files after it move, and the directories say where to
     disc.py image <v> <outdir>   a playable image in outdir: the cue sheet (fc.<v>.cue) and
                                  the data track built there (fc.<v>.bin), sha1-checked
@@ -515,10 +516,16 @@ def build(layout, python=False, override=None, assets=None):
     return bytes(buf)
 
 
-def cmd_build(v, out, overrides):
+def cmd_build(v, out, overrides, files=None):
     layout = load_layout()
     assert layout["version"] == v, f"assets/disc/ holds {layout['version']}, not {v}"
-    override = dict(o.split("=", 1) for o in overrides)
+    override = {}
+    for d, _, names in os.walk(files) if files else ():
+        for name in names:
+            if not name.startswith("."):
+                path = os.path.join(d, name)
+                override[os.path.relpath(path, files)] = path
+    override.update(o.split("=", 1) for o in overrides)
     known = {e["file"] for e in layout["entries"] if "file" in e}
     for k in override:
         assert k in known, f"{k} is no file of the disc"
@@ -662,7 +669,12 @@ def main():
             shutil.rmtree(ASSETS)
         extract(v)
     elif cmd == "build":
-        cmd_build(v, sys.argv[3], sys.argv[4:])
+        args, files = sys.argv[4:], None
+        if "--files" in args:
+            i = args.index("--files")
+            files = args[i + 1]
+            del args[i:i + 2]
+        cmd_build(v, sys.argv[3], args, files)
     elif cmd == "image":
         cmd_image(v, sys.argv[3], "--no-check" not in sys.argv[4:])
     else:

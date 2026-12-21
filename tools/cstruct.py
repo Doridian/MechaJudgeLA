@@ -30,6 +30,8 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# (another tree's headers, to see how a converter does with them)
+INCLUDE = os.environ.get("CSTRUCT_INCLUDE", os.path.join(ROOT, "include"))
 CACHE = os.path.join(ROOT, "build", "cstruct.pickle")
 CODES = {("char", 1): "b", ("char", 0): "B", ("short", 1): "h", ("short", 0): "H",
          ("int", 1): "i", ("int", 0): "I", ("long", 1): "i", ("long", 0): "I",
@@ -38,7 +40,7 @@ CODES = {("char", 1): "b", ("char", 0): "B", ("short", 1): "h", ("short", 0): "H
 
 def headers():
     out = []
-    for d, ds, fs in os.walk(os.path.join(ROOT, "include")):
+    for d, ds, fs in os.walk(INCLUDE):
         ds.sort()
         # upstream's lane has its own (tools/structs.py's UPSTREAM)
         out += [os.path.join(d, f) for f in sorted(fs)
@@ -78,7 +80,7 @@ class Structs:
     def _parse(self, hdrs, version):
         from pycparser import c_ast, c_parser
         text = "".join(f'#include "{p}"\n' for p in hdrs)
-        cpp = subprocess.run(["cpp", "-P", "-undef", "-nostdinc", "-I", "include", "-I", "src",
+        cpp = subprocess.run(["cpp", "-P", "-undef", "-nostdinc", "-I", INCLUDE, "-I", "src",
                               f"-DVERSION_{version.upper()}=1", "-D__attribute__(x)=", "-"],
                              cwd=ROOT, input=text, capture_output=True, text=True)
         if cpp.returncode:

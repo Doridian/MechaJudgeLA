@@ -255,7 +255,7 @@ class Mission:
                 e["unk14"] = f.unk14
             lines.append(e if len(e) > 1 else name)
             files, typed = mission_files.extract(f, ctx)
-            stats[f.kind, "typed" if typed else "bytes"] += 1
+            stats[f.kind, typed or "bytes"] += 1
             key = name.split(" ")[1]
             if typed and f.kind in mission_files.GROUPED:
                 groups.setdefault(f.kind, {})[key] = files
@@ -351,6 +351,21 @@ class Mission:
                 f.refs = tuple(texts.place(r) for r in e.get("refs", [None] * 3))
             m.files.append(f)
             sources.append(key)
+        listings = {}
+
+        def listing(kind):
+            """{a file's number: its files' extensions, or /names}"""
+            if kind not in listings:
+                out = listings[kind] = {}
+                base = os.path.join(indir, kind)
+                for name in os.listdir(base) if os.path.isdir(base) else ():
+                    key, dot, ext = name.partition(".")
+                    if os.path.isdir(os.path.join(base, name)):
+                        out.setdefault(key, []).extend("/" + x for x in os.listdir(os.path.join(base, name)))
+                    else:
+                        out.setdefault(key, []).append(dot + ext)
+            return listings[kind]
+
         ctx = mission_files.Context(structs, m)
         later = []
         for f, key in zip(m.files, sources):
@@ -364,14 +379,14 @@ class Mission:
             else:
                 base = os.path.join(indir, f.kind)
                 files = {}
-                for ext in mission_files.EXTENSIONS:
-                    path = os.path.join(base, key + ext)
-                    if os.path.exists(path):
-                        files[ext] = load_yaml(path) if ext == ".yaml" else read(f.kind, key + ext)
+                for name in listing(f.kind).get(key, ()):
+                    path = os.path.join(base, key + name)
+                    files[name] = load_yaml(path) if name == ".yaml" else read(f.kind, key + name)
             later.append((f, files))
         # what another file's converter looks at goes first
         for f, files in sorted(later, key=lambda x: x[0].kind not in mission_files.FIRST):
             f.data = mission_files.build(f, files, ctx)
+            f.data += bytes(-len(f.data) % 4)  # (every file is whole words)
         return m
 
 
@@ -420,6 +435,45 @@ def test(data, structs, tmp):
         assert a.data == b.data and (a.refs, a.texts) == (b.refs, b.texts), f"{a.kind} {a.id} doesn't rebuild"
     assert again.build() == data, "the mission doesn't rebuild"
     return stats
+
+
+def selftest(structs):
+    """A made-up mission there and back, and one with a file grown."""
+    import tempfile
+    texts = [rpn.assemble(t) for t in ("5 G@ 3 >=", "1 2 V!")]
+    m = Mission()
+    m.files.append(File("RPNS", 1))
+    m.files[0].data = RpnTexts(texts).data()
+    model = mission_files.join_chunks([
+        ("4DVL", struct.pack("<II", 1, 2) + struct.pack("<8h", 1, -2, 3, 0, 4, 5, 6, 0)),
+        ("3DRL", struct.pack("<II", 1, 1) + struct.pack("<2h", 7, 0))])
+    empty = RpnTexts(texts).at[-1]
+    for i in range(12):
+        f = File("Cobj", i + 1, (0, RpnTexts(texts).at[1], empty))
+        f.data = model * (i * 13 + 1)
+        m.files.append(f)
+    m.files.append(File("Cctr", 1, (empty,) * 3))
+    m.files[-1].data = bytes(20)
+    block = bytes((2, 0)) + bytes(range(14))
+    for i in range(3):
+        s = Speech(f"{i}.stream".encode().ljust(16, b"\0"))
+        s.sound = bytes(16) + block * (2000 * i + 5) + bytes((0, 1)) + bytes(14)
+        m.speeches.append(s)
+    s = Speech(b"tune.str".ljust(16, b"\0"))
+    s.music = [(block * (MUSIC_SIZE // 16), bytes(MUSIC_SIZE))] * 3
+    m.speeches.append(s)
+    data = m.build()
+    # what the tool that made it left in a FILL
+    at, t, c = next(x for x in chunks(data) if x[1] == "FILL" and len(x[2]) > 100)
+    data = data[:at + 20] + b"junk" + data[at + 24:]
+    with tempfile.TemporaryDirectory() as tmp:
+        test(data, structs, tmp)
+        m = Mission.load(tmp, structs)
+        m.files[3].data += m.files[3].data
+        grown = Mission.parse(m.build())
+        assert [f.data for f in grown.files] == [f.data for f in m.files]
+        assert grown.speech_places() == m.speech_places()
+    print("selftest: a made-up mission comes back from its files, and can grow")
 
 
 def main():
