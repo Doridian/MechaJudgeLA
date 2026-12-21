@@ -9,32 +9,12 @@
 #include "text0.h"
 #include "game/model.h"
 
-/* The missions in "PA\\": hk, joke, ovmp, slim, conft. */
-extern char *D_8009C1CC[5];
-/* ("CW\" and "PA\": 670C4's .sdata, $gp-relative here) */
-char *D_8009F3D8;
-char *D_8009F3E0;
-
 static UnkStruct_8009F930 *D_8009F930;
 static UnkStruct_800194DC *D_8009F934; /* a pool of 250 models */
 static UnkStruct_8009F938 *D_8009F938; /* the grid: D_8009F93C by D_8009F940 */
 static s32 D_8009F93C;
 static s32 D_8009F940;
 static s32 D_8009F944;
-
-char *func_800833A8(char *name) {
-    u32 i;
-
-    for (i = 0; i < 5; i++) {
-        if (strcmp(name, D_8009C1CC[i]) == 0) {
-            break;
-        }
-    }
-    if (i == 5) {
-        return D_8009F3D8;
-    }
-    return D_8009F3E0;
-}
 
 void func_80083428(void) {
     func_80019584(D_8009F934);

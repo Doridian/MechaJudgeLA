@@ -48,7 +48,7 @@ typedef struct HeapBlock {
 static _Alignas(16) u8 heap[HEAP_BYTES];
 static s32 heap_ready;
 
-void InitHeap3(void *head, u32 size) {
+void InitHeap3(u32 *head, u32 size) {
     HeapBlock *b = (HeapBlock *) heap;
 
     (void) head;

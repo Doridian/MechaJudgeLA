@@ -27,7 +27,7 @@
 #include "550BC.h"
 #include "5A31C.h"
 #include "5F2F0.h"
-#include "670C4.h"
+#include "67EB8.h"
 #include "73BA8.h"
 #include "74FE0.h"
 #include "78EC8.h"
@@ -387,7 +387,7 @@ u8 **D_800A07B4_eu; /* us's D_8009F2C0, for the language */
 #endif
 s32 D_8009F9C4;
 UnkStruct_80017994 *D_8009F9E4;
-UnkStruct_8009F9EC *D_8009F9EC;
+struct UnkStruct_800357C0 *D_8009F9EC;
 UnkStruct_80019CA0 *D_8009F9F4;
 s32 D_8009F9FC; /* how long the frame took */
 s32 D_8009FA00;

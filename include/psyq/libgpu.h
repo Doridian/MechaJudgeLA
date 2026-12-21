@@ -412,5 +412,8 @@ void SetDrawEnv(DR_ENV *dr_env, DRAWENV *env);
 #define getClut(x, y) (((y) << 6) | (((x) >> 4) & 0x3F))
 #define setRECT(r, _x, _y, _w, _h) \
     ((r)->x = (_x), (r)->y = (_y), (r)->w = (_w), (r)->h = (_h))
+#define setLineF2(p) setlen(p, 3), setcode(p, 0x40)
+#define setXY2(p, _x0, _y0, _x1, _y1) \
+    ((p)->x0 = (_x0), (p)->y0 = (_y0), (p)->x1 = (_x1), (p)->y1 = (_y1))
 
 #endif /* PSYQ_LIBGPU_H */

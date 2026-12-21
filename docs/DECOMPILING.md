@@ -203,6 +203,14 @@ code goes beside it under `#ifdef TARGET_PC`.
 - **A cast at a function's start** (the handler's parameter into a local of
   its kind) can change the order the registers are saved in; then the
   parameter really had the kind's type (`func_8005908C`).
+- **An error exit** as `do { ...; if (bad) break; ... } while (0); return
+  valid;` looks like an idiom of the original. Its signs: prologue saves not
+  mixed with the first loop's setup, a flag in a later saved register than
+  expected, delay slots filled from the fall-through (67EB8's
+  `func_8007EA78`).
+- **The same statement at the end of every `case`** stops cross-jumping.
+- **Row, then field**: `chosen = arr[row].unk4; choice = &arr[row];` gives
+  the original's order of loads (67EB8).
 - **`--use-comm-section` and `.comm`**: an uninitialised global is a
   common, not the object's data (above, "Data").
 
