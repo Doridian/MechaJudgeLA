@@ -79,10 +79,14 @@ UnkStruct_8009AEC4 D_8009AEC4[] = {
 };
 
 /* .sbss, as commons: the asm's .sbss piece places them */
-/* The buttons per player (48F14 has them in the .sbss as two s32s: see its
-   func_80059DB8). */
+/* The buttons per player (in us 48F14 has them in the .sbss as two s32s:
+   see its func_80059DB8; in eu and de they are in the .bss). */
 extern s32 D_8009F7C0[2];
+#if VERSION_US
 s32 D_8009F7C4; /* the second, $gp-relative */
+#else
+#define D_8009F7C4 D_8009F7C0[1]
+#endif
 
 s32 D_8009FA64; /* how far apart the two players are (func_80053730) */
 
@@ -769,6 +773,11 @@ void func_80053188(UnkStruct_80047088 *obj, s32 kind) {
     s32 v;
 
     slow = 0;
+#if VERSION_EU || VERSION_DE
+    if (obj->unkB9 & 1) {
+        return;
+    }
+#endif
     switch (kind) {
         case 0x20:
             obj->unk0.unk28.unk4.unk24.unk8 += 0x200;
@@ -2588,6 +2597,19 @@ void func_800569EC(UnkStruct_80047088 *obj, s32 dt, s32 n) {
         }
         func_800177AC(&out);
     }
+#if VERSION_EU || VERSION_DE
+    /* PAL's taller picture: up and down by 15/16, its inverse by 16/15 */
+    D_8009F9E4->unk28.unk0.unk0[0].unk4 = D_8009F9E4->unk28.unk0.unk0[0].unk4 * 16 / 15;
+    D_8009F9E4->unk28.unk0.unk0[1].unk4 = D_8009F9E4->unk28.unk0.unk0[1].unk4 * 16 / 15;
+    D_8009F9E4->unk28.unk0.unk0[2].unk4 = D_8009F9E4->unk28.unk0.unk0[2].unk4 * 16 / 15;
+    D_8009F9E4->unk28.unk24.unk4 = D_8009F9E4->unk28.unk24.unk4 * 16 / 15;
+    D_8009F9E4->unk58.unk0.unk0[1].unk0 *= 15;
+    D_8009F9E4->unk58.unk0.unk0[1].unk0 /= 16;
+    D_8009F9E4->unk58.unk0.unk0[1].unk4 *= 15;
+    D_8009F9E4->unk58.unk0.unk0[1].unk4 /= 16;
+    D_8009F9E4->unk58.unk0.unk0[1].unk8 *= 15;
+    D_8009F9E4->unk58.unk0.unk0[1].unk8 /= 16;
+#endif
     D_8009F9E4 = view;
 }
 
