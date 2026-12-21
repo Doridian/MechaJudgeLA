@@ -8,6 +8,8 @@
 # link order.
 #
 # object  section  size    us          eu          de
+361C      rdata    0x1C    0x800109F8  0x800109F8  0x800109F8
+361C      sbss     0x44    0x8009F528  0x800A0330  0x8009F870
 4214      rdata    0x20    0x80010A6C  0x80010A6C  0x80010A6C
 4214      data     0x840   0x8009A228  0x8009AF10  0x8009A56C
 4214      sdata    0x4     0x8009F214  0x8009FFF0  0x8009F560

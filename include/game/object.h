@@ -156,7 +156,7 @@ SIZE_CHECK(UnkStruct_8003A960, 0x10);
 typedef struct UnkStruct_8003CDAC {
     s32 unk0;
     s32 unk4;
-    struct UnkStruct_800597C0 *unk8; /* its lights (48F14's func_800597C0: the player's unk210) */
+    struct UnkStruct_800597C0 *unk8; /* its animated textures (48F14.h; the player's unk210) */
     union {
         u32 unk0; /* flags: bit 25, the points are unk38's */
         struct { /* (41EA0's func_800516A0 sets them one by one) */

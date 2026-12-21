@@ -49,7 +49,7 @@ segments:
     subsegments:
       - { start: 0x800, type: data, name: head, linker_section_order: .rodata }
       - { start: 0x830, type: asm, name: text0, linker_section_order: .rodata }
-      - [0x11F8, rodata, 361C]
+      - [0x11F8, .rodata, 361C]
       - [0x1214, rodata, 4214]
       - [0x126C, .rodata, 4214]
       - [0x128C, .rodata, CA7C]
@@ -92,7 +92,7 @@ segments:
       - [0x38A0, rodata, libspu/s_sca]
       - [0x38E0, rodata, libspu/s_sva]
       - [0x3920, rodata, libspu/sn_sva]
-      - [0x3960, asm, 361C]
+      - [0x3960, c, 361C]
       - [0x4558, c, 4214]
       - [0xA498, asm, A104]
       - [0xA500, c, A16C]
@@ -299,7 +299,8 @@ segments:
       - [0x90990, sdata, 670C4]
       - [0x90AC4, sdata, 74FE0]
       - [0x90B28, sdata, libpad/padentry]
-      - { type: sbss, vram: 0x800A0330, name: 361C }
+      - { type: .sbss, vram: 0x800A0330, name: 361C }
+      - { type: sbss, vram: 0x800A0374, name: 361C_800A0374 }
       - { type: .sbss, vram: 0x800A0378, name: 4214 }
       - { type: sbss, vram: 0x800A03B0, name: 4214_800A03B0 }
       - { type: .sbss, vram: 0x800A03B8, name: A16C }
