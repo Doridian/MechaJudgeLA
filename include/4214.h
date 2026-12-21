@@ -81,6 +81,8 @@ typedef struct UnkStruct_8006CB58 {
 SIZE_CHECK(UnkStruct_8006CB58, 0x34);
 
 typedef union UnkStruct_8009F9F0 {
+    POLY_F4 f4; /* 4214's func_80015F38, and its f3, g3 and ft3 as these */
+    POLY_FT4 ft4;
     POLY_G4 g4;
     UnkStruct_80016E6C ft; /* 4214's textured ones (func_80016E6C) */
     DR_TPAGE tpage; /* 5F2F0's func_8006F310 */
@@ -119,6 +121,8 @@ SIZE_CHECK(UnkStruct_8001C148, 0x10);
 #define SET_TAG(p, _len) SET_TAG_Z(p, _len, 0)
 /* A corner (n: 0 to 3) as one word, as func_8001047C puts it on the screen. */
 #define SET_XY(p, n, _xy) (*(s32 *) &(p)->x##n = (_xy))
+/* A corner's texture coordinates, and the clut or the page after them. */
+#define SET_UV(p, n, _uv) (*(u32 *) &(p)->u##n = (_uv))
 #define SET_COLOUR(p, _colour) (*(u32 *) &(p)->r0 = (_colour))
 
 typedef union UnkStruct_8009FA90 {

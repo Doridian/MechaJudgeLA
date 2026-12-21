@@ -641,9 +641,89 @@ void func_8001484C(SVECTOR *pos, u32 c1, u32 c2, s32 n, s32 size, s32 near, s32 
     }
 }
 
+/* About how long (dx, dy) is, into len (x and y the longer and the
+   shorter of the two on the way). */
+#define LENGTH(len, dx, dy, x, y, sum)                                 \
+    x = dx;                                                            \
+    if (x < 0) {                                                       \
+        x = -x;                                                        \
+    }                                                                  \
+    y = dy;                                                            \
+    if (y < 0) {                                                       \
+        y = -y;                                                        \
+    }                                                                  \
+    if (x < y) {                                                       \
+        x ^= y;                                                        \
+        y ^= x;                                                        \
+        x ^= y;                                                        \
+    }                                                                  \
+    if ((x >> 1) < y) {                                                \
+        sum = x + y;                                                   \
+        sum = (sum << 6) + (sum << 3) + (sum << 1) + x + (y << 5);     \
+        y = x - y;                                                     \
+        x = sum >> 7;                                                  \
+    }                                                                  \
+    len = x + (y >> 2) - (y >> 6)
+
 INCLUDE_ASM("asm/nonmatchings/4214", func_80014C64);
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_80015830);
+/* A line between two points, sizes wide at each (over its depth), as the
+   four corners of a polygon: 0 when an end is off the screen. (The points
+   on the screen are read as SVECTORs, x and y apart.) */
+s32 func_80015830(UnkStruct_8003A9A0 *poly, UnkStruct_80015830 *ctx, UnkStruct_8001484C *sizes, s32 depth) {
+    SVECTOR *a;
+    SVECTOR *b;
+    DVECTOR *out;
+    s32 dx;
+    s32 dy;
+    s32 dx2;
+    s32 dy2;
+    s32 ra;
+    s32 rb;
+    s32 len;
+    s32 x;
+    s32 y;
+    s32 sum;
+    s32 za;
+    s32 zb;
+
+    a = (SVECTOR *) D_8009F578;
+    if (!((D_8009F57C[poly->unk4[0]] | D_8009F57C[poly->unk4[1]]) & 1)) {
+        b = a + poly->unk4[1];
+        a += poly->unk4[0];
+        ra = sizes->unk4[poly->unk4[2]];
+        za = a->vz;
+        ra = (ra << 9) / za;
+        rb = sizes->unk4[poly->unk4[3]];
+        zb = b->vz;
+        ctx->unk10 = (za + zb) / 2;
+        dx = b->vy - a->vy;
+        dy = a->vx - b->vx;
+        rb = (rb << 9) / zb;
+        LENGTH(len, dx, dy, x, y, sum);
+        if (len > 0) {
+            ra = (ra << 10) / len;
+            rb = (rb << 10) / len;
+            dx2 = (dx * ra) >> 10;
+            dy2 = (dy * ra) >> 10;
+            dx = (dx * rb) >> 10;
+            dy = (dy * rb) >> 10;
+        } else {
+            dx2 = dx = dy2 = dy = 0;
+        }
+        out = (DVECTOR *) ctx->unk0;
+        out[0].vx = a->vx + dx2;
+        out[0].vy = a->vy + dy2;
+        out[1].vx = a->vx - dx2;
+        out[1].vy = a->vy - dy2;
+        out[2].vx = b->vx + dx;
+        out[2].vy = b->vy + dy;
+        out[3].vx = b->vx - dx;
+        out[3].vy = b->vy - dy;
+        return 1;
+    }
+    return 0;
+}
 
 /* Three points on the screen (each x | y << 16, as the GTE gives them):
    1 when they turn clockwise, else 0 and the three into out. */
@@ -657,7 +737,98 @@ s32 func_80015AF4(s32 a, s32 b, s32 c, s32 *out) {
     return 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_80015B68);
+/* A polygon's corners on the screen into ctx, by its kind: a triangle and a
+   quad (none of it off the screen, facing us), a square and a rectangle
+   round a point, a line (func_80015830); a disc is drawn at once. 0 when
+   there is nothing (more) to draw. */
+s32 func_80015B68(UnkStruct_8003A9A0 *poly, UnkStruct_80015830 *ctx, UnkStruct_8001484C *sizes, s32 depth) {
+    UnkStruct_8001047C *screen;
+    DVECTOR *out;
+    SVECTOR *p;
+    s32 a;
+    s32 b;
+    s32 c;
+    s32 d;
+    u8 clip;
+    s32 x;
+    s32 y;
+    s32 z;
+    s32 w;
+    s32 h;
+
+    screen = D_8009F578;
+    switch ((poly->unk0 >> 8) & 0xF) {
+    case 3:
+        a = poly->unk4[0];
+        b = poly->unk4[1];
+        c = poly->unk4[2];
+        clip = D_8009F57C[a] | D_8009F57C[b] | D_8009F57C[c];
+        if (clip & 1) {
+            return 0;
+        }
+        if (clip != 0xC0) {
+            return 0;
+        }
+        if (func_80015AF4(screen[a].unk0, screen[b].unk0, screen[c].unk0, ctx->unk0)) {
+            return 0;
+        }
+        z = screen[a].unk4 + screen[b].unk4 + screen[c].unk4;
+        z += screen[a].unk4 + z * 4;
+        ctx->unk10 = (z >> 4) - depth;
+        return 1;
+    case 4:
+        a = poly->unk4[0];
+        b = poly->unk4[1];
+        c = poly->unk4[2];
+        d = poly->unk4[3];
+        clip = D_8009F57C[a] | D_8009F57C[b] | D_8009F57C[c] | D_8009F57C[d];
+        if (clip & 1) {
+            return 0;
+        }
+        if (clip != 0xC0) {
+            return 0;
+        }
+        if (func_80015AF4(screen[a].unk0, screen[b].unk0, screen[d].unk0, ctx->unk0)) {
+            return 0;
+        }
+        ctx->unk0[3] = screen[c].unk0;
+        ctx->unk10 = ((screen[a].unk4 + screen[b].unk4 + screen[c].unk4 + screen[d].unk4) >> 2) - depth;
+        return 1;
+    case 5:
+    case 6:
+        if (D_8009F57C[poly->unk4[0]] & 1) {
+            return 0;
+        }
+        screen += poly->unk4[0];
+        p = (SVECTOR *) screen; /* its x and y apart */
+        z = p->vz;
+        x = p->vx;
+        y = p->vy;
+        ctx->unk10 = z - depth;
+        w = (sizes->unk4[poly->unk4[2]] << 9) / z;
+        h = w;
+        if (((poly->unk0 >> 8) & 0xF) == 6) {
+            h = sizes->unk4[poly->unk4[3]];
+            h = (h << 9) / z;
+        }
+        out = (DVECTOR *) ctx->unk0;
+        out[0].vx = out[2].vx = x - w;
+        out[1].vx = out[3].vx = x + w;
+        out[0].vy = out[1].vy = y - h;
+        out[3].vy = out[2].vy = y + h;
+        return 1;
+    case 7:
+        return func_80015830(poly, ctx, sizes, depth);
+    case 8:
+        if (D_8009F57C[poly->unk4[0]] & 1) {
+            return 0;
+        }
+        func_8001484C((SVECTOR *) &screen[poly->unk4[0]], *(u32 *) poly->unk4, *(u32 *) poly->unk8, poly->unk0 >> 16,
+                      sizes->unk4[poly->unk8[0]], depth, 0);
+        return 0;
+    }
+    return 0;
+}
 
 void func_80015F14(SVECTOR *n, CVECTOR *c, CVECTOR *out) {
     gte_ldv0(n);
@@ -666,7 +837,170 @@ void func_80015F14(SVECTOR *n, CVECTOR *c, CVECTOR *out) {
     gte_strgb(out);
 }
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_80015F38);
+/* A polygon's primitive, by its kind (its low byte): bit 4 textured, bit
+   5 a colour per corner, bit 6 four corners, bit 0 lit, bit 1
+   semi-transparent. Its colours and texture are poly->unk0's high half in
+   bytes into colours. */
+void func_80015F38(UnkStruct_8003A9A0 *poly, UnkStruct_80015830 *ctx, UnkStruct_800172A8 *colours,
+                   SVECTOR *normals) {
+    u32 colour;
+    UnkStruct_8009F9F0 *p;
+    UnkStruct_800172A8 *tex;
+    s32 last;
+    u32 c;
+    u32 page;
+    u32 uv;
+    s32 xy0;
+    s32 xy1;
+    s32 xy2;
+    u8 kind;
+
+    kind = poly->unk0;
+    tex = (UnkStruct_800172A8 *) ((u8 *) colours + (poly->unk0 >> 16));
+    if (D_8009F9F0 >= D_8009FA28) {
+        p = D_8009F9F0;
+    } else {
+        p = D_8009F9F0++;
+    }
+    colour = (kind & 2) << 24;
+    setaddr(p, ctx->unk10);
+    c = tex->unk0;
+    c >>= 8;
+    if (ctx->unk14) {
+        colour |= (c & 0xFF) | ((c & 0xFCFC00) >> 1);
+    } else {
+        colour |= c;
+    }
+    xy0 = ctx->unk0[0];
+    xy1 = ctx->unk0[1];
+    xy2 = ctx->unk0[2];
+    switch (kind >> 4) {
+    case 0:
+    case 4:
+        SET_XY(&p->f4, 0, xy0);
+        SET_XY(&p->f4, 1, xy1);
+        SET_XY(&p->f4, 2, xy2);
+        if (kind & 0x40) {
+            SET_XY(&p->f4, 3, ctx->unk0[3]);
+            setlen(p, 5);
+            colour |= 0x28000000;
+        } else {
+            setlen(p, 4);
+            colour |= 0x20000000;
+        }
+        if (kind & 1) {
+            func_80015F14(&normals[poly->unk8[0]], (CVECTOR *) &colour, (CVECTOR *) &p->f4.r0);
+        } else {
+            SET_COLOUR(&p->f4, colour);
+        }
+        break;
+    case 2:
+    case 6:
+        SET_XY(&p->g4, 0, xy0);
+        SET_XY(&p->g4, 1, xy1);
+        SET_XY(&p->g4, 2, xy2);
+        if (kind & 0x40) {
+            last = 3;
+            SET_XY(&p->g4, 3, ctx->unk0[3]);
+            setlen(p, 8);
+            colour |= 0x38000000;
+        } else {
+            last = 2;
+            setlen(p, 6);
+            colour |= 0x30000000;
+        }
+        if (kind & 1) {
+            func_80015F14(&normals[poly->unk8[0]], (CVECTOR *) &colour, (CVECTOR *) &p->g4.r0);
+            func_80015F14(&normals[poly->unk8[1]], (CVECTOR *) &colour, (CVECTOR *) &p->g4.r1);
+            func_80015F14(&normals[poly->unk8[last]], (CVECTOR *) &colour, (CVECTOR *) &p->g4.r2);
+            if (last == 3) {
+                func_80015F14(&normals[poly->unk8[2]], (CVECTOR *) &colour, (CVECTOR *) &p->g4.r3);
+            }
+        } else {
+            *(u32 *) &p->g4.r0 = *(u32 *) &p->g4.r1 = *(u32 *) &p->g4.r2 = *(u32 *) &p->g4.r3 = colour;
+        }
+        break;
+    case 1:
+        SET_XY(&p->ft4, 0, xy0);
+        SET_XY(&p->ft4, 1, xy1);
+        SET_XY(&p->ft4, 2, xy2);
+        setlen(p, 7);
+        colour |= 0x24000000;
+        if (kind & 1) {
+            func_80015F14(&normals[poly->unk8[0]], (CVECTOR *) &colour, (CVECTOR *) &p->ft4.r0);
+        } else {
+            SET_COLOUR(&p->ft4, colour);
+        }
+        page = tex->unkC;
+        uv = tex->unk4;
+        SET_UV(&p->ft4, 0, ((uv & 0xFFFF) + ctx->unk16) | (page & 0xFFFF0000));
+        SET_UV(&p->ft4, 1, ((uv >> 16) + ctx->unk16) | (page << 16));
+        *(u16 *) &p->ft4.u2 = tex->unk8 + ctx->unk16;
+        break;
+    case 5:
+        SET_XY(&p->ft4, 0, xy0);
+        SET_XY(&p->ft4, 1, xy1);
+        SET_XY(&p->ft4, 2, xy2);
+        SET_XY(&p->ft4, 3, ctx->unk0[3]);
+        setlen(p, 9);
+        colour |= 0x2C000000;
+        if (kind & 1) {
+            func_80015F14(&normals[poly->unk8[0]], (CVECTOR *) &colour, (CVECTOR *) &p->ft4.r0);
+        } else {
+            SET_COLOUR(&p->ft4, colour);
+        }
+        page = tex->unkC;
+        uv = tex->unk4;
+        SET_UV(&p->ft4, 0, ((uv & 0xFFFF) + ctx->unk16) | (page & 0xFFFF0000));
+        SET_UV(&p->ft4, 1, ((uv >> 16) + ctx->unk16) | (page << 16));
+        uv = tex->unk8;
+        *(u16 *) &p->ft4.u3 = ctx->unk16 + uv;
+        *(u16 *) &p->ft4.u2 = ctx->unk16 + (uv >> 16);
+        break;
+    case 3:
+        p->gt4w.unk8 = xy0;
+        p->gt4w.unk14 = xy1;
+        p->gt4w.unk20 = xy2;
+        setlen(p, 9);
+        colour |= 0x34000000;
+        if (kind & 1) {
+            func_80015F14(&normals[poly->unk8[0]], (CVECTOR *) &colour, (CVECTOR *) &p->gt4w.unk4);
+            func_80015F14(&normals[poly->unk8[1]], (CVECTOR *) &colour, (CVECTOR *) &p->gt4w.unk10);
+            func_80015F14(&normals[poly->unk8[2]], (CVECTOR *) &colour, (CVECTOR *) &p->gt4w.unk1C);
+        } else {
+            p->gt4w.unk4 = p->gt4w.unk10 = p->gt4w.unk1C = colour;
+        }
+        page = tex->unkC;
+        uv = tex->unk4;
+        p->gt4w.unkC = ((uv & 0xFFFF) + ctx->unk16) | (page & 0xFFFF0000);
+        p->gt4w.unk18 = ((uv >> 16) + ctx->unk16) | (page << 16);
+        p->gt4w.unk24 = tex->unk8 + ctx->unk16;
+        break;
+    case 7:
+        p->gt4w.unk8 = xy0;
+        p->gt4w.unk14 = xy1;
+        p->gt4w.unk20 = xy2;
+        p->gt4w.unk2C = ctx->unk0[3];
+        setlen(p, 12);
+        colour |= 0x3C000000;
+        if (kind & 1) {
+            func_80015F14(&normals[poly->unk8[0]], (CVECTOR *) &colour, (CVECTOR *) &p->gt4w.unk4);
+            func_80015F14(&normals[poly->unk8[1]], (CVECTOR *) &colour, (CVECTOR *) &p->gt4w.unk10);
+            func_80015F14(&normals[poly->unk8[3]], (CVECTOR *) &colour, (CVECTOR *) &p->gt4w.unk1C);
+            func_80015F14(&normals[poly->unk8[2]], (CVECTOR *) &colour, (CVECTOR *) &p->gt4w.unk28);
+        } else {
+            p->gt4w.unk4 = p->gt4w.unk10 = p->gt4w.unk1C = p->gt4w.unk28 = colour;
+        }
+        page = tex->unkC;
+        uv = tex->unk4;
+        p->gt4w.unkC = ((uv & 0xFFFF) + ctx->unk16) | (page & 0xFFFF0000);
+        p->gt4w.unk18 = ((uv >> 16) + ctx->unk16) | (page << 16);
+        uv = tex->unk8;
+        p->gt4w.unk30 = ctx->unk16 + uv;
+        p->gt4w.unk24 = ctx->unk16 + (uv >> 16);
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/4214", func_800164F4);
 
