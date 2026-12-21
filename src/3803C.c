@@ -275,14 +275,7 @@ void func_80047F30(UnkStruct_80047088 *obj) {
     }
 }
 
-#ifndef NON_MATCHING
-/* func_80047F30's strings, in .sdata ("%03ld", "L%02d") and .rodata */
-char D_8009F34C[] = "%03ld";
-char D_8009F354[] = "L%02d";
-const char D_800117C0[] = "%02ld/%02ld";
-#endif
-
-/* .sdata, after func_80047F30's strings */
+/* .sdata, after func_80047F30's strings (its literals) */
 UnkStruct_800A19A0 *D_8009F35C = NULL;
 s32 D_8009F360 = 0;
 s32 D_8009F364 = 0;
