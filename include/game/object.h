@@ -156,7 +156,7 @@ SIZE_CHECK(UnkStruct_8003A960, 0x10);
 typedef struct UnkStruct_8003CDAC {
     s32 unk0;
     s32 unk4;
-    s32 unk8;
+    struct UnkStruct_800597C0 *unk8; /* its lights (48F14's func_800597C0: the player's unk210) */
     union {
         u32 unk0; /* flags: bit 25, the points are unk38's */
         struct { /* (41EA0's func_800516A0 sets them one by one) */
@@ -173,7 +173,7 @@ typedef struct UnkStruct_8003CDAC {
             u32 unk3_7 : 1;
         } unk1;
     } unkC;
-    struct UnkStruct_80044988 *unk10; /* its animations (34DB0's func_80044988) */
+    struct UnkStruct_80044988 *unk10; /* its animations (34DB0's func_80044988; 48F14's func_8005920C) */
     UnkStruct_8003A90C *unk14; /* its groups of faces (func_8003A960) */
     s16 *unk18; /* the groups' values; a model's unk48 is where its frame's start (func_8003AA94) */
     UnkStruct_8003CEA4 *unk1C; /* else unk30's indices into these */
@@ -200,7 +200,7 @@ typedef struct UnkStruct_8003CF6C {
     u16 unk46; /* a radius (5F2F0's func_80070730 reads it signed: a player's) */
     s16 unk48; /* the frame of unk0 */
     u8 unk4A; /* flags: 0x10 (func_8003CF6C) */
-    u8 unk4B;
+    s8 unk4B; /* (73BA8: its sound, -1 for none; 280BC's func_800397AC: how many turrets) */
 } UnkStruct_8003CF6C;
 SIZE_CHECK(UnkStruct_8003CF6C, 0x4C); /* (the part known) */
 
@@ -262,10 +262,13 @@ typedef struct UnkStruct_8002AD58 {
     s32 unk74;
     UnkStruct_80044610 unk78; /* where it faces (3D084's func_8004E5F0; a player's: its unkA0) */
     s32 unk84;
-    struct UnkStruct_8002AD58 *unk88; /* the nearest actor (51FD8's func_800620D8), unk90 its distance:
-                                         3D084's func_8004EC74 sends 0xD while it isn't NULL */
-    s32 unk8C; /* a player's: the unk8 of the actor that ended it, 0x40000000
-                  with it if it came by message 0xE (41EA0's func_80058378) */
+    /* the nearest actor (51FD8's func_800620D8), unk90 its distance,
+       one in its way: 3D084's func_8004EC74 sends 0xD while it isn't
+       NULL (280BC's func_80037B28 slows down for it) */
+    struct UnkStruct_8002AD58 *unk88;
+    s32 unk8C; /* the unk8 of what hit it last, with 0x40000000, or 0 (1ADB4's
+                   func_8002A810); a player's: of what ended it, 0x40000000
+                   with it if it came by message 0xE (41EA0's func_80058378) */
     s16 unk90; /* 0x7F00 (func_8002A5F4) */
     u8 unk92; /* both 0 or not (func_8003B2D0) */
     u8 unk93;

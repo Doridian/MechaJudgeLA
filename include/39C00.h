@@ -41,11 +41,21 @@ typedef struct UnkStruct_80049734 {
 } UnkStruct_80049734;
 SIZE_CHECK(UnkStruct_80049734, 0xC); /* (the part known) */
 
-/* What func_8004979C sets D_8009F77C to (48F14's): the part known. */
+/* What func_8004979C sets D_8009F77C to (48F14's). */
+/* A strip of 48F14's (func_8005A2BC). */
+typedef struct UnkStruct_8005A2BC {
+    u8 unk0; /* how many of unk8 */
+    u8 unk1; /* (4214's func_800195F0 of the strip's unk3) */
+    u8 unk2[6];
+    struct UnkStruct_8005A654_2 *unk8; /* its entries (48F14.h) */
+} UnkStruct_8005A2BC;
+SIZE_CHECK(UnkStruct_8005A2BC, 0xC);
+
 typedef struct UnkStruct_8009F77C {
-    u8 unk0[4];
+    s32 unk0;
+    UnkStruct_8005A2BC unk4[1]; /* (unk0 of them) */
 } UnkStruct_8009F77C;
-SIZE_CHECK(UnkStruct_8009F77C, 0x4); /* (the part known) */
+SIZE_CHECK(UnkStruct_8009F77C, 0x10);
 
 /* What func_80049C38 makes from a record (tACT, its data less 4 bytes as
    func_80049EA8 passes it): the part known. */

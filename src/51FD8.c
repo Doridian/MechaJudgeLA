@@ -1350,8 +1350,8 @@ void func_80063DC8(UnkStruct_80019C38 *entry) {
     D_800A2950.unk4 = pos.unk8 + (D_8009F80C->unk4 << 17) - ((D_8009F80C->unk18 + 1) << 17);
     D_800A2950.unk8 = pos.unk0 + (D_8009F80C->unk18 << 17);
     D_800A2950.unkC = pos.unk8 + (D_8009F80C->unk8 << 17) - ((D_8009F80C->unk18 + 1) << 17);
-    D_800A2950.unk10 = MULU_FIXED16(0x360000, 0x80000000 / (u32) ((D_800A2950.unk4 - D_800A2950.unk0) >> 1));
-    D_800A2950.unk14 = MULU_FIXED16(0x360000, 0x80000000 / (u32) ((D_800A2950.unkC - D_800A2950.unk8) >> 1));
+    D_800A2950.unk10 = MULU_FIXED16_K(0x360000, 0x80000000 / (u32) ((D_800A2950.unk4 - D_800A2950.unk0) >> 1));
+    D_800A2950.unk14 = MULU_FIXED16_K(0x360000, 0x80000000 / (u32) ((D_800A2950.unkC - D_800A2950.unk8) >> 1));
     D_800A2970.unk10 = (D_8009F80C->unk4 - 1) * 4;
     D_800A2970.unk14 = (D_8009F80C->unk8 - 1) * 4;
     D_8009F820 = func_80017EBC((D_8009F80C->unk4 - 1) * (D_8009F80C->unk8 - 1) * 16, 2);

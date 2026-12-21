@@ -1,6 +1,7 @@
 #include "common.h"
 #include "356F8.h"
 #include "119FC.h"
+#include "13B14.h"
 #include "14FA8.h"
 #include "4214.h"
 #include "A874.h"
@@ -362,7 +363,7 @@ void func_800455DC(UnkStruct_800A1160 *arg0) {
     D_8009F720++;
 }
 
-s32 func_80045678(s32 id, s32 arg1, s32 x, s32 z) {
+s32 func_80045678(s32 id, s32 arg1, s32 x, s32 z, s32 arg4) {
     UnkStruct_800A1160 *p;
     s32 index;
     s32 bank;

@@ -105,35 +105,37 @@ typedef struct UnkStruct_800471C4 {
     s8 unkA7; /* the one it tries */
     s16 unkA8; /* (41EA0's func_8005678C) */
     s16 unkAA; /* counted up to 0x78 */
-    s8 unkAC; /* its view (4214's func_80017B60) */
+    s8 unkAC; /* its view (4214's func_80017B60, from 48F14's func_80058C3C) */
     s8 unkAD; /* 0 or 1: what it is, func_800549F0's or func_80053A74's */
     s16 unkAE; /* above 0: func_80047F30 shows the name */
     UnkStruct_80044610 unkB0; /* the view's offset (func_800569EC) */
-    s32 unkBC; /* how far from unkAD 0 (0) to 1 (0x10000) */
+    s32 unkBC; /* how far from unkAD 0 (0) to 1 (0x10000): what is drawn (48F14's
+                  func_800597C0) */
     s8 unkC0; /* 1 or -1: unkBC goes up or down */
     s8 unkC1; /* the player: 0 or 1 (41EA0's func_800579D4) */
     s16 unkC2;
-    UnkStruct_80044610 unkC4; /* where it was first */
+    UnkStruct_80044610 unkC4; /* where it starts (48F14's func_80058714) */
     s16 unkD0; /* below 0x100: 41EA0's func_80057358 adds to it */
-    u16 unkD2; /* its first heading */
+    s16 unkD2; /* its heading there; negative: minus it, with unkAD and unk2FD 1 */
     s32 unkD4; /* the height the view follows (func_80056530), and how fast */
     s32 unkD8;
     s16 unkDC;
-    u8 unkDE;
+    u8 unkDE; /* not 0: 48F14's func_80058D78 does less, and clears it */
     u8 unkDF; /* func_800579D4 clears it */
-    UnkStruct_80044610 unkE0; /* added to its place once (func_80055988) */
+    UnkStruct_80044610 unkE0; /* added to its place once (func_80055988; 280BC's
+                                 func_8003A160 pushes it) */
     UnkStruct_800518A8 unkEC;
     s16 unk174[2]; /* counted down: each of unk178 kicks back; 0x84 when
                        the second weapon fires (5A31C's func_8006ACB0) */
     /* two models of its own: their points (41EA0's func_80052D7C) */
     UnkStruct_8003CF6C unk178[2];
-    UnkStruct_8003CF6C unk210; /* another, with unkDC's matrix */
+    UnkStruct_8003CF6C unk210; /* another, with unkDC's matrix, drawn with them (48F14's func_800597C0) */
     /* a copy of the player's model's matrix and place (41EA0's
        func_8005220C), and sizes (func_800518A8) */
     UnkStruct_8003CF6C unk25C;
     UnkStruct_8003CDAC unk2A8; /* what unk25C is made of (func_800516A0) */
     UnkStruct_80013F08 unk2E4; /* and its point and size (func_800518A8) */
-    s8 unk2FC; /* (0 or 1: 5A31C's func_8006B23C) */
+    s8 unk2FC; /* which of unk178 fires (0 or 1: 48F14's func_800596C4, 5A31C's func_8006B23C), or negative */
     s8 unk2FD; /* what unkAD is to be */
     s16 unk2FE; /* counted down, from 3000 (41EA0's func_80056994) */
     /* an actor of 30BD0's (UnkStruct_800426A8): func_800423F0 sets it,
@@ -145,10 +147,10 @@ typedef struct UnkStruct_800471C4 {
     s8 unk312;
     u8 unk313; /* the step of D_800A2290 (func_80056994) */
     u8 unk314[4];
-    s16 unk318;
-    s16 unk31A;
+    s16 unk318; /* above 0: it isn't drawn (48F14's func_800597C0); 1200 or 150 when it goes (func_80058D78) */
+    s16 unk31A; /* counted down, from 600 (func_800584BC, 48F14's func_800588D4) */
     UnkStruct_8005780C unk31C;
-    s16 unk324;
+    s16 unk324; /* above 0: its unk93 flickers (48F14's func_800597C0) */
     s16 unk326; /* above 0: func_80047F30's bar blinks blue */
 } UnkStruct_800471C4;
 SIZE_CHECK(UnkStruct_800471C4, 0x328); /* (41EA0's func_800579D4 allocates 0x328) */
@@ -169,8 +171,8 @@ typedef struct UnkStruct_80047088 {
     s16 unkB0; /* its heading (48F14's func_80058714, func_8005A934; 41EA0's func_8005678C) */
     s16 unkB2;
     s16 unkB4;
-    u8 unkB6;
-    u8 unkB7;
+    s8 unkB6; /* frames over (48F14's func_800588D4): modulo 8 */
+    s8 unkB7; /* modulo 2 */
     u8 unkB8; /* flags: the low three bits a side it hit (func_80052708), 0x10 (func_80051EB8) */
     u8 unkB9; /* flags: 1 */
     u8 unkBA;
@@ -188,10 +190,10 @@ typedef struct UnkStruct_80047088 {
     struct UnkStruct_80052D7C *unkDC; /* its companion (func_80057914): the actor its
                                           shots are from (5A31C's func_8006ACB0) */
     /* its chunks' (func_800579D4) */
-    struct UnkStruct_80019CA0 *unkE0;
+    UnkStruct_8003CDAC *unkE0; /* unkDC's model (48F14's func_8005920C) */
     UnkStruct_8003CDAC *unkE4; /* unk178's model */
     UnkStruct_8003CDAC *unkE8; /* unk210's */
-    struct UnkStruct_80019CA0 *unkEC;
+    struct UnkStruct_80019CA0 *unkEC; /* what is left of it (48F14's func_80058C3C: a kind 7 definition's unk24) */
     s16 unkF0; /* an angle: 0, the view looks up (41EA0's func_80051C50) */
     s16 unkF2; /* how much higher it is as unkAD 1 */
 } UnkStruct_80047088;

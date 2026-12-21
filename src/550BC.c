@@ -54,7 +54,7 @@ s16 D_8009F83C; /* what to add to the scrolling polygons' texture coordinates */
         (p)->gt4.b##n = light; \
     }
 /* Such a corner from a 15 bit colour, twice as bright when bit 15 is set. */
-#define SET_COLOUR(p, n, c)                       \
+#define SET_RGB15(p, n, c)                       \
     {                                             \
         twice = (c) >> 15;                    \
         mask = 0x1F << (twice + 2);           \
@@ -195,12 +195,12 @@ void func_800648E8(UnkStruct_8009FA08 *verts, u32 poly, UnkStruct_800648E8 *coor
 
                 colours = coords->unk0;
                 colour = colours[flags & 0xFF].unk1;
-                SET_COLOUR(p, 0, colour);
+                SET_RGB15(p, 0, colour);
                 flags = tex[1].unk1;
                 colour = colours[flags >> 8].unk1;
-                SET_COLOUR(p, 1, colour);
+                SET_RGB15(p, 1, colour);
                 colour = colours[flags & 0xFF].unk1;
-                SET_COLOUR(p, 2, colour);
+                SET_RGB15(p, 2, colour);
             } else {
                 u32 col;
                 u32 row;
@@ -254,15 +254,15 @@ void func_800648E8(UnkStruct_8009FA08 *verts, u32 poly, UnkStruct_800648E8 *coor
 
                 colours = coords->unk0;
                 colour = colours[flags & 0xFF].unk1;
-                SET_COLOUR(p, 0, colour);
+                SET_RGB15(p, 0, colour);
                 flags = tex[1].unk1;
                 colour = colours[flags >> 8].unk1;
-                SET_COLOUR(p, 1, colour);
+                SET_RGB15(p, 1, colour);
                 colour = colours[flags & 0xFF].unk1;
-                SET_COLOUR(p, 3, colour);
+                SET_RGB15(p, 3, colour);
                 flags = tex[2].unk1;
                 colour = colours[flags >> 8].unk1;
-                SET_COLOUR(p, 2, colour);
+                SET_RGB15(p, 2, colour);
             } else {
                 s32 col;
                 s32 row;
@@ -653,7 +653,233 @@ void func_80065834(UnkStruct_8002AD58 *actor, UnkStruct_800A3190 *from, UnkStruc
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/550BC", func_80065CA8);
+#define C1 (col + 1) & 0xF
+#define I1 row | col1
+#define I2 row1 | col1
+#define I3 row1 | col
+void func_80065CA8(UnkStruct_8006429C *tile, s32 cell, s32 z, s32 x) {
+    s32 count;
+    s32 sum;
+    u32 corner;
+    UnkStruct_80065CA8 at[4];
+    UnkStruct_8009F9F0 *p;
+    UnkStruct_80016C88 *uv;
+    u32 kind;
+    s32 row;
+    UnkStruct_80016C88 *tex;
+    s32 type;
+    u32 *poly;
+    u32 flags;
+    UnkStruct_80016C88 *moved;
+    s32 col;
+    s8 *points;
+    u32 colour;
+    s32 page;
+    u32 word;
+    s32 col1;
+    u16 move;
+    u8 *corners;
+    UnkStruct_80016C88 *colours;
+    s32 which;
+    s32 row1;
+    s32 c;
+    s32 light;
+
+    z >>= 16;
+    x >>= 16;
+    flags = cell >> 4; /* (the point: 17 a row) */
+    c = cell;
+    which = tile->unk3CC[c];
+    poly = (u32 *) ((u8 *) tile->unk5D0 + (which >> 4));
+    flags += c;
+    points = tile->unkC[flags];
+    count = which & 0xF;
+    for (; count > 0; count--) {
+        word = *poly++;
+        type = (word >> 15) & 0x7F;
+        if (type >= 0x47) {
+            return;
+        }
+        corners = D_8009AFE8[type].unk0;
+        sum = points[corners[0]] + points[corners[1]] + points[corners[2]] + points[corners[3]];
+        switch (D_8009B1A4[type] >> 3) {
+            case 0:
+                at[0].unk0.unk0 = at[2].unk0.unk0 = z;
+                at[0].unk0.unk2 = at[1].unk0.unk2 = x;
+                at[1].unk0.unk0 = z + 10;
+                at[2].unk0.unk2 = x + 10;
+                break;
+            case 1:
+                at[0].unk0.unk0 = at[1].unk0.unk0 = z + 10;
+                at[0].unk0.unk2 = x;
+                at[2].unk0.unk0 = z;
+                at[1].unk0.unk2 = at[2].unk0.unk2 = x + 10;
+                break;
+            case 2:
+                at[0].unk0.unk0 = at[2].unk0.unk0 = z;
+                at[0].unk0.unk2 = x;
+                at[1].unk0.unk0 = z + 10;
+                at[1].unk0.unk2 = at[2].unk0.unk2 = x + 10;
+                break;
+            case 3:
+                at[0].unk0.unk0 = z;
+                at[0].unk0.unk2 = at[1].unk0.unk2 = x;
+                at[1].unk0.unk0 = at[2].unk0.unk0 = z + 10;
+                at[2].unk0.unk2 = x + 10;
+                break;
+            case 4:
+                at[0].unk0.unk0 = at[3].unk0.unk0 = z;
+                at[0].unk0.unk2 = at[1].unk0.unk2 = x;
+                at[1].unk0.unk0 = at[2].unk0.unk0 = z + 10;
+                at[2].unk0.unk2 = at[3].unk0.unk2 = x + 10;
+                break;
+        }
+        p = D_8009F9F0 < D_8009FA28 ? D_8009F9F0++ : D_8009F9F0;
+        setaddr(p, 0x400 - sum);
+        tex = TILE_TEXTURE(&tile->unk0, word);
+        flags = tex->unk1;
+        uv = &tile->unk0.unk8.unk1[(word >> 1) & 0x3FF];
+        if (flags & 0x800) {
+            moved = (UnkStruct_80016C88 *) (SCRATCHPAD + 0x1C);
+            move = D_8009F83C;
+            moved[0].unk1 = uv[0].unk1 + move;
+            moved[1].unk1 = uv[1].unk1 + move;
+            moved[2].unk1 = uv[2].unk1 + move;
+            moved[3].unk1 = uv[3].unk1 + move;
+            uv = (UnkStruct_80016C88 *) (SCRATCHPAD + 0x1C);
+        }
+        page = D_800A8E80[(flags >> 8) & 7];
+        kind = flags >> 13;
+        switch (kind) {
+            case 0:
+                setlen(p, 7);
+                p->gt4.code = ((flags & 0x1000) >> 11) | 0x24;
+                SET_GREY(p, 0, flags & 0xFC);
+                p->ftw.unkC = uv[0].unk1 | (page & 0xFFFF0000);
+                p->ftw.unk14 = uv[1].unk1 | (page << 16);
+                p->ftw.unk1C = uv[2].unk1;
+                p->ftw.unk8 = at[0].unk1;
+                p->ftw.unk10 = at[1].unk1;
+                p->ftw.unk18 = at[2].unk1;
+                break;
+            case 1:
+                setlen(p, 9);
+                p->gt4.code = ((flags & 0x1000) >> 11) | 0x2C;
+                SET_GREY(p, 0, flags & 0xFC);
+                p->ftw.unkC = uv[0].unk1 | (page & 0xFFFF0000);
+                p->ftw.unk14 = uv[1].unk1 | (page << 16);
+                p->ftw.unk24 = uv[2].unk1;
+                p->ftw.unk1C = uv[3].unk1;
+                p->ftw.unk8 = at[0].unk1;
+                p->ftw.unk10 = at[1].unk1;
+                p->ftw.unk20 = at[2].unk1;
+                p->ftw.unk18 = at[3].unk1;
+                break;
+            case 2:
+            case 4:
+            case 6:
+                setlen(p, 9);
+                p->gt4.code = ((flags & 0x1000) >> 11) | 0x34;
+                p->gt4w.unkC = uv[0].unk1 | (page & 0xFFFF0000);
+                p->gt4w.unk18 = uv[1].unk1 | (page << 16);
+                p->gt4w.unk24 = uv[2].unk1;
+                p->gt4w.unk8 = at[0].unk1;
+                p->gt4w.unk14 = at[1].unk1;
+                p->gt4w.unk20 = at[2].unk1;
+                if (kind == 2) {
+                    flags = (flags << 16) | tex[1].unk1;
+                    SET_GREY(p, 0, (flags >> 16) & 0xFC);
+                    SET_GREY(p, 1, (flags >> 10) & 0xFC);
+                    SET_GREY(p, 2, (flags >> 4) & 0xFC);
+                } else if (kind == 4) {
+                    u32 twice;
+                    s32 mask;
+
+                    colours = tile->unk0.unk0;
+                    colour = colours[flags & 0xFF].unk1;
+                    SET_RGB15(p, 0, colour);
+                    flags = tex[1].unk1;
+                    colour = colours[flags >> 8].unk1;
+                    SET_RGB15(p, 1, colour);
+                    colour = colours[flags & 0xFF].unk1;
+                    SET_RGB15(p, 2, colour);
+                } else {
+                    u8 *lights;
+                    u8 *grey;
+
+                    which = flags & 7;
+                    lights = D_800A2630;
+                    col = c & 0xF;
+                    row = c & 0xF0;
+                    col1 = (col + 1) & 0xF;
+                    row1 = (row + 0x10) & 0xF0;
+                    grey = which != 1 ? &lights[c] : &lights[row | col1];
+                    SET_GREY(p, 0, *grey);
+                    corner = which != 3 ? row1 | col : row1 | col1;
+                    SET_GREY(p, 2, lights[corner]);
+                    corner = which != 3 && which != 0 ? row1 | col1 : row | col1;
+                    SET_GREY(p, 1, lights[corner]);
+                }
+                break;
+            case 3:
+            case 5:
+            case 7:
+                setlen(p, 12);
+                p->gt4.code = ((flags & 0x1000) >> 11) | 0x3C;
+                p->gt4w.unkC = uv[0].unk1 | (page & 0xFFFF0000);
+                p->gt4w.unk18 = uv[1].unk1 | (page << 16);
+                p->gt4w.unk30 = uv[2].unk1;
+                p->gt4w.unk24 = uv[3].unk1;
+                p->gt4w.unk8 = at[0].unk1;
+                p->gt4w.unk14 = at[1].unk1;
+                p->gt4w.unk2C = at[2].unk1;
+                p->gt4w.unk20 = at[3].unk1;
+                if (kind == 3) {
+                    flags = (flags << 16) | tex[1].unk1;
+                    SET_GREY(p, 0, (flags >> 16) & 0xFC);
+                    SET_GREY(p, 1, (flags >> 10) & 0xFC);
+                    SET_GREY(p, 3, (flags >> 4) & 0xFC);
+                    SET_GREY(p, 2, (flags & 0x3F) << 2);
+                } else if (kind == 5) {
+                    u32 twice;
+                    s32 mask;
+
+                    colours = tile->unk0.unk0;
+                    colour = colours[flags & 0xFF].unk1;
+                    SET_RGB15(p, 0, colour);
+                    flags = tex[1].unk1;
+                    colour = colours[flags >> 8].unk1;
+                    SET_RGB15(p, 1, colour);
+                    colour = colours[flags & 0xFF].unk1;
+                    SET_RGB15(p, 3, colour);
+                    flags = tex[2].unk1;
+                    colour = colours[flags >> 8].unk1;
+                    SET_RGB15(p, 2, colour);
+                } else {
+                    s32 col;
+                    u32 row;
+                    s32 col1;
+                    s32 row1;
+                    u8 *grey1;
+                    u8 *grey2;
+                    u8 *grey3;
+
+                    col = c & 0xF;
+                    row = c & 0xF0;
+                    SET_GREY(p, 0, D_800A2630[c]);
+                    col1 = (col + 1) & 0xF;
+                    row1 = (row + 0x10) & 0xF0;
+                    grey1 = &D_800A2630[row | col1];
+                    SET_GREY(p, 1, *grey1);
+                    grey2 = &D_800A2630[row1 | col1];
+                    SET_GREY(p, 3, *grey2);
+                    grey3 = &D_800A2630[row1 | col];
+                    SET_GREY(p, 2, *grey3);
+                }
+                break;
+        }
+    }
+}
 
 /* Keeps a place in the ground that is played in, with z's margin less
    0x4000 and x's 0x14000: 1 if z was out, 2 x. */
@@ -856,13 +1082,13 @@ void func_80066C9C(s32 player, UnkStruct_80047088 *actor) {
         h = ground - D_8009F9E4->unk58.unk24.unk4;
         d >>= 1;
     neg:
-        scale = -MULU_FIXED16(h, 0x80000000U / d);
+        scale = -MULU_FIXED16_K(h, 0x80000000U / d);
     } else {
         h = ground - D_8009F9E4->unk58.unk24.unk4;
         d = -d;
     pos:
         d >>= 1;
-        scale = MULU_FIXED16(h, 0x80000000U / d);
+        scale = MULU_FIXED16_K(h, 0x80000000U / d);
     }
     at = &D_800A3190[player];
     at->unk0 = z = D_8009F9E4->unk58.unk24.unk8 - MUL_FIXED16(scale, D_8009F9E4->unk58.unk0.unk0[2].unk8);

@@ -192,6 +192,17 @@ code goes beside it under `#ifdef TARGET_PC`.
   `func_80042AF4` calls `func_80019668` in us and `func_800196C4` in eu
   and de, at twelve sites, and only the sha1 showed it.  Build every
   version.
+- **`$gp` with an offset** (a field of a small struct or array reached
+  `$gp`-relative) needs a symbol the file defines in `.sdata`/`.sbss`, or a
+  `static`: a common doesn't do it (48F14).
+- **Statements around a call** can be scheduled across it: an assignment
+  written after the call can come out before it, and the other way round.
+- **Swapped `$v0`/`$v1`**: an intermediate product written into its own
+  variable (`reach = r + twice; reach = (reach * r) >> 12;`) fixed
+  48F14's `func_8005D8F4`.
+- **A cast at a function's start** (the handler's parameter into a local of
+  its kind) can change the order the registers are saved in; then the
+  parameter really had the kind's type (`func_8005908C`).
 - **`--use-comm-section` and `.comm`**: an uninitialised global is a
   common, not the object's data (above, "Data").
 
@@ -237,7 +248,7 @@ original's, relocated fields masked.  The tool is
   (`func_80021998`, `func_80021DAC`), but that was their C's declarations:
   both are 119FC's, which matches whole at `-G8`.  The objects' data
   decides it: 3803C's strings of 5 to 8 bytes (`"%03ld"`, `"L%02d"`),
-  EB18's `"Empty"` and 119FC's 8-byte `D_8009F640` are in the original's
+  EB18's `"Empty"` and 13B14's 8-byte `D_8009F640` are in the original's
   `.sdata`, where GCC puts them only at `-G8`, and every object in C
   matches at `-G8` in all three versions (none needs `-G4`).  The code is
   the same at either except where a global of 5 to 8 bytes is reached.
@@ -249,6 +260,11 @@ original's, relocated fields masked.  The tool is
   34DB0's `func_80044AE8`, one of the 22, matches with the CDK compiler
   in `src/34DB0.c`, and the object as a whole matches worse with either
   `-psx` compiler.
+
+maspsx is patched (`tools/maspsx_mflo_load.patch`, applied by `make
+toolchain`): between an `mflo` and a multiply with one load between them,
+ASPSX always adds a nop, and maspsx did only when the multiply uses the
+loaded register (3F8F0's `func_80050B54`).
 
 The libraries are Psy-Q's (docs/LIBRARIES.md), matched as bytes; they
 stay assembled, so their compiler isn't needed.
