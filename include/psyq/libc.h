@@ -39,7 +39,8 @@ s32 puts(char *s);
 s32 setjmp(s32 *env);
 s32 sprintf(char *buf, char *fmt, ...);
 void exit(s32 status);
-s32 toupper(s32 c);
+/* (a char, as in ctype.h: func_8001DC48) */
+char toupper(char c);
 s32 abs(s32 x); /* (GCC's built-in: no call) */
 
 #endif

@@ -791,8 +791,6 @@ s32 func_8001DB60(s32 index, u8 *dst, s32 size, void (*done)(s32, s32)) {
    (mode 1) a name in upper case, '/' as '\', a "cdrom:" prefix's ':'
    dropping what came before, ".;1" completed: its length, < 0 if it is
    no name (-0x13) or too long (-0x12). */
-#ifdef NON_MATCHING
-/* 222 differing words (us 222, eu 222, de 222): out's index strength-reduced to a pointer, the colon's tests folded */
 s32 func_8001DC48(s32 mode, char *name, char *dir, char *out) {
     char buf[0x40];
     s32 last;
@@ -803,7 +801,6 @@ s32 func_8001DC48(s32 mode, char *name, char *dir, char *out) {
     s32 dot = -9;
     s32 colon = -9;
     s32 colon2 = -9;
-    s32 i;
     u8 c;
 
     mode &= 0xF;
@@ -842,19 +839,14 @@ s32 func_8001DC48(s32 mode, char *name, char *dir, char *out) {
         strcat(buf, name);
     }
     last = strlen(buf) - 1;
-    n = i = -1;
+    n = nlen = -1;
     for (;;) {
-        i++;
-        c = toupper(buf[i]);
-        if (c >= 1 && c <= 0x2C && c != '!' && c != '*') {
-            continue;
-        }
-        if (c >= '=' && c <= '@' && c != '?') {
-            continue;
-        }
-        if (c >= '[' && c != '\\' && c != '_') {
-            continue;
-        }
+        /* the next character that a name may have */
+        do {
+            c = toupper(buf[++nlen]);
+        } while ((c >= 1 && c <= 0x2C && c != '!' && c != '*') ||
+                 (c >= '=' && c <= '@' && c != '?') ||
+                 (c >= '[' && c != '\\' && c != '_'));
         if (mode == 1) {
             switch (c) {
                 case ':':
@@ -865,17 +857,14 @@ s32 func_8001DC48(s32 mode, char *name, char *dir, char *out) {
                     n = -1;
                     break;
                 case ';':
-                    if (n == -1) {
+                    if (n == -1 || semi == 1) {
                         return -0x13;
                     }
-                    if (semi == 1) {
-                        return -0x13;
-                    }
-                    if (i == last) {
+                    if (nlen == last) {
                         c = 0xFF;
                     } else if (dot < 0) {
                         dot = n + 1;
-                        i--;
+                        nlen--;
                         c = '.';
                     } else {
                         semi = 1;
@@ -916,9 +905,6 @@ s32 func_8001DC48(s32 mode, char *name, char *dir, char *out) {
     }
     return n;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/CA7C", func_8001DC48);
-#endif
 
 /* func_8001E004's read's callback. */
 void func_8001DFF0(s32 size, s32 err) {
