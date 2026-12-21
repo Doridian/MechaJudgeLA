@@ -28,5 +28,6 @@ u8 func_80029BC0(void);
 void func_8002A16C(u8 arg0);
 void func_8002A23C(UnkStruct_800A0968 *stream);
 void func_8002A26C(void);
+u8 func_8002A58C(void);
 
 #endif /* OBJ_14FA8_H */
