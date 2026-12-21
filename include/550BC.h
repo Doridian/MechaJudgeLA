@@ -12,6 +12,16 @@
 /* An actor's mark on a player's map, from and to the corners it shows
    (3D084's func_8004ED18, for each actor with a model). */
 void func_80065834(UnkStruct_8002AD58 *actor, UnkStruct_800A3190 *from, UnkStruct_800A3190 *to, s32 player);
+/* A place on the screen, a half each. */
+typedef union UnkStruct_80065CA8 {
+    struct {
+        s16 unk0; /* x */
+        s16 unk2; /* y */
+    } unk0;
+    s32 unk1;
+} UnkStruct_80065CA8;
+SIZE_CHECK(UnkStruct_80065CA8, 4);
+
 /* A cell of a tile on that map, its corner at (z, x) of the screen's. */
 void func_80065CA8(UnkStruct_8006429C *tile, s32 cell, s32 z, s32 x);
 /* A player's map, with pos in the middle. */
