@@ -14,12 +14,12 @@ typedef struct UnkStruct_8009B744 {
     s16 unkC;
     u8 unkE;                       /* 0: it can't be chosen */
     s8 unkF;                       /* which of the menu's cursors is for it, 0 or 1 */
-    s16 unk10;                     /* its place */
-    s16 unk12;
+    u16 unk10;                     /* its place */
+    u16 unk12;
     u8 unk14;
     u8 unk15;
     u16 unk16;                     /* its text's number */
-    u8 unk18;
+    s8 unk18;
     u8 unk19[3];
 } UnkStruct_8009B744;
 SIZE_CHECK(UnkStruct_8009B744, 0x1C);
@@ -35,7 +35,7 @@ typedef struct UnkStruct_800A35F8 {
     s8 unk5;                       /* 2 and 3: two cursors */
     s16 unk6;
     s8 unk8;                       /* the font */
-    u8 unk9;
+    s8 unk9;
     u8 unkA;
     u8 unkB;
     s32 (*unkC)(s32 arg0, s32 arg1);
