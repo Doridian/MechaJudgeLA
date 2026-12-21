@@ -41,7 +41,7 @@ typedef struct UnkStruct_8005EB74 {
     s32 unk34;
     s32 unk38;
     s32 unk3C;
-    s32 unk40;
+    UnkStruct_8002AD58 *unk40; /* its target */
     UnkStruct_8002AD58 *unk44; /* whose */
     u8 unk48;
     s8 unk49;

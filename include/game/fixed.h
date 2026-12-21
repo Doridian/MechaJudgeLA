@@ -55,13 +55,35 @@
     })
 #endif
 
-/* (a << 16) / b, by way of 1 / b (3F8F0's func_8004F764, 280BC's
-   func_80037B28). */
-#define DIV_FIXED16(a, b)                                                           \
-    ((a) > 0 ? ((b) > 0 ? MULU_FIXED16(a, 0x80000000U / ((b) >> 1))                 \
-                        : -MULU_FIXED16(a, 0x80000000U / (-(b) >> 1)))              \
-             : ((b) > 0 ? -MULU_FIXED16(-(a), 0x80000000U / ((b) >> 1))             \
-                        : MULU_FIXED16(-(a), 0x80000000U / (-(b) >> 1))))
+/* (a << 16) / b, for a b of 2 or more: by b's reciprocal. */
+#define DIVU_FIXED16(a, b) MULU_FIXED16(a, 0x80000000U / ((b) >> 1))
+/* The same with signs (48F14's func_8005E624). */
+#define DIV_FIXED16(a, b)                                                    \
+    ((a) > 0 ? ((b) > 0 ? DIVU_FIXED16(a, b) : -DIVU_FIXED16(a, -(b)))       \
+             : ((b) > 0 ? -DIVU_FIXED16(-(a), b) : DIVU_FIXED16(-(a), -(b))))
+
+/* MUL_FIXED16 without the locals: a constant operand is loaded by GCC's
+   reload, in the register it reloads hi into (41EA0's func_800564A8 and
+   func_80052F54 match only so). */
+#if defined(TARGET_PC) || defined(M2CTX) || defined(PERMUTER)
+#define MUL_FIXED16_K(a, b) MUL_FIXED16(a, b)
+#else
+#define MUL_FIXED16_K(a, b)                                                         \
+    ({                                                                              \
+        s32 __r;                                                                    \
+        __asm__("mult\t%1, %2\n\t"                                                  \
+                "mflo\t$8\n\t"                                                      \
+                "mfhi\t$9\n\t"                                                      \
+                "sll\t$9, $9, 16\n\t"                                               \
+                "srl\t$8, $8, 16\n\t"                                               \
+                "or\t%0, $9, $8"                                                    \
+                : "=r"(__r)                                                         \
+                : "r"((s32) (a)), "r"((s32) (b))                                    \
+                : "$8", "$9");                                                      \
+        __r;                                                                        \
+    })
+#endif
+
 /* |x| without a branch. */
 #define ABS_SHIFT(x) ((((x) >> 31) + (x)) ^ ((x) >> 31))
 

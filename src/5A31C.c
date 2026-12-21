@@ -8,6 +8,7 @@
 #include "3803C.h"
 #include "3D084.h"
 #include "3F8F0.h"
+#include "41EA0.h"
 #include "5F2F0.h"
 #include "51FD8.h"
 #include "550BC.h"
@@ -565,40 +566,40 @@ u8 func_8006ACB0(UnkStruct_80047088 *obj, s32 which) {
             how |= 2;
         }
         shot = func_8005E47C(&def->unkC, weapon->unk44[0] != NULL ? weapon->unk44[0]->unk0 : NULL, &pos, &dir,
-                             obj->unkDC, target, flags, kind, 0xFF, 0, effect, how);
+                             &obj->unkDC->unk0, target, flags, kind, 0xFF, 0, effect, how);
         break;
     case 8:
-        shot = func_8005EE04(&def->unkC, weapon->unk44, &pos, obj->unkDC, &dir, 0, flags);
+        shot = func_8005EE04(&def->unkC, weapon->unk44, &pos, &obj->unkDC->unk0, &dir, 0, flags);
         break;
     case 9:
         func_8005E624(def->unkC.unk6 << 4, &dir, &pos, &to, def->unkC.unkA << 4);
-        shot = func_8005EE04(&def->unkC, weapon->unk44, &pos, obj->unkDC, &dir, 1, flags);
+        shot = func_8005EE04(&def->unkC, weapon->unk44, &pos, &obj->unkDC->unk0, &dir, 1, flags);
         break;
     case 4:
     case 0x14:
-        shot = func_8005E9E4(kind, &def->unkC, weapon->unk44, &pos, obj->unkDC, player->unk6C, &to, flags,
+        shot = func_8005E9E4(kind, &def->unkC, weapon->unk44, &pos, &obj->unkDC->unk0, player->unk6C, &to, flags,
                              def->unkC.unkF);
         break;
     case 5:
-        shot = func_8005ECB8(&def->unkC, weapon->unk44, &pos, obj->unkDC, flags);
+        shot = func_8005ECB8(&def->unkC, weapon->unk44, &pos, &obj->unkDC->unk0, flags);
         break;
     case 6:
-        shot = func_8005EB74(&def->unkC, weapon->unk44, &pos, obj->unkDC, (s32) player->unk6C, (s32) &to, flags);
+        shot = func_8005EB74(&def->unkC, weapon->unk44, &pos, &obj->unkDC->unk0, player->unk6C, &to, flags);
         break;
     case 0xF:
         func_8005C048(&obj->unk0, &def->unkC);
         return 1;
     case 0x11:
-        func_8005CBCC(obj, obj, obj->unkAC->unk6C, &player->unk178[side], 0, &def->unkC);
+        func_8005CBCC(&obj->unk0, &obj->unk0, obj->unkAC->unk6C, &player->unk178[side], 0, &def->unkC);
         return 1;
     case 0xD:
-        return func_8005D690(&obj->unk0, &def->unkC, (UnkStruct_80060838 *) def);
+        return func_8005D690(&obj->unk0, &def->unkC, def);
     }
     if (shot != NULL && def->unk1 & 4) {
         player->unk98 = shot;
         player->unk9C = shot->unk8;
     }
-    func_80017668(&obj->unkDC->unk28, side, &pos);
+    func_80017668(&obj->unkDC->unk0.unk28, side, &pos);
     if (def->unkC.unkF != 0) {
         if (shot != NULL) {
             func_800402DC(shot, def->unkC.unkF, NULL, 1, NULL);
@@ -753,7 +754,7 @@ check:
             func_8006F0E8(0x200, 0x30, (func_80019668() & 0x1F000) + 0x30000, D_8009F384, &pos, &to);
         }
     } else if (def->unk0 == 0xE) {
-        func_8005BDE4(obj, obj, target, &player->unk178[0], 0, &def->unkC);
+        func_8005BDE4(&obj->unk0, &obj->unk0, target, &player->unk178[0], 0, &def->unkC);
         show = 0;
         effect = 0;
     }
@@ -913,7 +914,7 @@ void func_8006BDFC(UnkStruct_80047088 *obj, s32 which) {
 }
 
 /* n more for a weapon (negative: all it can have): 1 if it is full. */
-s32 func_8006BE90(UnkStruct_80047088 *obj, s32 which, s32 n) {
+s32 func_8006BE90(UnkStruct_80047088 *obj, s32 which, s32 n, s32 arg3) {
     UnkStruct_800471C4 *player;
     s32 most;
 
