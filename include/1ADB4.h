@@ -491,7 +491,7 @@ s32 func_8002AD58(s32 msg, UnkStruct_8002AD58 *obj, uintptr_t arg2, s32 arg3);
 /* The handler of the actors of kind `kind` (48F14's func_80060E74 makes
    it an UnkStruct_8004D444's). */
 typedef s32 (*ActorHandler)(s32, UnkStruct_8002AD58 *, uintptr_t, s32);
-ActorHandler func_8002AE54(u8 kind);
+ActorHandler func_8002AE54(s32 kind);
 void func_8002AF94(s32 msg, UnkStruct_8002C3F0 *obj, UnkStruct_8004D444 *def, s32 arg3);
 void func_8002B0EC(UnkStruct_8002C3F0 *obj, s32 index);
 void func_8002B1AC(UnkStruct_8002C3F0 *obj);

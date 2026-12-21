@@ -275,7 +275,7 @@ typedef struct UnkStruct_80060838 {
     u8 unk0; /* what func_8005FF70 finds it by */
     u8 unk1; /* its kind, 1 to 0x15 (func_8005F6E8) */
     u16 unk2;
-    u8 unk4[2];
+    u16 unk4; /* how many shots (1ADB4's func_8002B784) */
     s16 unk6;
     s16 unk8; /* x 0x1000 / 218 */
     s16 unkA; /* x 0x1000 / 218 */
