@@ -680,7 +680,7 @@ void func_80086164(void) {
 }
 
 #ifdef NON_MATCHING
-/* 53 differing words (us 53, eu 53, de 53): the registers of codes and codes2, done and y, the slice's size, the wait's */
+/* 55 differing words (us 55, eu 55, de 55): the registers of codes and codes2, done and y, the slice's size, the wait's */
 /* Decodes a picture and loads it at (x, y); 0 if it can't. */
 s32 func_800861E4(UnkStruct_800861E4 *picture, u8 dither, s32 x, s32 y) {
     UnkStruct_8009F51C *codes;
@@ -747,7 +747,18 @@ s32 func_800861E4(UnkStruct_800861E4 *picture, u8 dither, s32 x, s32 y) {
         D_8009F4BC->unk28[0] = D_8009F954;
         D_8009F4BC->unk24 = D_8009F950;
     }
-left = x * D_8009F4C8; w = picture->unk0 * D_8009F4C8;D_8009F4BC->unk0[0].h = h = picture->unk2;D_8009F4BC->unk0[0].y = y;D_8009F4BC->unk0[0].w = w >> 1; left >>= 1;D_8009F4BC->unk1C.x = D_8009F4BC->unk0[0].x = left;D_8009F4BC->unk1C.y = y;D_8009F4BC->unk1C.w = D_8009F4C8 * 8;D_8009F4BC->unk1C.h = h;    D_8009F4BC->unk10 = 0;
+    left = (u32) (x * D_8009F4C8) >> 1;
+    w = (u32) (picture->unk0 * D_8009F4C8) >> 1;
+    h = picture->unk2;
+    D_8009F4BC->unk0[0].y = y;
+    D_8009F4BC->unk0[0].h = h;
+    D_8009F4BC->unk0[0].x = left;
+    D_8009F4BC->unk0[0].w = w;
+    D_8009F4BC->unk1C.x = left;
+    D_8009F4BC->unk1C.y = y;
+    D_8009F4BC->unk1C.w = D_8009F4C8 * 8;
+    D_8009F4BC->unk1C.h = h;
+    D_8009F4BC->unk10 = 0;
     D_8009F4BC->unk11C = 0;
     func_80089BBC((u16 *) picture->unk4, (u16 *) D_8009F4BC->unk28[D_8009F4BC->unk30]);
     DecDCTin(D_8009F4BC->unk28[D_8009F4BC->unk30], D_8009F4C0);
@@ -1733,7 +1744,7 @@ void func_800889DC(CdlLOC *start, CdlLOC *pos, s32 sectors) {
 }
 
 #ifdef NON_MATCHING
-/* 147 differing words (us 147, eu 147, de 147): D_8009F508 by $gp, which only the object that defines it can (docs: 74FE0 is several objects), and the file's register */
+/* 147 differing words (us 147, eu 147, de 147): D_8009F508 by $gp, which only the object that defines it can (74FE0 is several objects: func_80085C4C reaches it by its address), and the file's register */
 /* CdReadyCallback's: a sector. */
 void func_80088A1C(u8 intr, u8 *result) {
     CdlLOC header[8]; /* (3 words of it used) */

@@ -487,7 +487,7 @@ void func_80084110(UnkStruct_80019C38 *entry) {
 }
 
 /* Messages 0x19 to 0x1B to the model `id`. */
-void func_800841C4(s32 id, s32 what, s32 arg) {
+void func_800841C4(s32 key, s32 msg, s32 arg) {
     UnkStruct_8008363C *model;
     UnkStruct_8008363C *prev;
     s32 time;
@@ -496,10 +496,10 @@ void func_800841C4(s32 id, s32 what, s32 arg) {
     for (i = D_8009F93C * D_8009F940 - 1; i >= 0; i--) {
         prev = NULL;
         for (model = D_8009F938[i].unk0; model != NULL; prev = model, model = model->unk58) {
-            if (model->unk54 != id) {
+            if (model->unk54 != key) {
                 continue;
             }
-            switch (what) {
+            switch (msg) {
                 case 0x19:
                     if (arg == 0) {
                         if (prev == NULL) {
