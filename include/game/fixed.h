@@ -77,4 +77,61 @@
     })
 #endif
 
+/* (a << 16) / b, by way of 1 / b (3F8F0's func_8004F764, 280BC's
+   func_80037B28). */
+#define DIV_FIXED16(a, b)                                                           \
+    ((a) > 0 ? ((b) > 0 ? MULU_FIXED16(a, 0x80000000U / ((b) >> 1))                 \
+                        : -MULU_FIXED16(a, 0x80000000U / (-(b) >> 1)))              \
+             : ((b) > 0 ? -MULU_FIXED16(-(a), 0x80000000U / ((b) >> 1))             \
+                        : MULU_FIXED16(-(a), 0x80000000U / (-(b) >> 1))))
+/* |x| without a branch. */
+#define ABS_SHIFT(x) ((((x) >> 31) + (x)) ^ ((x) >> 31))
+
+/* The length of (x, y), roughly (as A874's func_8001A074; 3F8F0, 280BC's
+   func_80038A00). */
+#define LENGTH2(x, y)                                                               \
+    ({                                                                              \
+        s32 __x, __y, __s;                                                          \
+        __x = (x);                                                                  \
+        if (__x < 0) {                                                              \
+            __x = -__x;                                                             \
+        }                                                                           \
+        __y = (y);                                                                  \
+        if (__y < 0) {                                                              \
+            __y = -__y;                                                             \
+        }                                                                           \
+        if (__x < __y) {                                                            \
+            __x ^= __y;                                                             \
+            __y ^= __x;                                                             \
+            __x ^= __y;                                                             \
+        }                                                                           \
+        if ((__x >> 1) < __y) {                                                     \
+            __s = __x + __y;                                                        \
+            __s = (__s << 6) + (__s << 3) + (__s << 1) + __x + (__y << 5);          \
+            __y = __x - __y;                                                        \
+            __x = __s >> 7;                                                         \
+        }                                                                           \
+        __x + (__y >> 2) - (__y >> 6);                                              \
+    })
+
+/* MULU_FIXED16 the same way (1ADB4's func_8002FA20). */
+#if defined(TARGET_PC) || defined(M2CTX) || defined(PERMUTER)
+#define MULU_FIXED16_K(a, b) MULU_FIXED16(a, b)
+#else
+#define MULU_FIXED16_K(a, b)                                                         \
+    ({                                                                              \
+        u32 __r;                                                                    \
+        __asm__("multu\t%1, %2\n\t"                                                 \
+                "mflo\t$8\n\t"                                                      \
+                "mfhi\t$9\n\t"                                                      \
+                "sll\t$9, $9, 16\n\t"                                               \
+                "srl\t$8, $8, 16\n\t"                                               \
+                "or\t%0, $9, $8"                                                    \
+                : "=r"(__r)                                                         \
+                : "r"((u32) (a)), "r"((u32) (b))                                    \
+                : "$8", "$9");                                                      \
+        __r;                                                                        \
+    })
+#endif
+
 #endif /* GAME_FIXED_H */

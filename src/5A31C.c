@@ -914,7 +914,7 @@ void func_8006BDFC(UnkStruct_80047088 *obj, s32 which) {
 }
 
 /* n more for a weapon (negative: all it can have): 1 if it is full. */
-s32 func_8006BE90(UnkStruct_80047088 *obj, s32 which, s32 n) {
+s32 func_8006BE90(UnkStruct_80047088 *obj, s32 which, s32 n, s32 arg3) {
     UnkStruct_800471C4 *player;
     s32 most;
 

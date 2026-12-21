@@ -85,7 +85,8 @@ void func_8006B23C(UnkStruct_80047088 *obj, s32 which, s32 arg2);
 void func_8006BA50(UnkStruct_80047088 *obj, s32 which);
 s32 func_8006BD48(UnkStruct_80047088 *obj, UnkStruct_800A3340 *weapon, u8 strong);
 void func_8006BDFC(UnkStruct_80047088 *obj, s32 which);
-s32 func_8006BE90(UnkStruct_80047088 *obj, s32 which, s32 n);
+/* arg3: unused, though the callers pass one (48F14's 0, 1ADB4's 1). */
+s32 func_8006BE90(UnkStruct_80047088 *obj, s32 which, s32 n, s32 arg3);
 void func_8006BF44(s32 which, s32 bright, s32 x, s32 y);
 void func_8006C080(UnkStruct_80047088 *obj);
 UnkStruct_8002AD58 *func_8006C224(UnkStruct_8002AD58 *actor, UnkStruct_8002AD58 *not, s32 range, s32 cosmin);
