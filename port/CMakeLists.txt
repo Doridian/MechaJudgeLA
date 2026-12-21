@@ -149,7 +149,7 @@ endif()
 # src/ (port/standins, docs/PORT.md, "What is missing") ----
 file(GLOB GAME_SRCS CONFIGURE_DEPENDS ${ROOT}/src/*.c)
 file(GLOB STANDIN_SRCS CONFIGURE_DEPENDS ${PORT}/standins/*.c)
-file(GLOB_RECURSE GAME_HEADERS CONFIGURE_DEPENDS ${ROOT}/include/*.h ${PORT}/standins/*.h ${PORT}/standins/append/*.c ${PORT}/standins/prepend/*.c)
+file(GLOB_RECURSE GAME_HEADERS CONFIGURE_DEPENDS ${ROOT}/include/*.h ${PORT}/standins/*.h ${PORT}/standins/prepend/*.c)
 set(GAME_TUS)
 foreach(src ${GAME_SRCS} ${STANDIN_SRCS})
     get_filename_component(name ${src} NAME)
@@ -183,7 +183,7 @@ else()
 endif()
 # Objects not yet clean for a 64-bit host (docs/PORT.md, "Objects still to
 # do"): the errors above only warnings.
-set(PORT_NOT_CLEAN 30BD0 39C00 3D084 5F2F0 64904 A874 CA7C)
+set(PORT_NOT_CLEAN 3D084 5F2F0)
 set(NOT_CLEAN_FLAGS -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-error=int-to-pointer-cast
     -Wno-error=pointer-to-int-cast -Wno-error=return-mismatch -Wno-error=implicit-function-declaration)
 foreach(name ${PORT_NOT_CLEAN})
@@ -191,9 +191,6 @@ foreach(name ${PORT_NOT_CLEAN})
         set_property(SOURCE ${GEN}/tu/${name}.c APPEND PROPERTY COMPILE_OPTIONS ${NOT_CLEAN_FLAGS})
     endif()
 endforeach()
-# (its near miss, func_8001B4A8, does arithmetic on the primitives' tags)
-set_property(SOURCE ${GEN}/tu/A874.c APPEND PROPERTY COMPILE_OPTIONS -UNON_MATCHING)
-
 add_library(game OBJECT ${GAME_TUS})
 target_compile_definitions(game PRIVATE ${PORT_DEFS} NON_MATCHING PORT_ALIASES main=func_80076A2C)
 target_include_directories(game PRIVATE ${ROOT}/include ${PORT}/include ${PORT}/gte)

@@ -90,7 +90,7 @@ void func_800752E0(UnkStruct_800754B8 *p);
 void func_800753D0(UnkStruct_800754B8 *p);
 void func_80075478(UnkStruct_800754B8 *p);
 void func_800754B8(UnkStruct_800762B0 *obj, UnkStruct_800754B8 *p, UnkStruct_80044610 *pos, UnkStruct_8009AA38 *m);
-s32 func_80075698(s32 msg, UnkStruct_8003C14C *arg1, s32 arg2, s32 arg3);
+intptr_t func_80075698(s32 msg, UnkStruct_8003C14C *arg1, uintptr_t arg2, s32 arg3);
 void func_80075A84(UnkStruct_8003C14C *list, s32 arg1);
 UnkStruct_800762B0 *func_800762B0(UnkStruct_800767E4 *record);
 void func_800767E4(UnkStruct_800767E4 *record);

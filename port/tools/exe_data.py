@@ -500,10 +500,6 @@ def merge(leaves):
 # ---------------------------------------------------------------- main
 
 
-# (CA7C was still being decompiled when the port's foundation was made)
-WAITS = ('CA7C.c',)
-
-
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--root', required=True)
@@ -539,35 +535,12 @@ def main():
                 sys.exit('exe_data.py: %s is in both src/ and %s' % (f, args.extra))
             src_path[f] = os.path.join(os.path.abspath(args.extra), f)
         srcs += extra
-    # <extra>/append/<object>.c: C that goes at the end of an object's own (it
-    # needs its statics), PORT_STANDIN_<name> defined for each function the
-    # object still has only as INCLUDE_ASM
-    append, prepend = {}, {}
+    prepend = {}
     if args.extra and os.path.isdir(os.path.join(args.extra, 'prepend')):
         # <extra>/prepend/<object>.c: what goes before it (macros)
         for f in sorted(os.listdir(os.path.join(args.extra, 'prepend'))):
             if f in src_path:
                 prepend[f] = '#include "%s"\n' % c_path(os.path.join(os.path.abspath(args.extra), 'prepend', f))
-    # the busy waits of an object whose source doesn't call port_idle() itself
-    # yet (docs/PORT.md, "Busy waits"): a copy of it with the calls
-    for f in WAITS:
-        if f not in src_path:
-            continue
-        text = open(src_path[f]).read()
-        if 'port_idle' in text:
-            continue
-        os.makedirs(os.path.join(args.gen, 'tu', 'waits'), exist_ok=True)
-        text = re.sub(r'(\n( *)while \([^\n]*\) \{)(?=\n\2\}\n)', r'\1 port_idle();', text)
-        copy = os.path.join(os.path.abspath(args.gen), 'tu', 'waits', f)
-        with open(copy, 'w') as o:
-            o.write('#line 1 "%s"\n' % c_path(src_path[f]) + text)
-        src_path[f] = copy
-    if args.extra and os.path.isdir(os.path.join(args.extra, 'append')):
-        for f in sorted(os.listdir(os.path.join(args.extra, 'append'))):
-            if f in src_path:
-                asm = re.findall(r'^INCLUDE_ASM\("[^"]*", (\w+)\);', open(src_path[f]).read(), re.M)
-                append[f] = ''.join('#define PORT_STANDIN_%s 1\n' % n for n in asm) + (
-                    '#include "%s"\n' % c_path(os.path.join(os.path.abspath(args.extra), 'append', f)))
     host_flags = (['--target=' + args.host_target] if args.host_target else []) + [
         '-std=gnu89', '-fsigned-char', '-DTARGET_PC', '-DNON_MATCHING', vdef,
         '-I' + os.path.join(root, 'include')] + ['-I' + d for d in args.port_include]
@@ -666,7 +639,6 @@ def main():
                     '   is the first to declare and no C defines (zeros: port/host/exefill.c fills them). */\n' % f)
             o.write(prepend.get(f, ''))
             o.write('#include "%s"\n' % c_path(src_path[f]))
-            o.write(append.get(f, ''))
             for n in names:
                 addr, size, _ = syms[n]
                 if n in elems:

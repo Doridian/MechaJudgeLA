@@ -8,6 +8,8 @@
 #include "A874.h"
 #include "CA7C.h"
 #include "30BD0.h"
+#include "74FE0.h"
+#include "psyq/libc.h"
 
 #define STREAM_SIZE 0x6000 /* what is read at once, into a buffer */
 #define STREAM_BUFFERS 4
@@ -222,7 +224,25 @@ void func_80028BA0(u32 *dst, u32 *src, u32 size) {
 
 /* A file's header has come (`header`: the chunk, which has the entry from
    its unk14 on): its block, if its first text lets it. */
-s32 func_80028BCC(UnkStruct_80028BCC *file, UnkStruct_80019C38 *header) {
+#ifdef TARGET_PC
+/* A SHDR chunk: an UnkStruct_80019C38 from its unk14 on, as the PlayStation
+   lays it out. */
+typedef struct ShdrChunk {
+    s32 unk0[5];
+    s32 unk14;
+    s32 unk18;
+    s32 unk1C;
+    u32 unk20;
+    s32 unk24[3];
+    s32 unk30;
+    s32 unk34;
+    u8 unk38[4];
+} ShdrChunk;
+#else
+#define ShdrChunk UnkStruct_80019C38
+#endif
+
+s32 func_80028BCC(UnkStruct_80028BCC *file, ShdrChunk *header) {
     u8 *first;
     u8 *text;
     s32 size;
@@ -252,12 +272,32 @@ s32 func_80028BCC(UnkStruct_80028BCC *file, UnkStruct_80019C38 *header) {
         if (header->unk18 == FILE_CACT) {
             header->unk14 = 3;
         }
+#ifdef TARGET_PC
+        /* (room for the pointers' size, the texts' word more than 8 apart) */
+        total = header->unk20 + sizeof(UnkStruct_80019C38);
+        size = (size + 7) & ~7;
+#else
         total = header->unk20 + 0x30;
+#endif
         entry = func_80017EBC(size + total, header->unk14);
         file->unk0 = entry;
         file->unk4 = 0;
+#ifdef TARGET_PC
+        entry->unk14 = header->unk14;
+        entry->unk18 = header->unk18;
+        entry->unk1C = header->unk1C;
+        entry->unk20 = header->unk20;
+        entry->unk24 = entry->unk28 = entry->unk2C = NULL;
+        if (size != 0) {
+            entry->unk30 = header->unk30;
+            entry->unk34 = header->unk34;
+            memcpy(entry->unk38, header->unk38, header->unk30 + header->unk34);
+        }
+        entry->unk0 = (UnkStruct_80019CA0 *) ((u8 *) entry + (size + sizeof(UnkStruct_80019C38)));
+#else
         func_80028BA0((u32 *) &entry->unk14, (u32 *) &header->unk14, size + 0x1C);
         entry->unk0 = (UnkStruct_80019CA0 *) ((u8 *) entry + (size + 0x30));
+#endif
         entry->unk4.unk1 = NULL;
         entry->unk8 = NULL;
         entry->unkC = NULL;
@@ -379,12 +419,12 @@ void func_8002902C(void) {
         stream->unk3E++;
         copy = *buf;
         while (buf->unk8 < stream->unk1C) {
-            chunk = (UnkStruct_80029650 *) &buf->unk10.unk0[buf->unk8];
+            chunk = (UnkStruct_80029650 *) (buf->unk10.unk0 + buf->unk8);
             size = chunk->unk4;
             switch (chunk->unk0.unk0) {
             case TAG_SHOC:
                 if (chunk->unk8.shoc.unk8 == TAG_SHDR) {
-                    if (func_80028BCC(&stream->unk24, (UnkStruct_80019C38 *) chunk) != 0) {
+                    if (func_80028BCC(&stream->unk24, (ShdrChunk *) chunk) != 0) {
                         return;
                     }
                 } else if (chunk->unk8.shoc.unk8 == TAG_SDAT) {
@@ -602,7 +642,7 @@ s32 func_80029748(s32 *arg0) {
                     n -= (*chunk)->unk8.canm.unkE;
                     chunk++;
                 }
-                func_8001BBEC(NULL, (intptr_t) &(*chunk)->unk8.canm.unk20[(*chunk)->unk8.canm.unk12 * n], 0x3C0, 0x1CC, 0);
+                func_8001BBEC(NULL, (UnkStruct_800861E4 *) &(*chunk)->unk8.canm.unk20[(*chunk)->unk8.canm.unk12 * n], 0x3C0, 0x1CC, 0);
             }
             return 1;
         }

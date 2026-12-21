@@ -27,8 +27,8 @@ typedef union UnkStruct_8001C27C {
 typedef struct UnkStruct_800A6D78 {
     volatile s32 unk0; /* 0 free; else its low byte 1 open, 2 being read, 3; 0x100 at its end */
     s32 unk4;  /* where it starts on the disc, in bytes (func_8001C588) */
-    s32 unk8;  /* its size */
-    s32 unkC;  /* where the next read starts, in bytes */
+    volatile s32 unk8;  /* its size */
+    volatile s32 unkC;  /* where the next read starts, in bytes */
     s32 unk10; /* how it is read: 1 or 0x11 (the low 4 bits; 0x10 while func_8001DB60 reads) */
     s32 unk14;
 } UnkStruct_800A6D78;
@@ -37,9 +37,9 @@ SIZE_CHECK(UnkStruct_800A6D78, 0x18);
 /* The read in progress (head's data, at the load address: docs/LAYOUT.md). */
 typedef struct UnkStruct_80010000 {
     volatile s32 unk0; /* 0 none, 1 seeking, 2 reading (the callbacks change it) */
-    s32 unk4; /* how many bytes are left */
-    s32 unk8; /* how many are read */
-    s32 unkC; /* < 0: an error */
+    volatile s32 unk4; /* how many bytes are left */
+    volatile s32 unk8; /* how many are read */
+    volatile s32 unkC; /* < 0: an error */
     s32 unk10; /* the file's index in D_800A6D78 */
     /* called once the read is done: what was read, the error */
     void (*unk14)(s32, s32);

@@ -14,6 +14,7 @@
 #include "74FE0.h"
 #include "78EC8.h"
 #include "A874.h"
+#include "C948.h"
 #include "CA7C.h"
 #include "EB18.h"
 #include "psyq/libc.h"
