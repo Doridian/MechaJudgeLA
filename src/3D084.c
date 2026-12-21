@@ -58,7 +58,7 @@ UnkStruct_8003C14C *func_8004C920(UnkStruct_8004C920 *record) {
     obj->unk76 = record->unk44;
     obj->unk78 = record->unk46;
     obj->unk7C = record->unk48;
-    obj->unk0.unk24 = func_8004C324;
+    obj->unk0.unk24 = (s32 (*)(s32, UnkStruct_8003C14C *, s32, s32)) func_8004C324;
     obj->unk64 = record->unk34;
     obj->unk65 = record->unk35;
     obj->unk7A = record->unk36;
