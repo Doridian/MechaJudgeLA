@@ -75,5 +75,7 @@ s32 func_8002443C(void);
 struct UnkStruct_80029650 *func_800244A4(void);
 void func_80024630(s32 arg0);
 void func_80024730(s32 volume);
+/* (14FA8's, as a mission ends.) */
+void func_80023BF8(void);
 
 #endif /* OBJ_13B14_H */

@@ -15,6 +15,7 @@
 #include "39C00.h"
 #include "3D084.h"
 #include "4214.h"
+#include "A104.h"
 #include "48ED4.h"
 #include "48F14.h"
 #include "51FD8.h"
@@ -1336,7 +1337,7 @@ void func_8005B6A8(UnkStruct_800762B0 *obj, UnkStruct_8005B934 *elem) {
     }
 }
 
-s32 func_8005B934(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3) {
+intptr_t func_8005B934(s32 msg, UnkStruct_8003C14C *obj, uintptr_t arg2, s32 arg3) {
     UnkStruct_8005B934 *elem;
     UnkStruct_8003CF6C *model;
     UnkStruct_80044610 *from;
@@ -1410,7 +1411,7 @@ s32 func_8005B934(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3) {
                 D_8009F7F0.vy = 0;
                 D_8009F7F0.vz = elem->unk28;
             }
-            return (s32) &D_8009F7F0;
+            return (intptr_t) &D_8009F7F0;
         }
         break;
     }
@@ -1587,7 +1588,7 @@ void func_8005C184(UnkStruct_80044610 *pos, s32 arg1, UnkStruct_8005CA04 *node) 
     node->unk29 = 5;
 }
 
-u8 func_8005C2C8(UnkStruct_8005CA04 *node, s32 value) {
+u8 func_8005C2C8(UnkStruct_8005CA04 *node, UnkStruct_8002AD58 *value) {
     s32 i;
 
     if (node->unk2A >= 10) {
@@ -1704,7 +1705,7 @@ void func_8005C344(UnkStruct_8003C14C *made, UnkStruct_8005CA04 *node) {
                     if (along >= 0) {
                         def.unk10 = last->unk4;
                         near:
-                        if (func_80019FCC((VECTOR *) &to) < r && !func_8005C2C8(node, (s32) actor)) {
+                        if (func_80019FCC((VECTOR *) &to) < r && !func_8005C2C8(node, actor)) {
                             UnkStruct_8003C9FC hit;
                             UnkStruct_8003C14C *burst;
                             UnkStruct_8002AD58 *owner;
@@ -1765,7 +1766,7 @@ void func_8005C344(UnkStruct_8003C14C *made, UnkStruct_8005CA04 *node) {
     }
 }
 
-s32 func_8005CA04(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3) {
+intptr_t func_8005CA04(s32 msg, UnkStruct_8003C14C *obj, uintptr_t arg2, s32 arg3) {
     UnkStruct_8005CA04 *node;
 
     switch ((u32) msg) {

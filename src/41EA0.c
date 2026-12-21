@@ -1,5 +1,6 @@
 #include "common.h"
 #include "41EA0.h"
+#include "A7CC.h"
 #include "game/model.h"
 #include "psyq/libgte.h"
 #include "game/object.h"

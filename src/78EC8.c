@@ -121,8 +121,8 @@ s32 func_800886E4(void) {
 s32 func_80088770(u8 com, u8 *param, u8 *result) {
     SwEnterCriticalSection();
     D_8009F970->unk8[D_8009F970->unk40C++] = com;
-    D_8009F970->unk8[D_8009F970->unk40C++] = (s32) param;
-    D_8009F970->unk8[D_8009F970->unk40C++] = (s32) result;
+    D_8009F970->unk8[D_8009F970->unk40C++] = (intptr_t) param;
+    D_8009F970->unk8[D_8009F970->unk40C++] = (intptr_t) result;
     D_8009F970->unk40C %= 48;
     D_8009F970->unk410++;
     if (D_8009F970->unk410 == 1) {
@@ -138,8 +138,8 @@ s32 func_80088770(u8 com, u8 *param, u8 *result) {
 /* The same from a callback. */
 s32 func_8008888C(u8 com, u8 *param, u8 *result) {
     D_8009F970->unk8[D_8009F970->unk40C++] = com;
-    D_8009F970->unk8[D_8009F970->unk40C++] = (s32) param;
-    D_8009F970->unk8[D_8009F970->unk40C++] = (s32) result;
+    D_8009F970->unk8[D_8009F970->unk40C++] = (intptr_t) param;
+    D_8009F970->unk8[D_8009F970->unk40C++] = (intptr_t) result;
     D_8009F970->unk40C %= 48;
     D_8009F970->unk410++;
     if (D_8009F970->unk410 == 1) {
@@ -196,7 +196,7 @@ void func_80088A1C(u8 intr, u8 *result) {
             }
         }
     }
-    if (!((s32) D_8009F970->unk4 & 3)) {
+    if (!((intptr_t) D_8009F970->unk4 & 3)) {
         CdGetSector(header, 3);
         CdDataSync(0);
         sector = CdPosToInt(header);

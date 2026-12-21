@@ -400,7 +400,11 @@ volatile u8 D_8009FA3C;
 s16 D_8009FA44[2];
 s32 D_8009FA50; /* how many frames the mission has had */
 UnkStruct_80047088 *D_8009FA58[2];
+#ifdef TARGET_PC
+s32 D_8009FA60; /* (as EB18.h declares it) */
+#else
 volatile s32 D_8009FA60;
+#endif
 s32 D_8009FA6C; /* how many menus are open */
 s32 D_8009FA70;
 s32 D_8009FA84;

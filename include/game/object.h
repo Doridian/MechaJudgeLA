@@ -88,7 +88,7 @@ typedef struct UnkStruct_8003F428 {
     } unk0;
     /* a message, the object, two arguments (func_8003F428); with message
        4, an SVECTOR or NULL (64904's func_800754B8) */
-    s32 (*unk4)(s32, struct UnkStruct_8003C14C *, s32, s32);
+    intptr_t (*unk4)(s32, struct UnkStruct_8003C14C *, uintptr_t, s32);
 } UnkStruct_8003F428;
 SIZE_CHECK(UnkStruct_8003F428, 8); /* (the part known) */
 
@@ -398,8 +398,9 @@ typedef struct UnkStruct_8003C14C {
     u16 unk1A; /* flags: 0x800, 0x1000 (func_8003CAE4) */
     UnkStruct_8003C980 *unk1C;
     UnkStruct_8003C2A4 *unk20; /* its record */
-    /* its kind's handler: a message, the object, two arguments */
-    s32 (*unk24)(s32, struct UnkStruct_8003C14C *, s32, s32);
+    /* its kind's handler: a message, the object, two arguments (the first,
+       and what it returns, may be an address) */
+    intptr_t (*unk24)(s32, struct UnkStruct_8003C14C *, uintptr_t, s32);
     UnkStruct_80044610 unk28; /* where it is */
     UnkStruct_8009AA38 unk34; /* its matrix (set from D_8009AA38) and ... */
 } UnkStruct_8003C14C;

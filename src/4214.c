@@ -9,6 +9,7 @@
 #include "text0.h"
 #include "CA7C.h"
 #include "EB18.h"
+#include "550BC.h"
 
 /* A model's normals turned: eu and de make them face down a little. */
 #if VERSION_EU
@@ -191,11 +192,21 @@ static s32 D_8009F58C;
    D_8009FA9C's block, the ranges being [D_8009F590[i], D_8009F590[i + 1])
    for odd i; how many boundaries there are, where the last search
    ended, room for how many, and how many make it full. */
-static s32 *D_8009F590;
+static intptr_t *D_8009F590;
 static s32 D_8009F594;
 static s32 D_8009F598;
 static s32 D_8009F59C;
 static s32 D_8009F5A0;
+/* The block's size at first, and what a block's place in it is a multiple
+   of, its size included.  (The port's: the game's structures are larger
+   where a pointer is 8 bytes, and need a multiple of 8.) */
+#ifdef TARGET_PC
+#define HEAP_SIZE 0x2B4000
+#define BLOCK_ALIGN 8
+#else
+#define HEAP_SIZE 0x15A000
+#define BLOCK_ALIGN 4
+#endif
 /* Unused, as D_8009F584. */
 static s32 D_8009F5A4;
 
@@ -1482,7 +1493,7 @@ void func_80016E6C(UnkStruct_8003A9A0 *poly, UnkStruct_80015830 *ctx, SVECTOR *n
     u32 tex;
 
     p = D_8009F9F0 < D_8009FA28 ? D_8009F9F0++ : D_8009F9F0;
-    p->ft.addr = ctx->unk10;
+    setaddr(&p->ft, ctx->unk10);
     tex = ctx->unk24;
     p->ft.unk8 = ctx->unk0[0];
     p->ft.unk10 = ctx->unk0[1];
@@ -1809,22 +1820,22 @@ void func_80017BE8(void) {
     D_8009FA9C = NULL;
     D_8009F590 = NULL;
     D_8009F5A0 = 0x182;
-    D_8009F590 = func_8001E240(0x810, 3);
-    D_8009F9E8 = 0x15A000;
+    D_8009F590 = func_8001E240(0x204 * sizeof(intptr_t), 3);
+    D_8009F9E8 = HEAP_SIZE;
     for (D_8009FA9C = func_8001E240(D_8009F9E8, 3); D_8009FA9C == NULL; D_8009FA9C = func_8001E240(D_8009F9E8, 3)) {
         D_8009F9E8 -= 0x1000;
     }
 }
 
 void func_80017C68(s32 size0, s32 count0, s32 size1, s32 count1, s32 size2, s32 count2) {
-    s32 *ranges;
-    s32 base;
+    intptr_t *ranges;
+    intptr_t base;
     s32 size;
 
     size = D_8009F9E8;
     ranges = D_8009F590;
     D_8009F594 = 3;
-    base = (s32) D_8009FA9C;
+    base = (intptr_t) D_8009FA9C;
     D_8009F598 = 1;
     ranges[0] = base;
     ranges[1] = base;
@@ -1843,7 +1854,7 @@ void func_80017D20(void) {
 
 s32 func_80017D5C(s32 size) {
     s32 i;
-    s32 *range;
+    intptr_t *range;
 
     range = &D_8009F590[D_8009F598];
     for (i = D_8009F598; i < D_8009F594; i += 2, range += 2) {
@@ -1862,7 +1873,7 @@ s32 func_80017D5C(s32 size) {
 
 s32 func_80017E0C(s32 size) {
     s32 i;
-    s32 *range;
+    intptr_t *range;
 
     range = &D_8009F590[D_8009F598 - 2];
     for (i = D_8009F598 - 2; i > 0; i -= 2, range -= 2) {
@@ -1880,7 +1891,7 @@ s32 func_80017E0C(s32 size) {
 }
 
 void *func_80017EBC(s32 size, s32 kind) {
-    s32 *block;
+    intptr_t *block;
     s32 retry;
     s32 i;
     UnkStruct_800194DC *pool;
@@ -1901,38 +1912,38 @@ void *func_80017EBC(s32 size, s32 kind) {
                 retry = 0;
                 continue;
             case 2:
-                size += 7;
-                size &= ~3;
+                size += BLOCK_ALIGN + sizeof(intptr_t) - 1;
+                size &= ~(BLOCK_ALIGN - 1);
                 i = func_80017D5C(size);
                 if (i < 0) {
                     goto fail;
                 }
-                block = (s32 *) D_8009F590[i];
+                block = (intptr_t *) D_8009F590[i];
                 D_8009F598 = i;
                 *block++ = size;
                 if ((D_8009F590[i] += size) == D_8009F590[i + 1]) {
                     if (D_8009F594 >= 4) {
-                        func_8001E318(D_8009F590 + i, D_8009F590 + i + 2, (D_8009F594 - i - 1) * 4);
+                        func_8001E318(D_8009F590 + i, D_8009F590 + i + 2, (D_8009F594 - i - 1) * sizeof(intptr_t));
                         D_8009F594 -= 2;
                     }
                 }
                 return block;
             case 1:
-                size += 7;
-                size &= ~3;
+                size += BLOCK_ALIGN + sizeof(intptr_t) - 1;
+                size &= ~(BLOCK_ALIGN - 1);
                 i = func_80017E0C(size);
                 if (i < 0) {
                 fail:
-                    size -= 4;
+                    size -= sizeof(intptr_t);
                     kind = 0;
                     retry = 0;
                     continue;
                 }
-                block = (s32 *) (D_8009F590[i + 1] -= size);
+                block = (intptr_t *) (D_8009F590[i + 1] -= size);
                 *block++ = size;
                 if (D_8009F590[i] == D_8009F590[i + 1]) {
                     if (D_8009F594 >= 4) {
-                        func_8001E318(D_8009F590 + i, D_8009F590 + i + 2, (D_8009F594 - i - 1) * 4);
+                        func_8001E318(D_8009F590 + i, D_8009F590 + i + 2, (D_8009F594 - i - 1) * sizeof(intptr_t));
                         D_8009F594 -= 2;
                         if (D_8009F598 >= i + 2) {
                             D_8009F598 -= 2;
@@ -1958,11 +1969,11 @@ void *func_80017EBC(s32 size, s32 kind) {
     }
 }
 
-s32 func_8001814C(s32 addr) {
+s32 func_8001814C(intptr_t addr) {
     s32 lo;
     s32 hi;
     s32 mid;
-    s32 *ranges;
+    intptr_t *ranges;
 
     hi = D_8009F594 - 1;
     ranges = D_8009F590;
@@ -1982,43 +1993,43 @@ s32 func_8001814C(s32 addr) {
 }
 
 void func_800181D4(void *block) {
-    s32 *start;
-    s32 end;
+    intptr_t *start;
+    intptr_t end;
     s32 i;
-    s32 old;
+    intptr_t old;
     s32 count;
 
-    if (((s32) block >= (s32) D_8009FA4C && (s32) block < (s32) D_8009FA4C->unk4)) {
+    if (((intptr_t) block >= (intptr_t) D_8009FA4C && (intptr_t) block < (intptr_t) D_8009FA4C->unk4)) {
         func_800195D0(D_8009FA4C, block);
-    } else if (((s32) block >= (s32) D_8009F9D0 && (s32) block < (s32) D_8009F9D0->unk4)) {
+    } else if (((intptr_t) block >= (intptr_t) D_8009F9D0 && (intptr_t) block < (intptr_t) D_8009F9D0->unk4)) {
         func_800195D0(D_8009F9D0, block);
-    } else if (((s32) block >= (s32) D_8009FAAC && (s32) block < (s32) D_8009FAAC->unk4)) {
+    } else if (((intptr_t) block >= (intptr_t) D_8009FAAC && (intptr_t) block < (intptr_t) D_8009FAAC->unk4)) {
         func_800195D0(D_8009FAAC, block);
-    } else if ((s32) block >= D_8009F590[0] && (s32) block < D_8009F590[D_8009F594]) {
-        block = (s32 *) block - 1;
+    } else if ((intptr_t) block >= D_8009F590[0] && (intptr_t) block < D_8009F590[D_8009F594]) {
+        block = (intptr_t *) block - 1;
         start = block;
-        i = func_8001814C((s32) start);
-        end = (s32) start + *start;
-        if ((s32) start == D_8009F590[i]) {
+        i = func_8001814C((intptr_t) start);
+        end = (intptr_t) start + *start;
+        if ((intptr_t) start == D_8009F590[i]) {
             if (end == D_8009F590[i + 1]) {
                 if (i != 0) {
                     if (i == D_8009F594 - 1) {
                         D_8009F590[i] = end;
                     } else {
-                        func_8001E318(D_8009F590 + i, D_8009F590 + i + 2, (D_8009F594 - i - 1) * 4);
+                        func_8001E318(D_8009F590 + i, D_8009F590 + i + 2, (D_8009F594 - i - 1) * sizeof(intptr_t));
                         D_8009F594 -= 2;
                         if (D_8009F598 >= i) {
                             D_8009F598 -= 2;
                         }
                     }
                 } else {
-                    D_8009F590[1] = (s32) start;
+                    D_8009F590[1] = (intptr_t) start;
                 }
             } else if (i > 0) {
                 D_8009F590[i] = end;
             } else {
-                func_8001E44C(D_8009F590 + 3, D_8009F590 + 1, D_8009F594 * 4);
-                D_8009F590[1] = (s32) start;
+                func_8001E44C(D_8009F590 + 3, D_8009F590 + 1, D_8009F594 * sizeof(intptr_t));
+                D_8009F590[1] = (intptr_t) start;
                 D_8009F590[2] = end;
                 D_8009F594 += 2;
                 D_8009F598 += 2;
@@ -2026,21 +2037,21 @@ void func_800181D4(void *block) {
         } else if (end == D_8009F590[i + 1]) {
             count = D_8009F594;
             if (i + 1 < count) {
-                D_8009F590[i + 1] = (s32) start;
+                D_8009F590[i + 1] = (intptr_t) start;
             } else {
                 old = D_8009F590[count];
-                D_8009F590[count] = (s32) start;
+                D_8009F590[count] = (intptr_t) start;
                 D_8009F590[count + 1] = end;
                 D_8009F594 = count + 2;
                 D_8009F590[count + 2] = old;
             }
         } else {
-            func_8001E44C(D_8009F590 + i + 3, D_8009F590 + i + 1, (D_8009F594 - i) * 4);
+            func_8001E44C(D_8009F590 + i + 3, D_8009F590 + i + 1, (D_8009F594 - i) * sizeof(intptr_t));
             D_8009F594 += 2;
             if (i < D_8009F598) {
                 D_8009F598 += 2;
             }
-            D_8009F590[i + 1] = (s32) start;
+            D_8009F590[i + 1] = (intptr_t) start;
             D_8009F590[i + 2] = end;
         }
     } else {
@@ -2049,7 +2060,7 @@ void func_800181D4(void *block) {
 }
 
 s32 func_80018460(s32 *block) {
-    return block[-1];
+    return ((intptr_t *) block)[-1];
 }
 
 void func_8001846C(s32 angle, s32 *arg1, s32 *arg2) {
@@ -2481,7 +2492,7 @@ UnkStruct_800194DC *func_800194DC(s32 count, s32 size, s32 arg2) {
     void *prev;
     s32 total;
 
-    size = (size + 3) & ~3;
+    size = (size + BLOCK_ALIGN - 1) & ~(BLOCK_ALIGN - 1);
     total = count * size + sizeof(UnkStruct_800194DC);
     pool = func_80017EBC(total, arg2);
     if (pool != NULL) {

@@ -155,7 +155,7 @@ void func_80021508(void) {
 
 /* Takes the banks and the voices from the list (func_80021C20). */
 s32 func_80021554(UnkStruct_80021740 *args) {
-    s32 value;
+    intptr_t value;
     s32 banks;
     s32 voices;
     s32 result;
@@ -178,7 +178,7 @@ s32 func_80021554(UnkStruct_80021740 *args) {
         D_800A07A8.unk4 = (UnkStruct_80021CB0 **) value;
     }
     p = (u8 *) D_800A07A8.unk4;
-    n = banks * 4;
+    n = banks * sizeof(UnkStruct_80021CB0 *);
     while (n--) {
         *p++ = 0;
     }
@@ -212,7 +212,7 @@ void func_800216D8(void) {
     }
 }
 
-s32 func_80021740(UnkStruct_80021740 *list, s32 key, s32 *value, s32 *index) {
+s32 func_80021740(UnkStruct_80021740 *list, s32 key, intptr_t *value, s32 *index) {
     s32 found;
     s32 i;
 
@@ -405,13 +405,34 @@ void func_80021BD0(s32 arg0) {
     SpuSetVoiceAttr(&attr);
 }
 
+#ifdef TARGET_PC
+void port_key_list(UnkStruct_80021740 *list, s32 first, u32 addresses, va_list args) {
+    s32 key;
+    s32 i;
+
+    key = first;
+    for (i = 0; key != 0 && i < KEY_LIST_MAX - 1; i++) {
+        list[i].unk0 = key;
+        if (addresses & (1 << key)) {
+            list[i].unk4 = va_arg(args, uintptr_t);
+        } else {
+            list[i].unk4 = va_arg(args, s32);
+        }
+        key = va_arg(args, s32);
+    }
+    list[i].unk0 = 0;
+}
+#endif
+
 /* Its arguments are a list of keys and values (UnkStruct_80021740). */
 s32 func_80021C20(s32 first, ...) {
     s32 result;
+    KEY_LIST_DECL
 
+    KEY_LIST_START(first, 1 << 8 | 1 << 9)
     func_80021508();
     func_80022CA8();
-    result = func_80021554((UnkStruct_80021740 *) &first);
+    result = func_80021554(KEY_LIST(first));
     if (result != 0) {
         func_80021C80();
     }

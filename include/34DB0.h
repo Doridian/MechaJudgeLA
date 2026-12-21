@@ -82,7 +82,7 @@ SIZE_CHECK(UnkStruct_800448D8, 0x14);
 
 /* (A place: 2FD70's func_8003F6E4, a player's.) */
 void func_800445B0(UnkStruct_8003C14C *list, UnkStruct_80044610 *pos);
-s32 func_80044610(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3); /* (an UnkStruct_80043430) */
+intptr_t func_80044610(s32 msg, UnkStruct_8003C14C *obj, uintptr_t arg2, s32 arg3); /* (an UnkStruct_80043430) */
 void func_80044770(UnkStruct_80044770 *record);
 UnkStruct_80043430 *func_800447F0(UnkStruct_8003C2A4 *record);
 void func_8004488C(UnkStruct_80019C38 *arg0);

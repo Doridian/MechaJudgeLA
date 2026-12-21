@@ -2,6 +2,7 @@
 #include "game/object.h"
 #include "game/player.h"
 #include "1ADB4.h"
+#include "51FD8.h"
 #include "13B14.h"
 #include "14FA8.h"
 #include "228E4.h"

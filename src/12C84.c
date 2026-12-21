@@ -17,7 +17,7 @@ static s32 D_8009F63C;
 extern UnkStruct_800A0968 D_800A0968;
 
 s32 func_80022A64(void);
-s32 func_80022B84(UnkStruct_80021740 *list, s32 key, u32 *value, s32 *index);
+s32 func_80022B84(UnkStruct_80021740 *list, s32 key, uintptr_t *value, s32 *index);
 s32 func_80022BEC(void);
 s32 func_80022C68(void);
 void func_80022D84(void);
@@ -30,14 +30,16 @@ void func_80023204(s32 serial);
 /* Sets the stream up. Its arguments are a list of keys and values
    (UnkStruct_80021740). */
 s32 func_80022484(s32 first, ...) {
-    u32 channels;
-    u32 size;
-    u32 rate;
-    u32 buffers;
-    u32 callback;
+    uintptr_t channels;
+    uintptr_t size;
+    uintptr_t rate;
+    uintptr_t buffers;
+    uintptr_t callback;
     s32 result;
     u32 i;
+    KEY_LIST_DECL
 
+    KEY_LIST_START(first, 1 << 6)
     buffers = 5;
     rate = 44100;
     size = 0x400;
@@ -47,11 +49,11 @@ s32 func_80022484(s32 first, ...) {
     D_8009F630 = 0;
     D_8009F638 = 0;
     D_8009F63C = 0;
-    func_80022B84((UnkStruct_80021740 *) &first, 6, &callback, NULL);
-    func_80022B84((UnkStruct_80021740 *) &first, 3, &buffers, NULL);
-    func_80022B84((UnkStruct_80021740 *) &first, 1, &rate, NULL);
-    func_80022B84((UnkStruct_80021740 *) &first, 2, &size, NULL);
-    func_80022B84((UnkStruct_80021740 *) &first, 10, &channels, NULL);
+    func_80022B84(KEY_LIST(first), 6, &callback, NULL);
+    func_80022B84(KEY_LIST(first), 3, &buffers, NULL);
+    func_80022B84(KEY_LIST(first), 1, &rate, NULL);
+    func_80022B84(KEY_LIST(first), 2, &size, NULL);
+    func_80022B84(KEY_LIST(first), 10, &channels, NULL);
     D_800A0968.unk90 = 0;
     D_800A0968.unk94 = 0;
     D_800A0968.unk1C = rate;
@@ -247,7 +249,7 @@ s32 func_80022B74(void) {
 }
 
 /* func_80021740 again. */
-s32 func_80022B84(UnkStruct_80021740 *list, s32 key, u32 *value, s32 *index) {
+s32 func_80022B84(UnkStruct_80021740 *list, s32 key, uintptr_t *value, s32 *index) {
     s32 found;
     s32 i;
 

@@ -26,13 +26,15 @@ typedef double f64;
 #endif
 
 /* An integer as wide as a pointer, for the arithmetic the game does on
-   addresses (alignment, distances): u32 on the PlayStation (the same type,
-   so the same code), the host's uintptr_t on the port, where a pointer
-   may not fit in 32 bits. */
+   addresses (alignment, distances) and the words that may hold one: u32
+   and s32 on the PlayStation (the same types, so the same code), the
+   host's uintptr_t and intptr_t on the port, where a pointer may not fit
+   in 32 bits. */
 #ifdef TARGET_PC
 #include <stdint.h>
 #else
 typedef u32 uintptr_t;
+typedef s32 intptr_t;
 #endif
 
 /* The scratchpad, the R3000A's 1 KB of fast RAM at 0x1F800000: an array

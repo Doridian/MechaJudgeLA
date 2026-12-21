@@ -969,7 +969,7 @@ u32 func_80086FA8(void) {
 /* fake: &sound->unk10[channel][sound->unk4 % 0x3C00], added up in the
    order of the original */
 #define RING_AT(sound, channel) \
-    ((UnkStruct_8009F4D8 *) ((sound)->unk4 % 0x3C00 + (s32) (sound)))->unk10[channel]
+    ((UnkStruct_8009F4D8 *) ((sound)->unk4 % 0x3C00 + (uintptr_t) (sound)))->unk10[channel]
 
 /* A chunk of sound into the rings: a mono one into both. */
 void func_80086FE4(UnkStruct_800879DC *chunk) {
