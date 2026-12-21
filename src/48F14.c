@@ -15,6 +15,7 @@
 #include "39C00.h"
 #include "3D084.h"
 #include "4214.h"
+#include "48ED4.h"
 #include "48F14.h"
 #include "51FD8.h"
 #include "550BC.h"
@@ -142,7 +143,7 @@ void func_80058714(UnkStruct_80047088 *obj) {
 }
 
 s32 func_800588D4(UnkStruct_80047088 *obj, s32 dt) {
-    s32 ground;
+    UnkStruct_8002AD58 *on;
     s32 flags;
     UnkStruct_800471C4 *data;
     s32 which;
@@ -156,7 +157,7 @@ s32 func_800588D4(UnkStruct_80047088 *obj, s32 dt) {
         func_800585B8(obj);
     }
     if (obj->unkAC->unkDE != 0
-        && func_80066F78(&obj->unk0.unk28.unk4.unk24, 0, NULL, &ground) > obj->unk0.unk28.unk4.unk24.unk4 + 0x3800) {
+        && func_80066F78(&obj->unk0.unk28.unk4.unk24, NULL, NULL, &on) > obj->unk0.unk28.unk4.unk24.unk4 + 0x3800) {
         func_80058378(obj, obj->unk0.unk1C + 1, 0);
     }
     if (obj->unkAC->unk31A > 0) {
@@ -334,7 +335,7 @@ s32 func_8005908C(s32 msg, UnkStruct_80047088 *obj, uintptr_t arg2, s32 arg3) {
     case 1:
         return sizeof(UnkStruct_80047088);
     case 2:
-        func_800579D4(obj, (UnkStruct_8003AA94 *) arg2, arg3);
+        func_800579D4(obj, (UnkStruct_8004D444 *) arg2, arg3);
         /* fallthrough */
     case 3:
     done:
@@ -371,11 +372,11 @@ s32 func_8005908C(s32 msg, UnkStruct_80047088 *obj, uintptr_t arg2, s32 arg3) {
     }
 }
 
-void func_8005920C(UnkStruct_80052D7C *obj, UnkStruct_8003AA94 *def, s32 arg2) {
-    UnkStruct_8005920C *rec;
+void func_8005920C(UnkStruct_80052D7C *obj, UnkStruct_8004D444 *def, s32 arg2) {
+    UnkStruct_80057914 *rec;
 
     func_8002AD58(2, &obj->unk0, (uintptr_t) def, arg2);
-    rec = (UnkStruct_8005920C *) def->unk8.unk0;
+    rec = (UnkStruct_80057914 *) def->unk8;
     obj->unkB4 = rec->unk24;
     func_80013BD8(&obj->unk0.unk28, obj->unkB4->unkE0, 0);
     obj->unk0.unk28.unk4A |= 0x30;
@@ -547,12 +548,14 @@ void func_800597C0(UnkStruct_80052D7C *obj) {
     func_800596C4(obj->unkB4);
 }
 
-s32 func_80059ABC(s32 msg, UnkStruct_80052D7C *obj, uintptr_t arg2, s32 arg3) {
+s32 func_80059ABC(s32 msg, UnkStruct_8002AD58 *actor, uintptr_t arg2, s32 arg3) {
+    UnkStruct_80052D7C *obj = (UnkStruct_80052D7C *) actor;
+
     switch (msg) {
     case 1:
         return sizeof(UnkStruct_80052D7C);
     case 2:
-        func_8005920C(obj, (UnkStruct_8003AA94 *) arg2, arg3);
+        func_8005920C(obj, (UnkStruct_8004D444 *) arg2, arg3);
         return 0;
     case 9:
         return 0;

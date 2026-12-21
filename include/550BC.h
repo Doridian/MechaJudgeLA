@@ -8,7 +8,7 @@
 /* (3D084's func_8004ED18, for each actor with a model.) */
 void func_80065834(UnkStruct_8002AD58 *actor, s32 arg1, s32 arg2, s32 arg3);
 /* (2B10C's func_8003C2A4 adds it to a place's unk4.) */
-s32 func_80066F78(UnkStruct_80044610 *arg0, s32 arg1, s32 *arg2, s32 *arg3);
+s32 func_80066F78(UnkStruct_80044610 *arg0, UnkStruct_80044610 *normal, s32 *kind, UnkStruct_8002AD58 **on);
 /* Where a place (z, x) is on the map 48F14's func_8005AB8C draws, into *x
    and *y. */
 void func_800694C8(s32 *x, s32 *y, s32 posZ, s32 posX);

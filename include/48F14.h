@@ -358,11 +358,11 @@ void func_80058C3C(UnkStruct_80019CA0 *chunks, UnkStruct_80044610 *pos, UnkStruc
 void func_80058D78(UnkStruct_80047088 *obj);
 s32 func_8005908C(s32 msg, UnkStruct_80047088 *obj, uintptr_t arg2, s32 arg3);
 /* The second (its unkDC: 41EA0.h; its handler is func_80059ABC). */
-void func_8005920C(UnkStruct_80052D7C *obj, UnkStruct_8003AA94 *def, s32 arg2);
+void func_8005920C(UnkStruct_80052D7C *obj, UnkStruct_8004D444 *def, s32 arg2);
 void func_800592D0(UnkStruct_80047088 *obj);
 void func_800596C4(UnkStruct_80047088 *obj);
 void func_800597C0(UnkStruct_80052D7C *obj);
-s32 func_80059ABC(s32 msg, UnkStruct_80052D7C *obj, uintptr_t arg2, s32 arg3);
+s32 func_80059ABC(s32 msg, UnkStruct_8002AD58 *actor, uintptr_t arg2, s32 arg3);
 UnkStruct_80059BFC *func_80059BA0(char *name);
 /* Loads the demo of `players` players for the mission `name` (a ".mis"
    dropped), number D_8009FA84, into D_8009F7D0. */
