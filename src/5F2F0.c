@@ -176,7 +176,7 @@ void func_8006EEF8(UnkStruct_8006EEF8 *beam, s32 length, s16 width, s32 speed, u
     beam->unk44 = width;
 }
 
-s32 func_8006F0E8(s32 length, s16 width, s32 speed, u32 colour, UnkStruct_80044610 *from, UnkStruct_80044610 *to) {
+u8 func_8006F0E8(s32 length, s16 width, s32 speed, u32 colour, UnkStruct_80044610 *from, UnkStruct_80044610 *to) {
     UnkStruct_8006EEF8 *beam;
 
     beam = (UnkStruct_8006EEF8 *) func_8003BEF0(&D_800A3538);

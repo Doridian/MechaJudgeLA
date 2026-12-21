@@ -50,7 +50,6 @@ UnkStruct_80060E28 *D_8009F800;
 UnkStruct_8006F898 D_8009F36C = { 0x00007F00 };
 u32 D_8009F370 = 0;
 UnkStruct_8002AD58 *D_8009F374 = NULL;
-UnkStruct_8006F898 D_8009F378 = { 0x08087F00 };
 
 UnkStruct_8009AF3C D_8009AF3C = {
     { 1, 2 },
@@ -245,7 +244,7 @@ void func_80058C3C(UnkStruct_80019CA0 *chunks, UnkStruct_80044610 *pos, UnkStruc
     rec.unk24 = chunks;
     rec.unk3C = 0;
     rec.unk48 = 0;
-    rec.unk40 = 0;
+    rec.unk40 = NULL;
     rec.unk44 = &obj->unk0;
     rec.unk0.unk20 = 0;
     rec.unk0.unk8 = *pos;
@@ -1359,7 +1358,7 @@ void func_8005BD20(UnkStruct_8003BE2C *pool, s32 dt) {
     }
 }
 
-void func_8005BDE4(UnkStruct_8002AD58 *owner, s32 arg1, UnkStruct_8002AD58 *target, UnkStruct_8003CF6C *model, u8 index,
+void func_8005BDE4(UnkStruct_8002AD58 *owner, UnkStruct_8002AD58 *arg1, UnkStruct_8002AD58 *target, UnkStruct_8003CF6C *model, s8 index,
                    UnkStruct_800607B8 *def) {
     UnkStruct_80044610 pos;
     UnkStruct_80044610 d;
@@ -1721,7 +1720,7 @@ UnkStruct_8005CA04 *func_8005CB80(UnkStruct_8003BE2C *pool, UnkStruct_8002AD58 *
     return NULL;
 }
 
-void func_8005CBCC(UnkStruct_8002AD58 *owner, s32 arg1, UnkStruct_8002AD58 *target, UnkStruct_8003CF6C *model, s8 index,
+void func_8005CBCC(UnkStruct_8002AD58 *owner, UnkStruct_8002AD58 *arg1, UnkStruct_8002AD58 *target, UnkStruct_8003CF6C *model, s8 index,
                    UnkStruct_800607B8 *def) {
     UnkStruct_8003D680 make;
     UnkStruct_80044610 d;
@@ -1801,7 +1800,7 @@ void func_8005CEA8(UnkStruct_8005CEA8 *spark) {
     spark->unk0.unk8 = 0x10000;
 }
 
-s32 func_8005CED4(UnkStruct_8005D3FC *shield, UnkStruct_80044610 *out, UnkStruct_8002AD58 *actor) {
+u8 func_8005CED4(UnkStruct_8005D3FC *shield, UnkStruct_80044610 *out, UnkStruct_8002AD58 *actor) {
     UnkStruct_80044610 d;
     s32 i;
 
@@ -2124,7 +2123,7 @@ void func_8005E2A0(UnkStruct_80044610 *from, UnkStruct_80044610 *out, s32 speed,
     *out = p;
 }
 
-void func_8005E47C(UnkStruct_800607B8 *def, UnkStruct_80019CA0 *chunks, UnkStruct_80044610 *pos,
+UnkStruct_8002AD58 *func_8005E47C(UnkStruct_800607B8 *def, UnkStruct_80019CA0 *chunks, UnkStruct_80044610 *pos,
                    UnkStruct_80044610 *dir, UnkStruct_8002AD58 *owner, UnkStruct_8002AD58 *target, s32 flags,
                    u8 arg7, u8 arg8, s16 arg9, u8 arg10, s32 arg11) {
     UnkStruct_8004D444 make;
@@ -2181,7 +2180,7 @@ void func_8005E47C(UnkStruct_800607B8 *def, UnkStruct_80019CA0 *chunks, UnkStruc
         rec.unk30 = 0;
     }
     rec.unk44 = def->unk2 << 4;
-    func_8004D444(&make);
+    return func_8004D444(&make);
 }
 
 void func_8005E624(s32 speed, UnkStruct_80044610 *out, UnkStruct_80044610 *from, UnkStruct_80044610 *to, s32 gravity) {
@@ -2222,8 +2221,8 @@ void func_8005E624(s32 speed, UnkStruct_80044610 *out, UnkStruct_80044610 *from,
     out->unk8 = dir[1];
 }
 
-void func_8005E9E4(s8 arg0, UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
-                   UnkStruct_8002AD58 *owner, s32 arg5, UnkStruct_80044610 *to, s32 flags, s32 arg8) {
+UnkStruct_8002AD58 *func_8005E9E4(u8 arg0, UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
+                   UnkStruct_8002AD58 *owner, UnkStruct_8002AD58 *target, UnkStruct_80044610 *to, s32 flags, s32 arg8) {
     UnkStruct_8004D444 make;
     UnkStruct_8005EB74 rec;
     UnkStruct_80019C38 *model;
@@ -2261,15 +2260,15 @@ void func_8005E9E4(s8 arg0, UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry,
     rec.unk48 = def->unkE;
     rec.unk44 = owner;
     rec.unk0.unk20 = 0;
-    rec.unk40 = arg5;
+    rec.unk40 = target;
     pos->unk4 += ((UnkStruct_8003CDAC *) model->unk0)->unk34->unk8[0].unkC << 4;
     rec.unk0.unk8 = *pos;
     func_8005E624(def->unk6 << 4, &rec.unk28, pos, to, rec.unk34);
-    func_8004D444(&make);
+    return func_8004D444(&make);
 }
 
-void func_8005EB74(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
-                   UnkStruct_8002AD58 *owner, s32 arg4, s32 arg5, s32 flags) {
+UnkStruct_8002AD58 *func_8005EB74(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
+                   UnkStruct_8002AD58 *owner, UnkStruct_8002AD58 *target, UnkStruct_80044610 *to, s32 flags) {
     UnkStruct_8004D444 make;
     UnkStruct_8005EB74 rec;
 
@@ -2304,14 +2303,14 @@ void func_8005EB74(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruc
     rec.unk44 = owner;
     rec.unk0.unk20 = 0;
     rec.unk28.unk0 = 0;
-    rec.unk40 = arg4;
+    rec.unk40 = target;
     rec.unk0.unk8 = *pos;
     rec.unk28.unk4 = 0;
     rec.unk28.unk8 = 0;
-    func_8004D444(&make);
+    return func_8004D444(&make);
 }
 
-void func_8005ECB8(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
+UnkStruct_8002AD58 *func_8005ECB8(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
                    UnkStruct_8002AD58 *owner, s32 flags) {
     UnkStruct_8004D444 make;
     UnkStruct_8005ECB8 rec;
@@ -2353,10 +2352,10 @@ void func_8005ECB8(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruc
     rec.unk0.unk8 = *pos;
     rec.unk28.unk4 = 0;
     rec.unk28.unk8 = 0;
-    func_8004D444(&make);
+    return func_8004D444(&make);
 }
 
-void func_8005EE04(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
+UnkStruct_8002AD58 *func_8005EE04(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
                    UnkStruct_8002AD58 *owner, UnkStruct_80044610 *dir, u8 aimed, s32 flags) {
     UnkStruct_8004D444 make;
     UnkStruct_8005ECB8 rec;
@@ -2406,12 +2405,364 @@ void func_8005EE04(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruc
             func_8001AB78(def->unk6, &rec.unk28);
         }
     }
-    func_8004D444(&make);
+    return func_8004D444(&make);
 }
 
-INCLUDE_ASM("asm/nonmatchings/48F14", func_8005F018);
+void func_8005F018(UnkStruct_800600E8 *arg0, UnkStruct_8002AD58 *actor, UnkStruct_80044610 *from,
+                   UnkStruct_8002AD58 *target, u8 damage) {
+    UnkStruct_80044610 to;
+    UnkStruct_80044610 hitAt;
+    UnkStruct_80044610 d;
+    UnkStruct_8003D680 make;
+    s32 yaw[2]; /* sine and cosine */
+    s32 pitch[2];
+    UnkStruct_8003C9FC hit;
+    u8 flash;
+    UnkStruct_80073F88 *arc;
+    UnkStruct_80073590 *start;
+    UnkStruct_80073590 *end;
+    u8 miss;
+    s32 r;
+    s32 dist;
+    s32 range;
+    s32 scale;
 
-INCLUDE_ASM("asm/nonmatchings/48F14", func_8005F6E8);
+    arc = NULL;
+    miss = 0;
+    if (arg0->unk0->unk0.unk1 == 0xB && arg0->unk0->unk0.unkC.unkF != 0) {
+        arc = (UnkStruct_80073F88 *) D_800A7040[0][arg0->unk0->unk0.unkC.unkF];
+        if (arc != NULL && arc->unk0.unk4 != 0x58) {
+            arc = NULL;
+        }
+    }
+    if (arc != NULL) {
+        flash = arc->unk0.unk15;
+    } else {
+        flash = arg0->unk0->unk0.unkC.unkF;
+    }
+    if (target != NULL) {
+        if (arc != NULL && arc->unk0.unk1E < 4) {
+            func_80017668(&target->unk28, (s8) arc->unk0.unk1E, &to);
+        } else {
+            if (arc != NULL) {
+                r = arg0->unk0->unk0.unkC.unk2 != 0 ? arg0->unk0->unk0.unkC.unk2
+                    : arc->unk34 >= 0               ? arc->unk34 << 4
+                                                    : (s16) target->unk28.unk46 >> 1;
+            } else {
+                r = arg0->unk0->unk0.unkC.unk2 != 0 ? arg0->unk0->unk0.unkC.unk2 : (s16) target->unk28.unk46 >> 1;
+            }
+            miss = 1;
+            func_8001846C(func_80019668() & 0xFFF, &yaw[0], &yaw[1]);
+            func_8001846C(func_80019668() & 0xFFF, &pitch[0], &pitch[1]);
+            yaw[0] >>= 2;
+            yaw[1] >>= 2;
+            pitch[1] >>= 2;
+            to.unk0 = MUL_FIXED16((pitch[1] * yaw[0]) >> 12, r);
+            to.unk4 = MUL_FIXED16((pitch[1] * yaw[1]) >> 12, r);
+            to.unk8 = MUL_FIXED16(pitch[0], r);
+            d.unk0 = from->unk0 - target->unk28.unk34.unk0;
+            d.unk4 = from->unk4 - target->unk28.unk34.unk4;
+            d.unk8 = from->unk8 - target->unk28.unk34.unk8;
+            dist = func_80019FCC((VECTOR *) &d);
+            range = arg0->unk0->unk0.unkC.unkA;
+            if (dist >> 4 > (range * range) >> 12) {
+                target = NULL;
+                scale = func_80019904(dist);
+                dist = MUL_FIXED16(range << 4, scale);
+                to.unk0 = from->unk0 - MUL_FIXED16(d.unk0, dist);
+                to.unk4 = from->unk4 - MUL_FIXED16(d.unk4, dist);
+                to.unk8 = from->unk8 - MUL_FIXED16(d.unk8, dist);
+            } else if (func_8001AB00(&d, &to) < 0) {
+                to.unk0 = target->unk28.unk34.unk0 - to.unk0;
+                to.unk4 = target->unk28.unk34.unk4 - to.unk4;
+                to.unk8 = target->unk28.unk34.unk8 - to.unk8;
+            } else {
+                to.unk0 += target->unk28.unk34.unk0;
+                to.unk4 += target->unk28.unk34.unk4;
+                to.unk8 += target->unk28.unk34.unk8;
+            }
+        }
+    } else {
+        to.unk0 = from->unk0 + (((actor->unk78.unk0 >> 4) * arg0->unk0->unk0.unkC.unkA) >> 8);
+        to.unk4 = from->unk4 + (((actor->unk78.unk4 >> 4) * arg0->unk0->unk0.unkC.unkA) >> 8);
+        to.unk8 = from->unk8 + (((actor->unk78.unk8 >> 4) * arg0->unk0->unk0.unkC.unkA) >> 8);
+    }
+    if (func_800684AC(from, &to, &hitAt, 0, 1) != 0) {
+        to = hitAt;
+        miss = 1;
+    } else if (target != NULL) {
+        hit.unk6 = damage;
+        hit.unk4 = arg0->unk0->unk0.unkC.unk0;
+        hit.unk0 = actor->unk14;
+        hit.unk8 = actor;
+        target->unk4(0xE, target, (uintptr_t) &hit, 0);
+    }
+    if (arg0->unk0->unk0.unk1 == 0xB) {
+        if (arc != NULL) {
+            start = func_80073500(from, 0, arc->unk48, 0);
+            end = func_80073500(&to, 0, !(arc->unk4A & 8) ? arc->unk48 : 0, 0);
+            func_8007377C(start, end, (s16) arc->unk36, (s16) arc->unk38, arc->unk3B, arc->unk3C, arc->unk3D, arc->unk3E, arc->unk40,
+                          arc->unk42, arc->unk44, 0, 0, 1);
+        } else {
+            start = func_80073500(from, 0, 0x18, 0);
+            end = func_80073500(&to, 0, 0x10, 0);
+            func_8007377C(start, end, 0x20, 1, 0x7F, 0x7F, 0xFF, 0x2AA, 0x4000, -0x3000, 0, 0, 0, 1);
+        }
+    }
+    if (miss) {
+        make.unk10 = to;
+        make.unk49 = 4;
+        make.unk0 = 0x300;
+        if (arg0->unk0->unk0.unkC.unkE != 0) {
+            func_800402DC(NULL, arg0->unk0->unk0.unkC.unkE, &make, 0, NULL);
+        }
+    }
+    if (flash != 0) {
+        func_80017668(&actor->unk28, (s8) arg0->unk23, &make.unk10);
+        make.unk0 = 0x300;
+        make.unk44 = &actor->unk28;
+        make.unk48 = 0;
+        make.unk49 = 0x65;
+        func_800402DC(NULL, flash, &make, 0, NULL);
+    }
+}
+
+u8 func_8005F6E8(UnkStruct_800600E8 *arg0, UnkStruct_8002AD58 *actor, UnkStruct_8002AD58 *arg2, u8 live) {
+    UnkStruct_80044610 dir;
+    UnkStruct_80044610 pos;
+    UnkStruct_80044610 hitAt;
+    CVECTOR colour;
+    UnkStruct_8002AD58 *target;
+    UnkStruct_800A2300 *kind;
+    UnkStruct_8002AD58 *made;
+    s32 flags;
+    s32 dot;
+    s32 side;
+    s32 bits;
+    u8 burst;
+    u8 flash;
+    u32 r;
+
+    target = arg0->unk18;
+    if (target != NULL && target->unk8 != arg0->unk1C) {
+        goto fail;
+    }
+    func_80017668(&actor->unk28, (s8) arg0->unk23, &pos);
+    flags = ((arg0->unk4 & 0x80) != 0) << 19;
+    if (arg0->unk4 & 0x200) {
+        flags |= 0x200;
+    }
+    if (!(arg0->unk4 & 0x400)) {
+        flags |= 1;
+    }
+    kind = arg0->unk0;
+    flash = 0;
+    burst = kind->unk0.unkC.unkF != 0;
+    switch (kind->unk0.unk1) {
+    case 8:
+        if (actor->unk84 != 0) {
+            if (live) {
+                made = func_8005EE04(&arg0->unk0->unk0.unkC, arg0->unk0->unk20, &pos, actor, NULL, 0, flags);
+            }
+            goto done;
+        }
+    case 1:
+    case 3:
+    case 9:
+    case 0xA:
+    case 0xB:
+    case 0xC:
+    case 0xD:
+    case 0xE:
+    case 0x11:
+    case 0x12:
+    case 0x13:
+    case 0x15:
+        if (target != NULL) {
+        aim:
+            dir.unk0 = target->unk28.unk34.unk0 - pos.unk0;
+            dir.unk4 = target->unk28.unk34.unk4 - pos.unk4;
+            dir.unk8 = target->unk28.unk34.unk8 - pos.unk8;
+            func_8001A180(&dir);
+            break;
+        }
+    case 7:
+    ahead:
+        dir = actor->unk28.unk4.unk0.unk0[2];
+        break;
+    case 2:
+        if (target == NULL) {
+            goto ahead;
+        }
+        if (target->unk16 == 1 && ((UnkStruct_80047088 *) target)->unkAC->unk324 > 0) {
+            goto aim;
+        }
+        if (target->unk16 == 0x12 && ((UnkStruct_80052D7C *) target)->unkB4->unkAC->unk324 > 0) {
+            goto aim;
+        }
+        func_8005E2A0(&pos, &dir, kind->unk0.unkC.unk6 << 4, kind->unk0.unkC.unkA << 4, &target->unk28.unk34,
+                      &target->unk78, target->unk84);
+        break;
+    case 4:
+    case 0x14:
+        if (live) {
+            made = func_8005E9E4(kind->unk0.unk1, &arg0->unk0->unk0.unkC, arg0->unk0->unk20, &pos, actor, target,
+                                 &target->unk28.unk34, flags, kind->unk0.unkC.unkF);
+        }
+        goto done;
+    case 5:
+        if (live) {
+            made = func_8005ECB8(&arg0->unk0->unk0.unkC, arg0->unk0->unk20, &pos, actor, flags);
+        }
+        goto done;
+    case 6:
+        if (live) {
+            made = func_8005EB74(&arg0->unk0->unk0.unkC, arg0->unk0->unk20, &pos, actor, target,
+                                 &target->unk28.unk34, flags);
+        }
+        goto done;
+    }
+    if (arg0->unk4 & 8) {
+        dir.unk4 += (func_80019668() & 0x1FFF) - 0x1000;
+    }
+    if (arg0->unk4 & 0x10) {
+        r = func_80019668();
+        dir.unk0 += (r & 0x1FFF) - 0x1000;
+        dir.unk8 += ((r >> 16) & 0x1FFF) - 0x1000;
+    }
+    if (arg0->unk4 & 0x807) {
+        dot = func_8001AB00(&actor->unk28.unk4.unk0.unk0[2], &dir);
+        if (arg0->unk4 & 0x800) {
+            if (dot <= 0xF22F) {
+                goto fail;
+            }
+        } else {
+            side = 1;
+            if (dot <= 0xEC82) {
+                side = 4;
+                if (dot <= -0xEC83) {
+                    side = 2;
+                }
+            }
+            if (arg0->unk4 & side) {
+                goto fail;
+            }
+        }
+    }
+    switch (kind->unk0.unk1) {
+    case 0xC:
+        if (live) {
+            colour = (CVECTOR) { 0x00, 0x7F, 0x08, 0x08 };
+            if (func_800684AC(&pos, &target->unk28.unk34, &hitAt, 0, 1) == 0) {
+                hitAt = target->unk28.unk4.unk24;
+                if (target != NULL) {
+                    UnkStruct_8003C9FC hit;
+
+                    hit.unk6 = kind->unk0.unkC.unk13;
+                    hit.unk4 = kind->unk0.unkC.unk0;
+                    hit.unk0 = actor->unk14;
+                    hit.unk8 = actor;
+                    target->unk4(0xE, target, (uintptr_t) &hit, 0);
+                }
+            }
+            burst = 0;
+            if (func_8006F0E8(0x140, 0x60, 0x30000, *(u32 *) &colour, &pos, &hitAt)) {
+                flash = kind->unk0.unkC.unkE != 0;
+            }
+        }
+        break;
+    case 0xE:
+        if (live) {
+            func_8005BDE4(actor, arg2, target, &actor->unk28, arg0->unk23, &arg0->unk0->unk0.unkC);
+            burst = 0;
+        }
+        break;
+    case 0x11:
+        if (live) {
+            func_8005CBCC(actor, arg2, target, &actor->unk28, arg0->unk23, &arg0->unk0->unk0.unkC);
+            burst = 0;
+        }
+        break;
+    case 0xB:
+        burst = 0;
+    case 0xA:
+        if (live) {
+            func_8005F018(arg0, actor, &pos, target, kind->unk0.unk1 == 0xB ? 8 : 1);
+            made = NULL;
+        }
+        break;
+    case 8:
+        if (live) {
+            made = func_8005EE04(&kind->unk0.unkC, kind->unk20, &pos, actor, &dir, 0, flags);
+        }
+        break;
+    case 9:
+        if (live) {
+            func_8005E624(kind->unk0.unkC.unk6 << 4, &dir, &pos, &target->unk28.unk34, kind->unk0.unkC.unkA << 4);
+            made = func_8005EE04(&kind->unk0.unkC, kind->unk20, &pos, actor, &dir, 1, flags);
+        }
+        break;
+    case 0xD:
+        if (live) {
+            func_8005D690(actor, &arg0->unk0->unk0.unkC, NULL);
+            made = NULL;
+            burst = 0;
+        }
+        break;
+    default:
+        if (target != NULL && func_800684AC(&pos, &target->unk28.unk34, NULL, 0, 1) != 0) {
+            goto fail;
+        }
+        if (live) {
+            if (kind->unk0.unk1 != 3 && kind->unk0.unk1 != 0x12 && kind->unk0.unk1 != 0x13 && kind->unk0.unk1 != 0x15) {
+                target = NULL;
+            }
+            bits = arg0->unk4 & 0x1000;
+            bits = bits != 0;
+            if (arg0->unk4 & 0x2000) {
+                bits |= 2;
+            }
+            made = func_8005E47C(&kind->unk0.unkC, kind->unk20[0] != NULL ? kind->unk20[0]->unk0 : NULL, &pos, &dir, actor,
+                                 target, flags, kind->unk0.unk1, arg0->unk6, arg0->unk8, kind->unk0.unkC.unkF, bits);
+        }
+        break;
+    }
+done:
+    if (live) {
+        arg0->unk22 = 0;
+        if (arg0->unk20 >= 0) {
+            arg0->unk20--;
+        }
+        if (burst) {
+            if (made != NULL) {
+                func_800402DC(made, kind->unk0.unkC.unkF, NULL, 0, NULL);
+            } else {
+                UnkStruct_8003D680 make;
+
+                make.unk10 = pos;
+                make.unk49 = 4;
+                func_800402DC(NULL, kind->unk0.unkC.unkF, &make, 0, NULL);
+            }
+        }
+        if (flash) {
+            UnkStruct_8003D680 make;
+
+            make.unk10 = hitAt;
+            make.unk49 = 5;
+            make.unk0 = 0x800;
+            func_800402DC(NULL, kind->unk0.unkC.unkE, &make, 0, NULL);
+        }
+    }
+    func_80047284(kind->unk0.unkC.unk10[0], actor->unk28.unk4.unk24.unk0, actor->unk28.unk4.unk24.unk8, -1);
+    return 1;
+fail:
+    if (live) {
+        arg0->unk22 = 0;
+        arg0->unk26++;
+        arg0->unk24 -= (func_80019668() + 200) & 0xFF;
+    }
+    return 0;
+}
 
 s32 func_8005FF70(s32 key) {
     s32 i;

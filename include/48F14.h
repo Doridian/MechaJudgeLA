@@ -157,7 +157,7 @@ typedef struct UnkStruct_8005B934 {
     struct UnkStruct_8005B934 *unk0; /* the next */
     UnkStruct_8002AD58 *unk4;
     UnkStruct_8002AD58 *unk8; /* what it is for (func_8005BCD4 finds it by it) */
-    s32 unkC;
+    UnkStruct_8002AD58 *unkC;
     s32 unk10; /* unk4's unk8 when it was set: another, it has gone */
     s32 unk14; /* unk8's the same */
     s32 unk18; /* frames left */
@@ -338,7 +338,6 @@ extern u32 D_8009F370;
 /* What func_8005C184's object is for, while it makes it (2B10C's
    func_8003E984 reads it). */
 extern UnkStruct_8002AD58 *D_8009F374;
-extern UnkStruct_8006F898 D_8009F378;
 extern UnkStruct_8009AF3C D_8009AF3C;
 /* The player's streak (func_800596C4) and the textures it picks from. */
 extern UnkStruct_80014C64 D_8009AF78;
@@ -420,18 +419,18 @@ void func_8005C0C0(UnkStruct_8003BE2C *pool, s32 dt);
 UnkStruct_8005CA04 *func_8005CB80(UnkStruct_8003BE2C *pool, UnkStruct_8002AD58 *actor);
 /* (a kind 0x57 object's; message 4 returns an SVECTOR *, D_8009F7F0) */
 s32 func_8005B934(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3);
-void func_8005BDE4(UnkStruct_8002AD58 *owner, s32 arg1, UnkStruct_8002AD58 *target, UnkStruct_8003CF6C *model, u8 index,
+void func_8005BDE4(UnkStruct_8002AD58 *owner, UnkStruct_8002AD58 *arg1, UnkStruct_8002AD58 *target, UnkStruct_8003CF6C *model, s8 index,
                    UnkStruct_800607B8 *def);
 void func_8005C048(UnkStruct_8002AD58 *actor, UnkStruct_800607B8 *def);
 /* Every 5 frames: node's object (its unk1E) at pos. */
 void func_8005C184(UnkStruct_80044610 *pos, s32 arg1, UnkStruct_8005CA04 *node);
 u8 func_8005C2C8(UnkStruct_8005CA04 *node, s32 value);
-void func_8005CBCC(UnkStruct_8002AD58 *owner, s32 arg1, UnkStruct_8002AD58 *target, UnkStruct_8003CF6C *model, s8 index,
+void func_8005CBCC(UnkStruct_8002AD58 *owner, UnkStruct_8002AD58 *arg1, UnkStruct_8002AD58 *target, UnkStruct_8003CF6C *model, s8 index,
                    UnkStruct_800607B8 *def);
 void func_8005C344(UnkStruct_8003C14C *made, UnkStruct_8005CA04 *node);
 s32 func_8005CA04(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3);
 void func_8005CEA8(UnkStruct_8005CEA8 *spark);
-s32 func_8005CED4(UnkStruct_8005D3FC *shield, UnkStruct_80044610 *out, UnkStruct_8002AD58 *actor);
+u8 func_8005CED4(UnkStruct_8005D3FC *shield, UnkStruct_80044610 *out, UnkStruct_8002AD58 *actor);
 void func_8005D060(UnkStruct_8005D3FC *shield, UnkStruct_8005CEA8 *spark);
 UnkStruct_8005D3FC *func_8005D3FC(UnkStruct_8002AD58 *actor, s32 which);
 u8 func_8005D690(UnkStruct_8002AD58 *actor, UnkStruct_800607B8 *def, UnkStruct_80060838 *arg2);
@@ -446,17 +445,17 @@ void func_8005E2A0(UnkStruct_80044610 *from, UnkStruct_80044610 *out, s32 speed,
 /* The velocity (into *out) that throws something from `from` to `to`:
    speed / 300 of it. */
 void func_8005E624(s32 speed, UnkStruct_80044610 *out, UnkStruct_80044610 *from, UnkStruct_80044610 *to, s32 gravity);
-void func_8005E47C(UnkStruct_800607B8 *def, UnkStruct_80019CA0 *chunks, UnkStruct_80044610 *pos,
+UnkStruct_8002AD58 *func_8005E47C(UnkStruct_800607B8 *def, UnkStruct_80019CA0 *chunks, UnkStruct_80044610 *pos,
                    UnkStruct_80044610 *dir, UnkStruct_8002AD58 *owner, UnkStruct_8002AD58 *target, s32 flags,
                    u8 arg7, u8 arg8, s16 arg9, u8 arg10, s32 arg11);
-void func_8005E9E4(s8 arg0, UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
-                   UnkStruct_8002AD58 *owner, s32 arg5, UnkStruct_80044610 *to, s32 flags, s32 arg8);
-void func_8005EB74(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
-                   UnkStruct_8002AD58 *owner, s32 arg4, s32 arg5, s32 flags);
-void func_8005ECB8(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
+UnkStruct_8002AD58 *func_8005E9E4(u8 arg0, UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
+                   UnkStruct_8002AD58 *owner, UnkStruct_8002AD58 *target, UnkStruct_80044610 *to, s32 flags, s32 arg8);
+UnkStruct_8002AD58 *func_8005EB74(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
+                   UnkStruct_8002AD58 *owner, UnkStruct_8002AD58 *target, UnkStruct_80044610 *to, s32 flags);
+UnkStruct_8002AD58 *func_8005ECB8(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
                    UnkStruct_8002AD58 *owner, s32 flags);
 /* `aimed` 0: along the owner's unk78 if it moves, else dir times def's unk6 */
-void func_8005EE04(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
+UnkStruct_8002AD58 *func_8005EE04(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
                    UnkStruct_8002AD58 *owner, UnkStruct_80044610 *dir, u8 aimed, s32 flags);
 /* (2FD70's func_8003F570, each frame.) */
 void func_8005E0AC(s32 dt);
@@ -466,6 +465,10 @@ void func_8005E160(UnkStruct_80044610 *pos);
 void func_8005E1BC(void);
 /* Frees them (2FD70's func_8003F854). */
 void func_8005E22C(void);
+/* A shot that hits at once: `damage` to the target, or to nothing if it is
+   too far or something is between; an arc shows it (kind 0xB). */
+void func_8005F018(UnkStruct_800600E8 *arg0, UnkStruct_8002AD58 *actor, UnkStruct_80044610 *from,
+                   UnkStruct_8002AD58 *target, u8 damage);
 u8 func_8005F6E8(UnkStruct_800600E8 *arg0, UnkStruct_8002AD58 *actor, UnkStruct_8002AD58 *other, u8 arg3);
 /* (3D084's func_8004D598, for an actor with 0x10000000 in its unk24.) */
 s32 func_8005FF70(s32 key);

@@ -213,8 +213,8 @@ SIZE_CHECK(UnkStruct_8007377C, 0x2C);
    func_80074024 makes the object): an arc from the object (func_80073BBC). */
 typedef struct UnkStruct_80073F88 {
     UnkStruct_8003C2A4 unk0;
-    u8 unk34[2];
-    u16 unk36; /* the arc's segments */
+    s16 unk34; /* (x 16) how far from its target it ends; negative: by the target's size (48F14's func_8005F018) */
+    u16 unk36; /* the arc's segments (48F14's func_8005F018 reads it and unk38 signed) */
     u16 unk38; /* its strands */
     u8 unk3A;
     u8 unk3B; /* its colour */
@@ -250,7 +250,7 @@ void func_8006EDF0(void);
 u8 func_8006EE14(UnkStruct_8006EEF8 *beam, s32 dt);
 void func_8006EEF8(UnkStruct_8006EEF8 *beam, s32 length, s16 width, s32 speed, u32 colour, UnkStruct_80044610 *from,
                    UnkStruct_80044610 *to);
-s32 func_8006F0E8(s32 length, s16 width, s32 speed, u32 colour, UnkStruct_80044610 *from, UnkStruct_80044610 *to);
+u8 func_8006F0E8(s32 length, s16 width, s32 speed, u32 colour, UnkStruct_80044610 *from, UnkStruct_80044610 *to);
 void func_8006F170(s32 dt);
 void func_8006F21C(SVECTOR a, SVECTOR b, s32 dx, s32 dy, u32 c0, u32 c3, s16 z);
 void func_8006F310(UnkStruct_8006EEF8 *beam, UnkStruct_80044610 *pos);
