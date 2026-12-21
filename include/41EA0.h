@@ -35,6 +35,23 @@ typedef struct UnkStruct_80056634 {
 } UnkStruct_80056634;
 SIZE_CHECK(UnkStruct_80056634, 0x120); /* (the part known) */
 
+/* Field by field, not as a struct. */
+#define COPY_ROTATION(dst, src)                 \
+    (dst).unk0[0].unk0 = (src).unk0[0].unk0; \
+    (dst).unk0[0].unk4 = (src).unk0[0].unk4; \
+    (dst).unk0[0].unk8 = (src).unk0[0].unk8; \
+    (dst).unk0[1].unk0 = (src).unk0[1].unk0; \
+    (dst).unk0[1].unk4 = (src).unk0[1].unk4; \
+    (dst).unk0[1].unk8 = (src).unk0[1].unk8; \
+    (dst).unk0[2].unk0 = (src).unk0[2].unk0; \
+    (dst).unk0[2].unk4 = (src).unk0[2].unk4; \
+    (dst).unk0[2].unk8 = (src).unk0[2].unk8
+#define COPY_MATRIX(dst, src)                    \
+    COPY_ROTATION((dst).unk0, (src).unk0);    \
+    (dst).unk24.unk0 = (src).unk24.unk0;     \
+    (dst).unk24.unk4 = (src).unk24.unk4;     \
+    (dst).unk24.unk8 = (src).unk24.unk8
+
 /* An entry of D_8009AD08 (func_8005678C), 0x14 bytes. */
 typedef struct UnkStruct_8009AD08 {
     s16 unk0; /* an angle, from the player's unkB0 */
@@ -44,6 +61,17 @@ typedef struct UnkStruct_8009AD08 {
 } UnkStruct_8009AD08;
 SIZE_CHECK(UnkStruct_8009AD08, 0x14);
 
+/* How a view follows a player (UnkStruct_800471C4's unkA4). */
+typedef struct UnkStruct_8009AEC4 {
+    s8 *unk0; /* its places: entries of D_8009AD08, -1 the end; [1] is the
+                 one it takes, from [2] on the others it tries */
+    s32 unk4; /* flags: 1, unkA8 goes up to 0x100; 2, a fixed heading; 4, it
+                 looks for a place in sight; 8, unkA8 goes up to 300
+                 (func_800569EC) */
+} UnkStruct_8009AEC4;
+SIZE_CHECK(UnkStruct_8009AEC4, 8);
+
+extern UnkStruct_8009AEC4 D_8009AEC4[];
 extern UnkStruct_8009AD08 D_8009AD08[]; /* (in 4214's .data; its owner not known) */
 
 /* (A common in 4214's .bss that only 41EA0 uses.) */
@@ -54,13 +82,24 @@ void func_800518A8(UnkStruct_8003CF6C *model, UnkStruct_800518A8 *arg1, s32 arg2
 void func_80051AC8(UnkStruct_80047088 *obj, s32 arg1);
 void func_80051AF8(UnkStruct_80047088 *obj);
 void func_80051C50(UnkStruct_80047088 *obj, s32 rx, UnkStruct_80044610 *pos, UnkStruct_800188D0 *m);
+void func_80051CC4(UnkStruct_80047088 *obj, UnkStruct_80044610 *pos, s32 arg2, UnkStruct_800175F8 *box,
+                   UnkStruct_8009AA38 *m, UnkStruct_800188D0 *inv, s32 flags);
+void func_80051EB8(UnkStruct_80047088 *obj, UnkStruct_8003CF6C *other, s32 hits, s32 flags);
+s32 func_80052098(UnkStruct_80047088 *obj, UnkStruct_8003CF6C *model, UnkStruct_8003CF6C *other,
+                  UnkStruct_8002AD58 *actor);
+s32 func_8005220C(UnkStruct_80047088 *obj);
 s32 func_80052410(UnkStruct_80047088 *obj, UnkStruct_80044610 *corners, UnkStruct_80044610 *out);
+s32 func_80052550(UnkStruct_80047088 *obj, UnkStruct_80044610 *move);
+void func_80052708(UnkStruct_80047088 *obj, s32 twice);
 void func_80052960(UnkStruct_8003CF6C *model, UnkStruct_8009AA38 *a, UnkStruct_8009AA38 *b);
 void func_80052D7C(UnkStruct_80052D7C *obj);
 void func_80052E28(UnkStruct_80047088 *obj);
+s32 func_80052F54(UnkStruct_80047088 *obj, s32 speed);
+void func_80053514(UnkStruct_80047088 *obj, UnkStruct_8002AD58 *on);
 void func_800536B4(s32 *arg0, s32 *arg1);
 void func_80053730(UnkStruct_80047088 *obj, UnkStruct_80044610 *arg1);
 void func_800537D0(UnkStruct_80047088 *obj, s32 speed, s32 side, UnkStruct_80044610 *out, s32 diag);
+u8 func_800538C8(UnkStruct_800471C4 *p, u32 *buttons, s32 *y, s32 *x);
 void func_80055E10(UnkStruct_80047088 *obj);
 s32 func_80055EE8(UnkStruct_80044610 *from, UnkStruct_80044610 *to);
 s32 func_8005605C(s32 from, s32 to, s32 n);
@@ -74,6 +113,8 @@ s32 func_80056870(UnkStruct_80047088 *obj);
 void func_80056924(void);
 u8 func_80056994(UnkStruct_800471C4 *arg0, s32 dt);
 void func_80057358(UnkStruct_80047088 *obj, s32 arg1);
+void func_800573A4(UnkStruct_800573A4 *def, UnkStruct_80047088 *obj);
+void func_800576A8(u32 *buttons, s32 port);
 void func_8005780C(u32 buttons, UnkStruct_8005780C *action);
 void func_80057864(void);
 s32 func_800578B4(s32 msg, UnkStruct_8002AD58 *actor, uintptr_t arg2, s32 arg3);

@@ -295,7 +295,7 @@ void func_80013AF0(UnkStruct_8003CF6C *inst, UnkStruct_8003CDAC *model, s32 flag
     if (flags & 0x10000) {
         inst->unk4A |= 4;
     }
-    if (model != NULL && (model->unkC >> 30) & 1) {
+    if (model != NULL && (model->unkC.unk0 >> 30) & 1) {
         inst->unk4A |= 0x40;
     }
 }
@@ -362,7 +362,7 @@ s32 func_80013F08(UnkStruct_8003CF6C *inst) {
 
     model = inst->unk0;
     frame = 0;
-    if (!((model->unkC >> 25) & 1)) {
+    if (!((model->unkC.unk0 >> 25) & 1)) {
         frame = inst->unk48;
     }
     func_800178DC(&inst->unk4, D_800A0300);
@@ -373,7 +373,7 @@ s32 func_80013F08(UnkStruct_8003CF6C *inst) {
     }
     clip = D_8009F57C;
     screen = D_8009F578;
-    if ((model->unkC >> 25) & 1) {
+    if ((model->unkC.unk0 >> 25) & 1) {
         part = model->unk14;
         D_8009F570 = D_8009FAE0;
         v = model->unk1C->unk4[0]->unk4;
@@ -544,7 +544,7 @@ void func_80016A64(UnkStruct_8003CF6C *inst, s32 arg1, s32 groups) {
     normals = D_8009F570;
     colours = model->unk28;
     poly = model->unk24->unk4;
-    if (!((model->unkC >> 25) & 1)) {
+    if (!((model->unkC.unk0 >> 25) & 1)) {
         n = inst->unk48;
     }
     flags = inst->unk4A;
@@ -562,7 +562,7 @@ void func_80016A64(UnkStruct_8003CF6C *inst, s32 arg1, s32 groups) {
         ctx.unk24 = D_800A8EA4;
         ctx.unk18.unk8 >>= 2;
         ctx.unk18.unk0 >>= 2;
-        ctx.unk15 = (model->unkC >> 28) & 2;
+        ctx.unk15 = (model->unkC.unk0 >> 28) & 2;
         ctx.unk18.unk4 >>= 2;
     }
     ctx.unk14 = arg1;
@@ -670,7 +670,7 @@ void func_80017058(UnkStruct_8003CF6C *inst, u32 *mask, s32 groups) {
     normals = D_8009F570;
     colours = model->unk28;
     poly = model->unk24->unk4;
-    if (!((model->unkC >> 25) & 1)) {
+    if (!((model->unkC.unk0 >> 25) & 1)) {
         n = inst->unk48;
     }
     flags = inst->unk4A;
@@ -688,7 +688,7 @@ void func_80017058(UnkStruct_8003CF6C *inst, u32 *mask, s32 groups) {
         ctx.unk24 = D_800A8EA4;
         ctx.unk18.unk8 >>= 2;
         ctx.unk18.unk0 >>= 2;
-        ctx.unk15 = (model->unkC >> 28) & 2;
+        ctx.unk15 = (model->unkC.unk0 >> 28) & 2;
         ctx.unk18.unk4 >>= 2;
     }
     ctx.unk14 = 0;
@@ -745,7 +745,7 @@ void func_80017668(UnkStruct_8003CF6C *inst, s32 i, UnkStruct_80044610 *out) {
     u8 j;
 
     model = inst->unk0;
-    if ((model->unkC >> 25) & 1) {
+    if ((model->unkC.unk0 >> 25) & 1) {
         verts = model->unk38;
         v = verts->unk4;
         v += inst->unk48 * verts->unk0;

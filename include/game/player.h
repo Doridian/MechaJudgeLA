@@ -85,8 +85,8 @@ typedef struct UnkStruct_800471C4 {
     u8 unk70[0x14];
     s16 unk84[3]; /* (48F14's func_8005D8F4 counts them down) */
     s16 unk8A[3]; /* above 0: 48F14's shield is the stronger kind (func_8005D3FC) */
-    s32 unk90[3]; /* D_8009FA94's unk28, three of the six per player (func_800573A4) */
-    u8 unk9C[4];
+    u8 unk90[3]; /* D_8009FA94's unk28, three of the six per player (func_800573A4) */
+    u8 unk93[0xD];
     s16 unkA0;
     s16 unkA2; /* counted down (func_800569EC); 0 to 0x1C2 as it is hit (func_80058210) */
     u8 unkA4; /* how the view follows it: the index in D_8009AEC4, and of the

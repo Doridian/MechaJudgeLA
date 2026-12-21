@@ -154,8 +154,25 @@ SIZE_CHECK(UnkStruct_8003A960, 0x10);
    func_8003CE30 and func_8003D0F0 look its points up in it: the part
    known. */
 typedef struct UnkStruct_8003CDAC {
-    u8 unk0[0xC];
-    u32 unkC; /* flags: bit 25, the points are unk38's */
+    s32 unk0;
+    s32 unk4;
+    s32 unk8;
+    union {
+        u32 unk0; /* flags: bit 25, the points are unk38's */
+        struct { /* (41EA0's func_800516A0 sets them one by one) */
+            u16 unk0; /* how many frames */
+            u32 unk2_0 : 4;
+            u32 unk2_4 : 4;
+            u32 unk3_0 : 1;
+            u32 unk3_1 : 1;
+            u32 unk3_2 : 1;
+            u32 unk3_3 : 1;
+            u32 unk3_4 : 1;
+            u32 unk3_5 : 1;
+            u32 unk3_6 : 1;
+            u32 unk3_7 : 1;
+        } unk1;
+    } unkC;
     struct UnkStruct_80044988 *unk10; /* its animations (34DB0's func_80044988) */
     UnkStruct_8003A90C *unk14; /* its groups of faces (func_8003A960) */
     s16 *unk18; /* the groups' values; a model's unk48 is where its frame's start (func_8003AA94) */
