@@ -2024,26 +2024,26 @@ void func_80055E10(UnkStruct_80047088 *obj) {
     }
 }
 
-#ifdef NON_MATCHING
-/* 75 differing words (us 75, eu 75, de 75): the middle point through a pointer to the first */
 s32 func_80055EE8(UnkStruct_80044610 *from, UnkStruct_80044610 *to) {
     UnkStruct_80044610 a;
     UnkStruct_80044610 b;
     UnkStruct_80044610 c;
     UnkStruct_80044610 mid;
+    UnkStruct_80044610 *p;
     s32 r;
 
     a = *from;
     b = *to;
-    mid.unk0 = (a.unk0 + b.unk0) >> 1;
-    mid.unk4 = (a.unk4 + b.unk4) >> 1;
-    mid.unk8 = (a.unk8 + b.unk8) >> 1;
-    if (a.unk4 < 0x8000 && mid.unk4 > 0x8000) {
+    p = &a;
+    mid.unk0 = (p->unk0 + b.unk0) >> 1;
+    mid.unk4 = (p->unk4 + b.unk4) >> 1;
+    mid.unk8 = (p->unk8 + b.unk8) >> 1;
+    if (p->unk4 < 0x8000 && mid.unk4 > 0x8000) {
         do {
             b = mid;
-            mid.unk0 = (a.unk0 + b.unk0) >> 1;
-            mid.unk4 = (a.unk4 + b.unk4) >> 1;
-            mid.unk8 = (a.unk8 + b.unk8) >> 1;
+    mid.unk0 = (p->unk0 + b.unk0) >> 1;
+    mid.unk4 = (p->unk4 + b.unk4) >> 1;
+    mid.unk8 = (p->unk8 + b.unk8) >> 1;
         } while (mid.unk4 > 0x8000);
     }
     r = func_800684AC(&b, &a, &c, 0, 1);
@@ -2055,9 +2055,6 @@ s32 func_80055EE8(UnkStruct_80044610 *from, UnkStruct_80044610 *to) {
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/41EA0", func_80055EE8);
-#endif
 
 s32 func_8005605C(s32 from, s32 to, s32 n) {
     s32 d;
