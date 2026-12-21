@@ -425,7 +425,7 @@ s32 func_80052098(UnkStruct_80047088 *obj, UnkStruct_8003CF6C *model, UnkStruct_
     }
     if (a + (b >> 2) - (b >> 6) - (((s16) model->unk46 + (s16) other->unk46) << 4) < 0
         && (((dy >> 31) + dy) ^ (dy >> 31)) - (((s16) model->unk44 + (s16) other->unk44) << 4) < 0) {
-        hits = func_80061CAC(model, other, a, dy);
+        hits = func_80061CAC(model, other);
         if (hits != 0) {
             func_80058378(obj, (s16) actor->unk1A, actor->unk8);
             func_80051EB8(obj, other, hits, flags);

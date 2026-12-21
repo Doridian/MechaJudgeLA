@@ -14,6 +14,7 @@
 #include "4214.h"
 #include "41EA0.h"
 #include "48F14.h"
+#include "51FD8.h"
 #include "550BC.h"
 #include "5A31C.h"
 #include "5F2F0.h"
@@ -1203,12 +1204,12 @@ void func_8004EC74(void) {
     }
 }
 
-void func_8004ED18(s32 arg1, s32 arg2, s32 arg3) {
+void func_8004ED18(UnkStruct_800A3190 *from, UnkStruct_800A3190 *to, s32 player) {
     UnkStruct_8002AD58 *actor;
 
     for (actor = D_8009FA40; actor != NULL; actor = actor->unk0) {
         if (actor->unk8 > 0 && actor->unk23 != 0 && !(actor->unk24 & 0x30) && actor->unk28.unk0 != NULL) {
-            func_80065834(actor, arg1, arg2, arg3);
+            func_80065834(actor, from, to, player);
         }
     }
 }
