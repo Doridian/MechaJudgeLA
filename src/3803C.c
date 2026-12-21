@@ -464,12 +464,11 @@ void func_80048A14(UnkStruct_80048A14 *data, UnkStruct_80048A14 *block) {
 INCLUDE_ASM("asm/nonmatchings/3803C", func_80048A14);
 #endif
 
-#ifdef NON_MATCHING
-/* 63 differing words (us 63, eu 63, de 63): the loads around the first LoadImage in another order */
 void func_80048BF8(s32 index) {
     RECT rect;
     RECT clut;
     s16 h;
+    u8 *pixels;
     UnkStruct_80048BF8 *image;
     s32 size;
     s32 i;
@@ -484,11 +483,12 @@ void func_80048BF8(s32 index) {
             D_800A1970[index] = D_8009F76A;
             h = image->unk6;
             rect.x = 0x380;
+            pixels = image->unk10;
             rect.y = D_800A1970[index] + 0x100;
             D_8009F76A += h;
             rect.w = image->unk4 / 4;
             rect.h = image->unk6;
-            LoadImage(&rect, (u32 *) image->unk10);
+            LoadImage(&rect, (u32 *) pixels);
             DrawSync(0);
             D_800A1940[index] = getTPage(0, 0, 0x380, D_800A1970[index] + 0x100);
             if (index == 0) {
@@ -503,9 +503,6 @@ void func_80048BF8(s32 index) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/3803C", func_80048BF8);
-#endif
 
 void func_80048DEC(void) {
     if (D_8009F76C == 0 && D_8009F364 == 1) {
