@@ -1,5 +1,7 @@
 #include "common.h"
+#include "game/fixed.h"
 #include "game/object.h"
+#include "14FA8.h"
 #include "2B10C.h"
 #include "2FD70.h"
 #include "30BD0.h"
@@ -8,6 +10,7 @@
 #include "3B290.h"
 #include "3D084.h"
 #include "4214.h"
+#include "48F14.h"
 #include "550BC.h"
 #include "5CCC4.h"
 #include "5F2F0.h"
@@ -20,6 +23,7 @@
    so that they are reached through $gp, as the original does. */
 UnkStruct_8003FD74 *D_8009F30C;
 s32 D_8009F310; /* which of D_800A7040's tables */
+UnkStruct_8003C14C *D_8009F314; /* the objects func_8003E984 made */
 u8 D_8009F31C; /* 1 while func_8003BAE4 runs */
 UnkStruct_8003C980 *D_8009F320;
 
@@ -1322,9 +1326,444 @@ UnkStruct_8009AA38 *func_8003D9F8(UnkStruct_8003CF6C *model, u16 flags, s8 arg2,
     return m;
 }
 
-INCLUDE_ASM("asm/nonmatchings/2B10C", func_8003DB70);
+/* An object's size by its record's kind (its unk12): func_8003DB70. */
+static inline void func_8003DB70_size(UnkStruct_8003C2A4 *record, s16 *out) {
+    switch (record->unk4) {
+        case 0x5C:
+            *out = ((UnkStruct_8003C590 *) record)->unk4C;
+            break;
+        case 0x5D:
+            *out = ((UnkStruct_80040DCC *) record)->unk36;
+            break;
+        case 0x5E:
+            *out = (s8) ((UnkStruct_80044770 *) record)->unk50;
+            break;
+        case 0x57:
+        case 0x58:
+        case 0x59:
+            *out = ((UnkStruct_800703A8 *) record)->unk34;
+            break;
+        default:
+            *out = 0;
+            break;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/2B10C", func_8003E984);
+/* How far from its place the record puts it: unk1C along the direction
+   unk18 and unk1A give (below 0: a random angle up to minus it). */
+static inline u8 func_8003DB70_offset(UnkStruct_8003C2A4 *record, UnkStruct_80044610 *out) {
+    UnkStruct_800188D0 m;
+    s16 a;
+    s16 b;
+
+    if (record->unk1C != 0) {
+        if (record->unk18 < 0) {
+            a = (u32) func_80019668() % (u32) -record->unk18;
+        } else {
+            a = record->unk18;
+        }
+        if (record->unk1A < 0) {
+            b = (u32) func_80019668() % (u32) -record->unk1A;
+        } else {
+            b = record->unk1A;
+        }
+        func_800188D0(a, -b, 0, &m);
+        out->unk0 = ((m.unk0[2].unk0 >> 4) * record->unk1C) >> 8;
+        out->unk4 = ((m.unk0[2].unk4 >> 4) * record->unk1C) >> 8;
+        out->unk8 = ((m.unk0[2].unk8 >> 4) * record->unk1C) >> 8;
+        return 1;
+    }
+    return 0;
+}
+
+/* The way it faces, for the kinds whose records say (0: they don't). */
+static inline u8 func_8003DB70_turn(UnkStruct_8003C2A4 *record, UnkStruct_800188D0 *out) {
+    s16 a;
+    s16 b;
+
+    switch (record->unk4) {
+        case 0x5C:
+            a = ((UnkStruct_8003C590 *) record)->unk3C;
+            b = ((UnkStruct_8003C590 *) record)->unk3E;
+            break;
+        case 0x5E:
+            a = ((UnkStruct_80044770 *) record)->unk48;
+            b = ((UnkStruct_80044770 *) record)->unk4A;
+            break;
+        default:
+            return 0;
+    }
+    if (a < 0) {
+        a = (u32) func_80019668() % (u32) -a;
+    }
+    if (b < 0) {
+        b = (u32) func_80019668() % (u32) -b;
+    }
+    if (a == 0 && b == 0x400) {
+        return 0;
+    }
+    func_800188D0(a, 0x400 - b, 0, out);
+    return 1;
+}
+
+void func_8003DB70(UnkStruct_8003C2A4 *record, UnkStruct_8003C14C *obj, UnkStruct_8003C980 *g, UnkStruct_8003D680 *arg3,
+                   UnkStruct_8009AA38 *m, s16 *radius, s8 *point) {
+    UnkStruct_80044610 off;
+    if (obj != NULL && (record->unk32 & 8)) {
+        m->unk0.unk0[0].unk0 = obj->unk34.unk0.unk0[0].unk0;
+        m->unk0.unk0[0].unk4 = obj->unk34.unk0.unk0[0].unk4;
+        m->unk0.unk0[0].unk8 = obj->unk34.unk0.unk0[0].unk8;
+        m->unk0.unk0[1].unk0 = obj->unk34.unk0.unk0[1].unk0;
+        m->unk0.unk0[1].unk4 = obj->unk34.unk0.unk0[1].unk4;
+        m->unk0.unk0[1].unk8 = obj->unk34.unk0.unk0[1].unk8;
+        m->unk0.unk0[2].unk0 = obj->unk34.unk0.unk0[2].unk0;
+        m->unk0.unk0[2].unk4 = obj->unk34.unk0.unk0[2].unk4;
+        m->unk0.unk0[2].unk8 = obj->unk34.unk0.unk0[2].unk8;
+        m->unk24.unk0 = obj->unk34.unk24.unk0;
+        m->unk24.unk4 = obj->unk34.unk24.unk4;
+        m->unk24.unk8 = obj->unk34.unk24.unk8;
+        *radius = obj->unk12;
+        return;
+    }
+    if (arg3 != NULL) {
+        if (arg3->unk49 & 1) {
+            *radius = arg3->unk0 >> 4;
+        } else {
+            func_8003DB70_size(record, radius);
+        }
+        if (arg3->unk49 & 0x20) {
+            *point = arg3->unk48;
+        } else if ((s8) record->unk1E != -1) {
+            *point = record->unk1E;
+        } else if (obj != NULL) {
+            *point = obj->unkE;
+        } else {
+            *point = -1;
+        }
+    } else {
+        func_8003DB70_size(record, radius);
+        *point = record->unk1E;
+    }
+    if (*radius == 0) {
+        *radius = g->unk3C;
+    } else if (*radius < 0) {
+        *radius = g != NULL ? (g->unk3C * -*radius) >> 12 : 0x100;
+    }
+    if (g != NULL) {
+        UnkStruct_800188D0 rot;
+        UnkStruct_8003CF6C *model;
+
+        model = g->unk34;
+        if (model != NULL) {
+            func_8003D0F0(model, *point, (record->unk32 & 0x80) && !((model->unk0->unkC.unk0 >> 25) & 1), &m->unk24);
+            if (func_8003DB70_offset(record, &off)) {
+                m->unk24.unk0 += off.unk0;
+                m->unk24.unk4 += off.unk4;
+                m->unk24.unk8 += off.unk8;
+            }
+            if (!(record->unk32 & 0x100)) {
+                if (record->unk32 & 4) {
+                    func_80010820(&model->unk4.unk0);
+                    func_8001006C(&m->unk24, &m->unk24, 1);
+                    m->unk24.unk0 += model->unk4.unk24.unk0;
+                    m->unk24.unk4 += model->unk4.unk24.unk4;
+                    m->unk24.unk8 += model->unk4.unk24.unk8;
+                    if (func_8003DB70_turn(record, &rot)) {
+                        func_80010820(&g->unk34->unk4.unk0);
+                        func_8001006C(rot.unk0, m->unk0.unk0, 3);
+                    } else {
+                        m->unk0.unk0[0].unk0 = g->unk34->unk4.unk0.unk0[0].unk0;
+                        m->unk0.unk0[0].unk4 = g->unk34->unk4.unk0.unk0[0].unk4;
+                        m->unk0.unk0[0].unk8 = g->unk34->unk4.unk0.unk0[0].unk8;
+                        m->unk0.unk0[1].unk0 = g->unk34->unk4.unk0.unk0[1].unk0;
+                        m->unk0.unk0[1].unk4 = g->unk34->unk4.unk0.unk0[1].unk4;
+                        m->unk0.unk0[1].unk8 = g->unk34->unk4.unk0.unk0[1].unk8;
+                        m->unk0.unk0[2].unk0 = g->unk34->unk4.unk0.unk0[2].unk0;
+                        m->unk0.unk0[2].unk4 = g->unk34->unk4.unk0.unk0[2].unk4;
+                        m->unk0.unk0[2].unk8 = g->unk34->unk4.unk0.unk0[2].unk8;
+                    }
+                    return;
+                }
+                m->unk24.unk0 += model->unk4.unk24.unk0;
+                m->unk24.unk4 += model->unk4.unk24.unk4;
+                m->unk24.unk8 += model->unk4.unk24.unk8;
+            }
+        } else {
+            if (record == NULL || !(record->unk32 & 1)) {
+                if (record->unk32 & 0x100) {
+                    if (func_8003DB70_offset(record, &m->unk24) != 1) {
+                        m->unk24.unk0 = 0;
+                        m->unk24.unk4 = 0;
+                        m->unk24.unk8 = 0;
+                    }
+                } else if (func_8003DB70_offset(record, &off)) {
+                    m->unk24.unk0 = g->unk4.unk0.unk24.unk0 + off.unk0;
+                    m->unk24.unk4 = g->unk4.unk0.unk24.unk4 + off.unk4;
+                    m->unk24.unk8 = g->unk4.unk0.unk24.unk8 + off.unk8;
+                } else {
+                    m->unk24 = g->unk4.unk0.unk24;
+                }
+            } else {
+                m->unk24 = g->unk4.unk0.unk24;
+            }
+            if (record->unk32 & 0x104) {
+                if (func_8003DB70_turn(record, &rot)) {
+                    func_80010820(&g->unk4.unk0.unk0);
+                    func_8001006C(rot.unk0, m->unk0.unk0, 3);
+                } else {
+                    m->unk0.unk0[0].unk0 = g->unk4.unk0.unk0.unk0[0].unk0;
+                    m->unk0.unk0[0].unk4 = g->unk4.unk0.unk0.unk0[0].unk4;
+                    m->unk0.unk0[0].unk8 = g->unk4.unk0.unk0.unk0[0].unk8;
+                    m->unk0.unk0[1].unk0 = g->unk4.unk0.unk0.unk0[1].unk0;
+                    m->unk0.unk0[1].unk4 = g->unk4.unk0.unk0.unk0[1].unk4;
+                    m->unk0.unk0[1].unk8 = g->unk4.unk0.unk0.unk0[1].unk8;
+                    m->unk0.unk0[2].unk0 = g->unk4.unk0.unk0.unk0[2].unk0;
+                    m->unk0.unk0[2].unk4 = g->unk4.unk0.unk0.unk0[2].unk4;
+                    m->unk0.unk0[2].unk8 = g->unk4.unk0.unk0.unk0[2].unk8;
+                }
+                return;
+            }
+        }
+    } else {
+        goto place; /* (a goto: the block comes after the end in the original) */
+    }
+turn:
+    if (func_8003DB70_turn(record, &m->unk0) != 1) {
+        m->unk0.unk0[0].unk0 = D_8009AA38.unk0.unk0[0].unk0;
+        m->unk0.unk0[0].unk4 = D_8009AA38.unk0.unk0[0].unk4;
+        m->unk0.unk0[0].unk8 = D_8009AA38.unk0.unk0[0].unk8;
+        m->unk0.unk0[1].unk0 = D_8009AA38.unk0.unk0[1].unk0;
+        m->unk0.unk0[1].unk4 = D_8009AA38.unk0.unk0[1].unk4;
+        m->unk0.unk0[1].unk8 = D_8009AA38.unk0.unk0[1].unk8;
+        m->unk0.unk0[2].unk0 = D_8009AA38.unk0.unk0[2].unk0;
+        m->unk0.unk0[2].unk4 = D_8009AA38.unk0.unk0[2].unk4;
+        m->unk0.unk0[2].unk8 = D_8009AA38.unk0.unk0[2].unk8;
+    }
+    return;
+place:
+    if (arg3 != NULL && (arg3->unk49 & 4)) {
+        m->unk24 = arg3->unk10;
+    } else if (func_8003DB70_offset(record, &m->unk24) != 1) {
+        m->unk24.unk0 = 0;
+        m->unk24.unk4 = 0;
+        m->unk24.unk8 = 0;
+    }
+    goto turn;
+}
+
+
+UnkStruct_8003C14C *func_8003E984(UnkStruct_8003C980 *g, UnkStruct_8003C14C *obj, u8 index, UnkStruct_8003D680 *arg3,
+                                  s32 table) {
+    UnkStruct_8009AA38 m;
+    struct {
+        s16 radius;
+        s8 point;
+    } at;
+    UnkStruct_80044610 d;
+    UnkStruct_80044610 eye;
+    UnkStruct_80044610 d0;
+    UnkStruct_80044610 e0;
+    UnkStruct_80044610 e1;
+    UnkStruct_8003C2A4 *record;
+    UnkStruct_8003CF6C *model;
+    UnkStruct_8009AA38 *mat;
+    UnkStruct_8003C14C *made;
+    u8 near;
+    s32 i;
+    UnkStruct_8003C14C *kind;
+    s32 power;
+    s32 l0;
+    s32 l1;
+
+    record = D_800A7040[table][index];
+    if (record != NULL) {
+        model = NULL;
+        if (g != NULL) {
+            model = g->unk34;
+        }
+        func_8003DB70(record, obj, g, arg3, &m, &at.radius, &at.point);
+        mat = func_8003D9F8(model, record->unk32, record->unk1E, 0, g, &m);
+        if (!(func_8003B3D8(index, table)->unk0.unk0 & 5)) {
+            near = 0;
+            for (i = 0; i < D_8009FA0C; i++) {
+                func_80069580(i, &eye);
+                d.unk0 = mat->unk24.unk0 - eye.unk0;
+                d.unk4 = mat->unk24.unk4 - eye.unk4;
+                d.unk8 = mat->unk24.unk8 - eye.unk8;
+                if (func_8001A100(&d) <= 0x1FFFF) {
+                    near = 1;
+                }
+            }
+            if (!near) {
+                return NULL;
+            }
+        }
+        switch (record->unk4) {
+            case 0x5D:
+                kind = &func_80040E60((UnkStruct_80040DCC *) record)->unk0;
+                break;
+            case 0x59:
+                kind = &func_8007043C((UnkStruct_800703A8 *) record)->unk0;
+                break;
+            case 0x5C:
+                kind = &func_8006EB80((UnkStruct_8003C590 *) record)->unk0;
+                break;
+            case 0x5E:
+                kind = &func_800447F0(record)->unk0;
+                break;
+            case 0x5A:
+                kind = func_8004C920((UnkStruct_8004C920 *) record);
+                break;
+            case 0x57:
+                kind = &func_800762B0((UnkStruct_800767E4 *) record)->unk0;
+                break;
+            case 0x58:
+                kind = &func_80074024((UnkStruct_80073F88 *) record)->unk0;
+                break;
+            default:
+                kind = NULL;
+                break;
+        }
+        made = kind;
+        if (made == NULL) {
+            return NULL;
+        }
+        made->unk20 = record;
+        func_8003B3F8(made, index, table);
+        if (table == 1) {
+            made->unk10 |= 2;
+        }
+        made->unk1C = g;
+        if (g != NULL) {
+            g->unk3A++;
+            if (!(made->unk10 & 4)) {
+                g->unk3E++;
+            }
+        }
+        if (model != NULL && !func_8003CDAC(model, at.point)) {
+            at.point = -1;
+        }
+        made->unkE = at.point;
+        made->unk34.unk0.unk0[0].unk0 = m.unk0.unk0[0].unk0;
+        made->unk34.unk0.unk0[0].unk4 = m.unk0.unk0[0].unk4;
+        made->unk34.unk0.unk0[0].unk8 = m.unk0.unk0[0].unk8;
+        made->unk34.unk0.unk0[1].unk0 = m.unk0.unk0[1].unk0;
+        made->unk34.unk0.unk0[1].unk4 = m.unk0.unk0[1].unk4;
+        made->unk34.unk0.unk0[1].unk8 = m.unk0.unk0[1].unk8;
+        made->unk34.unk0.unk0[2].unk0 = m.unk0.unk0[2].unk0;
+        made->unk34.unk0.unk0[2].unk4 = m.unk0.unk0[2].unk4;
+        made->unk34.unk0.unk0[2].unk8 = m.unk0.unk0[2].unk8;
+        made->unk34.unk24.unk0 = m.unk24.unk0;
+        made->unk34.unk24.unk4 = m.unk24.unk4;
+        made->unk34.unk24.unk8 = m.unk24.unk8;
+        made->unk12 = *&at.radius; /* fake: *&, it orders the last copy */
+        if (made->unk24(0, made, (uintptr_t) arg3, 0) == 0) {
+            made->unk24(10, made, 0, 0);
+            return NULL;
+        }
+        if (made->unk1A & 0x2010) {
+
+            power = 300;
+            if (made->unk1A & 0x2000) {
+                power = 1000;
+            }
+            d0.unk0 = D_8009FA58[0]->unk0.unk28.unk4.unk24.unk0 - mat->unk24.unk0;
+            d0.unk4 = D_8009FA58[0]->unk0.unk28.unk4.unk24.unk4 - mat->unk24.unk4;
+            d0.unk8 = D_8009FA58[0]->unk0.unk28.unk4.unk24.unk8 - mat->unk24.unk8;
+            if (ABS_SHIFT(func_80019F54((VECTOR *) &d0)) <= 0x1FFFF) {
+                func_80057358(D_8009FA58[0], power);
+            }
+            if (D_8009FA0C >= 2) {
+                d0.unk0 = D_8009FA58[1]->unk0.unk28.unk4.unk24.unk0 - mat->unk24.unk0;
+                d0.unk4 = D_8009FA58[1]->unk0.unk28.unk4.unk24.unk4 - mat->unk24.unk4;
+                d0.unk8 = D_8009FA58[1]->unk0.unk28.unk4.unk24.unk8 - mat->unk24.unk8;
+                if (ABS_SHIFT(func_80019F54((VECTOR *) &d0)) <= 0x1FFFF) {
+                    func_80057358(D_8009FA58[1], power);
+                }
+            }
+        }
+        if (made->unk1A & 0x20) {
+            func_80025D6C(&mat->unk24);
+        }
+        if (made->unk20->unk2E != 0) {
+            if (made->unk20->unk30 > 0) {
+                func_800410BC(&mat->unk24, made->unk20->unk2E, made->unk20->unk30, D_8009F374);
+            } else {
+                made->unk24(9, made, 0, 0);
+            }
+        }
+        made->unk0 = D_8009F314;
+        D_8009F314 = made;
+        if (made->unk11 != 0) {
+            UnkStruct_8003CF6C *on;
+
+            on = NULL;
+            if (made->unk1C != NULL) {
+                on = made->unk1C->unk34;
+            }
+            if ((index >= 0x3D && index <= 0x44) || (index >= 0x64 && index <= 0x76)) {
+                if (D_8009FA0C >= 2) {
+                    if (on != NULL) {
+                        e0.unk0 = on->unk4.unk24.unk0 - D_8009FA58[0]->unk0.unk28.unk4.unk24.unk0;
+                        e0.unk4 = on->unk4.unk24.unk4 - D_8009FA58[0]->unk0.unk28.unk4.unk24.unk4;
+                        e0.unk8 = on->unk4.unk24.unk8 - D_8009FA58[0]->unk0.unk28.unk4.unk24.unk8;
+                        e1.unk0 = on->unk4.unk24.unk0 - D_8009FA58[1]->unk0.unk28.unk4.unk24.unk0;
+                        e1.unk4 = on->unk4.unk24.unk4 - D_8009FA58[1]->unk0.unk28.unk4.unk24.unk4;
+                        e1.unk8 = on->unk4.unk24.unk8 - D_8009FA58[1]->unk0.unk28.unk4.unk24.unk8;
+                    } else {
+                        e0.unk0 = made->unk34.unk24.unk0 - D_8009FA58[0]->unk0.unk28.unk4.unk24.unk0;
+                        e0.unk4 = made->unk34.unk24.unk4 - D_8009FA58[0]->unk0.unk28.unk4.unk24.unk4;
+                        e0.unk8 = made->unk34.unk24.unk8 - D_8009FA58[0]->unk0.unk28.unk4.unk24.unk8;
+                        e1.unk0 = made->unk34.unk24.unk0 - D_8009FA58[1]->unk0.unk28.unk4.unk24.unk0;
+                        e1.unk4 = made->unk34.unk24.unk4 - D_8009FA58[1]->unk0.unk28.unk4.unk24.unk4;
+                        e1.unk8 = made->unk34.unk24.unk8 - D_8009FA58[1]->unk0.unk28.unk4.unk24.unk8;
+                    }
+                    l0 = func_80019F54((VECTOR *) &e0);
+                    l1 = func_80019F54((VECTOR *) &e1);
+                    if (l0 < l1) {
+                        if (l0 <= 0x1FFFF) {
+                            func_80046C84(made->unk11, D_8009FA58[0]);
+                        } else if (l1 <= 0x1FFFF) {
+                            func_80046C84(made->unk11, D_8009FA58[1]);
+                        }
+                    }
+                } else {
+                    if (on != NULL) {
+                        e0.unk0 = on->unk4.unk24.unk0 - D_8009FA58[0]->unk0.unk28.unk4.unk24.unk0;
+                        e0.unk4 = on->unk4.unk24.unk4 - D_8009FA58[0]->unk0.unk28.unk4.unk24.unk4;
+                        e0.unk8 = on->unk4.unk24.unk8 - D_8009FA58[0]->unk0.unk28.unk4.unk24.unk8;
+                    } else {
+                        e0.unk0 = made->unk34.unk24.unk0 - D_8009FA58[0]->unk0.unk28.unk4.unk24.unk0;
+                        e0.unk4 = made->unk34.unk24.unk4 - D_8009FA58[0]->unk0.unk28.unk4.unk24.unk4;
+                        e0.unk8 = made->unk34.unk24.unk8 - D_8009FA58[0]->unk0.unk28.unk4.unk24.unk8;
+                    }
+                    if (func_80019F54((VECTOR *) &e0) <= 0x1FFFF) {
+                        func_80046C84(made->unk11, D_8009FA58[0]);
+                    }
+                }
+            } else {
+                if (on != NULL) {
+                    func_80047284(made->unk11, on->unk4.unk24.unk0, on->unk4.unk24.unk8, -1);
+                } else {
+                    func_80047284(made->unk11, made->unk34.unk24.unk0, made->unk34.unk24.unk8, -1);
+                }
+            }
+        }
+        if (g != NULL && (made->unk1A & 0x40)) {
+            g->unk39 |= 8;
+        }
+        if ((obj == NULL || obj->unk20->unk14 != index || obj->unk6 != 0) && record->unk24 == 0 && record->unk15 != 0) {
+            if (!(record->unk32 & 0x800)) {
+                func_8003E984(g, made, record->unk15, NULL, table);
+                made->unk6 = 0;
+                made->unkF |= 2;
+            }
+        }
+        return made;
+    }
+    return NULL;
+}
+
 
 u8 func_8003F2AC(UnkStruct_8003C14C *obj, s32 dt) {
     u8 out;

@@ -57,8 +57,8 @@ typedef struct UnkStruct_8003C2A4 {
     s16 unk28; /* 1, or -1 (func_8003C404) */
     s16 unk2A; /* func_8003C404 clears it with unk28 == 1, and when <= 0 */
     u16 unk2C;
-    u16 unk2E;
-    u8 unk30[2];
+    u16 unk2E; /* its damage (func_8003C980, func_8003E984) */
+    s16 unk30; /* a radius for func_800410BC (func_8003E984) */
     u16 unk32; /* flags: 1 (func_8003C2A4) */
 } UnkStruct_8003C2A4;
 SIZE_CHECK(UnkStruct_8003C2A4, 0x34); /* (the part known) */

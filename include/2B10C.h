@@ -194,8 +194,8 @@ UnkStruct_8009AA38 *func_8003D9C4(UnkStruct_8003C14C *obj);
    own as well), or `m` (30BD0's func_80040874). */
 UnkStruct_8009AA38 *func_8003D9F8(UnkStruct_8003CF6C *model, u16 flags, s8 arg2, u8 arg3, UnkStruct_8003C980 *g,
                                   UnkStruct_8009AA38 *m);
-void func_8003DB70(UnkStruct_8003C2A4 *record, s32 arg1, UnkStruct_8003C980 *arg2, s32 arg3,
-                   UnkStruct_8009AA38 *arg4, s16 *arg5, u8 *arg6);
+void func_8003DB70(UnkStruct_8003C2A4 *record, UnkStruct_8003C14C *obj, UnkStruct_8003C980 *g, UnkStruct_8003D680 *arg3,
+                   UnkStruct_8009AA38 *m, s16 *radius, s8 *point);
 UnkStruct_8003C14C *func_8003E984(UnkStruct_8003C980 *g, UnkStruct_8003C14C *obj, u8 index, UnkStruct_8003D680 *arg3,
                                  s32 table);
 u8 func_8003F2AC(UnkStruct_8003C14C *obj, s32 dt);
