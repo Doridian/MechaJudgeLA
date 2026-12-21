@@ -6,8 +6,10 @@
 #include "text0.h"
 #include "4214.h"
 
+#ifndef TARGET_PC /* (51FD8's) */
 UnkStruct_8006429C **D_8009F808;
 UnkStruct_8009F80C *D_8009F80C;
+#endif
 
 /* Which quarters of the square around pos show (size: half its side): bits
    1 to 4, from balls[1] to balls[4]. */

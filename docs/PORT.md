@@ -150,15 +150,15 @@ three; the game's own clock (300 a second) takes care of the difference.
 ## What is missing
 
 - **Handwritten assembly**: `port/standins/handwritten.c` has C for
-  text0, A104, A7CC, 2FD30, 34A60, 48ED4, 548D8, 54EBC and 4214's
-  `func_80013ECC`, bit for bit (tests below), as weak functions: C in
+  text0, A104, A7CC, 2FD30, 34A60, 48ED4, 548D8, 54EBC, 4214's
+  `func_80013ECC` and 550BC's `func_800648BC`, bit for bit (tests below), as weak functions: C in
   `src/` would take over. Not there: five functions of text0 that nothing calls, and 670C4's handler for
   the CPU's exceptions (`func_800768C4`): the port's crashes are the
   host's.
 - **Functions with only an `INCLUDE_ASM`**: `port/tools/missing.py`
   lists what the link lacks and makes each stop the program with its name
-  and exit code 3. `build/port-<v>/gen/missing.txt` is the list: today
-  only 550BC's. It empties by itself as the C lands.
+  and exit code 3. `build/port-<v>/gen/missing.txt` is the list: empty
+  today.
 - **`NON_MATCHING` C** is compiled in place of its asm. It has to behave
   as the original does, not only look like it.
 
