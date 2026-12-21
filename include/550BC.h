@@ -9,9 +9,15 @@
 #include "game/object.h"
 #include "game/player.h"
 
-/* (3D084's func_8004ED18, for each actor with a model.) */
-void func_80065834(UnkStruct_8002AD58 *actor, s32 arg1, s32 arg2, s32 arg3);
-/* (2B10C's func_8003C2A4 adds it to a place's unk4.) */
+/* An actor's mark on a player's map, from and to the corners it shows
+   (3D084's func_8004ED18, for each actor with a model). */
+void func_80065834(UnkStruct_8002AD58 *actor, UnkStruct_800A3190 *from, UnkStruct_800A3190 *to, s32 player);
+/* A cell of a tile on that map, its corner at (z, x) of the screen's. */
+void func_80065CA8(UnkStruct_8006429C *tile, s32 cell, s32 z, s32 x);
+/* A player's map, with pos in the middle. */
+void func_8006680C(UnkStruct_80047088 *actor, UnkStruct_80044610 *pos);
+/* The height of the ground under a place (0: none): its normal, what it is
+   (the tile's unk370) and the actor that is there, each unless NULL. */
 s32 func_80066F78(UnkStruct_80044610 *pos, UnkStruct_80044610 *up, s32 *kind, UnkStruct_8002AD58 **on);
 /* (41EA0's func_80055EE8: between two places, 0, or a value with flags.) */
 s32 func_800684AC(UnkStruct_80044610 *a, UnkStruct_80044610 *b, UnkStruct_80044610 *out, s32 arg3, s32 arg4);

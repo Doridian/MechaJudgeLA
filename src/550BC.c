@@ -30,6 +30,11 @@ extern u8 D_8009B1A4[0x70];
 extern u8 D_800A2630[0x100]; /* the lights' texture, 16 by 16 */
 s16 D_8009F83C; /* what to add to the scrolling polygons' texture coordinates */
 
+/* On a player's map a cell (0x2000 of a place) is 10 points, 0x10000 each. */
+#define MAP_CELLS(n) (((n) * 10) << 16)
+#define MAP_SCALE 80 /* MAP_CELLS(1) / 0x2000 */
+/* Within the whole map's small picture, 0x36 wide. */
+#define CLAMP_MAP(x) ((x) < 0 ? 0 : (x) > 0x35 ? 0x35 : (x))
 #define SWAP(a, b) ((a) ^= (b), (b) ^= (a), (a) ^= (b))
 #define CLAMP_U8(x) ((x) < 0 ? 0 : (x) > 0xFF ? 0xFF : (x))
 #define CLAMP_S8(x) ((x) < -0x80 ? -0x80 : (x) >= 0x80 ? 0x7F : (x))
@@ -361,7 +366,106 @@ void func_80066684(UnkStruct_800426A8 *obj, UnkStruct_800A3190 *from, s32 sizez,
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/550BC", func_8006680C);
+void func_8006680C(UnkStruct_80047088 *actor, UnkStruct_80044610 *pos) {
+    UnkStruct_800A3190 from;
+    UnkStruct_800A3190 to;
+    s32 margin;
+    s32 m2;
+    s32 a;
+    s32 row0;
+    s32 col0;
+    s32 dz;
+    s32 dx;
+    s32 size;
+    s32 tz;
+    s32 half;
+    s32 tx;
+    s32 z;
+    s32 i;
+    s32 mx;
+    s32 j;
+    s32 r;
+    s32 mz;
+    s32 c;
+    s32 w;
+    s32 h;
+    s32 effect;
+    UnkStruct_8006429C *tile;
+
+    size = 0x20;
+    if (D_8009FA0C >= 2) {
+        size = 0x10;
+    }
+    half = (u32) size / 2;
+    margin = MAP_CELLS(half) / MAP_SCALE;
+    func_800665E8(pos, margin);
+    dz = pos->unk8;
+    row0 = dz >> 13;
+    margin = dz - margin;
+    from.unk0 = margin;
+    dz &= 0x1FFF;
+    dz *= MAP_SCALE;
+    row0 -= half;
+    dx = pos->unk0;
+    col0 = dx >> 13;
+    D_800A6F38.unk1 = -1;
+    from.unk4 = dx - 0x18000;
+    dx &= 0x1FFF;
+    dx *= MAP_SCALE;
+    col0 -= 0xC;
+
+    for (tx = col0 >> 4; tx <= (col0 + 0x18) >> 4; tx++) {
+        for (tz = row0 >> 4; tz <= (row0 + size) >> 4; tz++) {
+            tile = D_8009F808[(D_8009F80C->unk24[tz + D_8009F80C->unk4 * tx] >> 2) & 0x3FFF];
+            effect = tile->unk36F;
+            if (effect != -1 && effect != D_800A6F38.unk1) {
+                D_800A6F38.unk1 = effect;
+                func_800654F8(D_800A6F38.unk4[effect]);
+            }
+            D_8009F83C = (func_80065744(tile->unk3C9) << 8) | func_80065744(tile->unk3C8);
+            for (i = 0; i < 16; i++) {
+                c = tx * 16 + i - col0;
+                if (c < 0) {
+                    continue;
+                }
+                if (c >= 0x1A) {
+                    break;
+                }
+                for (j = 0; j < 16; j++) {
+                    r = tz * 16 + j - row0;
+                    if (r < 0) {
+                        continue;
+                    }
+                    if (r > size) {
+                        break;
+                    }
+                    func_80065CA8(tile, i * 16 + j, MAP_CELLS(r) - dz, MAP_CELLS(c) - dx);
+                }
+            }
+        }
+    }
+    m2 = MAP_CELLS(size) / MAP_SCALE;
+    to.unk0 = from.unk0 + m2;
+    to.unk4 = from.unk4 + 0x30000;
+    func_8004ED18(&from, &to, actor->unkAC->unkC1);
+    func_800694C8(&mz, &mx, from.unk0, from.unk4);
+    w = m2 * ((s32) D_800A2950.unk10 >> 8);
+    w >>= 24;
+    z = mz + w;
+    a = CLAMP_MAP(z);
+    mz = a - w;
+    h = ((s32) D_800A2950.unk14 >> 8) * 0x30000;
+    h >>= 24;
+    c = mx + h;
+    c = CLAMP_MAP(c);
+    mx = c - h;
+    r = 0;
+    if (actor->unkAC->unkC1 != 0) {
+        r = 0x50;
+    }
+    func_8001C214(0x7FFF, (r + 0xD + mz) * 2, (mx + 0x11) * 2, w * 2, h * 2, 1);
+    func_80066684(actor->unkAC->unk300, &from, MAP_CELLS(size) / MAP_SCALE, 0x30000);
+}
 
 /* Where a player looks at the ground's height, and which tiles show. */
 #ifdef NON_MATCHING
@@ -435,7 +539,181 @@ void func_80066E98(s32 player, UnkStruct_80047088 *actor) {
     func_8003F6E4(player);
 }
 
-INCLUDE_ASM("asm/nonmatchings/550BC", func_80066F78);
+#define E cell
+#define IDX2 index
+s32 func_80066F78(UnkStruct_80044610 *pos, UnkStruct_80044610 *up, s32 *kind, UnkStruct_8002AD58 **on) {
+    s32 da;
+    s32 best;
+    s32 row;
+    s32 fz;
+    s32 cell;
+    s32 fx;
+    s32 entry;
+    s32 x;
+    s32 az;
+    s32 ax;
+    s32 index;
+    s32 there;
+    u8 value;
+    s32 top;
+    s32 z;
+    u32 under;
+    s32 col;
+    s32 bx;
+    s32 height;
+    u32 over;
+    s32 a;
+    s32 bz;
+    s32 db;
+    s32 n;
+    s32 above;
+    s32 neg;
+    s32 b;
+    s32 c;
+    s32 half;
+    s32 t;
+    s32 u;
+    u32 p;
+    s32 type;
+    u32 *poly;
+    s8 *points;
+    u8 *corners;
+    UnkStruct_8006429C *tile;
+    UnkStruct_8002AD58 *actor;
+
+    if (kind != NULL) {
+        *kind = 0;
+    }
+    top = pos->unk4;
+    z = pos->unk8;
+    x = pos->unk0;
+    if (z < 0 || (row = z >> 17) >= D_8009F80C->unk4 - 1 || x < 0 || (col = x >> 17) >= D_8009F80C->unk8 - 1) {
+        return 0;
+    }
+    index = D_8009F80C->unk24[row + D_8009F80C->unk4 * col];
+    index >>= 2;
+    index &= 0x3FFF;
+    tile = D_8009F808[index];
+    t = x >> 13;
+    t &= 0xF;
+    cell = t * 16 + ((z >> 13) & 0xF);
+    t += cell;
+    points = tile->unkC[t];
+    cell = tile->unk3CC[cell];
+    top += 0x200;
+    poly = (u32 *) ((u8 *) tile->unk5D0 + (cell >> 4));
+    if (!(cell & 0xF)) {
+        return 0;
+    }
+    n = cell & 0xF;
+    above = 0x40000000;
+    best = (s32) 0xC0000000;
+    fz = (z * 8) & 0xFFFF;
+    fx = (x * 8) & 0xFFFF;
+    for (entry = n; entry > 0; entry--) {
+        p = *poly++;
+        type = (p >> 15) & 0x7F;
+        if (type >= 0x47) {
+            break;
+        }
+        value = (p >> 13) & 3;
+        if (value == 0 || !(tile->unk370[value] & 0x40)) {
+            if (func_80067480(points, type, fz, fx, &height)) {
+                if (height < above) {
+                    above = height;
+                    over = p;
+                }
+                if (height < top && height > best) {
+                    best = height;
+                    under = p;
+                }
+            }
+        }
+    }
+    if (above == 0x40000000) {
+        return 0;
+    }
+    if (best == (s32) 0xC0000000) {
+        best = above;
+        under = over;
+    }
+    if (on != NULL) {
+        actor = func_8006320C(pos, up, &there, &value);
+        if (actor != NULL && there >= best) {
+            if (up != NULL) {
+                *up = actor->unk28.unk4.unk0.unk0[1];
+            }
+            *on = actor;
+            if (kind != NULL) {
+                *kind = value;
+            }
+            return there;
+        }
+        *on = NULL;
+    }
+    if (kind != NULL && top - best < 0x2000) {
+        *kind = tile->unk370[(under >> 13) & 3];
+    }
+    if (up != NULL) {
+        neg = 0;
+        ax = 5;
+        type = (under >> 15) & 0x7F;
+        corners = D_8009AFE8[type];
+        a = points[corners[0]];
+        b = points[corners[1]];
+        c = points[corners[2]];
+        da = b - a;
+        db = c - a;
+        if (type >= 0x3C) {
+            if (fx < fz) {
+                bx = 0x20;
+                az = 5;
+                bz = 5;
+            } else {
+                da = db;
+                bz = 5;
+                bx = 5;
+                az = 0x20;
+                db = points[corners[3]] - a;
+            }
+        } else {
+            half = D_8009B1A4[type];
+            switch (half >> 3) {
+                case 0:
+                    az = 0x20;
+                    bx = 0x20;
+                    bz = 5;
+                    break;
+                case 1:
+                    bx = 5;
+                    bz = 0x20;
+                    az = 5;
+                    neg = 1;
+                    break;
+                case 2:
+                    az = 0x20;
+                    bz = 5;
+                    bx = 5;
+                    break;
+                case 3:
+                    bx = 0x20;
+                    az = 5;
+                    bz = 5;
+                    break;
+            }
+        }
+        up->unk8 = (db << bx) - (da << ax);
+        t = 1 << (ax + bz);
+        u = 1 << (az + bx);
+        if (neg) {
+            da = -da;
+        }
+        up->unk4 = neg ? t + u : t - u;
+        up->unk0 = (da << az) - (db << bz);
+        func_8001A180(up);
+    }
+    return best;
+}
 
 /* The height at (z, x) of a cell (16 bits each) on a polygon of the kind,
    from the cell's first point; 0 if it isn't on it. */
