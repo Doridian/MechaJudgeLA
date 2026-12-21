@@ -162,6 +162,15 @@ static s32 D_8009F214 = 0x89696798;
 
 /* .sbss */
 
+/* A model's normals turned: eu and de make them face down a little. */
+#if VERSION_EU
+#define LIGHT_NORMALS func_8001016C_eu
+#elif VERSION_DE
+#define LIGHT_NORMALS func_8001016C_de
+#else
+#define LIGHT_NORMALS func_8001010C
+#endif
+
 /* A model's normals turned (func_8001010C) and the vertices drawn from
    (func_80013F08). */
 static SVECTOR *D_8009F570;
@@ -379,13 +388,7 @@ s32 func_80013F08(UnkStruct_8003CF6C *inst) {
             i = part->unk0;
             func_80013CB8(i, part, model->unk18, inst->unk48);
             func_80010750(&D_800A0300[i]);
-#if VERSION_US
-            func_8001010C(&model->unk20->unk4[0]->unk4[part->unk1], &D_8009FAE0[part->unk1], part->unk2);
-#elif VERSION_EU
-            func_8001016C_eu(&model->unk20->unk4[0]->unk4[part->unk1], &D_8009FAE0[part->unk1], part->unk2);
-#else
-            func_8001016C_de(&model->unk20->unk4[0]->unk4[part->unk1], &D_8009FAE0[part->unk1], part->unk2);
-#endif
+            LIGHT_NORMALS(&model->unk20->unk4[0]->unk4[part->unk1], &D_8009FAE0[part->unk1], part->unk2);
             func_8001047C(&model->unk1C->unk4[0]->unk4[part->unk3], &screen[part->unk3], &clip[part->unk3],
                           part->unk4);
             if (part->unk7 & 0x80) {
@@ -453,7 +456,7 @@ void func_8001428C(UnkStruct_8003CF6C *inst, UnkStruct_8003B144 *where) {
         func_80013CB8(i, part, model->unk18, inst->unk48);
         func_80014164(where, &D_800A0300[i], &m, &view);
         func_80010750(&m);
-        func_8001010C(&model->unk20->unk4[0]->unk4[part->unk1], &D_8009FAE0[part->unk1], part->unk2);
+        LIGHT_NORMALS(&model->unk20->unk4[0]->unk4[part->unk1], &D_8009FAE0[part->unk1], part->unk2);
         func_8001047C(&model->unk1C->unk4[0]->unk4[part->unk3], &screen[part->unk3], &clip[part->unk3],
                       part->unk4);
         if (part->unk7 & 0x80) {
