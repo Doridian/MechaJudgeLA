@@ -196,7 +196,7 @@ u32 func_80020D3C(char *name, u8 *buf, u32 size);
 s32 func_80020DF8(u32 entry);
 u32 func_80020E68(u32 size);
 void func_80020F34(char *name, s32 entry);
-s32 func_80020FDC(char *name, u8 *buf, u32 size);
+s32 func_80020FDC(char *name, u8 *buf, u32 size, s32 arg3);
 u16 func_800210D0(u8 c);
 
 #endif /* OBJ_EB18_H */

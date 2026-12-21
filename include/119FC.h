@@ -202,7 +202,8 @@ typedef struct UnkStruct_80023930 {
     u8 unk4[0x14];
     u32 unk18; /* the chunk's tag: "Cshd", "Cvkh", "Cvkb" */
     s32 unk1C;
-    u8 unk20[0x10];
+    u32 unk20; /* the data's size */
+    u8 unk24[0xC];
 } UnkStruct_80023930;
 SIZE_CHECK(UnkStruct_80023930, 0x30); /* (the part known) */
 

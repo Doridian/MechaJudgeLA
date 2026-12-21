@@ -1406,7 +1406,7 @@ void func_80020F34(char *name, s32 entry) {
 
 /* Writes `buf` as the save `name`, a new one if there is none: 0x2000,
    0 if it fails. */
-s32 func_80020FDC(char *name, u8 *buf, u32 size) {
+s32 func_80020FDC(char *name, u8 *buf, u32 size, s32 arg3) {
     char path[0x100];
     s32 result;
     u32 frames;
