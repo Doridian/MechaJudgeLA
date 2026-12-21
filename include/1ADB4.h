@@ -4,9 +4,11 @@
 
 #include "common.h"
 #include "game/object.h"
+#include "280BC.h"
 #include "30BD0.h"
 #include "34DB0.h"
 #include "3D084.h"
+#include "3F8F0.h"
 #include "48F14.h"
 
 /* A pickup (kind 0x10; its handler is func_8003015C, func_8002FA20 sets it
@@ -427,6 +429,51 @@ typedef struct UnkStruct_800319D4_2 {
 } UnkStruct_800319D4_2;
 SIZE_CHECK(UnkStruct_800319D4_2, 0x20);
 
+/* What goes on foot (kind 0x1A; its handler is func_8002C3F0,
+   func_8002AF94 sets it up from an UnkStruct_8002AF94): an
+   UnkStruct_800382B4 (280BC) that turns towards what it finds, runs from
+   what hits it, goes back for more shots and falls down as it dies. */
+typedef struct UnkStruct_8002C3F0 {
+    UnkStruct_8002AD58 unk0;
+    UnkStruct_800600E8 unkA0; /* what it shoots with */
+    UnkStruct_800448D8 unkC8; /* its animation */
+    UnkStruct_8005027C unkDC; /* its path */
+    s16 unk158; /* its speed: its unkDC's unk30 at first */
+    s16 unk15A; /* how near what it found it stops (x 16) */
+    s16 unk15C; /* its angle as it turns */
+    u8 unk15E; /* its animation (func_8002B0EC) */
+    /* 0, it walks; 1, it found something; 2, it runs; 5, nowhere to go; 6,
+       to a node of the path for more shots; 7, it dies (func_8002B1DC) */
+    u8 unk15F;
+    /* flags: 1, always its whole speed; 2, it doesn't run when it is hit;
+       0x80, it doesn't stop for what it found */
+    u8 unk160;
+    u8 unk161;
+    u8 unk162; /* 0; 1, it aims; 2, it shoots */
+    u8 unk163; /* what it is drawn with (func_8002ACB4) */
+    u8 unk164; /* its animations: standing (and the next, shooting), */
+    u8 unk165; /* walking, */
+    u8 unk166; /* running, */
+    u8 unk167; /* turning */
+} UnkStruct_8002C3F0;
+SIZE_CHECK(UnkStruct_8002C3F0, 0x168);
+
+/* What an UnkStruct_8002C3F0 is made from. */
+typedef struct UnkStruct_8002AF94 {
+    UnkStruct_8002A5F4 unk0;
+    UnkStruct_80060668 unk24; /* its unkA0 */
+    UnkStruct_80050E0C unk34; /* its unkDC */
+    u8 unk48; /* its unk15F */
+    u8 unk49; /* its unk163 (| 1) */
+    u8 unk4A; /* its unk164 to unk166 */
+    u8 unk4B;
+    u8 unk4C;
+    u8 unk4D;
+    u8 unk4E; /* its unk167 */
+    u8 unk4F; /* its unk160 */
+} UnkStruct_8002AF94;
+SIZE_CHECK(UnkStruct_8002AF94, 0x50);
+
 /* (The ground an actor stands on, for 550BC's func_80067684: -1, -2 or
    from 0, as a record has it.) */
 #define GROUND_KIND(k) ((k) == 0 ? -1 : (k) == 1 ? -2 : (k) - 2)
@@ -443,7 +490,21 @@ s32 func_8002ACB4(UnkStruct_8002AD58 *obj, u8 arg1);
 s32 func_8002AD58(s32 msg, UnkStruct_8002AD58 *obj, uintptr_t arg2, s32 arg3);
 /* The handler of the actors of kind `kind` (48F14's func_80060E74 makes
    it an UnkStruct_8004D444's). */
-s32 (*func_8002AE54(u8 kind))(s32, UnkStruct_8002AD58 *, uintptr_t, s32);
+typedef s32 (*ActorHandler)(s32, UnkStruct_8002AD58 *, uintptr_t, s32);
+ActorHandler func_8002AE54(u8 kind);
+void func_8002AF94(s32 msg, UnkStruct_8002C3F0 *obj, UnkStruct_8004D444 *def, s32 arg3);
+void func_8002B0EC(UnkStruct_8002C3F0 *obj, s32 index);
+void func_8002B1AC(UnkStruct_8002C3F0 *obj);
+void func_8002B1D0(UnkStruct_8002C3F0 *obj);
+u8 func_8002B1DC(UnkStruct_8002C3F0 *obj, s32 state, UnkStruct_8002AD58 *other);
+void func_8002B4B4(UnkStruct_8002C3F0 *obj);
+void func_8002B588(UnkStruct_8002C3F0 *obj, s32 angle, s32 dt);
+void func_8002B6C8(UnkStruct_8002C3F0 *obj, UnkStruct_8002AD58 *other, s32 dt);
+void func_8002B784(UnkStruct_8002C3F0 *obj, s32 dt, s32 arg2);
+void func_8002BFB4(UnkStruct_8002C3F0 *obj, UnkStruct_8002AD58 *other);
+void func_8002C174(UnkStruct_8002C3F0 *obj);
+void func_8002C3B0(s32 msg, UnkStruct_8002C3F0 *obj, UnkStruct_8002AD58 *other, s32 arg3);
+s32 func_8002C3F0(s32 msg, UnkStruct_8002C3F0 *obj, uintptr_t arg2, s32 arg3);
 void func_8002C584(UnkStruct_8002D664 *obj, UnkStruct_8004D444 *def, s32 arg2);
 void func_8002CB20(UnkStruct_8002D664 *obj);
 s32 func_8002CC30(UnkStruct_8002D664 *obj, s32 dt);
