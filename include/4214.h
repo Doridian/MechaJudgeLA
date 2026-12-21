@@ -59,11 +59,33 @@ typedef struct UnkStruct_8006F21C {
 } UnkStruct_8006F21C;
 SIZE_CHECK(UnkStruct_8006F21C, 0x24);
 
+/* libgpu's POLY_GT4 (and POLY_GT3) with each corner's colour, place and
+   first two texture coordinates as words (5CCC4's func_8006CB58). */
+typedef struct UnkStruct_8006CB58 {
+    OTTag tag;
+    u32 unk4; /* r0, g0, b0, code */
+    s32 unk8; /* x0, y0 */
+    u32 unkC; /* u0, v0, clut */
+    u32 unk10;
+    s32 unk14;
+    u32 unk18; /* u1, v1, tpage */
+    u32 unk1C;
+    s32 unk20;
+    u16 unk24; /* u2, v2 */
+    u16 unk26;
+    u32 unk28;
+    s32 unk2C;
+    u16 unk30; /* u3, v3 */
+    u16 unk32;
+} UnkStruct_8006CB58;
+SIZE_CHECK(UnkStruct_8006CB58, 0x34);
+
 typedef union UnkStruct_8009F9F0 {
     POLY_G4 g4;
     UnkStruct_80016E6C ft; /* 4214's textured ones (func_80016E6C) */
     DR_TPAGE tpage; /* 5F2F0's func_8006F310 */
     UnkStruct_8006F21C g4w;
+    UnkStruct_8006CB58 gt4w;
     LINE_F2 f2; /* 5F2F0's func_80072F7C */
     u8 unk0[0x34];
 } UnkStruct_8009F9F0;
@@ -99,6 +121,7 @@ SIZE_CHECK(UnkStruct_8009FA90, 0x1C);
 extern UnkStruct_8009FA90 *D_8009F9C0;
 extern UnkStruct_8009F9F0 *D_8009F9F0;
 extern UnkStruct_8009F9F0 *D_8009FA28;
+extern u8 *D_8009FA1C; /* a flag per vertex on the screen, 0x400 of them (func_80013A14; text0's func_8001047C) */
 /* A frame count (30BD0's func_800437E8 steps a quarter of its particles'
    colours each frame by it). */
 extern s32 D_8009FA50;
@@ -109,6 +132,7 @@ extern UnkStruct_8002AD58 *D_8009F9A0;
 extern UnkStruct_8009FA90 *D_8009FA90;
 
 extern s32 D_8009F9B0; /* 0: 3803C's func_800485AC draws */
+extern s32 D_8009F9B8[1]; /* (an array: 5CCC4's func_8006CB58 loads it after its stores into the primitive, which a scalar's load would pass) the texture page 5CCC4's spheres and rings are drawn with (2FD70's func_8003F854: 0x13E) */
 extern s32 D_8009F9B4; /* 14FA8's func_80029748 fills it (3803C's func_800486FC) */
 extern s32 D_8009F9FC; /* (41EA0's func_80051EB8: a push is times it) */
 extern s32 D_8009FA00; /* 4 or 5 (3803C's func_800486FC, func_800487CC); 4 and 0xD: what
@@ -124,6 +148,14 @@ extern s32 D_8009FA0C; /* 1: the screen is 640 wide (A16C's func_80019D90); 2 or
 extern u8 D_8009FA8C[2]; /* (48F14's func_8005A044 clears them) */
 extern s32 D_8009FAA4; /* a count of frames: what 39C00's UnkStruct_800498F0's unk4 is
                          compared with */
+extern s32 D_8009FA70;
+extern UnkStruct_8002AD58 *D_8009FA40; /* 3D084's list of the actors */
+extern s32 D_8009FAB4;
+/* What the texts 5A31C's func_80069D68 runs read and write: 32 counts
+   down (x 5), 32 numbers from 0 to 999 and 100 of the mission's own. */
+extern s32 *D_8009F9A4;
+extern s32 *D_8009F9F8;
+extern s32 *D_8009FAD4;
 extern s32 D_8009FACC; /* below 0x82: 356F8's func_80046C84's id (3803C's func_80049260) */
 
 /* What D_8009F9EC's unk134 points to: the part known. */
@@ -160,7 +192,8 @@ typedef struct UnkStruct_8009FA94 {
     u8 unk0[8];
     s32 unk8; /* (48F14's func_80059BFC: the demo's unk1) */
     s32 unkC; /* 2: 3D084's func_8004CAE4 allows 300 actors */
-    u8 unk10[0x18];
+    u8 unk10[8];
+    s32 unk18[4]; /* 0 to 999, at random (5A31C's func_80069B58) */
     s32 unk28[6]; /* (48F14's func_80059BFC: the demo's unk2 to unk7) */
     u8 unk40[0xC];
     s32 unk4C; /* shown from 1 ("L%02d") */
@@ -173,8 +206,10 @@ typedef struct UnkStruct_8009FA94 {
     s32 unk84[2]; /* one per player: their sum below 4, the first number blinks */
     u8 unk8C[0xC];
     s32 unk98; /* (48F14's func_80059BFC: the demo's unk1) */
+    u8 unk9C[0x48];
+    s32 *unkE4[4]; /* counts elsewhere (5A31C's func_80069B1C) */
 } UnkStruct_8009FA94;
-SIZE_CHECK(UnkStruct_8009FA94, 0x9C); /* (the part known) */
+SIZE_CHECK(UnkStruct_8009FA94, 0xF4); /* (the part known) */
 
 extern UnkStruct_8009F9EC *D_8009F9EC;
 extern UnkStruct_8009FA94 *D_8009FA94;
@@ -194,6 +229,24 @@ typedef struct UnkStruct_800194DC {
     void *unk10; /* the first free one (each free one's first word: the next) */
 } UnkStruct_800194DC;
 SIZE_CHECK(UnkStruct_800194DC, 0x14);
+
+/* A matrix copied a word at a time from an array of words (func_80013BD8,
+   func_80017994; 5CCC4's
+   func_8006CB58; a struct copy is a loop here, and reading the source as
+   words, not fields, keeps its first word in a register for the next
+   copy as the original does). */
+#define COPY_ROTATION(dst, src)                                                \
+    {                                                                          \
+        (dst)[0].unk0 = (src)[0];                                              \
+        (dst)[0].unk4 = (src)[1];                                              \
+        (dst)[0].unk8 = (src)[2];                                              \
+        (dst)[1].unk0 = (src)[3];                                              \
+        (dst)[1].unk4 = (src)[4];                                              \
+        (dst)[1].unk8 = (src)[5];                                              \
+        (dst)[2].unk0 = (src)[6];                                              \
+        (dst)[2].unk4 = (src)[7];                                              \
+        (dst)[2].unk8 = (src)[8];                                              \
+    }
 
 void func_80013A14(void);
 void func_80013AA0(s32 arg0, s32 arg1);

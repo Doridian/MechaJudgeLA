@@ -226,22 +226,7 @@ s32 D_8009F5AC;
    it). */
 u16 *D_8009F5B0;
 
-/* A matrix copied a word at a time from an array of words (func_80013BD8,
-   func_80017994; a struct copy is a loop here, and reading the source as
-   words, not fields, keeps its first word in a register for the next
-   copy as the original does). */
-#define COPY_ROTATION(dst, src)                                                \
-    {                                                                          \
-        (dst)[0].unk0 = (src)[0];                                              \
-        (dst)[0].unk4 = (src)[1];                                              \
-        (dst)[0].unk8 = (src)[2];                                              \
-        (dst)[1].unk0 = (src)[3];                                              \
-        (dst)[1].unk4 = (src)[4];                                              \
-        (dst)[1].unk8 = (src)[5];                                              \
-        (dst)[2].unk0 = (src)[6];                                              \
-        (dst)[2].unk4 = (src)[7];                                              \
-        (dst)[2].unk8 = (src)[8];                                              \
-    }
+/* COPY_ROTATION (4214.h) and the place after it. */
 #define COPY_MATRIX(dst, src)                                                  \
     {                                                                          \
         COPY_ROTATION((dst)->unk0.unk0, (src));                                \

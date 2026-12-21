@@ -80,13 +80,22 @@ typedef struct UnkStruct_800471C4 {
     /* its bars (48F14's func_8005A190 takes an index: 0 is all it is
        given) */
     UnkStruct_8005A0C4 unk54[1];
-    s32 unk68; /* unk6C's unk8: another, it has gone (func_80057E40) */
-    UnkStruct_8002AD58 *unk6C; /* an actor it aims at */
-    u8 unk70[0x14];
-    s16 unk84[3]; /* (48F14's func_8005D8F4 counts them down) */
-    s16 unk8A[3]; /* above 0: 48F14's shield is the stronger kind (func_8005D3FC) */
-    u8 unk90[3]; /* D_8009FA94's unk28, three of the six per player (func_800573A4) */
-    u8 unk93[0xD];
+    s32 unk68; /* unk6C's unk8: another, it has gone (5A31C's func_8006C3E0) */
+    UnkStruct_8002AD58 *unk6C; /* an actor it aims at (5A31C's func_8006C34C) */
+    UnkStruct_8002AD58 *unk70; /* one func_8006C34C passes over */
+    u8 unk74[4];
+    s32 unk78[3]; /* the weapons': time until each fires again (5A31C's func_8006BA50, func_8006C3E0) */
+    /* what each has left, then of the stronger kind (48F14's
+       func_8005D8F4 counts them down; above 0, 48F14's shield is the
+       stronger kind: func_8005D3FC) */
+    s16 unk84[6];
+    u8 unk90[3]; /* the weapons: entries of 5A31C's D_800A3340, by
+                    their unk0; D_8009FA94's unk28, three of the six per
+                    player (func_800573A4) */
+    u8 unk93[3]; /* how many shots until each waits longer (func_8006BA50) */
+    u8 unk96[2];
+    UnkStruct_8002AD58 *unk98; /* what the third weapon fired last, to set off (func_8006BA50) */
+    s32 unk9C; /* its unk8 */
     u16 unkA0;
     s16 unkA2; /* counted down (func_800569EC); 0 to 0x1C2 as it is hit (func_80058210) */
     u8 unkA4; /* how the view follows it: the index in D_8009AEC4, and of the
@@ -114,7 +123,8 @@ typedef struct UnkStruct_800471C4 {
     u8 unkDF; /* func_800579D4 clears it */
     UnkStruct_80044610 unkE0; /* added to its place once (func_80055988) */
     UnkStruct_800518A8 unkEC;
-    s16 unk174[2]; /* counted down: each of unk178 kicks back */
+    s16 unk174[2]; /* counted down: each of unk178 kicks back; 0x84 when
+                       the second weapon fires (5A31C's func_8006ACB0) */
     /* two models of its own: their points (41EA0's func_80052D7C) */
     UnkStruct_8003CF6C unk178[2];
     UnkStruct_8003CF6C unk210; /* another, with unkDC's matrix */
@@ -123,7 +133,7 @@ typedef struct UnkStruct_800471C4 {
     UnkStruct_8003CF6C unk25C;
     UnkStruct_8003CDAC unk2A8; /* what unk25C is made of (func_800516A0) */
     UnkStruct_80013F08 unk2E4; /* and its point and size (func_800518A8) */
-    s8 unk2FC;
+    s8 unk2FC; /* (0 or 1: 5A31C's func_8006B23C) */
     s8 unk2FD; /* what unkAD is to be */
     s16 unk2FE; /* counted down, from 3000 (41EA0's func_80056994) */
     /* an actor of 30BD0's (UnkStruct_800426A8): func_800423F0 sets it,
@@ -175,7 +185,8 @@ typedef struct UnkStruct_80047088 {
        what it stands on, func_80053514 */
     UnkStruct_8002AD58 *unkC4;
     UnkStruct_800448D8 unkC8; /* its animation: unkC its model's frame */
-    struct UnkStruct_80052D7C *unkDC; /* its companion (func_80057914) */
+    struct UnkStruct_80052D7C *unkDC; /* its companion (func_80057914): the actor its
+                                          shots are from (5A31C's func_8006ACB0) */
     /* its chunks' (func_800579D4) */
     struct UnkStruct_80019CA0 *unkE0;
     UnkStruct_8003CDAC *unkE4; /* unk178's model */

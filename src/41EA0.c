@@ -14,8 +14,8 @@
 #include "48F14.h"
 #include "51FD8.h"
 #include "550BC.h"
-#include "5CCC4.h"
 #include "5A31C.h"
+#include "5CCC4.h"
 #include "A874.h"
 #include "EB18.h"
 #include "text0.h"
@@ -66,7 +66,7 @@ void func_800516A0(UnkStruct_80047088 *obj) {
     info->unk0 = 1;
     info->unk4 = 0x10;
     func_80013BD8(&obj->unkAC->unk25C, model, 0);
-    COPY_MATRIX(obj->unkAC->unk25C.unk4, obj->unk0.unk28.unk4);
+    COPY_MATRIX_FIELDS(obj->unkAC->unk25C.unk4, obj->unk0.unk28.unk4);
     obj->unkAC->unk25C.unk34 = obj->unk0.unk28.unk34;
 }
 
@@ -388,7 +388,7 @@ s32 func_8005220C(UnkStruct_80047088 *obj) {
     }
     from = &obj->unk0.unk28;
     model = &p->unk25C;
-    COPY_MATRIX(model->unk4, from->unk4);
+    COPY_MATRIX_FIELDS(model->unk4, from->unk4);
     p->unk25C.unk34 = obj->unk0.unk28.unk34;
     e = near->unk4;
     n = near->unk0;
@@ -591,10 +591,10 @@ void func_80052960(UnkStruct_8003CF6C *model, UnkStruct_8009AA38 *a, UnkStruct_8
             break;
         }
         if (i == 3) {
-            COPY_MATRIX(*b, *cur);
+            COPY_MATRIX_FIELDS(*b, *cur);
         }
         if (i == 5) {
-            COPY_MATRIX(*a, *cur);
+            COPY_MATRIX_FIELDS(*a, *cur);
             break;
         }
     }
@@ -2986,7 +2986,7 @@ void func_80057E40(UnkStruct_80052D7C *obj, s32 dt) {
             p->unk174[i] = left;
         }
     }
-    COPY_ROTATION(p->unk210.unk4.unk0, obj->unk0.unk28.unk4.unk0);
+    COPY_ROTATION_FIELDS(p->unk210.unk4.unk0, obj->unk0.unk28.unk4.unk0);
     func_80017668(&obj->unk0.unk28, 2, &p->unk210.unk4.unk24);
 }
 

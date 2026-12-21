@@ -3,6 +3,7 @@
 #define OBJ_51FD8_H
 
 #include "common.h"
+#include "psyq/libgte.h"
 #include "game/object.h"
 
 typedef struct UnkStruct_800A8DC0_4 {
@@ -30,5 +31,12 @@ void func_80063194(UnkStruct_8002AD58 *obj);
 /* Whether two models touch, dist apart across x and z and dy up (41EA0's
    func_80052098): 0, or flags (1: around; 0x8000 down: a box of b's each). */
 s32 func_80061CAC(UnkStruct_8003CF6C *a, UnkStruct_8003CF6C *b, s32 dist, s32 dy);
+
+/* The texture pages by number, CLUT << 16 | page (libpad's .bss as the
+   objects are cut; 4214's D_800A8EA4 is the last). */
+extern u32 D_800A8E80[10];
+
+/* (5491C's: whether a ball at v, r around, shows on the screen.) */
+s32 func_80063FF8(SVECTOR *v, s32 r);
 
 #endif /* OBJ_51FD8_H */

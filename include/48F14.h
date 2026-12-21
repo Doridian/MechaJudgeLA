@@ -344,16 +344,25 @@ void func_8005E074(UnkStruct_8005D3FC *shield);
    direction, 0x10000 long). */
 void func_8005E2A0(UnkStruct_80044610 *from, UnkStruct_80044610 *out, s32 speed, s32 range, UnkStruct_80044610 *pos,
                    UnkStruct_80044610 *vel, s32 t);
-void func_8005E47C(UnkStruct_800607B8 *def, UnkStruct_80019CA0 *chunks, UnkStruct_80044610 *pos,
+UnkStruct_8002AD58 *func_8005E47C(UnkStruct_800607B8 *def, UnkStruct_80019CA0 *chunks, UnkStruct_80044610 *pos,
                    UnkStruct_80044610 *dir, UnkStruct_8002AD58 *owner, UnkStruct_8002AD58 *target, s32 flags,
                    u8 arg7, u8 arg8, s16 arg9, u8 arg10, s32 arg11);
-void func_8005EB74(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
+UnkStruct_8002AD58 *func_8005EB74(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
                    UnkStruct_8002AD58 *owner, s32 arg4, s32 arg5, s32 flags);
-void func_8005ECB8(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
+UnkStruct_8002AD58 *func_8005ECB8(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
                    UnkStruct_8002AD58 *owner, s32 flags);
 /* `aimed` 0: along the owner's unk78 if it moves, else dir times def's unk6 */
-void func_8005EE04(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
+UnkStruct_8002AD58 *func_8005EE04(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
                    UnkStruct_8002AD58 *owner, UnkStruct_80044610 *dir, u8 aimed, s32 flags);
+/* (5A31C's func_8006ACB0, func_8006B23C: the player's weapons.) */
+void func_8005BDE4(UnkStruct_80047088 *obj, UnkStruct_80047088 *from, UnkStruct_8002AD58 *target,
+                   UnkStruct_8003CF6C *model, s32 arg4, UnkStruct_800607B8 *def);
+void func_8005CBCC(UnkStruct_80047088 *obj, UnkStruct_80047088 *from, UnkStruct_8002AD58 *target,
+                   UnkStruct_8003CF6C *model, s32 arg4, UnkStruct_800607B8 *def);
+void func_8005E624(s32 speed, UnkStruct_80044610 *out, UnkStruct_80044610 *from, UnkStruct_80044610 *to, s32 range);
+UnkStruct_8002AD58 *func_8005E9E4(s32 kind, UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry,
+                                  UnkStruct_80044610 *pos, UnkStruct_8002AD58 *owner, UnkStruct_8002AD58 *target,
+                                  UnkStruct_80044610 *to, s32 flags, u8 arg8);
 /* (2FD70's func_8003F570, each frame.) */
 void func_8005E0AC(s32 dt);
 /* (A place: 2FD70's func_8003F6E4, a player's.) */

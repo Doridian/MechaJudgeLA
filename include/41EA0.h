@@ -37,7 +37,7 @@ typedef struct UnkStruct_80056634 {
 SIZE_CHECK(UnkStruct_80056634, 0x120); /* (the part known) */
 
 /* Field by field, not as a struct. */
-#define COPY_ROTATION(dst, src)                 \
+#define COPY_ROTATION_FIELDS(dst, src)       \
     (dst).unk0[0].unk0 = (src).unk0[0].unk0; \
     (dst).unk0[0].unk4 = (src).unk0[0].unk4; \
     (dst).unk0[0].unk8 = (src).unk0[0].unk8; \
@@ -47,8 +47,8 @@ SIZE_CHECK(UnkStruct_80056634, 0x120); /* (the part known) */
     (dst).unk0[2].unk0 = (src).unk0[2].unk0; \
     (dst).unk0[2].unk4 = (src).unk0[2].unk4; \
     (dst).unk0[2].unk8 = (src).unk0[2].unk8
-#define COPY_MATRIX(dst, src)                    \
-    COPY_ROTATION((dst).unk0, (src).unk0);    \
+#define COPY_MATRIX_FIELDS(dst, src)             \
+    COPY_ROTATION_FIELDS((dst).unk0, (src).unk0);    \
     (dst).unk24.unk0 = (src).unk24.unk0;     \
     (dst).unk24.unk4 = (src).unk24.unk4;     \
     (dst).unk24.unk8 = (src).unk24.unk8
