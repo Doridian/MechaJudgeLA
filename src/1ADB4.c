@@ -82,12 +82,12 @@ void func_8002A5F4(UnkStruct_8002AD58 *obj, UnkStruct_8004D444 *def) {
         func_80013BD8(&obj->unk28, chunk != NULL ? (UnkStruct_8003CDAC *) chunk->unk0 : NULL, obj->unk24);
         chunk = list->unk4[1].unk4.unk1;
         if (chunk != NULL) {
-            obj->unk74 = (s32) chunk->unk0;
+            obj->unk74 = (UnkStruct_8003CDAC *) chunk->unk0;
         } else {
-            obj->unk74 = 0;
+            obj->unk74 = NULL;
         }
     } else {
-        obj->unk74 = 0;
+        obj->unk74 = NULL;
         obj->unk28.unk0 = NULL;
         obj->unk28.unk40 = 0;
         obj->unk28.unk44 = 0;
@@ -136,7 +136,7 @@ s32 func_8002A810(UnkStruct_8002AD58 *obj, u8 arg1, u8 arg2) {
             func_8003B898(obj->unk20, obj, p, (obj->unk19 >> 3) & 0x1E, 2);
         }
     }
-    if (obj->unk74 != 0) {
+    if (obj->unk74 != NULL) {
         func_80031690(obj);
     }
     if (arg1) {
@@ -2065,16 +2065,19 @@ s32 func_80030960(s32 msg, UnkStruct_80030960 *obj, uintptr_t arg2, s32 arg3) {
 s32 func_80030AD4(UnkStruct_80030D3C *obj, UnkStruct_8004D444 *def, s32 arg2) {
     UnkStruct_80030AD4 *rec;
     s32 k;
+    s32 on;
+    u8 g;
 
     func_8002AD58(2, &obj->unk0, (uintptr_t) def, arg2);
     rec = (UnkStruct_80030AD4 *) def->unk8;
     obj->unkA0.unk8 = rec->unk24 * 2;
-    obj->unkA0.unk4 = 0;
     obj->unkA0.unk0 = rec->unk28 * 2;
+    obj->unkA0.unk4 = 0;
     k = GROUND_KIND(rec->unk2E);
     obj->unkA0.unk4 = func_80067684(&obj->unkA0, k) + (rec->unk2C << 4);
-    k = GROUND_KIND(rec->unk2F);
-    obj->unk0.unk28.unk4.unk24.unk4 = obj->unk0.unk28.unk34.unk4 = func_80067684(&obj->unk0.unk28.unk4.unk24, k) + (rec->unk36 << 4);
+    g = rec->unk2F;
+    on = GROUND_KIND(g);
+    obj->unk0.unk28.unk4.unk24.unk4 = obj->unk0.unk28.unk34.unk4 = func_80067684(&obj->unk0.unk28.unk4.unk24, on) + (rec->unk36 << 4);
     obj->unk0.unk28.unk46 = obj->unk0.unk28.unk44 = rec->unk34;
     obj->unk0.unk28.unk40 = rec->unk34 << 4;
     obj->unkAD = rec->unk31;
@@ -2143,13 +2146,13 @@ s32 func_80030DE0(UnkStruct_8003151C *obj, UnkStruct_8004D444 *def, s32 arg2) {
     obj->unk0.unk28.unk46 = obj->unk0.unk28.unk44 = rec->unk24;
     obj->unkA1 = rec->unk29;
     obj->unkA2 = rec->unk2A;
-    obj->unkA4 = 0;
     obj->unkA0 = rec->unk28;
+    obj->unkA4 = 0;
     if (obj->unk0.unk16 == 0x26) {
         obj->unkA8 = NULL;
         obj->unkAC = rec->unk2C;
-        obj->unkB1 = 1;
         obj->unkB0 = rec->unk2E - 1;
+        obj->unkB1 = 1;
         obj->unkB2 = rec->unk32 / 2;
         obj->unkB4 = rec->unk34 / 2;
         obj->unkB6 = rec->unk30 / 2;
@@ -2250,12 +2253,25 @@ s32 func_80031238(UnkStruct_8003151C *obj, UnkStruct_8002AD58 *other) {
     UnkStruct_8003CF6C *a;
     UnkStruct_8003CF6C *b;
     s32 r;
+    s32 e;
+    s32 g;
 
     a = &obj->unk0.unk28;
     b = &other->unk28;
-    r = (a->unk46 + b->unk46) << 4;
-    if (ABS_SHIFT(a->unk34.unk0 - b->unk34.unk0) > r || ABS_SHIFT(a->unk34.unk8 - b->unk34.unk8) > r
-        || ABS_SHIFT(a->unk34.unk4 - b->unk34.unk4) > (a->unk44 + b->unk44) << 4) {
+    e = a->unk34.unk0 - b->unk34.unk0;
+    e = ABS_SHIFT(e);
+    r = ((s16) a->unk46 + (s16) b->unk46) << 4;
+    if (r < e) {
+        return 0;
+    }
+    g = a->unk34.unk8 - b->unk34.unk8;
+    g = ABS_SHIFT(g);
+    if (r < g) {
+        return 0;
+    }
+    e = a->unk34.unk4 - b->unk34.unk4;
+    e = ABS_SHIFT(e);
+    if (((s16) a->unk44 + (s16) b->unk44) << 4 < e) {
         return 0;
     }
     func_80019470(&other->unk28.unk4.unk0, &m);
@@ -2264,14 +2280,20 @@ s32 func_80031238(UnkStruct_8003151C *obj, UnkStruct_8002AD58 *other) {
     d.unk8 = b->unk34.unk8 - a->unk4.unk24.unk8;
     func_80010820(&m);
     func_8001006C(&d, &d, 1);
-    r = b->unk46;
-    if (ABS_SHIFT(d.unk0 >> 4) > r + obj->unkB2) {
+    r = (s16) b->unk46;
+    e = d.unk0 >> 4;
+    e = ABS_SHIFT(e);
+    if (r + obj->unkB2 < e) {
         return 0;
     }
-    if (ABS_SHIFT(d.unk8 >> 4) > r + obj->unkB6) {
+    g = d.unk8 >> 4;
+    g = ABS_SHIFT(g);
+    if (r + obj->unkB6 < g) {
         return 0;
     }
-    return ABS_SHIFT(d.unk4 >> 4) <= obj->unkB4 + b->unk44;
+    e = d.unk4 >> 4;
+    e = ABS_SHIFT(e);
+    return obj->unkB4 + (s16) b->unk44 >= e;
 }
 
 void func_800313F0(UnkStruct_8003151C *obj) {
@@ -2281,8 +2303,8 @@ void func_800313F0(UnkStruct_8003151C *obj) {
         obj->unkB1 = 0;
         on = func_8004D69C(obj->unkAC);
         if (on != NULL) {
-            obj->unkA8 = on;
             obj->unkAC = on->unk8;
+            obj->unkA8 = on;
         }
     }
     on = obj->unkA8;
@@ -2353,18 +2375,24 @@ s32 func_8003151C(s32 msg, UnkStruct_8003151C *obj, uintptr_t arg2, s32 arg3) {
 
 /* What is left where an actor was: a still model (73BA8), or, without room
    for one or without the actor's flag 0x1000, a kind 0x17. */
-void func_80031690(UnkStruct_8002AD58 *obj) {
+s32 func_80031690(UnkStruct_8002AD58 *obj) {
     UnkStruct_8004D444 def;
     UnkStruct_800317BC rec;
     UnkStruct_80083A10 still;
+    s32 time;
 
     if (obj->unk24 & 0x1000) {
         still.unk1D = 0;
         still.unk1E = 0;
         still.unk22 = 0;
         still.unk0.unk1 = obj->unk8 + 0x10000;
-        if ((u8) func_80083A10(&still, obj->unk74, obj->unk24 & 0x800 ? -1 : 18000, &obj->unk28.unk4)) {
-            return;
+        if (obj->unk24 & 0x800) {
+            time = -1;
+        } else {
+            time = 18000;
+        }
+        if ((u8) func_80083A10(&still, obj->unk74, time, &obj->unk28.unk4)) {
+            return -1;
         }
     }
     def.unk0 = func_8003190C;
@@ -2382,16 +2410,16 @@ void func_80031690(UnkStruct_8002AD58 *obj) {
     rec.unk0.unk23 = 0;
     rec.unk0.unk18 = 0;
     rec.unk0.unk1A = 0;
+    rec.unk24 = obj->unk74;
     rec.unk28 = &obj->unk28.unk4;
     rec.unk0.unk14 = 0xD1;
-    rec.unk24 = obj->unk74;
     if (obj->unk24 & 0x1000) {
         rec.unk0.unk14 = 0xD5;
     } else {
         rec.unk0.unk14 = 0xD1;
     }
     rec.unk0.unk8 = obj->unk28.unk4.unk24;
-    func_8004D4D4(&def);
+    return func_8004D4D4(&def);
 }
 
 void func_800317BC(UnkStruct_8002AD58 *obj, UnkStruct_8004D444 *def, s32 arg2) {
@@ -2552,8 +2580,9 @@ void func_80031DE8(s32 dt) {
     s32 i;
     s32 dz;
     s32 dx;
+    u16 wait;
     s32 least;
-    s32 dist;
+    s32 d;
 
     last = NULL;
     for (box = D_8009F6F8; box != NULL;) {
@@ -2574,12 +2603,12 @@ void func_80031DE8(s32 dt) {
                         if (actor->unk8 > 0 && actor->unk14 == box->unk12 && actor->unk16 != 0x15 && actor->unk16 != 0x12) {
                             dz = actor->unk28.unk4.unk24.unk0 - (box->unk0 << 8);
                             dz = ABS_SHIFT(dz);
-                            dx = actor->unk28.unk4.unk24.unk8 - (box->unk4 << 8);
-                            dx = ABS_SHIFT(dx);
-                            dist = dz + (dx - (dx < dz ? dx : dz) / 2);
-                            if (near == NULL || dist < least) {
+                            d = actor->unk28.unk4.unk24.unk8 - (box->unk4 << 8);
+                            dx = ABS_SHIFT(d);
+                            dz += dx - (dz < dx ? dz : dx) / 2;
+                            if (near == NULL || dz < least) {
                                 near = actor;
-                                least = dist;
+                                least = dz;
                             }
                         }
                     }
@@ -2589,7 +2618,9 @@ void func_80031DE8(s32 dt) {
                             box->unk20 = near->unk8;
                         }
                     }
-                    box->unk16 += 600 + (func_80019668() & 0x3F);
+                    d = func_80019668();
+                    wait = box->unk16 + 600;
+                    box->unk16 = wait + (d & 0x3F);
                     if (near == NULL) {
                         goto next;
                     }
