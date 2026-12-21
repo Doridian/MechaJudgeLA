@@ -224,7 +224,7 @@ void func_80085074(void) {
 }
 
 #ifdef NON_MATCHING
-/* 12 differing words (us 12, eu 12, de 12): the registers of D_8009F4C8 and of the tag */
+/* 8 differing words (us 8, eu 8, de 8): the registers of the two products */
 /* A frame, its slices loaded by func_80085074. */
 void func_80085228(UnkStruct_800879DC *chunk, s32 x, s32 y) {
     UnkStruct_80085630 *picture;
@@ -234,6 +234,7 @@ void func_80085228(UnkStruct_800879DC *chunk, s32 x, s32 y) {
     u32 *data;
     u32 size;
     u32 i;
+    u32 left;
 
     tag = SWAP32(chunk->unk0);
     picture = (UnkStruct_80085630 *) (chunk + 1);
@@ -255,7 +256,9 @@ void func_80085228(UnkStruct_800879DC *chunk, s32 x, s32 y) {
         D_8009F4BC->unk0[0].h = h;
         D_8009F4BC->unk0[1].y = y + 0x100;
         D_8009F4BC->unk0[1].h = h;
-        D_8009F4BC->unk1C.x = D_8009F4BC->unk0[1].x = D_8009F4BC->unk0[0].x = (u32) (x * D_8009F4C8) >> 1;
+        left = x * D_8009F4C8;
+        left >>= 1;
+        D_8009F4BC->unk1C.x = D_8009F4BC->unk0[1].x = D_8009F4BC->unk0[0].x = left;
         D_8009F4BC->unk1C.y = y;
         D_8009F4BC->unk1C.w = D_8009F4C8 * 8;
         D_8009F4BC->unk1C.h = h;
