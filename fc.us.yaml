@@ -308,6 +308,8 @@ segments:
       - { type: .sbss, vram: 0x8009F798, name: 3B290 }
       - { type: .sbss, vram: 0x8009F7A0, name: 3D084 }
       - { type: sbss, vram: 0x8009F7B4, name: 4214_8009F5A8_8009F5C0_8009F60C_8009F624_8009F798_8009F7A0_8009F7B4 }
+      - { type: .sbss, vram: 0x8009F7D8, name: 48F14 }
+      - { type: sbss, vram: 0x8009F7F8, name: 4214_8009F5A8_8009F5C0_8009F60C_8009F624_8009F798_8009F7A0_8009F7B4_8009F7F8 }
       - { type: sbss, vram: 0x8009FAD8, name: libpad/padentry }
       - { type: bss, vram: 0x8009FAE0, name: 4214 }
       - { type: bss, vram: 0x800A3958, name: 74FE0 }

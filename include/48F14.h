@@ -10,6 +10,7 @@
 #include "41EA0.h"
 #include "5CCC4.h"
 #include "5F2F0.h"
+#include "64904.h"
 #include "A16C.h"
 #include "game/object.h"
 #include "game/player.h"
@@ -29,12 +30,12 @@ typedef struct UnkStruct_8009AF3C {
 } UnkStruct_8009AF3C;
 SIZE_CHECK(UnkStruct_8009AF3C, 0x3C);
 
-/* A coordinate of the map's middle: a struct, since func_8005AB8C sets
-   them in order with what it reads from its arguments. */
+/* The middle of the map func_8005AB8C draws. */
 typedef struct UnkStruct_8009F7E8 {
-    s32 unk0;
+    s32 unk0; /* z */
+    s32 unk4; /* x */
 } UnkStruct_8009F7E8;
-SIZE_CHECK(UnkStruct_8009F7E8, 4);
+SIZE_CHECK(UnkStruct_8009F7E8, 8);
 
 /* A corner of D_8009AFB4's. */
 typedef struct UnkStruct_8009AFB4 {
@@ -46,6 +47,14 @@ SIZE_CHECK(UnkStruct_8009AFB4, 4);
 /* A strip of a texture's (func_8005A414 loads them from a chunk and puts
    their pixels in VRAM from (0x140, 0x1E0)): its header, then unk2
    entries of 8 bytes. */
+typedef struct UnkStruct_8005A654_2 {
+    u8 unk0[6];
+    /* where its texture is, set by func_8005A2BC */
+    u8 unk6; /* (0x80 added) */
+    u8 unk7; /* the strip's unk5, and its place in the row << 6 */
+} UnkStruct_8005A654_2;
+SIZE_CHECK(UnkStruct_8005A654_2, 8);
+
 typedef struct UnkStruct_8005A654 {
     s16 unk0; /* what func_8005A654 finds it by */
     u8 unk2; /* how many entries */
@@ -53,8 +62,9 @@ typedef struct UnkStruct_8005A654 {
     u8 unk4; /* where in VRAM: x from 0x140 */
     u8 unk5; /* y from 0x1E0 */
     u8 unk6[2];
+    UnkStruct_8005A654_2 unk8[1]; /* (unk2 of them) */
 } UnkStruct_8005A654;
-SIZE_CHECK(UnkStruct_8005A654, 8); /* (the part known) */
+SIZE_CHECK(UnkStruct_8005A654, 0x10);
 
 /* A demo's runs, one list per player: unk0 calls of unk2 (func_80059DB8
    puts it in D_8009F7C0's high half); unk0 0, the end. */
@@ -146,24 +156,28 @@ typedef struct UnkStruct_8005B934 {
     u8 unk1E;
     u8 unk1F;
     UnkStruct_8003F428 unk20; /* its handler, as 2FD70's func_800402DC takes it */
-    u8 unk28[2];
-    u8 unk2A; /* flags: 1, it goes (func_8005BD20); 2 */
+    s16 unk28; /* a speed: its object's unk9A's length */
+    u8 unk2A; /* flags: 1, it goes (func_8005BD20); 2; 4; 8, it hit (func_8005B5A0) */
     u8 unk2B;
     UnkStruct_80044610 unk2C;
 } UnkStruct_8005B934;
 SIZE_CHECK(UnkStruct_8005B934, 0x38);
 
-/* A list func_8005B6A8 runs through (its first argument's unk68): the
-   part known. */
-typedef struct UnkStruct_8005B5A0 {
-    struct UnkStruct_8005B5A0 *unk0; /* the next */
-    UnkStruct_80044610 unk4; /* where */
-    s16 unk10; /* how far (func_8005B5A0) */
-    s8 unk12; /* func_8005B5A0 sets 10; above 0, func_8005B6A8 skips it */
-    u8 unk13[5];
-    u16 unk18; /* flags: 1 (func_8005B6A8) */
-} UnkStruct_8005B5A0;
-SIZE_CHECK(UnkStruct_8005B5A0, 0x1C); /* (the part known) */
+/* An arc between two places (func_8005B3D4): what it is from and what it
+   hits. */
+typedef struct UnkStruct_8005B3D4 {
+    UnkStruct_8002AD58 *unk0; /* the one hit */
+    UnkStruct_8002AD58 *unk4; /* the one it is from */
+    s32 unk8; /* unk0's unk8 when it was set: another, it has gone */
+    s32 unkC; /* unk4's the same */
+    UnkStruct_80044610 unk10;
+    UnkStruct_80044610 unk1C;
+    s16 unk28; /* frames until it is made; negative: none */
+    u16 unk2A; /* (what the message 0xE takes as its unk4) */
+    s16 unk2C; /* how far it hits, less the other's size (x 16) */
+    u8 unk2E[2];
+} UnkStruct_8005B3D4;
+SIZE_CHECK(UnkStruct_8005B3D4, 0x30);
 
 /* An element of D_800A22B0's pool (0x60 bytes; func_8005CBCC makes it,
    its handler is func_8005CA04): the part known. */
@@ -180,7 +194,7 @@ typedef struct UnkStruct_8005CA04 {
     u8 unk1F;
     UnkStruct_8003F428 unk20; /* its handler, as 2FD70's func_800402DC takes it */
     u8 unk28; /* flags: 1, it goes (func_8005C0C0); 2 */
-    u8 unk29;
+    s8 unk29; /* frames until func_8005C184 makes another, from 5 */
     u8 unk2A; /* how many of unk38 */
     u8 unk2B;
     UnkStruct_80044610 unk2C;
@@ -312,7 +326,9 @@ SIZE_CHECK(UnkStruct_800600E8, 0x28);
 /* The players' lights (func_800597C0): the colour now, and none. */
 extern UnkStruct_8006F898 D_8009F36C;
 extern u32 D_8009F370;
-extern s32 D_8009F374;
+/* What func_8005C184's object is for, while it makes it (2B10C's
+   func_8003E984 reads it). */
+extern UnkStruct_8002AD58 *D_8009F374;
 extern UnkStruct_8006F898 D_8009F378;
 extern UnkStruct_8009AF3C D_8009AF3C;
 /* The player's streak (func_800596C4) and the textures it picks from. */
@@ -323,12 +339,6 @@ extern UnkStruct_8005A0C4 D_8009AFA0;
 /* An arrow's three corners, around where it points (func_8005A828). */
 extern UnkStruct_8009AFB4 D_8009AFB4[3];
 
-/* The round map func_8005AB8C draws: what is up on it (sine and cosine),
-   and its middle. */
-extern s32 D_8009F7E0;
-extern s32 D_8009F7E4;
-extern UnkStruct_8009F7E8 D_8009F7E8; /* z */
-extern UnkStruct_8009F7E8 D_8009F7EC; /* x */
 /* A map's frame and inside (func_8005AB8C). */
 extern UnkStruct_8001C214 D_8009AFC0[5];
 
@@ -368,6 +378,7 @@ void func_8005A190(UnkStruct_800471C4 *player, s32 index, s32 value);
 void func_8005A220(void);
 void func_8005A290(void);
 void func_8005A2B0(void);
+s32 func_8005A2BC(UnkStruct_8005A654 **strips, s32 count);
 s32 func_8005A654(s32 id);
 
 /* Makes a block of 39C00's (func_80049C38) from `record`, its unk15 the
@@ -388,14 +399,24 @@ void func_8005AB8C(UnkStruct_80047088 *obj, UnkStruct_80044610 *arg1, UnkStruct_
    unk23.) */
 /* 1, or 0 if the place is too far. */
 s32 func_8005B088(UnkStruct_80044610 *pos, s32 colour, s32 arg2, s32 arg3);
-void func_8005B3D4(void);
-void func_8005B5A0(UnkStruct_8005B934 *elem, UnkStruct_8002AD58 *actor, UnkStruct_8005B5A0 *node);
+void func_8005B3D4(s32 dt);
+/* (piece: of 64904's object.) */
+void func_8005B5A0(UnkStruct_8005B934 *elem, UnkStruct_8002AD58 *actor, UnkStruct_800754B8 *node);
+void func_8005B6A8(UnkStruct_800762B0 *obj, UnkStruct_8005B934 *elem);
 UnkStruct_8005B934 *func_8005BCD4(UnkStruct_8003BE2C *pool, UnkStruct_8002AD58 *actor);
 void func_8005BD20(UnkStruct_8003BE2C *pool, s32 dt);
 void func_8005C0C0(UnkStruct_8003BE2C *pool, s32 dt);
 UnkStruct_8005CA04 *func_8005CB80(UnkStruct_8003BE2C *pool, UnkStruct_8002AD58 *actor);
+/* (a kind 0x57 object's; message 4 returns an SVECTOR *, D_8009F7F0) */
+s32 func_8005B934(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3);
+void func_8005BDE4(UnkStruct_8002AD58 *owner, s32 arg1, UnkStruct_8002AD58 *target, UnkStruct_8003CF6C *model, u8 index,
+                   UnkStruct_800607B8 *def);
 void func_8005C048(UnkStruct_8002AD58 *actor, UnkStruct_800607B8 *def);
+/* Every 5 frames: node's object (its unk1E) at pos. */
+void func_8005C184(UnkStruct_80044610 *pos, s32 arg1, UnkStruct_8005CA04 *node);
 s32 func_8005C2C8(UnkStruct_8005CA04 *node, s32 value);
+void func_8005C344(UnkStruct_800762B0 *obj, UnkStruct_8005CA04 *node);
+s32 func_8005CA04(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3);
 void func_8005CEA8(UnkStruct_8005CEA8 *spark);
 s32 func_8005CED4(UnkStruct_8005D3FC *shield, UnkStruct_80044610 *out, UnkStruct_8002AD58 *actor);
 void func_8005D060(UnkStruct_8005D3FC *shield, UnkStruct_8005CEA8 *spark);
@@ -415,6 +436,8 @@ void func_8005E624(s32 speed, UnkStruct_80044610 *out, UnkStruct_80044610 *from,
 void func_8005E47C(UnkStruct_800607B8 *def, UnkStruct_80019CA0 *chunks, UnkStruct_80044610 *pos,
                    UnkStruct_80044610 *dir, UnkStruct_8002AD58 *owner, UnkStruct_8002AD58 *target, s32 flags,
                    u8 arg7, u8 arg8, s16 arg9, u8 arg10, s32 arg11);
+void func_8005E9E4(s8 arg0, UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
+                   UnkStruct_8002AD58 *owner, s32 arg5, UnkStruct_80044610 *to, s32 flags, s32 arg8);
 void func_8005EB74(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
                    UnkStruct_8002AD58 *owner, s32 arg4, s32 arg5, s32 flags);
 void func_8005ECB8(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
@@ -441,6 +464,7 @@ u8 func_80060238(UnkStruct_800600E8 *arg0, s32 dt, UnkStruct_8002AD58 *actor, Un
 s32 func_8006062C(u32 angle);
 void func_80060668(UnkStruct_80060668 *rec, UnkStruct_800600E8 *arg1);
 void func_800607B8(UnkStruct_800607B8 *arg0);
+void func_80060838(UnkStruct_80019C38 *entry);
 void func_800609F4(void);
 void func_80060A00(void);
 u32 func_80060DD8(u32 state);
