@@ -28,20 +28,47 @@ FutureTankSR's tool, with the three versions' names:
   file whose sectors are all plain Form 1 is stored as its user data. The
   movies and anything else interleaved or in Form 2 are stored as raw
   Mode 2 sectors of 2336 bytes.
-- The sectors that belong to no file (the system area, the volume
-  descriptors, the path tables, the directories) go to
-  `assets/disc/meta/<lba>.bin`.
-- `assets/disc/layout.yaml` records the order and the tails of the files'
-  last sectors.
+- The system area (sectors 0-15, Sony's licence text and logo) goes to
+  `assets/disc/meta/system.bin`, raw.
+- `assets/disc/layout.yaml` records the volume descriptor's fields, and the
+  files and directories in the order they are on the disc with their dates.
+  Paths come without the `;1` every file has.
 
-The sync, headers, EDC and ECC are recomputed (`tools/cdsector.py`, with
-the C version in `tools/src/cdsector.c`). All three discs rebuild with no
-fixups: every sector's framing is what the recomputation gives.
-`make` then writes `build/<v>/fc.<v>.cue` and checks the whole track
-against `fc.<v>.sha1`.
+Everything else is made from `layout.yaml` and the files' sizes: the volume
+descriptors, the four path tables, the directories' records (with CD-ROM
+XA's attributes) and the 150 empty sectors at the end. The sectors' sync,
+headers, EDC and ECC are recomputed (`tools/cdsector.py`, with the C
+version in `tools/src/cdsector.c`). All three discs rebuild with no fixups:
+every sector is what the tool makes. `make` then writes
+`build/<v>/fc.<v>.cue` and checks the whole track against `fc.<v>.sha1`.
 
-**Not yet:** a file can change size only within its own sectors, and
-nothing moves on the disc (docs/ROADMAP.md, phase 5).
+### Files that move
+
+A file can be of any size, and the ones after it move: `disc.py build`
+places the files one after the other in `layout.yaml`'s order and writes
+the directories to match. A file can also be added or taken out there. (The
+executable's code holds no position on the disc: it looks every file up by
+name, with `CdSearchFile`.)
+
+`make VERSION=<v> move-check` (`tools/move_check.py`) shows that the game
+follows. It builds the disc with every file but the executable,
+`SYSTEM.CNF` and the demo recordings grown, the missions by a whole buffer
+of `FILL`, the others by a sector, so all but the first three files are somewhere
+else, by up to 227 sectors in us and 456 in eu. Both discs then run the
+attract loop (movies, two Crime War missions, two Precinct Assault matches,
+the credits) for 30,000 frames in the shift check's emulator. The drive
+takes longer to get to a file further away, so loading screens stay up a
+frame more or less; what is compared is that every picture the original
+shows turns up within 120 frames of then:
+
+| | pictures | frames whose picture isn't found |
+| --- | ---: | ---: |
+| us | 6,420 | 1 of 30,000 |
+| eu | 7,597 | 0 |
+| de | 7,378 | 0 |
+
+`make selftest` builds, reads back and grows a made-up disc with more
+directories than a sector of records holds, without any of the game's data.
 
 ## The executable
 
@@ -129,7 +156,7 @@ turns that into splat's subsegments, one per object and section. With
 the cut, all three executables still rebuild byte for byte, `find-abs`
 reports 0, and the shift check passes.
 
-us has 166 objects: 43 for the game's code (7 of them short runs of
+us has 168 objects: 45 for the game's code (7 of them short runs of
 handwritten code), and the libraries' 119 from `lib_objects.us.txt`
 (docs/LIBRARIES.md) with the 4 holes in it. The game's cuts come from:
 
@@ -171,6 +198,15 @@ sound from `func_800867B0`, the player from `func_800879DC`) and 78EC8's
 (the texts from `func_800898C8`, the codes from `func_80089A40`) may have
 been files of their own too, but nothing proves it, so they aren't cut.
 
+`$gp` cut C948 (a rectangle of one colour: `func_8001C148` and
+`func_8001C214`) from A874: `D_8009FA90` and `D_8009F9C0` are by `lui` in
+`func_8001C148`, `$gp`-relative in A874's `func_8001B4A8` and
+`func_8001B2C8`, and `func_8001C148` matches with them `extern`. That
+shows its start only. Nothing joins it to CA7C after it either (no call,
+no datum: CA7C reads the disc), so it is an object of its own, with no
+data. Two functions are too few for the graph to say so, so this end is
+in `CUTS` in objects.py, with its reason.
+
 119FC was three objects: 119FC (the banks and the voices), 12C84 (the
 stream, `D_800A0968`) and 13B14 (the game's sound over the two). `$gp`
 cuts 13B14 off: `D_8009F27C`, its own, is by `lui` in 12C84's
@@ -178,11 +214,7 @@ cuts 13B14 off: `D_8009F27C`, its own, is by `lui` in 12C84's
 objects.py): `func_80021740` and `func_80022B84` are the same function,
 one copy each side, and `.sbss` starts again, aligned to 8, at 0x8009F630.
 
-`$gp` shows one more boundary that isn't cut yet, because its object is C
-already (`HELD` in objects.py; `--explain` lists it): in A874 (or before
-CA7C).
-
-It also shows objects that are cut too finely, which objects.py doesn't act
+`$gp` also shows objects that are cut too finely, which objects.py doesn't act
 on yet. An initialized datum in `.sdata` or a static in `.sbss` is
 `$gp`-relative in its own object only, so functions that share one so, and
 those whose data lies between theirs, are one object:

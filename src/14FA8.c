@@ -33,6 +33,7 @@
 #include "78EC8.h"
 #include "A16C.h"
 #include "A874.h"
+#include "C948.h"
 #include "CA7C.h"
 #include "EB18.h"
 #include "text0.h"

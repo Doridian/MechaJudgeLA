@@ -164,31 +164,23 @@ UnkStruct_80019C38 *func_80019BF0(s32 arg0, s32 arg1) {
     return NULL;
 }
 
-#ifdef NON_MATCHING
-/* 26 differing words (us 26, eu 26, de 26): the original tests `found` again at the loop's bottom and keeps the arg3 test first */
 u8 *func_80019C38(UnkStruct_80019CA0 *chunks, u32 size, u32 tag, s32 arg3) {
     UnkStruct_80019CA0 *chunk;
     u8 found;
 
-    chunk = chunks;
     if (arg3 == 0) {
         return NULL;
     }
+    chunk = chunks;
     found = 0;
     while (!found && (u8 *) chunk - (u8 *) chunks < size) {
-        found = (u8) (chunk->unk8 == arg3 && chunk->unk0 == tag);
-        if (!found) {
+        if (!(found = chunk->unk8 == arg3 && chunk->unk0 == tag)) {
             chunk = (UnkStruct_80019CA0 *) ((u8 *) chunk + chunk->unk4);
         }
     }
     return (u8 *) (chunk + 1);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/A16C", func_80019C38);
-#endif
 
-#ifdef NON_MATCHING
-/* 12 differing words (us 12, eu 12, de 12): as func_80019C38, the loop's bottom test */
 UnkStruct_80019CA0 *func_80019CA0(UnkStruct_80019CA0 *chunks, u32 size, u32 tag, s32 arg3) {
     UnkStruct_80019CA0 *chunk;
     UnkStruct_80019CA0 *last;
@@ -199,16 +191,12 @@ UnkStruct_80019CA0 *func_80019CA0(UnkStruct_80019CA0 *chunks, u32 size, u32 tag,
     found = 0;
     while (!found && (u8 *) chunk - (u8 *) chunks < size) {
         last = chunk;
-        found = chunk->unk8 == arg3 && last->unk0 == tag;
-        if (!found) {
+        if (!(found = chunk->unk8 == arg3 && last->unk0 == tag)) {
             chunk = (UnkStruct_80019CA0 *) ((u8 *) last + last->unk4);
         }
     }
     return last;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/A16C", func_80019CA0);
-#endif
 
 void func_80019D00(UnkStruct_80019C38 *entry) {
     UnkStruct_80019C38 *node;

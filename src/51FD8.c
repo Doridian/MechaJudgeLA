@@ -5,6 +5,7 @@
 #include "psyq/libc.h"
 #include "psyq/libgpu.h"
 #include "51FD8.h"
+#include "361C.h"
 #include "5CCC4.h"
 #include "3803C.h"
 #include "39C00.h"
@@ -982,7 +983,7 @@ UnkStruct_8002AD58 *func_8006320C(UnkStruct_80044610 *pos, UnkStruct_80044610 *u
     return NULL;
 }
 
-UnkStruct_8009FA08 *func_80063428(void) {
+UnkStruct_80012E1C *func_80063428(void) {
     s32 i;
     u8 *p;
 
@@ -1001,7 +1002,7 @@ UnkStruct_8009FA08 *func_80063428(void) {
     }
     D_8009FA04 = NULL;
     D_800A6F38.unk0 = 0;
-    return D_8009FA08;
+    return (UnkStruct_80012E1C *) D_8009FA08;
 }
 
 void func_800634F4(void) {

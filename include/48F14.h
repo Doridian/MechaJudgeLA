@@ -15,14 +15,41 @@
 #include "game/object.h"
 #include "game/player.h"
 
-/* What a model's unk8 points to (func_800597C0): the part known. */
+/* An animated texture of a model's (361C's func_800136C8): its frames,
+   corners of 8 bytes a frame (four) or 6 (three), copied one at a time
+   over a face's. */
+typedef struct UnkStruct_80013358 {
+    u8 unk0; /* how many frames */
+    u8 unk1; /* the frame now */
+    /* how it goes: 0, round; 1, round backwards; 2, there and back; 3, at
+       random; 0x11, by a sine; from 0x10 the others, by a cosine */
+    u8 unk2;
+    u8 unk3; /* flags: 1, four corners; 2, on its way back; 4, stopped */
+    s16 unk4; /* how long a frame takes (from 0x10: how fast it goes) */
+    s16 unk6; /* what is left of it (from 0x10: its angle) */
+    /* where its frames are, after the chunk's textures */
+    union {
+        s32 unk0; /* (in the file) */
+        u16 *unk1;
+    } unk8;
+    /* what it changes, in the model's unk28 */
+    union {
+        s32 unk0; /* (in the file) */
+        u16 *unk1;
+    } unkC;
+} UnkStruct_80013358;
+SIZE_CHECK(UnkStruct_80013358, 0x10);
+
+/* What a model's unk8 points to: its animated textures, a 3DTA chunk,
+   whose tag 361C's func_800131A0 makes the next one in its list
+   (func_800597C0: the first one's frames). */
 typedef struct UnkStruct_800597C0 {
-    u8 unk0[0xC];
-    u8 unkC; /* how many frames its lights take */
-    u8 unkD; /* the frame now */
-    u8 unkE[2];
+    struct UnkStruct_800597C0 *unk0;
+    s32 unk4; /* the chunk's size */
+    s32 unk8; /* how many */
+    UnkStruct_80013358 unkC[1];
 } UnkStruct_800597C0;
-SIZE_CHECK(UnkStruct_800597C0, 0x10); /* (the part known) */
+SIZE_CHECK(UnkStruct_800597C0, 0x1C); /* (unkC goes on) */
 
 typedef struct UnkStruct_8009AF3C {
     u8 unk0[4]; /* which of the points of the player's unk210 its lights are at (func_800597C0): 2 */

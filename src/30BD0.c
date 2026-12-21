@@ -357,8 +357,6 @@ void func_80041070(UnkStruct_80019C38 *arg0) {
     func_800181D4(arg0);
 }
 
-#ifdef NON_MATCHING
-/* 45 differing words (us 45, eu 45, de 45): D_8009F700 loaded before the distance's difference, and the first quotient's dividend in a1, not a0 */
 /* Hits the actors within radius of pos (message 9), each by power less
    as much as it is farther (D_8009F700 a step of the distance). */
 void func_800410BC(UnkStruct_80044610 *pos, s32 power, s32 radius, UnkStruct_8002AD58 *src) {
@@ -368,33 +366,10 @@ void func_800410BC(UnkStruct_80044610 *pos, s32 power, s32 radius, UnkStruct_800
     s32 n;
     s32 dist;
     s32 hit;
-    s32 p;
     s32 dx;
     s32 dz;
-    s32 d;
 
-    p = power << 16;
-    if (p > 0) {
-        if (radius > 0) {
-            d = radius >> 1;
-            goto pos;
-        }
-        d = -radius;
-        d >>= 1;
-        goto neg;
-    }
-    if (radius > 0) {
-        d = radius >> 1;
-        p = -p;
-    neg:
-        D_8009F700 = -MULU_FIXED16(p, 0x80000000U / d);
-    } else {
-        p = -p;
-        d = -radius;
-        d >>= 1;
-    pos:
-        D_8009F700 = MULU_FIXED16(p, 0x80000000U / d);
-    }
+    D_8009F700 = DIV_FIXED16(power << 16, radius);
     D_8009F704 = radius;
     if (D_8009F324 > 0) {
         msg.unkC = 1;
@@ -435,7 +410,8 @@ void func_800410BC(UnkStruct_80044610 *pos, s32 power, s32 radius, UnkStruct_800
                 }
             }
             hit = D_8009F704 - dist;
-            hit = MUL_FIXED16(hit, D_8009F700) >> 16;
+            hit = MUL_FIXED16(hit, D_8009F700);
+            hit >>= 16;
         }
         if (hit != 0) {
             msg.unkE = hit;
@@ -443,9 +419,6 @@ void func_800410BC(UnkStruct_80044610 *pos, s32 power, s32 radius, UnkStruct_800
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_800410BC);
-#endif
 
 /* func_800410BC with an inner radius, and only near in height (mode 2:
    not below either). */
@@ -457,23 +430,23 @@ void func_800413EC(UnkStruct_80044610 *pos, s32 power, s32 radius, s32 inner, Un
     D_8009F324 = 0;
 }
 
-#ifdef NON_MATCHING
-/* 12 differing words (us 12, eu 12, de 12): the settings stored ahead of the direction's loads */
 /* func_800410BC with an inner radius, and only ahead of dir. */
 void func_80041428(UnkStruct_80044610 *pos, s32 power, s32 radius, s32 inner, UnkStruct_80044610 *dir, s32 ahead,
                    UnkStruct_8002AD58 *src) {
+    s32 x = dir->unk0 >> 4;
+
     D_8009F710 = ahead >> 4;
-    D_8009F718 = dir->unk0 >> 4;
-    D_8009F328 = 1;
-    D_8009F324 = inner;
-    D_8009F71C = dir->unk8 >> 4;
+    /* fake: the do-while (0), which keeps the stores in this order */
+    do {
+        D_8009F718 = x;
+        D_8009F328 = 1;
+        D_8009F324 = inner;
+        D_8009F71C = dir->unk8 >> 4;
+    } while (0);
     func_800410BC(pos, power, radius, src);
     D_8009F328 = 0;
     D_8009F324 = 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_80041428);
-#endif
 
 /* Message 2: sets the actor up from what it is made from, at its height. */
 void func_80041488(UnkStruct_80041B6C *obj, UnkStruct_8003AA94 *arg, s32 arg3) {
@@ -787,8 +760,6 @@ void func_80042004(s32 uv, UnkStruct_8001047C *pts, u8 *flags) {
     }
 }
 
-#ifdef NON_MATCHING
-/* 12 differing words (us 12, eu 12, de 12): the pointer and the flags' base swap registers */
 /* Message 3: draws the actor, if it is on the screen and faces it (or
    unkA1 has 1). */
 void func_80042128(UnkStruct_80042330 *obj) {
@@ -796,7 +767,6 @@ void func_80042128(UnkStruct_80042330 *obj) {
     UnkStruct_8009AA38 m;
     UnkStruct_8001047C pts[15];
     u8 flags[15];
-    UnkStruct_8001047C *p;
     s32 i;
     s32 uv;
 
@@ -810,20 +780,14 @@ void func_80042128(UnkStruct_80042330 *obj) {
                 || v.vx * m.unk0.unk0[2].unk0 + v.vy * m.unk0.unk0[2].unk4 + v.vz * m.unk0.unk0[2].unk8 <= 0)) {
             func_80010750(&m);
             func_8001047C(obj->unkA8, pts, flags, 15);
-            for (i = 0, p = pts, uv = 0xCC00; i < 10; uv += 0xC00) {
-                func_80042004(uv, p, &flags[i]);
-                p++;
+            for (i = 0, uv = 0xCC00; i < 10; uv += 0xC00, i += 2) {
+                func_80042004(uv, &pts[i], &flags[i]);
                 i++;
-                func_80042004(uv + 0x20, p, &flags[i]);
-                i += 2;
-                p += 2;
+                func_80042004(uv + 0x20, &pts[i], &flags[i]);
             }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_80042128);
-#endif
 
 /* Message 6: stops showing the actor when D_8009FAC8 is 0 again or
    D_8009F9B4 isn't its id any more. */
@@ -1448,8 +1412,6 @@ u8 func_80043430(UnkStruct_80043430 *obj, UnkStruct_8003C2A4 *arg1) {
     return 1;
 }
 
-#ifdef NON_MATCHING
-/* 201 differing words (us 201, eu 201, de 201): registers, the frame count and dc1 to dc2 not spilled as the original */
 /* Moves this kind's particles (without unk8D & 1): they slow towards
    unk76 to unk7A, fall by unk72, change colour, and go when their time is
    up or they are below the ground. */
@@ -1460,20 +1422,20 @@ s32 func_800437E8(UnkStruct_80043430 *obj, s32 dt) {
     UnkStruct_80042764 *prev;
     UnkStruct_80042764 *next;
     s32 step;
+    s32 frame;
+    s32 grav;
     s32 dc0;
     s32 dc1;
     s32 dc2;
-    s32 frame;
-    s32 grav;
     s32 i;
+    s32 ax;
+    s32 ay;
+    s32 az;
     s16 drag;
     s16 vx;
     s16 vy;
     s16 vz;
     s16 life;
-    s32 d0;
-    s32 d1;
-    s32 d2;
 
     mat = func_8003D9F8(obj->unk0.unk1C != NULL ? obj->unk0.unk1C->unk34 : NULL, obj->unk0.unk1A, obj->unk0.unkE, 0,
                         obj->unk0.unk1C, &obj->unk0.unk34);
@@ -1492,11 +1454,14 @@ s32 func_800437E8(UnkStruct_80043430 *obj, s32 dt) {
     frame = D_8009FA50;
     i = 0;
     grav = obj->unk72;
-    while (p != NULL) {
+    for (; p != NULL; p = next, i++) {
         drag = p->unkC.pad;
-        vx = p->unkC.vx + (((((obj->unk76 - p->unkC.vx) * drag * 16) >> 16) * step) >> 12);
-        vy = p->unkC.vy + ((((((obj->unk78 - p->unkC.vy) * drag * 16) >> 16) + grav) * step) >> 12);
-        vz = p->unkC.vz + (((((obj->unk7A - p->unkC.vz) * drag * 16) >> 16) * step) >> 12);
+        ax = (obj->unk76 - p->unkC.vx) * drag;
+        ay = (obj->unk78 - p->unkC.vy) * drag;
+        az = (obj->unk7A - p->unkC.vz) * drag;
+        vx = p->unkC.vx + ((((ax * 16) >> 16) * step) >> 12);
+        vy = p->unkC.vy + (((((ay * 16) >> 16) + grav) * step) >> 12);
+        vz = p->unkC.vz + ((((az * 16) >> 16) * step) >> 12);
         p->unkC.vx = vx;
         p->unkC.vy = vy;
         p->unkC.vz = vz;
@@ -1509,15 +1474,12 @@ s32 func_800437E8(UnkStruct_80043430 *obj, s32 dt) {
                 func_80042864(p, (p->unk14 & 1) ? 0 : dc0);
             } else {
                 if (obj->unk8C & 2) {
-                    d0 = (p->unk14 & 8) ? -dc0 : dc0;
-                    d1 = (p->unk14 & 0x10) ? -dc1 : dc1;
-                    d2 = (p->unk14 & 0x20) ? -dc2 : dc2;
+                    func_800428FC(obj, p, (p->unk14 & 8) ? -dc0 : dc0, (p->unk14 & 0x10) ? -dc1 : dc1,
+                                  (p->unk14 & 0x20) ? -dc2 : dc2);
                 } else {
-                    d0 = (p->unk14 & 1) ? 0 : dc0;
-                    d1 = (p->unk14 & 2) ? 0 : dc1;
-                    d2 = (p->unk14 & 4) ? 0 : dc2;
+                    func_800428FC(obj, p, (p->unk14 & 1) ? 0 : dc0, (p->unk14 & 2) ? 0 : dc1,
+                                  (p->unk14 & 4) ? 0 : dc2);
                 }
-                func_800428FC(obj, p, d0, d1, d2);
             }
         }
         if (!((frame ^ i) & 7) && !(obj->unk0.unk1A & 2) && p->unkC.vy < 0) {
@@ -1525,58 +1487,50 @@ s32 func_800437E8(UnkStruct_80043430 *obj, s32 dt) {
             pos.unk4 = (p->unk4.vy << 4) + mat->unk24.unk4;
             pos.unk8 = (p->unk4.vz << 4) + mat->unk24.unk8;
             if (pos.unk4 < func_80066F78(&pos, 0, 0, 0)) {
-                goto remove;
+                func_800427A8(obj, prev, p);
+                D_8009FAB0--;
+                continue;
             }
         }
         life = p->unk18 & 0x1FFF;
         if (life != 0) {
             life -= dt;
             if (life <= 0) {
-            remove:
                 func_800427A8(obj, prev, p);
                 D_8009FAB0--;
-                p = next;
-                i++;
                 continue;
             }
         }
         prev = p;
         prev->unk18 = life | (p->unk18 & 0xE000);
-        p = next;
-        i++;
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_800437E8);
-#endif
 
-#ifdef NON_MATCHING
-/* 271 differing words (us 271, eu 271, de 271): registers, as func_800437E8 */
 /* Moves this kind's particles (with unk8D & 1): as func_800437E8, but
    unk72 pulls them towards the object, not down. */
 s32 func_80043CA8(UnkStruct_80043430 *obj, s32 dt) {
+    SVECTOR pull;
     UnkStruct_80044610 pos;
     UnkStruct_8009AA38 *mat;
     UnkStruct_80042764 *p;
     UnkStruct_80042764 *prev;
     UnkStruct_80042764 *next;
     s32 step;
+    s32 frame;
+    s32 grav;
     s32 dc0;
     s32 dc1;
     s32 dc2;
-    s32 frame;
-    s32 grav;
     s32 i;
-    s16 drag;
-    s32 dz;
+    s32 ax;
+    s32 ay;
+    s32 az;
+    s32 drag;
     s16 vx;
     s16 vy;
     s16 vz;
     s16 life;
-    s32 d0;
-    s32 d1;
-    s32 d2;
 
     mat = func_8003D9F8(obj->unk0.unk1C != NULL ? obj->unk0.unk1C->unk34 : NULL, obj->unk0.unk1A, obj->unk0.unkE, 0,
                         obj->unk0.unk1C, &obj->unk0.unk34);
@@ -1595,15 +1549,18 @@ s32 func_80043CA8(UnkStruct_80043430 *obj, s32 dt) {
     frame = D_8009FA50;
     i = 0;
     grav = obj->unk72;
-    while (p != NULL) {
-        drag = p->unkC.pad;
+    for (; p != NULL; p = next, i++) {
         next = p->unk0;
-        dz = ((((obj->unk7A - p->unkC.vz) * drag * 16) >> 16) + (s16) ((p->unk4.vz * grav) >> 12)) * step;
-        vx = p->unkC.vx +
-             (((((obj->unk76 - p->unkC.vx) * drag * 16) >> 16) + (s16) ((p->unk4.vx * grav) >> 12)) * step >> 12);
-        vy = p->unkC.vy +
-             (((((obj->unk78 - p->unkC.vy) * drag * 16) >> 16) + (s16) ((p->unk4.vy * grav) >> 12)) * step >> 12);
-        vz = p->unkC.vz + (dz >> 12);
+        drag = p->unkC.pad;
+        pull.vx = (p->unk4.vx * grav) >> 12;
+        pull.vy = (p->unk4.vy * grav) >> 12;
+        pull.vz = (p->unk4.vz * grav) >> 12;
+        ax = (obj->unk76 - p->unkC.vx) * drag;
+        ay = (obj->unk78 - p->unkC.vy) * drag;
+        az = (obj->unk7A - p->unkC.vz) * drag;
+        vx = p->unkC.vx + ((((ax * 16) >> 16) + pull.vx) * step >> 12);
+        vy = p->unkC.vy + (((((ay * 16) >> 16) + pull.vy) * step) >> 12);
+        vz = p->unkC.vz + ((((az * 16) >> 16) + pull.vz) * step >> 12);
         p->unkC.vx = vx;
         p->unkC.vy = vy;
         p->unkC.vz = vz;
@@ -1615,15 +1572,12 @@ s32 func_80043CA8(UnkStruct_80043430 *obj, s32 dt) {
                 func_80042864(p, (p->unk14 & 1) ? 0 : dc0);
             } else {
                 if (obj->unk8C & 2) {
-                    d0 = (p->unk14 & 8) ? -dc0 : dc0;
-                    d1 = (p->unk14 & 0x10) ? -dc1 : dc1;
-                    d2 = (p->unk14 & 0x20) ? -dc2 : dc2;
+                    func_800428FC(obj, p, (p->unk14 & 8) ? -dc0 : dc0, (p->unk14 & 0x10) ? -dc1 : dc1,
+                                  (p->unk14 & 0x20) ? -dc2 : dc2);
                 } else {
-                    d0 = (p->unk14 & 1) ? 0 : dc0;
-                    d1 = (p->unk14 & 2) ? 0 : dc1;
-                    d2 = (p->unk14 & 4) ? 0 : dc2;
+                    func_800428FC(obj, p, (p->unk14 & 1) ? 0 : dc0, (p->unk14 & 2) ? 0 : dc1,
+                                  (p->unk14 & 4) ? 0 : dc2);
                 }
-                func_800428FC(obj, p, d0, d1, d2);
             }
         }
         if (!((frame ^ i) & 7) && !(obj->unk0.unk1A & 2) && p->unkC.vy < 0) {
@@ -1631,31 +1585,25 @@ s32 func_80043CA8(UnkStruct_80043430 *obj, s32 dt) {
             pos.unk4 = (p->unk4.vy << 4) + mat->unk24.unk4;
             pos.unk8 = (p->unk4.vz << 4) + mat->unk24.unk8;
             if (pos.unk4 < func_80066F78(&pos, 0, 0, 0)) {
-                goto remove;
+                func_800427A8(obj, prev, p);
+                D_8009FAB0--;
+                continue;
             }
         }
         life = p->unk18 & 0x1FFF;
         if (life != 0) {
             life -= dt;
             if (life <= 0) {
-            remove:
                 func_800427A8(obj, prev, p);
                 D_8009FAB0--;
-                p = next;
-                i++;
                 continue;
             }
         }
         prev = p;
         prev->unk18 = life | (p->unk18 & 0xE000);
-        p = next;
-        i++;
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/30BD0", func_80043CA8);
-#endif
 
 /* Moves this kind's objects (the list of its kind, 2B10C's D_800A1070). */
 void func_800441DC(UnkStruct_8003C14C *list, s32 dt) {

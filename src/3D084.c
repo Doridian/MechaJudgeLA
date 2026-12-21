@@ -2,17 +2,24 @@
 #include "psyq/libgte.h"
 #include "game/fixed.h"
 #include "1ADB4.h"
+#include "280BC.h"
 #include "2B10C.h"
 #include "2FD70.h"
+#include "30BD0.h"
+#include "34DB0.h"
 #include "356F8.h"
 #include "39C00.h"
 #include "3B290.h"
 #include "3D084.h"
 #include "4214.h"
+#include "41EA0.h"
 #include "48F14.h"
 #include "51FD8.h"
 #include "550BC.h"
 #include "5A31C.h"
+#include "5F2F0.h"
+#include "64904.h"
+#include "74FE0.h"
 #include "A16C.h"
 
 static s32 D_8009F7A0; /* the last actor's unk8 */
@@ -206,7 +213,188 @@ void func_8004CE04(void) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/3D084", func_8004CECC);
+/* The actors' commands (their unkC): the ones every kind takes; one done
+   is taken out, one that isn't is its kind's. */
+void func_8004CECC(void) {
+    UnkStruct_8003C9FC hit;
+    UnkStruct_8002AD58 *actor;
+    UnkStruct_8002AD58 *child;
+    s32 n;
+    s32 i;
+    s32 k;
+    u8 cmd;
+    s32 arg;
+
+    for (n = 0; n < D_800A8F90.unk0; n++) {
+        actor = D_800A8F90.unk8[n];
+        if (actor->unk8 <= 0) {
+            continue;
+        }
+        for (i = 0; (cmd = actor->unkC[i].unk0) != 0;) {
+            arg = actor->unkC[i].unk1;
+            switch (cmd) {
+                case 0x39:
+                    if (actor->unk24 & 0x400000) {
+                        func_800457B8(actor->unk8, actor->unk22);
+                        actor->unk24 &= ~0x400000;
+                    }
+                    actor->unk21 = arg;
+                    break;
+                case 0x3A:
+                    actor->unk1A = arg;
+                    break;
+                case 0x3C:
+                    actor->unk24 &= ~0x1000080;
+                    hit.unk0 = 0;
+                    hit.unk6 = 1;
+                    hit.unk8 = NULL;
+                    if (arg < 2) {
+                        s32 mask = ~actor->unk1C >> 31; /* 0 if it is negative */
+
+                        hit.unk4 = (actor->unk1C + 1) & mask;
+                    } else {
+                        hit.unk4 = arg;
+                    }
+                    if ((s16) hit.unk4 > 0) {
+                        actor->unk4(0xE, actor, (uintptr_t) &hit, 0);
+                    }
+                    break;
+                case 0x3D:
+                    actor->unk24 |= 0x4000000;
+                    if (arg == 1) {
+                        actor->unk24 |= 0x8000000;
+                    }
+                    func_8004D958(actor);
+                    break;
+                case 0x3E:
+                    actor->unk23 = arg;
+                    break;
+                case 0x3F:
+                    if (arg != 0) {
+                        actor->unk24 |= 0x1000080;
+                    } else {
+                        actor->unk24 &= ~0x1000080;
+                    }
+                    break;
+                case 0x40:
+                    if (arg != 0) {
+                        actor->unk24 |= 0x20000;
+                    } else {
+                        actor->unk24 &= ~0x20000;
+                    }
+                    break;
+                case 0x38:
+                    actor->unk1C = arg * 100;
+                    switch (actor->unk16) {
+                        case 0x14:
+                            child = &((UnkStruct_800382B4 *) actor)->unk158.unk1[0]->unk0;
+                            if (child != NULL) {
+                                child->unk1C = arg * 100;
+                            }
+                            break;
+                        case 0x1C:
+                            for (k = 0; k < 4; k++) {
+                                child = &((UnkStruct_800382B4 *) actor)->unk158.unk1[k]->unk0;
+                                if (child != NULL) {
+                                    child->unk1C = arg * 100;
+                                }
+                            }
+                            break;
+                    }
+                    break;
+                case 0x41:
+                    actor->unk1C = arg;
+                    break;
+                case 0x42:
+                    actor->unk17 = arg;
+                    break;
+                case 0x43:
+                    actor->unk18 = arg;
+                    break;
+                case 0x44:
+                    actor->unk92 = arg >> 8;
+                    actor->unk93 = arg;
+                    if (actor->unk16 == 1 || actor->unk16 == 0x14 || actor->unk16 == 0x1C) {
+                        for (k = 0; k < 4; k++) {
+                            child = NULL;
+                            switch (actor->unk16) {
+                                case 1:
+                                    child = &((UnkStruct_80047088 *) actor)->unkDC->unk0;
+                                    break;
+                                case 0x14:
+                                    child = &((UnkStruct_800382B4 *) actor)->unk158.unk1[0]->unk0;
+                                    break;
+                                case 0x1C:
+                                    child = &((UnkStruct_800382B4 *) actor)->unk158.unk1[k]->unk0;
+                                    break;
+                            }
+                            if (child != NULL) {
+                                child->unk92 = arg >> 8;
+                                child->unk93 = arg;
+                            }
+                            if (actor->unk16 != 0x1C) {
+                                break;
+                            }
+                        } 
+                    }
+                    break;
+                case 0x64:
+                case 0x65:
+                    func_8003FD10(cmd, actor, arg);
+                    break;
+                case 0x3B:
+                    if (arg != 0) {
+                        actor->unk24 &= ~4;
+                    } else {
+                        actor->unk24 |= 4;
+                    }
+                    break;
+                case 0x45:
+                    if (arg != 0) {
+                        actor->unk24 &= ~0x20;
+                    } else {
+                        actor->unk24 |= 0x20;
+                    }
+                    if (actor->unk16 == 1 || actor->unk16 == 0x14 || actor->unk16 == 0x1C) {
+                        for (k = 0; k < 4; k++) {
+                            child = NULL;
+                            switch (actor->unk16) {
+                                case 1:
+                                    child = &((UnkStruct_80047088 *) actor)->unkDC->unk0;
+                                    break;
+                                case 0x14:
+                                    child = &((UnkStruct_800382B4 *) actor)->unk158.unk1[0]->unk0;
+                                    break;
+                                case 0x1C:
+                                    child = &((UnkStruct_800382B4 *) actor)->unk158.unk1[k]->unk0;
+                                    break;
+                            }
+                            if (child != NULL) {
+                                if (arg != 0) {
+                                    child->unk24 &= ~0x20;
+                                } else {
+                                    child->unk24 |= 0x20;
+                                }
+                            }
+                            if (actor->unk16 != 0x1C) {
+                                break;
+                            }
+                        } 
+                    }
+                    break;
+                default:
+                    i++;
+                    goto next;
+            }
+            func_8002A5B4(actor, i);
+        next:
+            if (i >= 4) {
+                break;
+            }
+        }
+    }
+}
+
 
 void func_8004D3D4(UnkStruct_8002AD58 *actor) {
     if (D_8009FA88 != NULL) {
@@ -314,7 +502,86 @@ UnkStruct_8002AD58 *func_8004D69C(s32 key) {
     return actor;
 }
 
-INCLUDE_ASM("asm/nonmatchings/3D084", func_8004D6D4);
+/* The mission's actors and objects from their chunks (func_80019A74's
+   list): a tACT record of kind 0x57 to 0x63 goes to its kind's loader,
+   any other makes an actor. */
+void func_8004D6D4(UnkStruct_80019C38 *entry) {
+    UnkStruct_8004D444 made;
+    UnkStruct_8004D444 *def;
+    UnkStruct_80019CA0 *chunk;
+    u32 i;
+    UnkStruct_80060F34 *list;
+    s32 (*handler)(s32, UnkStruct_8002AD58 *, uintptr_t, s32);
+
+    if (D_8009F7AC != 0) {
+        D_8009F7AC = 0;
+        func_800695A8();
+    }
+    def = &made;
+    /* the chunk's data starts 4 bytes into the record */
+    def->unk8 = (UnkStruct_8002A5F4 *) (func_80019C38(entry->unk0, entry->unk20, 0x74414354, entry->unk1C) - 4);
+    switch (def->unk8->unk4) {
+        case 0x5F:
+            func_800319D4(entry);
+            break;
+        case 0x60:
+            func_80084110(entry);
+            break;
+        case 0x61:
+            func_80049EA8(entry);
+            break;
+        case 0x62:
+            func_80060838(entry);
+            break;
+        case 0x63:
+            func_8006A918(entry);
+            break;
+        case 0x5E:
+            func_8004488C(entry);
+            break;
+        case 0x5D:
+            func_80041070(entry);
+            break;
+        case 0x5C:
+            func_8006ED78(entry);
+            break;
+        case 0x5A:
+            func_8004CA98(entry);
+            break;
+        case 0x5B:
+            func_8003BDA0(entry);
+            break;
+        case 0x59:
+            func_800706C4(entry);
+            break;
+        case 0x58:
+            func_800740B8(entry);
+            break;
+        case 0x57:
+            func_80076878(entry);
+            break;
+        default:
+            chunk = func_80019CA0(entry->unk0, entry->unk20, 0x6152534C, entry->unk1C);
+            def->unk4 = (UnkStruct_80060F34 *) &chunk->unk8;
+            chunk->unk8 = (u32) (chunk->unk4 - sizeof(UnkStruct_80019CA0)) / sizeof(UnkStruct_80060FAC);
+            for (i = 0; i < def->unk4->unk0; i++) {
+                if (def->unk4->unk4[i].unk4.unk0 != 0) {
+                    def->unk4->unk4[i].unk4.unk1 =
+                        func_80019BF0(def->unk4->unk4[i].unk0, def->unk4->unk4[i].unk4.unk0);
+                }
+            }
+            handler = func_8002AE54(def->unk8->unk4);
+            list = def->unk4;
+            def->unk0 = handler;
+            def->unkC = entry;
+            entry->unk8 = NULL;
+            entry->unk0 = (UnkStruct_80019CA0 *) list;
+            entry->unk4.unk2 = func_8004D4D4(def);
+            func_800181D4(entry);
+            break;
+    }
+}
+
 
 void func_8004D924(UnkStruct_80019C38 *entry) {
     func_80019A74(entry);
@@ -367,7 +634,39 @@ u8 func_8004DA58(u32 what) {
     return 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/3D084", func_8004DA84);
+/* Gives an actor a command (func_8004CECC does the common ones): into a
+   free place of its unkC; 0 when it has none, unless it may wait (queue).
+   Some kinds take none, and two only the common ones: 1 for them. */
+u8 func_8004DA84(UnkStruct_8002AD58 *actor, s32 what, s32 arg, s32 queue) {
+    s32 i;
+
+    switch (actor->unk16) {
+        case 0x12:
+        case 0x15:
+            if (func_8004DA58(what) != 0) {
+                break;
+            }
+        case 2:
+        case 3:
+        case 4:
+        case 7:
+        case 0xF:
+        case 0x17:
+            return 1;
+    }
+    for (i = 0; i < 4; i++) {
+        if (actor->unkC[i].unk0 == 0) {
+            actor->unkC[i].unk0 = what;
+            actor->unkC[i].unk1 = arg;
+            return 1;
+        }
+    }
+    if (queue != 0) {
+        return func_8004D9EC(actor, what, arg);
+    }
+    return 0;
+}
+
 
 /* Tries the waiting messages again, every 600 of `elapsed`: one goes once
    its actor takes it, or has gone. */
@@ -467,23 +766,6 @@ void func_8004DEE0(UnkStruct_8002AD58 *actor) {
    (down to 0x20000).  Near ones get 0x20000000; within 0x22000, their
    sound (356F8's func_80045678, kind unk21) follows them, and every 300
    frames the nearest with 0x100000 (not of kind 0x24) runs its unk9C. */
-/* Lists in D_800A8F90 the actors near the first player (or D_8009F9A0),
-   closest first by radius: the list full, it starts again 0x4000 closer
-   (down to 0x20000).  Near ones get 0x20000000; within 0x22000, their
-   sound (356F8's func_80045678, kind unk21) follows them, and every 300
-   frames the nearest with 0x100000 (not of kind 0x24) runs its unk9C. */
-/* Lists in D_800A8F90 the actors near the first player (or D_8009F9A0),
-   closest first by radius: the list full, it starts again 0x4000 closer
-   (down to 0x20000).  Near ones get 0x20000000; within 0x22000, their
-   sound (356F8's func_80045678, kind unk21) follows them, and every 300
-   frames the nearest with 0x100000 (not of kind 0x24) runs its unk9C. */
-/* Lists in D_800A8F90 the actors near the first player (or D_8009F9A0),
-   closest first by radius: the list full, it starts again 0x4000 closer
-   (down to 0x20000).  Near ones get 0x20000000; within 0x22000, their
-   sound (356F8's func_80045678, kind unk21) follows them, and every 300
-   frames the nearest with 0x100000 (not of kind 0x24) runs its unk9C. */
-#ifdef NON_MATCHING
-/* 148 differing words (us 148, eu 148, de 148): the distance's abs and min scheduled apart, one word shorter, the rest one word off */
 void func_8004DF28(void) {
     UnkStruct_8002AD58 *nearest;
     UnkStruct_8002AD58 *actor;
@@ -496,7 +778,9 @@ void func_8004DF28(void) {
     s32 n;
     s32 dx;
     s32 dz;
-    s32 m;
+    s32 min;
+    s32 at;
+    s32 sign;
 
     nearest = NULL;
     x = D_8009FA58[0]->unk0.unk28.unk4.unk24.unk0;
@@ -519,17 +803,20 @@ again:
         if (actor->unk8 == 0) {
             continue;
         }
-        dx = actor->unk28.unk4.unk24.unk0 - x;
-        m = dx >> 31;
-        dx = (m + dx) ^ m;
-        dz = actor->unk28.unk4.unk24.unk8 - z;
-        m = dz >> 31;
-        dz = (m + dz) ^ m;
-        m = dx;
+        at = actor->unk28.unk4.unk24.unk0;
+        dx = at - x;
+        sign = dx >> 31;
+        dx = (sign + dx) ^ sign;
+        at = actor->unk28.unk4.unk24.unk8;
+        dz = at - z;
+        sign = dz >> 31;
+        dz = (sign + dz) ^ sign;
+        min = dx;
         if (dz < dx) {
-            m = dz;
+            min = dz;
         }
-        dx = dx + dz - m / 2;
+        dx += dz;
+        dx -= min / 2;
         if ((actor->unk24 & 8) || dx < radius) {
             actor->unk24 = (actor->unk24 | 0x20000000) & ~0x02000000;
             if (dx < 0x22000) {
@@ -573,26 +860,133 @@ again:
         func_8004DEE0(nearest);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/3D084", func_8004DF28);
-#endif
 
-INCLUDE_ASM("asm/nonmatchings/3D084", func_8004E248);
+
+/* The same with two players: near either of them. */
+void func_8004E248(void) {
+    UnkStruct_8002AD58 *nearest;
+    UnkStruct_8002AD58 *actor;
+    UnkStruct_8002AD58 **cursor;
+    s32 check;
+    s32 x;
+    s32 z;
+    s32 x2;
+    s32 z2;
+    s32 best;
+    s32 radius;
+    s32 n;
+    s32 dx;
+    s32 dz;
+    s32 min;
+    s32 dx2;
+    s32 ax;
+    s32 az;
+    s32 sign;
+
+    nearest = NULL;
+    x = D_8009FA58[0]->unk0.unk28.unk4.unk24.unk0;
+    z = D_8009FA58[0]->unk0.unk28.unk4.unk24.unk8;
+    x2 = D_8009FA58[1]->unk0.unk28.unk4.unk24.unk0;
+    z2 = D_8009FA58[1]->unk0.unk28.unk4.unk24.unk8;
+    best = 0x40000000;
+    if (D_8009F9A0 != NULL) {
+        x2 = D_8009F9A0->unk28.unk4.unk24.unk0;
+        z2 = D_8009F9A0->unk28.unk4.unk24.unk8;
+        x = x2;
+        z = z2;
+    }
+    check = 0;
+    radius = 0x38000;
+again:
+    if (D_8009F7A4 <= D_8009FAA4) {
+        check = 1;
+        D_8009F7A4 = D_8009FAA4 + 300;
+    }
+    cursor = D_800A8F90.unk8;
+    n = 0;
+    for (actor = D_8009FA40; actor != NULL; actor = actor->unk0) {
+        if (actor->unk8 == 0) {
+            continue;
+        }
+        ax = actor->unk28.unk4.unk24.unk0;
+        az = actor->unk28.unk4.unk24.unk8;
+        dx = ax - x;
+        sign = dx >> 31;
+        dx = (sign + dx) ^ sign;
+        dz = az - z;
+        sign = dz >> 31;
+        dz = (sign + dz) ^ sign;
+        min = dx;
+        if (dz < dx) {
+            min = dz;
+        }
+        dx += dz;
+        dx -= min / 2;
+        if (dx >= 0x22000) {
+            dx2 = ax - x2;
+            sign = dx2 >> 31;
+            dx2 = (sign + dx2) ^ sign;
+            min = dx2;
+            dz = az - z2;
+            sign = dz >> 31;
+            dz = (sign + dz) ^ sign;
+            if (dz < dx2) {
+                min = dz;
+            }
+            dx2 += dz;
+            dx2 -= min / 2;
+            if (dx2 < dx) {
+                dx = dx2;
+            }
+        }
+        if ((actor->unk24 & 8) || dx < radius) {
+            actor->unk24 = (actor->unk24 | 0x20000000) & ~0x02000000;
+            if (dx < 0x22000) {
+                if (check && (actor->unk24 & 0x100000) && actor->unk16 != 0x24 && dx < best) {
+                    best = dx;
+                    nearest = actor;
+                }
+                if (actor->unk21 != 0) {
+                    if (!(actor->unk24 & 0x400000)) {
+                        actor->unk22 = func_80045678(actor->unk21, actor->unk8, actor->unk28.unk4.unk24.unk0, actor->unk28.unk4.unk24.unk8, -1);
+                        if (actor->unk22 >= 0) {
+                            actor->unk24 |= 0x400000;
+                        }
+                    } else {
+                        func_8004572C(actor->unk8, actor->unk28.unk4.unk24.unk0, actor->unk28.unk4.unk24.unk8, -1, actor->unk22);
+                    }
+                }
+            } else if (actor->unk24 & 0x400000) {
+                func_800457B8(actor->unk8, actor->unk22);
+                actor->unk24 &= ~0x400000;
+            }
+            if (n >= D_800A8F90.unk4) {
+                radius -= 0x4000;
+                if (radius > 0x20000) {
+                    goto again;
+                }
+                break;
+            }
+            n++;
+            *cursor++ = actor;
+        } else {
+            actor->unk24 &= ~0x20000000;
+            if (actor->unk24 & 0x400000) {
+                func_800457B8(actor->unk8, actor->unk22);
+                actor->unk24 &= ~0x400000;
+            }
+        }
+    }
+    D_800A8F90.unk0 = n;
+    if (nearest != NULL) {
+        func_8004DEE0(nearest);
+    }
+}
+
 
 /* How far other is from actor (x and z), if below range, and, with
    cosmin above -0x10000, in front of it: the cosine of the angle to it at
    least cosmin; else -1. */
-/* How far other is from actor (x and z), if below range, and, with
-   cosmin above -0x10000, in front of it: the cosine of the angle to it at
-   least cosmin; else -1. */
-/* How far other is from actor (x and z), if below range, and, with
-   cosmin above -0x10000, in front of it: the cosine of the angle to it at
-   least cosmin; else -1. */
-/* How far other is from actor (x and z), if below range, and, with
-   cosmin above -0x10000, in front of it: the cosine of the angle to it at
-   least cosmin; else -1. */
-#ifdef NON_MATCHING
-/* 5 differing words (us 5, eu 5, de 5): fz and the first product in each other's registers (a0, v1) */
 s32 func_8004E5F0(UnkStruct_8002AD58 *actor, UnkStruct_8002AD58 *other, s32 range, s32 cosmin) {
     s32 dx;
     s32 dz;
@@ -601,7 +995,6 @@ s32 func_8004E5F0(UnkStruct_8002AD58 *actor, UnkStruct_8002AD58 *other, s32 rang
     s32 fz;
     s32 dot;
     s32 c;
-    s32 d;
 
     dx = other->unk28.unk4.unk24.unk0 - actor->unk28.unk4.unk24.unk0;
     if (range >= dx) {
@@ -628,28 +1021,9 @@ s32 func_8004E5F0(UnkStruct_8002AD58 *actor, UnkStruct_8002AD58 *other, s32 rang
                 fx = actor->unk78.unk0;
                 fz = actor->unk78.unk8;
             }
-            dot = MUL_FIXED16(fx, dx) + MUL_FIXED16(fz, dz);
-            if (dot > 0) {
-                if (dist > 0) {
-                    d = dist >> 1;
-                    goto pos;
-                }
-                d = -dist;
-                d >>= 1;
-                goto neg;
-            }
-            if (dist > 0) {
-                d = dist >> 1;
-                dot = -dot;
-            neg:
-                c = -MULU_FIXED16(dot, 0x80000000U / d);
-            } else {
-                dot = -dot;
-                d = -dist;
-                d >>= 1;
-            pos:
-                c = MULU_FIXED16(dot, 0x80000000U / d);
-            }
+            dot = MUL_FIXED16(fx, dx);
+            dot += MUL_FIXED16(fz, dz);
+            c = DIV_FIXED16(dot, dist);
             if (c >= cosmin) {
                 return dist;
             }
@@ -657,11 +1031,157 @@ s32 func_8004E5F0(UnkStruct_8002AD58 *actor, UnkStruct_8002AD58 *other, s32 rang
     }
     return -1;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/3D084", func_8004E5F0);
-#endif
 
-INCLUDE_ASM("asm/nonmatchings/3D084", func_8004E80C);
+
+/* An actor, other than actor, by what `which` says key is (1, its unk16;
+   2, its unk14; 3, its unk17; 4, its unk18; 5, a bit per unk18; 6, any: only
+   counted; 7, its unk14 has 0x4000), and how: 0, the first; 1, the nearest
+   within range that func_8004E5F0 finds in front of actor (its cosmin), with
+   byLevel the one of the highest unk19 first; 2, any, at random; 3, as 1, if
+   nothing is between them (550BC's func_800684AC); 6, actor itself. */
+UnkStruct_8002AD58 *func_8004E80C(UnkStruct_8002AD58 *actor, s32 which, s32 key, s32 how, s32 range, s32 cosmin, u8 byLevel) {
+    UnkStruct_8002AD58 *found;
+    UnkStruct_8002AD58 *other;
+    s32 id;
+    s32 best;
+    s32 level;
+    s32 count;
+    s32 dist;
+    s32 i;
+
+    if (how == 6) {
+        return actor;
+    }
+    count = 0;
+    found = NULL;
+    best = range;
+    id = actor->unk8;
+    if (byLevel) {
+        level = -1;
+    }
+    for (i = 0; i < D_800A8F90.unk0; i++) {
+        other = D_800A8F90.unk8[i];
+        if (other->unk8 <= 0 || other->unk8 == id || other == actor || (other->unk24 & 1)) {
+            continue;
+        }
+        if (actor->unk16 == 1 && (other->unk24 & 0x20000)) {
+            continue;
+        }
+        switch (which) {
+            case 2:
+                if (other->unk14 != key) {
+                    continue;
+                }
+                break;
+            case 1:
+                if (other->unk16 != key) {
+                    continue;
+                }
+                break;
+            case 3:
+                if (other->unk17 != key) {
+                    continue;
+                }
+                break;
+            case 4:
+                if (other->unk18 != key) {
+                    continue;
+                }
+                break;
+            case 5:
+                if (!((1 << other->unk18) & key)) {
+                    continue;
+                }
+                break;
+            case 7:
+                if (!(other->unk14 & 0x4000)) {
+                    continue;
+                }
+                break;
+            default:
+                return NULL;
+        }
+        switch (how) {
+            case 0:
+                return other;
+            case 1:
+            case 3:
+                if (byLevel && (other->unk19 & 0xF) < level) {
+                    continue;
+                }
+                dist = func_8004E5F0(actor, other, range, cosmin);
+                if (dist < 0) {
+                    continue;
+                }
+                if (dist >= best && (!byLevel || (other->unk19 & 0xF) <= level)) {
+                    continue;
+                }
+                if (how != 1 && func_800684AC(&actor->unk28.unk34, &other->unk28.unk34, NULL, 0, 0) != 0) {
+                    continue;
+                }
+                best = dist;
+                found = other;
+                if (byLevel) {
+                    level = other->unk19 & 0xF;
+                }
+                break;
+            case 2:
+                count++;
+                break;
+            default:
+                return NULL;
+        }
+    }
+    if (how != 2) {
+        return found;
+    }
+    if (count > 0) {
+        count = (u32) func_80019668() % count;
+        for (i = 0; i < D_800A8F90.unk0; i++) {
+            other = D_800A8F90.unk8[i];
+            if (other->unk8 <= 0 || other->unk8 == id) {
+                continue;
+            }
+            switch (which) {
+                case 2:
+                    if (other->unk14 != key) {
+                        continue;
+                    }
+                    break;
+                case 1:
+                    if (other->unk16 != key) {
+                        continue;
+                    }
+                    break;
+                case 3:
+                    if (other->unk17 != key) {
+                        continue;
+                    }
+                    break;
+                case 4:
+                    if (other->unk18 != key) {
+                        continue;
+                    }
+                    break;
+                case 5:
+                    if (!((1 << other->unk18) & key)) {
+                        continue;
+                    }
+                    break;
+                case 7:
+                    if (!(other->unk14 & 0x4000)) {
+                        continue;
+                    }
+                    break;
+            }
+            if (--count < 0) {
+                return other;
+            }
+        }
+    }
+    return NULL;
+}
+
 
 void func_8004EC74(void) {
     UnkStruct_8002AD58 **cursor;
@@ -689,8 +1209,6 @@ void func_8004ED18(UnkStruct_800A3190 *from, UnkStruct_800A3190 *to, s32 player)
     }
 }
 
-#ifdef NON_MATCHING
-/* 5 differing words (us 0, eu 5, de 5): obj and D_800A6F60's address in each other's registers (s2, s3) in eu and de; us matches since MUL_FIXED16's fix */
 void func_8004EDC8(UnkStruct_80047088 *obj) {
     UnkStruct_80044610 pos;
     UnkStruct_8002AD58 **cursor;
@@ -705,10 +1223,17 @@ void func_8004EDC8(UnkStruct_80047088 *obj) {
     s32 k;
 
     func_8005A9C4(obj);
+#if VERSION_US
     size = 0x5C;
     if (obj->unkAC->unkC1 == 0) {
         size = 0xC;
     }
+#else
+    size = 0xC;
+    if (obj->unkAC->unkC1 == 1) {
+        size = 0x5C;
+    }
+#endif
     cursor = D_800A8F90.unk8;
     p = &(D_8009FA90 < D_8009F9C0 ? D_8009FA90++ : D_8009FA90)->tpage;
     p->code[0] = 0xE100069E;
@@ -747,9 +1272,6 @@ void func_8004EDC8(UnkStruct_80047088 *obj) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/3D084", func_8004EDC8);
-#endif
 
 void func_8004EFD4(void) {
     D_8009F7B0 = NULL;
@@ -785,23 +1307,37 @@ void func_8004F08C(void) {
 }
 
 #ifdef NON_MATCHING
-/* 19 differing words (us 19, eu 19, de 19): the clamps of x and z, unused, left out (the original keeps them) */
+/* 19 differing words (us 19, eu 19, de 19): NULL is returned through a branch of its own, one
+   word more: the rest is the same */
 u8 *func_8004F09C(UnkStruct_80044610 *pos) {
+    UnkStruct_8004F09C *map;
+    u8 *cells;
     s32 x;
     s32 z;
 
-    if (D_8009F7B0 == NULL) {
+    map = D_8009F7B0;
+    cells = map->unk8;
+    if (map == NULL) {
         return NULL;
     }
-    x = (pos->unk8 >> 14) + D_8009F7B0->unk4;
-    z = (pos->unk0 >> 14) + D_8009F7B0->unk0;
+    x = pos->unk8 >> 14;
+    z = pos->unk0 >> 14;
+    x += map->unk4;
+    z += map->unk0;
     if (x < 0) {
         x = 0;
     }
     if (z < 0) {
         z = 0;
     }
-    return D_8009F7B0->unk8;
+    /* fake: the tests keep the clamps */
+    if (x != 0) {
+        if (z != 0) {
+            return cells;
+        }
+        return cells;
+    }
+    return cells;
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/3D084", func_8004F09C);

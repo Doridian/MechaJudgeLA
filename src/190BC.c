@@ -7,6 +7,7 @@
 #include "A874.h"
 #include "CA7C.h"
 #include "30BD0.h"
+#include "74FE0.h"
 
 #define STREAM_SIZE 0x6000 /* what is read at once, into a buffer */
 #define STREAM_BUFFERS 4
@@ -601,7 +602,7 @@ s32 func_80029748(s32 *arg0) {
                     n -= (*chunk)->unk8.canm.unkE;
                     chunk++;
                 }
-                func_8001BBEC(NULL, (s32) &(*chunk)->unk8.canm.unk20[(*chunk)->unk8.canm.unk12 * n], 0x3C0, 0x1CC, 0);
+                func_8001BBEC(NULL, (UnkStruct_800861E4 *) &(*chunk)->unk8.canm.unk20[(*chunk)->unk8.canm.unk12 * n], 0x3C0, 0x1CC, 0);
             }
             return 1;
         }
