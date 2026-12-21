@@ -129,7 +129,7 @@ turns that into splat's subsegments, one per object and section. With
 the cut, all three executables still rebuild byte for byte, `find-abs`
 reports 0, and the shift check passes.
 
-us has 164 objects: 41 for the game's code (7 of them short runs of
+us has 166 objects: 43 for the game's code (7 of them short runs of
 handwritten code), and the libraries' 119 from `lib_objects.us.txt`
 (docs/LIBRARIES.md) with the 4 holes in it. The game's cuts come from:
 
@@ -178,9 +178,9 @@ cuts 13B14 off: `D_8009F27C`, its own, is by `lui` in 12C84's
 objects.py): `func_80021740` and `func_80022B84` are the same function,
 one copy each side, and `.sbss` starts again, aligned to 8, at 0x8009F630.
 
-`$gp` shows four more boundaries that aren't cut yet, because their objects
+`$gp` shows two more boundaries that aren't cut yet, because their objects
 are being decompiled or are C already (`HELD` in objects.py; `--explain`
-lists them): in A874 (or before CA7C), 14FA8 (two) and 670C4.
+lists them): in A874 (or before CA7C) and 670C4.
 
 It also shows objects that are cut too finely, which objects.py doesn't act
 on yet. An initialized datum in `.sdata` or a static in `.sbss` is

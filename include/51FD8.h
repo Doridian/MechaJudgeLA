@@ -138,6 +138,7 @@ void func_80063194(UnkStruct_8002AD58 *obj);
 /* The actor of that table that is under a position, with its height, the
    direction up on it and its byte; or NULL. */
 UnkStruct_8002AD58 *func_8006320C(UnkStruct_80044610 *pos, UnkStruct_80044610 *up, s32 *height, u8 *value);
+/* (14FA8's func_80024A24 gives what it returns to 361C's func_80012E1C.) */
 union UnkStruct_8009FA08 *func_80063428(void);
 void func_800634F4(void);
 void func_80063568(s32 elapsed);
@@ -148,7 +149,8 @@ void func_80063C5C(UnkStruct_80019C38 *entry);
 #else
 void func_80063C5C(UnkStruct_80019CA0 *chunks, s32 size, s32 index);
 #endif
-/* us's func_80063C5C: what the loader calls in eu and de. */
+/* us's func_80063C5C: what the loader (14FA8's func_80024EC8) calls in eu
+   and de. */
 #if VERSION_EU
 void func_8006445C_eu(UnkStruct_80019C38 *entry);
 #elif VERSION_DE

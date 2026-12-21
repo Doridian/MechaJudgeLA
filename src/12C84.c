@@ -5,7 +5,7 @@
 #include "EB18.h"
 #include "119FC.h"
 #include "13B14.h"
-#include "14FA8.h"
+#include "190BC.h"
 
 static u16 D_8009F268 = 0;
 

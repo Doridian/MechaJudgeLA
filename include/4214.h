@@ -33,6 +33,7 @@ extern UnkStruct_8009AA38 D_8009AA38;
 
 /* In the .sbss after 4214's (its owner not known yet). */
 extern volatile s32 D_8009FA2C; /* a count of frames, read twice in a row (356F8's func_800462D0) */
+extern s16 D_8009FA44[2]; /* one per player: 300 as 1ADB4's func_80030C60 moves it */
 extern struct UnkStruct_80047088 *D_8009FA58[2]; /* one per player (356F8's func_80047554) */
 
 /* Two buffers of 0x34-byte and 0x1C-byte slots for the GPU's primitives,
@@ -109,6 +110,8 @@ typedef union UnkStruct_8009F9F0 {
     UnkStruct_8006CB58 gt4w;
     UnkStruct_800648E8_FT ftw;
     LINE_F2 f2; /* 5F2F0's func_80072F7C */
+    TILE rect; /* 14FA8's func_80025690 */
+    DR_MOVE move; /* 14FA8's func_800259D8 */
     u8 unk0[0x34];
 } UnkStruct_8009F9F0;
 SIZE_CHECK(UnkStruct_8009F9F0, 0x34);
@@ -247,7 +250,8 @@ typedef struct UnkStruct_8009FA94 {
     u8 unk0[8];
     s32 unk8; /* (48F14's func_80059BFC: the demo's unk1) */
     s32 unkC; /* 2: 3D084's func_8004CAE4 allows 300 actors */
-    u8 unk10[8];
+    s32 unk10; /* how the mission ended, 0 to 4 (14FA8's func_80025B7C) */
+    u8 unk14[4];
     s32 unk18[4]; /* 0 to 999, at random (5A31C's func_80069B58) */
     s32 unk28[6]; /* (48F14's func_80059BFC: the demo's unk2 to unk7) */
     s32 unk40; /* (48F14's func_80060A0C sets it, from unk44) */
@@ -256,14 +260,17 @@ typedef struct UnkStruct_8009FA94 {
     s32 unk4C; /* shown from 1 ("L%02d") */
     u8 unk50[0xC];
     s32 unk5C; /* 1: func_80047F30 shows the numbers (and 3D084's func_8004CAE4 allows 254 actors) */
-    u8 unk60[4];
+    s32 unk60; /* (14FA8's func_80025B7C clears it) */
     s32 unk64[2]; /* one per player ("%03ld") */
     s32 unk6C[2][2]; /* two per player ("%02ld/%02ld") */
     s32 unk7C[2]; /* one per player (48F14's func_80059E9C) */
     s32 unk84[2]; /* one per player: their sum below 4, the first number blinks */
     u8 unk8C[0xC];
     s32 unk98; /* (48F14's func_80059BFC: the demo's unk1) */
-    u8 unk9C[0x48];
+    u8 unk9C[0x44];
+    s32 unkE0; /* what the player did last: 6 and 7, it took and destroyed an
+                  actor of kind 0x24's; 8, another did (1ADB4's func_8002D1A0,
+                  func_8002D664) */
     s32 *unkE4[4]; /* counts elsewhere (5A31C's func_80069B1C) */
 } UnkStruct_8009FA94;
 SIZE_CHECK(UnkStruct_8009FA94, 0xF4); /* (the part known) */
@@ -274,6 +281,10 @@ extern s32 D_8009FA70; /* (48F14's func_80060A0C sets it to 120) */
 /* Above 0: the number of the demo 48F14's func_80059BFC loads
    ("%s_%c%d.dem"); it clears it if there is none. */
 extern s32 D_8009FA84;
+extern s32 D_8009FA18; /* (1AD98's func_8002A598 clears it) */
+extern s32 D_8009FA78[2]; /* one per player: the sound its menu plays (14FA8's func_80025E18) */
+extern u8 D_8009FA98[2]; /* one per player: & 2, other buttons (14FA8's func_800247A8) */
+extern s32 D_8009FA24; /* 1: the game is stopped (14FA8's func_800271A4): 190BC starts no music */
 
 /* A pool of `count` blocks of `size` bytes (rounded up to 4), after this
    header in one block of func_80017EBC's (its second argument `arg2`):

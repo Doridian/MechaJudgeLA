@@ -259,7 +259,7 @@ typedef struct UnkStruct_8002AD58 {
        func_80041880); func_8003AA94 sets 0x120001D, clears 0x402000 */
     s32 unk24;
     UnkStruct_8003CF6C unk28; /* its model: an attached UnkStruct_8003C980's unk34 */
-    s32 unk74;
+    UnkStruct_8003CDAC *unk74; /* what is left when it goes: its model (1ADB4's func_80031690) */
     UnkStruct_80044610 unk78; /* where it faces (3D084's func_8004E5F0; a player's: its unkA0) */
     s32 unk84;
     /* the nearest actor (51FD8's func_800620D8), unk90 its distance,

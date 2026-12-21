@@ -54,4 +54,9 @@ void func_800694C8(s32 *outz, s32 *outx, s32 z, s32 x);
 void func_800695A8(void);
 s32 func_80069A38(UnkStruct_80044610 *pos);
 
+/* (14FA8's, for each player as it is drawn.) */
+void func_8006680C(UnkStruct_80047088 *actor, UnkStruct_80044610 *pos);
+void func_80066C9C(s32 player, UnkStruct_80047088 *actor);
+void func_80066E98(s32 player, UnkStruct_80047088 *actor);
+
 #endif /* OBJ_550BC_H */
