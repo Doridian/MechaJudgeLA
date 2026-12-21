@@ -143,7 +143,6 @@ u8 func_8006EE14(UnkStruct_8006EEF8 *beam, s32 dt) {
     return 0;
 }
 
-
 void func_8006EEF8(UnkStruct_8006EEF8 *beam, s32 length, s16 width, s32 speed, u32 colour, UnkStruct_80044610 *from,
                    UnkStruct_80044610 *to) {
     UnkStruct_80044610 d;
@@ -600,7 +599,6 @@ UnkStruct_8007043C *func_8007043C(UnkStruct_800703A8 *record) {
     return obj;
 }
 
-
 void func_800706C4(UnkStruct_80019C38 *arg0) {
     /* the chunk's data starts 4 bytes into the record */
     func_800703A8((UnkStruct_800703A8 *) (func_80019C38(arg0->unk0, arg0->unk20, 0x74414354, arg0->unk1C) - 4));
@@ -747,9 +745,7 @@ s16 func_80070730(UnkStruct_8007377C *arc, UnkStruct_80073590 *end, UnkStruct_80
     return ret;
 }
 
-#ifdef NON_MATCHING
-/* 8 differing words (us 8, eu 8, de 8): registers: a step's length in v0 not v1, the third
-   side's in v1 not v0 */
+/* fake: the places of the steps, sides and heights as arrays of words */
 #define V(v) ((s32 *) (v))
 void func_80070E48(UnkStruct_8007377C *arc, UnkStruct_80070E48 *strand, u8 arg2) {
     UnkStruct_80044610 d;
@@ -763,6 +759,7 @@ void func_80070E48(UnkStruct_8007377C *arc, UnkStruct_80070E48 *strand, u8 arg2)
     s32 len;
     s32 step;
     s32 w;
+    s32 dist;
     s32 n;
     s32 f;
     s32 m;
@@ -833,14 +830,16 @@ void func_80070E48(UnkStruct_8007377C *arc, UnkStruct_80070E48 *strand, u8 arg2)
     d.unk0 = strand->unk0[strand->unk8].unk0 - strand->unk0[0].unk0;
     d.unk4 = strand->unk0[strand->unk8].unk4 - strand->unk0[0].unk4;
     d.unk8 = strand->unk0[strand->unk8].unk8 - strand->unk0[0].unk8;
-    len = (func_8001A314(&d) >> 4) / strand->unk8;
-    s[0].unk0 = d.unk0 >> 4;
-    s[0].unk4 = d.unk4 >> 4;
-    s[0].unk8 = d.unk8 >> 4;
-    s[0].unk0 = (s[0].unk0 * len) >> 9;
-    s[0].unk4 = (s[0].unk4 * len) >> 9;
-    len = s[0].unk8 * len;
-    s[0].unk8 = len >> 9;
+    m = 0;
+    dist = func_8001A314(&d);
+    dist >>= 4;
+    len = dist / strand->unk8;
+    V(&s[m])[0] = d.unk0 >> 4;
+    V(&s[m])[1] = d.unk4 >> 4;
+    V(&s[m])[2] = d.unk8 >> 4;
+    V(&s[m])[0] = (V(&s[m])[0] * len) >> 9;
+    V(&s[m])[1] = (V(&s[m])[1] * len) >> 9;
+    V(&s[m])[2] = (V(&s[m])[2] * len) >> 9;
     for (m = 1; m < 3; m++) {
         V(&s[m])[0] = s[0].unk0 + V(&s[m - 1])[0];
         V(&s[m])[1] = s[0].unk4 + V(&s[m - 1])[1];
@@ -932,9 +931,6 @@ void func_80070E48(UnkStruct_8007377C *arc, UnkStruct_80070E48 *strand, u8 arg2)
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80070E48);
-#endif
 
 u8 func_800718B8(UnkStruct_8007377C *arc, s32 index, s32 d0, s32 d1, s32 d2) {
     UnkStruct_80070E48 *strand;
@@ -988,7 +984,6 @@ u8 func_800718B8(UnkStruct_8007377C *arc, s32 index, s32 d0, s32 d1, s32 d2) {
     }
     return alive;
 }
-
 
 void func_80071A68(UnkStruct_8007377C *arc) {
     s32 i;
@@ -1584,7 +1579,6 @@ UnkStruct_8007377C *func_8007377C(UnkStruct_80073590 *a, UnkStruct_80073590 *b, 
     return NULL;
 }
 
-
 void func_80073BA8(UnkStruct_8007377C *arc) {
     arc->unkE |= 0x1000;
 }
@@ -1694,7 +1688,6 @@ s32 func_80073BBC(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3) {
     }
     return 0;
 }
-
 
 void func_80073F88(UnkStruct_80073F88 *record) {
     UnkStruct_80073F88 *copy;
