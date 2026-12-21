@@ -530,7 +530,6 @@ s32 func_80075698(s32 msg, UnkStruct_8003C14C *arg1, s32 arg2, s32 arg3) {
     UnkStruct_8003CF6C *model;
     UnkStruct_800754B8 *p;
     UnkStruct_800754B8 *q;
-    s32 t;
 
     if (func_8003C7B8(msg, arg1, arg2, arg3) != 0) {
         return 0;
@@ -543,18 +542,8 @@ s32 func_80075698(s32 msg, UnkStruct_8003C14C *arg1, s32 arg2, s32 arg3) {
                 src = m;
                 if (model != NULL && (s8) arg1->unkE >= 0 && (s8) arg1->unkE < 4) {
                     func_80017668(model, (s8) arg1->unkE, &local.unk24);
-                    /* fake: the first word through t, loaded first and stored last */
-                    t = arg1->unk34.unk0.unk0[0].unk0;
-                    local.unk0.unk0[0].unk4 = arg1->unk34.unk0.unk0[0].unk4;
-                    local.unk0.unk0[0].unk8 = arg1->unk34.unk0.unk0[0].unk8;
-                    local.unk0.unk0[1].unk0 = arg1->unk34.unk0.unk0[1].unk0;
-                    local.unk0.unk0[1].unk4 = arg1->unk34.unk0.unk0[1].unk4;
-                    local.unk0.unk0[1].unk8 = arg1->unk34.unk0.unk0[1].unk8;
-                    local.unk0.unk0[2].unk0 = arg1->unk34.unk0.unk0[2].unk0;
-                    local.unk0.unk0[2].unk4 = arg1->unk34.unk0.unk0[2].unk4;
-                    local.unk0.unk0[2].unk8 = arg1->unk34.unk0.unk0[2].unk8;
+                    COPY_ROTATION((s32 *) &local, (s32 *) &arg1->unk34);
                     src = &local;
-                    local.unk0.unk0[0].unk0 = t;
                 }
                 if (((UnkStruct_800762B0 *) arg1)->unk8E & 0x10) {
                     arg1->unk28 = src->unk24;
@@ -635,7 +624,6 @@ void func_80075A84(UnkStruct_8003C14C *list, s32 arg1) {
     UnkStruct_80075A84 *anim;
     s16 dist;
     s32 step;
-    s32 t;
     s32 dr;
     s32 dg;
     s32 db;
@@ -661,33 +649,14 @@ void func_80075A84(UnkStruct_8003C14C *list, s32 arg1) {
         }
         m = func_8003D9C4(&obj->unk0);
         if (obj->unk8E & 0x10) {
-            /* fake: the first word through t, loaded first and stored last */
-            t = obj->unk0.unk34.unk0.unk0[0].unk0;
-            local.unk0.unk0[0].unk4 = obj->unk0.unk34.unk0.unk0[0].unk4;
-            local.unk0.unk0[0].unk8 = obj->unk0.unk34.unk0.unk0[0].unk8;
-            local.unk0.unk0[1].unk0 = obj->unk0.unk34.unk0.unk0[1].unk0;
-            local.unk0.unk0[1].unk4 = obj->unk0.unk34.unk0.unk0[1].unk4;
-            local.unk0.unk0[1].unk8 = obj->unk0.unk34.unk0.unk0[1].unk8;
-            local.unk0.unk0[2].unk0 = obj->unk0.unk34.unk0.unk0[2].unk0;
-            local.unk0.unk0[2].unk4 = obj->unk0.unk34.unk0.unk0[2].unk4;
-            local.unk0.unk0[2].unk8 = obj->unk0.unk34.unk0.unk0[2].unk8;
-            local.unk0.unk0[0].unk0 = t;
+            COPY_ROTATION((s32 *) &local, (s32 *) &obj->unk0.unk34);
             local.unk24 = obj->unk0.unk28;
             m = &local;
         } else if (!(obj->unk0.unk1A & 0x100)) {
             model = obj->unk0.unk1C != NULL ? obj->unk0.unk1C->unk34 : NULL;
             if (model != NULL && (s8) obj->unk0.unkE >= 0 && (s8) obj->unk0.unkE < 4) {
                 func_80017668(model, (s8) obj->unk0.unkE, &local.unk24);
-                t = obj->unk0.unk34.unk0.unk0[0].unk0;
-                local.unk0.unk0[0].unk4 = obj->unk0.unk34.unk0.unk0[0].unk4;
-                local.unk0.unk0[0].unk8 = obj->unk0.unk34.unk0.unk0[0].unk8;
-                local.unk0.unk0[1].unk0 = obj->unk0.unk34.unk0.unk0[1].unk0;
-                local.unk0.unk0[1].unk4 = obj->unk0.unk34.unk0.unk0[1].unk4;
-                local.unk0.unk0[1].unk8 = obj->unk0.unk34.unk0.unk0[1].unk8;
-                local.unk0.unk0[2].unk0 = obj->unk0.unk34.unk0.unk0[2].unk0;
-                local.unk0.unk0[2].unk4 = obj->unk0.unk34.unk0.unk0[2].unk4;
-                local.unk0.unk0[2].unk8 = obj->unk0.unk34.unk0.unk0[2].unk8;
-                local.unk0.unk0[0].unk0 = t;
+                COPY_ROTATION((s32 *) &local, (s32 *) &obj->unk0.unk34);
                 src = &local;
             } else {
                 src = m;
