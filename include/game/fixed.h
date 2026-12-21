@@ -91,6 +91,30 @@
 
 /* The length of (x, y), roughly (as A874's func_8001A074; 3F8F0, 280BC's
    func_80038A00). */
+#if defined(PERMUTER) /* (its parser has no statement expressions) */
+static inline s32 LENGTH2(s32 x, s32 y) {
+    s32 s;
+
+    if (x < 0) {
+        x = -x;
+    }
+    if (y < 0) {
+        y = -y;
+    }
+    if (x < y) {
+        x ^= y;
+        y ^= x;
+        x ^= y;
+    }
+    if ((x >> 1) < y) {
+        s = x + y;
+        s = (s << 6) + (s << 3) + (s << 1) + x + (y << 5);
+        y = x - y;
+        x = s >> 7;
+    }
+    return x + (y >> 2) - (y >> 6);
+}
+#else
 #define LENGTH2(x, y)                                                               \
     ({                                                                              \
         s32 __x, __y, __s;                                                          \
@@ -115,6 +139,7 @@
         }                                                                           \
         __x + (__y >> 2) - (__y >> 6);                                              \
     })
+#endif
 
 /* MULU_FIXED16 the same way (1ADB4's func_8002FA20). */
 #if defined(TARGET_PC) || defined(M2CTX) || defined(PERMUTER)

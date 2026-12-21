@@ -255,6 +255,51 @@ typedef struct UnkStruct_8002DFC4 {
 } UnkStruct_8002DFC4;
 SIZE_CHECK(UnkStruct_8002DFC4, 0x50);
 
+/* What goes between two places, or turns between two angles (kind 0x19: a
+   door; its handler is func_8002F7C8, func_8002EED8 sets it up from an
+   UnkStruct_8002EED8). */
+typedef struct UnkStruct_8002F7C8 {
+    UnkStruct_8002AD58 unk0;
+    u8 unkA0; /* how: 0, 4 and 5, it turns, about each axis; 1 to 3, it goes along each */
+    u8 unkA1; /* 1: to unkAC's second, 0: to its first (command 0x50) */
+    u8 unkA2; /* flags: 1, it starts at the second; 2, there and back; 4, it is in
+                 51FD8's table (func_8006314C); 8, it starts by going */
+    u8 unkA3; /* its unk21, which is 0 while it stands still */
+    u8 unkA4; /* what it plays when it stops (356F8's func_80047284), or 0 */
+    u8 unkA5[3];
+    s32 unkA8; /* how fast */
+    union {
+        UnkStruct_80044610 unk0[2]; /* the two places */
+        struct {
+            s32 unk0; /* the first angle, */
+            s32 unk4; /* its angle now, */
+            s32 unk8; /* its other one, */
+            s32 unkC; /* and the second */
+        } unk1;
+    } unkAC;
+} UnkStruct_8002F7C8;
+SIZE_CHECK(UnkStruct_8002F7C8, 0xC4);
+
+/* What an UnkStruct_8002F7C8 is made from. */
+typedef struct UnkStruct_8002EED8 {
+    UnkStruct_8002A5F4 unk0;
+    u8 unk24; /* its unkA0 */
+    u8 unk25; /* its unkA2 */
+    s8 unk26; /* the ground it is on (GROUND_KIND) */
+    u8 unk27; /* its unkA4 */
+    s16 unk28; /* how high above the ground (x 16) */
+    s16 unk2A; /* its angle */
+    union {
+        s32 unk0; /* how far it goes */
+        struct {
+            s16 unk0;
+            s16 unk2; /* how far it turns */
+        } unk1;
+    } unk2C;
+    s32 unk30; /* how fast (x 300) */
+} UnkStruct_8002EED8;
+SIZE_CHECK(UnkStruct_8002EED8, 0x34);
+
 /* The models of a kind 0x1E, as its UnkStruct_80060F34 lists them. */
 typedef struct UnkStruct_8002C584_108 {
     u32 unk0;
@@ -297,6 +342,10 @@ void func_8002E2BC(UnkStruct_8002ED7C *obj, s32 state);
 void func_8002E528(UnkStruct_8002ED7C *obj);
 s32 func_8002E630(UnkStruct_8002ED7C *obj, s32 dt);
 s32 func_8002ED7C(s32 msg, UnkStruct_8002ED7C *obj, uintptr_t arg2, s32 arg3);
+s32 func_8002EED8(UnkStruct_8002F7C8 *obj, UnkStruct_8004D444 *def, s32 arg2);
+void func_8002F280(UnkStruct_8002F7C8 *obj);
+s32 func_8002F30C(UnkStruct_8002F7C8 *obj, s32 dt, s32 arg2);
+s32 func_8002F7C8(s32 msg, UnkStruct_8002F7C8 *obj, uintptr_t arg2, s32 arg3);
 u8 func_8002F8B8(u8 how, s16 what, UnkStruct_8002AD58 *other, u8 pressed);
 void func_8002FA20(UnkStruct_8003015C *obj, UnkStruct_8004D444 *def, s32 arg2);
 void func_8002FC90(UnkStruct_8002AD58 *actor, s32 flags, s32 amount, s32 *left, s32 *period);
