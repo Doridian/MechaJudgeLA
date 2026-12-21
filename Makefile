@@ -90,7 +90,7 @@ C_OBJS   := $(sort $(filter %.c.o,$(O_FILES)))
 CDSECTOR_LIB = build/tools/libcdsector.so
 
 .PHONY: all setup toolchain check disc-check extract exe disc clean distclean selftest layout-check \
-	find-abs shift-check shift-build stamp symbols progress nonmatching-check \
+	find-abs shift-check shift-build move-check stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
 	units-check offline-decomp-status
 
@@ -259,6 +259,11 @@ shift-check: shift-build $(PSX_RUN)
 shift-build:
 	$(MAKE) VERSION=$(VERSION) SHIFT=0
 	$(MAKE) VERSION=$(VERSION) SHIFT=1
+
+# The disc with its files grown, so that they move: the game finds them
+# (tools/move_check.py, docs/LAYOUT.md "Files that move").
+move-check: $(PSX_RUN) assets/disc/layout.yaml
+	$(PYTHON) $(TOOLS_DIR)/move_check.py $(VERSION)
 
 $(PSX_CORE): $(TOOLS_DIR)/get_psx_core.sh $(TOOLS_DIR)/pcsx_gpulog.patch $(TOOLS_DIR)/pcsx_spulog.patch
 	$(TOOLS_DIR)/get_psx_core.sh
