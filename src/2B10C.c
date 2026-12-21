@@ -39,9 +39,6 @@ done:
     return found;
 }
 
-#ifdef NON_MATCHING
-/* 6 differing words (us 6, eu 6, de 6): the faces' list in t1, not a2 */
-/* Clears the actor's bit of each face with a point outside the group. */
 void func_8003A960(UnkStruct_8003BA50 *arg0, UnkStruct_8003CDAC *mesh, s32 index) {
     UnkStruct_8003A90C *grp;
     UnkStruct_8003A960 *faces;
@@ -52,7 +49,8 @@ void func_8003A960(UnkStruct_8003BA50 *arg0, UnkStruct_8003CDAC *mesh, s32 index
     u32 *word;
     u32 bits;
 
-    grp = &mesh->unk14[index];
+    grp = mesh->unk14;
+    grp += index;
     faces = mesh->unk24;
     first = grp->unk3;
     last = first + grp->unk4 - 1;
@@ -68,9 +66,7 @@ void func_8003A960(UnkStruct_8003BA50 *arg0, UnkStruct_8003CDAC *mesh, s32 index
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/2B10C", func_8003A960);
-#endif
+
 
 #ifdef NON_MATCHING
 /* 260 differing words (us 260, eu 260, de 260): a draft, its registers and stack slots apart (arg1 in s6, not s7; the first matrix word copied first) */
@@ -982,9 +978,6 @@ s32 func_8003CAE4(UnkStruct_8003C14C *obj, s32 dt, u8 *out) {
     return ret;
 }
 
-#ifdef NON_MATCHING
-/* 6 differing words (us 6, eu 6, de 6): the tail's return 0 and 1, their
-   branches */
 u8 func_8003CDAC(UnkStruct_8003CF6C *arg0, s8 index) {
     UnkStruct_8003CDAC *p;
 
@@ -993,22 +986,17 @@ u8 func_8003CDAC(UnkStruct_8003CF6C *arg0, s8 index) {
         return 0;
     }
     if ((p->unkC.unk0 >> 25) & 1) {
-        if (p->unk38 != NULL) {
-            if (index < 0) {
-                return 0;
-            }
-            if ((u32) index < (u32) p->unk38->unk0) {
-                return 1;
-            }
+        if (p->unk38 == NULL || index < 0 || (u32) index >= (u32) p->unk38->unk0) {
+            return 0;
         }
-    } else if (p->unk30[index] != 0xFF) {
-        return 1;
+    } else {
+        if (p->unk30[index] == 0xFF) {
+            return 0;
+        }
     }
-    return 0;
+    return 1;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/2B10C", func_8003CDAC);
-#endif
+
 
 void func_8003CE30(UnkStruct_8003CF6C *arg0, u32 index, UnkStruct_80044610 *out) {
     UnkStruct_8003CDAC *p;
@@ -1112,9 +1100,6 @@ void func_8003D0F0(UnkStruct_8003CF6C *arg0, s8 index, u8 random, UnkStruct_8004
 
 /* Each UnkStruct_8003C980 once a frame: one whose actor went keeps its
    place, one nothing uses any more goes. */
-#ifdef NON_MATCHING
-/* 208 differing words (us 208, eu 208, de 208): the copy into t keeps its first word in
-   a register until the call */
 void func_8003D240(void) {
     UnkStruct_8003C980 *g;
     UnkStruct_8003C980 *next;
@@ -1129,7 +1114,9 @@ void func_8003D240(void) {
                 *g->unk34 = g->unk4.unk1.unk0->unk28;
                 g->unk39 |= 2;
             } else {
-                t.unk0.unk0[0].unk0 = g->unk4.unk1.unk0->unk28.unk4.unk0.unk0[0].unk0;
+                /* *&: a plain word to the compiler, not a member: the
+                   stores around it are scheduled so */
+                *&t.unk0.unk0[0].unk0 = g->unk4.unk1.unk0->unk28.unk4.unk0.unk0[0].unk0;
                 t.unk0.unk0[0].unk4 = g->unk4.unk1.unk0->unk28.unk4.unk0.unk0[0].unk4;
                 t.unk0.unk0[0].unk8 = g->unk4.unk1.unk0->unk28.unk4.unk0.unk0[0].unk8;
                 t.unk0.unk0[1].unk0 = g->unk4.unk1.unk0->unk28.unk4.unk0.unk0[1].unk0;
@@ -1151,7 +1138,7 @@ void func_8003D240(void) {
                 g->unk4.unk0.unk0.unk0[2].unk0 = t.unk0.unk0[2].unk0;
                 g->unk4.unk0.unk0.unk0[2].unk4 = t.unk0.unk0[2].unk4;
                 g->unk4.unk0.unk0.unk0[2].unk8 = t.unk0.unk0[2].unk8;
-                g->unk4.unk0.unk24.unk0 += t.unk24.unk0;
+                g->unk4.unk0.unk24.unk0 += *&t.unk24.unk0;
                 g->unk4.unk0.unk24.unk4 += t.unk24.unk4;
                 g->unk4.unk0.unk24.unk8 += t.unk24.unk8;
                 g->unk34 = NULL;
@@ -1197,12 +1184,8 @@ void func_8003D240(void) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/2B10C", func_8003D240);
-#endif
 
-#ifdef NON_MATCHING
-/* 9 differing words (us 9, eu 9, de 9): size's register, and where its store goes */
+
 UnkStruct_8003C980 *func_8003D680(UnkStruct_8002AD58 *arg0, u8 index, s32 table, UnkStruct_8003D680 *arg3,
                                   UnkStruct_8003F428 *arg4, u8 arg5) {
     UnkStruct_8003C980 *g;
@@ -1264,17 +1247,18 @@ UnkStruct_8003C980 *func_8003D680(UnkStruct_8002AD58 *arg0, u8 index, s32 table,
         }
     }
     if (g->unk34 == NULL) {
-        size = 0x100;
         if (arg3 != NULL && (arg3->unk49 & 1)) {
-            size = arg3->unk0 >> 4;
-            if (arg3->unk0 <= 0) {
-                size = 0x100;
+            if (arg3->unk0 > 0) {
+                g->unk3C = arg3->unk0 >> 4;
+            } else {
+                g->unk3C = 0x100;
             }
+        } else {
+            g->unk3C = 0x100;
         }
     } else {
-        size = g->unk34->unk40 >> 4;
+        g->unk3C = g->unk34->unk40 >> 4;
     }
-    g->unk3C = size;
     e = func_8003B3D8(index, table);
     record = D_800A7040[table][index];
     g->unk39 = (record != NULL && e != NULL && (arg5 || (record->unk32 & 0x40) || (e->unk0.unk0 & 4))) ? 4 : 0;
@@ -1284,9 +1268,7 @@ UnkStruct_8003C980 *func_8003D680(UnkStruct_8002AD58 *arg0, u8 index, s32 table,
     D_8009F320 = g;
     return g;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/2B10C", func_8003D680);
-#endif
+
 
 UnkStruct_8009AA38 *func_8003D9C4(UnkStruct_8003C14C *obj) {
     if (obj->unk1C != NULL) {
