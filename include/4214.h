@@ -88,6 +88,8 @@ typedef union UnkStruct_8009F9F0 {
     UnkStruct_8006F21C g4w;
     UnkStruct_8006CB58 gt4w;
     LINE_F2 f2; /* 5F2F0's func_80072F7C */
+    TILE rect; /* 14FA8's func_80025690 */
+    DR_MOVE move; /* 14FA8's func_800259D8 */
     u8 unk0[0x34];
 } UnkStruct_8009F9F0;
 SIZE_CHECK(UnkStruct_8009F9F0, 0x34);
@@ -222,7 +224,8 @@ typedef struct UnkStruct_8009FA94 {
     u8 unk0[8];
     s32 unk8; /* (48F14's func_80059BFC: the demo's unk1) */
     s32 unkC; /* 2: 3D084's func_8004CAE4 allows 300 actors */
-    u8 unk10[8];
+    s32 unk10; /* how the mission ended, 0 to 4 (14FA8's func_80025B7C) */
+    u8 unk14[4];
     s32 unk18[4]; /* 0 to 999, at random (5A31C's func_80069B58) */
     s32 unk28[6]; /* (48F14's func_80059BFC: the demo's unk2 to unk7) */
     s32 unk40; /* (48F14's func_80060A0C sets it, from unk44) */
@@ -231,7 +234,7 @@ typedef struct UnkStruct_8009FA94 {
     s32 unk4C; /* shown from 1 ("L%02d") */
     u8 unk50[0xC];
     s32 unk5C; /* 1: func_80047F30 shows the numbers (and 3D084's func_8004CAE4 allows 254 actors) */
-    u8 unk60[4];
+    s32 unk60; /* (14FA8's func_80025B7C clears it) */
     s32 unk64[2]; /* one per player ("%03ld") */
     s32 unk6C[2][2]; /* two per player ("%02ld/%02ld") */
     s32 unk7C[2]; /* one per player (48F14's func_80059E9C) */
@@ -253,6 +256,8 @@ extern s32 D_8009FA70; /* (48F14's func_80060A0C sets it to 120) */
    ("%s_%c%d.dem"); it clears it if there is none. */
 extern s32 D_8009FA84;
 extern s32 D_8009FA18; /* (1AD98's func_8002A598 clears it) */
+extern s32 D_8009FA78[2]; /* one per player: the sound its menu plays (14FA8's func_80025E18) */
+extern u8 D_8009FA98[2]; /* one per player: & 2, other buttons (14FA8's func_800247A8) */
 extern s32 D_8009FA24; /* 1: the game is stopped (14FA8's func_800271A4): 190BC starts no music */
 
 /* A pool of `count` blocks of `size` bytes (rounded up to 4), after this

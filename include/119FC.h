@@ -187,10 +187,14 @@ typedef struct UnkStruct_800A0A80 {
 } UnkStruct_800A0A80;
 SIZE_CHECK(UnkStruct_800A0A80, 0x20);
 
+struct UnkStruct_80019C38; /* A16C.h's */
 void func_80021B90(void);
 void func_80021BD0(s32 arg0);
 void func_80023D78(void);
 void func_80023E84(void);
+u8 func_8002385C(void);
+void func_80023930(struct UnkStruct_80019C38 *entry);
+void func_80023BF8(void);
 u8 func_80023CA4(u8 *data, s32 size, u16 index);
 void func_80023F08(void);
 void func_80024064(s32 id, s32 size, s32 arg2);

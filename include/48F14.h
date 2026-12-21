@@ -367,7 +367,7 @@ UnkStruct_80059BFC *func_80059BA0(char *name);
 /* Loads the demo of `players` players for the mission `name` (a ".mis"
    dropped), number D_8009FA84, into D_8009F7D0. */
 void func_80059BFC(s32 players, s32 seed, char *name);
-void func_80059DB0(void);
+void func_80059DB0(char *name); /* (it doesn't use it) */
 /* The demo's next: -1 at its end, or if D_8009F7C0 or D_8009F7C4 is
    not 0 yet; else each player's run into them, and the other run's
    unk1. */

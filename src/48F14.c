@@ -640,7 +640,7 @@ void func_80059BFC(s32 players, s32 seed, char *name) {
     D_8009FA84 = 0;
 }
 
-void func_80059DB0(void) {
+void func_80059DB0(char *name) {
 }
 
 /* eu and de: D_8009F7C0 and D_8009F7C4 are not $gp-relative (above) */

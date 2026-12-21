@@ -90,6 +90,7 @@ void func_8004CC68(void);
 void func_8004CCDC(void);
 void func_8004CD6C(s32 msg, uintptr_t arg2, s32 arg3);
 void func_8004CE04(void);
+void func_8004CECC(void);
 void func_8004D3D4(UnkStruct_8002AD58 *actor);
 UnkStruct_8002AD58 *func_8004D3FC(s32 size);
 UnkStruct_8002AD58 *func_8004D444(UnkStruct_8004D444 *def);
@@ -98,6 +99,7 @@ s32 func_8004D4F8(UnkStruct_8004D444 *def);
 void func_8004D598(void);
 UnkStruct_8002AD58 *func_8004D664(s32 id);
 UnkStruct_8002AD58 *func_8004D69C(s32 key);
+void func_8004D6D4(UnkStruct_80019C38 *entry);
 void func_8004D924(UnkStruct_80019C38 *entry);
 /* (2B10C's func_8003B144, when the actor has no pieces left.) */
 void func_8004D958(UnkStruct_8002AD58 *arg0);
@@ -111,6 +113,7 @@ void func_8004DDF4(s32 key, s32 what, s32 arg);
 s32 func_8004DE80(s32 key, uintptr_t arg);
 void func_8004DEE0(UnkStruct_8002AD58 *actor);
 void func_8004DF28(void);
+void func_8004E248(void);
 s32 func_8004E5F0(UnkStruct_8002AD58 *actor, UnkStruct_8002AD58 *other, s32 range, s32 cosmin);
 /* An actor, or NULL (48F14's func_800600E8 keeps it); arg3 6: the actor
    itself. */

@@ -39,4 +39,18 @@ extern u32 D_800A8E80[10];
 /* (5491C's: whether a ball at v, r around, shows on the screen.) */
 s32 func_80063FF8(SVECTOR *v, s32 r);
 
+/* (14FA8's: a mission's start and end, each frame's `elapsed`, and the
+   loaders of its files.) */
+struct UnkStruct_80019C38; /* A16C.h's */
+union UnkStruct_80012E1C;  /* 361C.h's */
+void func_800617D8(void);
+void func_80061860(void);
+void func_80062FB4(void);
+union UnkStruct_80012E1C *func_80063428(void);
+void func_800634F4(void);
+void func_80063568(s32 elapsed);
+void func_80063C20(struct UnkStruct_80019C38 *entry);
+void func_80063C5C(struct UnkStruct_80019C38 *entry);
+void func_80063DC8(struct UnkStruct_80019C38 *entry);
+
 #endif /* OBJ_51FD8_H */

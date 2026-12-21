@@ -122,4 +122,6 @@ void func_8001C148(u8 r, u8 g, u8 b, UnkStruct_8001C214 *rect, u8 arg4);
 /* A rectangle of a 15-bit colour (3803C's func_80047BE8, func_80047F30). */
 void func_8001C214(u32 colour, s32 x, s32 y, s32 w, s32 h, u8 arg5);
 
+extern s32 D_8009F9D4; /* 0x100, or 0 when func_8001C034 is not 0 (14FA8's func_800259D8 draws at it) */
+
 #endif /* OBJ_A874_H */
