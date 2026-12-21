@@ -538,9 +538,7 @@ again:
                 }
                 if (actor->unk21 != 0) {
                     if (!(actor->unk24 & 0x400000)) {
-                        /* (a fifth argument, -1, that func_80045678 doesn't take) */
-                        actor->unk22 = ((s32 (*)(s32, s32, s32, s32, s32)) func_80045678)(
-                            actor->unk21, actor->unk8, actor->unk28.unk4.unk24.unk0, actor->unk28.unk4.unk24.unk8, -1);
+                        actor->unk22 = func_80045678(actor->unk21, actor->unk8, actor->unk28.unk4.unk24.unk0, actor->unk28.unk4.unk24.unk8, -1);
                         if (actor->unk22 >= 0) {
                             actor->unk24 |= 0x400000;
                         }

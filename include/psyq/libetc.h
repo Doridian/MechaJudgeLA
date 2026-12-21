@@ -9,7 +9,7 @@
 #define MODE_PAL  1
 
 s32 VSync(s32 mode);
-s32 VSyncCallback(void (*func)(void));
+void (*VSyncCallback(void (*func)(void)))(void);
 s32 VSyncCallbacks(s32 ch, void (*func)(void));
 s32 ResetCallback(void);
 s32 StopCallback(void);

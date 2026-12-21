@@ -19,8 +19,8 @@ void DecDCTin(u32 *buf, s32 mode);
 void DecDCTout(u32 *buf, s32 size);
 s32 DecDCTinSync(s32 mode);
 s32 DecDCToutSync(s32 mode);
-s32 DecDCTinCallback(void (*func)(void));
-s32 DecDCToutCallback(void (*func)(void));
+void (*DecDCTinCallback(void (*func)(void)))(void);
+void (*DecDCToutCallback(void (*func)(void)))(void);
 s32 DecDCTvlc(u32 *bs, u32 *buf);
 s32 DecDCTvlcSize(s32 size);
 

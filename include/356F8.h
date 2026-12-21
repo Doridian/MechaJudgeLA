@@ -195,7 +195,7 @@ s32 func_80045494(s32 id, u8 *table, s32 count);
 void func_80045504(s32 index);
 void func_80045548(UnkStruct_800A1160 *arg0);
 void func_800455DC(UnkStruct_800A1160 *arg0);
-s32 func_80045678(s32 id, s32 arg1, s32 x, s32 z);
+s32 func_80045678(s32 id, s32 arg1, s32 x, s32 z, s32 arg4);
 void func_8004572C(s32 arg0, s32 x, s32 z, s32 arg3, s32 index);
 u8 func_80045768(s32 arg0, s32 index);
 void func_800457B8(s32 arg0, s32 index);

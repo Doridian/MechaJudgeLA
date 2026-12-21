@@ -183,7 +183,7 @@ typedef struct UnkStruct_8003CF6C {
     u16 unk46; /* a radius (5F2F0's func_80070730 reads it signed: a player's) */
     s16 unk48; /* the frame of unk0 */
     u8 unk4A; /* flags: 0x10 (func_8003CF6C) */
-    u8 unk4B;
+    s8 unk4B; /* (73BA8: its sound, -1 for none) */
 } UnkStruct_8003CF6C;
 SIZE_CHECK(UnkStruct_8003CF6C, 0x4C); /* (the part known) */
 
