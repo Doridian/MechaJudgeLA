@@ -76,7 +76,7 @@ extern UnkStruct_8009AEC4 D_8009AEC4[];
 /* What standing on kinds 6 to 15 does to a player's health, for each unkAD
    (func_80053188); less than 0: 10000. */
 extern s8 D_8009ACF4[2][10];
-extern UnkStruct_8009AD08 D_8009AD08[]; /* (in 4214's .data; its owner not known) */
+extern UnkStruct_8009AD08 D_8009AD08[];
 
 /* (A common in 4214's .bss that only 41EA0 uses.) */
 extern u8 D_800A2290[2][8]; /* per player, eight random values from 7 to 14 (func_80056924) */
