@@ -88,7 +88,7 @@ typedef struct UnkStruct_8003F428 {
     } unk0;
     /* a message, the object, two arguments (func_8003F428); with message
        4, an SVECTOR or NULL (64904's func_800754B8) */
-    s32 (*unk4)(s32, struct UnkStruct_8003C14C *, s32, s32);
+    intptr_t (*unk4)(s32, struct UnkStruct_8003C14C *, uintptr_t, s32);
 } UnkStruct_8003F428;
 SIZE_CHECK(UnkStruct_8003F428, 8); /* (the part known) */
 
@@ -262,7 +262,8 @@ typedef struct UnkStruct_8002AD58 {
     UnkStruct_8003CDAC *unk74; /* what is left when it goes: its model (1ADB4's func_80031690) */
     UnkStruct_80044610 unk78; /* where it faces (3D084's func_8004E5F0; a player's: its unkA0) */
     s32 unk84;
-    /* an actor in its way: 3D084's func_8004EC74 sends 0xD while it isn't
+    /* the nearest actor (51FD8's func_800620D8), unk90 its distance,
+       one in its way: 3D084's func_8004EC74 sends 0xD while it isn't
        NULL (280BC's func_80037B28 slows down for it) */
     struct UnkStruct_8002AD58 *unk88;
     s32 unk8C; /* the unk8 of what hit it last, with 0x40000000, or 0 (1ADB4's
@@ -398,8 +399,9 @@ typedef struct UnkStruct_8003C14C {
     u16 unk1A; /* flags: 0x800, 0x1000 (func_8003CAE4) */
     UnkStruct_8003C980 *unk1C;
     UnkStruct_8003C2A4 *unk20; /* its record */
-    /* its kind's handler: a message, the object, two arguments */
-    s32 (*unk24)(s32, struct UnkStruct_8003C14C *, s32, s32);
+    /* its kind's handler: a message, the object, two arguments (the first,
+       and what it returns, may be an address) */
+    intptr_t (*unk24)(s32, struct UnkStruct_8003C14C *, uintptr_t, s32);
     UnkStruct_80044610 unk28; /* where it is */
     UnkStruct_8009AA38 unk34; /* its matrix (set from D_8009AA38) and ... */
 } UnkStruct_8003C14C;

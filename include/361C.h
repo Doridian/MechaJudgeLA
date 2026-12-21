@@ -46,7 +46,7 @@ SIZE_CHECK(UnkStruct_8001306C, 0xC); /* (unk4 goes on) */
 
 /* The chunks a model has several of, by their number, while its file is
    put together: func_80012E1C gets four of these, 4DVL's (the points of a
-   frame), 4DNL's (its normals), 3DRL's (its sizes) and 3DRF's (550BC's
+   frame), 4DNL's (its normals), 3DRL's (its sizes) and 3DRF's (51FD8's
    func_80063428 allocates them). */
 typedef union UnkStruct_80012E1C {
     UnkStruct_8003CE88 *unk0[0x100];

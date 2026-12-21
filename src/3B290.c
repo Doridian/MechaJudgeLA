@@ -608,7 +608,7 @@ void func_8004C2B8(UnkStruct_8004C324 *obj) {
     }
 }
 
-s32 func_8004C324(s32 msg, UnkStruct_8004C324 *obj, s32 arg2, s32 arg3) {
+intptr_t func_8004C324(s32 msg, UnkStruct_8004C324 *obj, uintptr_t arg2, s32 arg3) {
     UnkStruct_8003CF6C *inst;
     UnkStruct_8004AAD4 *piece;
     UnkStruct_8004AAD4 *next;

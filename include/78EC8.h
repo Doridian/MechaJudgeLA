@@ -27,7 +27,7 @@ SIZE_CHECK(UnkStruct_8009F974, 0x38);
 typedef struct UnkStruct_8009F970 {
     volatile s32 unk0; /* how many sectors to read */
     u8 *volatile unk4; /* where to */
-    volatile s32 unk8[0x100]; /* the queue of commands (48 words of it used): each is
+    volatile intptr_t unk8[0x100]; /* the queue of commands (48 words of it used): each is
                         the command, its parameter and its result's place */
     volatile u32 unk408; /* the queue's first */
     volatile u32 unk40C; /* its end */

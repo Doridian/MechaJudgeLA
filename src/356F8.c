@@ -837,7 +837,11 @@ UnkStruct_800AACC8 *func_80046B04(s32 arg0, s32 arg1, s32 arg2, s32 bank) {
 
     voice = NULL;
     order = arg0 + arg1 * 16;
+#ifdef TARGET_PC
+    b = bank == 0xFF ? NULL : &D_800A7938[bank];
+#else
     b = &D_800A7938[bank];
+#endif
     if (bank == 0xFF || b->unk12 < b->unk14) {
         voice = func_8004665C();
         if (voice == NULL) {

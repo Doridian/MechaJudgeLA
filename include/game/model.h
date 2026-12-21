@@ -12,19 +12,20 @@
 #include "game/object.h"
 
 /* What a model has for each frame: a point (func_80013F08 asks
-   func_80019E70 whether it shows) and its size (func_800175F8). */
+   func_80019E70 whether it shows) and its size (func_800175F8); a box
+   (51FD8's func_800618CC). */
 typedef struct UnkStruct_800175F8 {
-    SVECTOR unk0;
-    u16 unk8;
-    s16 unkA;
+    SVECTOR unk0; /* the box's centre, 16ths; its pad: half its size in x */
+    s16 unk8;     /* half its size in y */
+    s16 unkA;     /* and in z */
     s16 unkC; /* a radius, 16ths (func_80013AF0) */
     u16 unkE;
 } UnkStruct_800175F8;
 SIZE_CHECK(UnkStruct_800175F8, 0x10);
 
 typedef struct UnkStruct_80013F08 {
-    s32 unk0;
-    s32 unk4;
+    s32 unk0; /* how many boxes a frame has: above 1, the first is around the others */
+    s32 unk4; /* the bytes from a frame's box to its next one (each box's frames are together) */
     UnkStruct_800175F8 unk8[1];
 } UnkStruct_80013F08;
 SIZE_CHECK(UnkStruct_80013F08, 0x18); /* (the part known: unk8 goes on) */

@@ -13,7 +13,7 @@
 typedef struct UnkStruct_800861E4 {
     u16 unk0; /* w */
     u16 unk2; /* h */
-    u32 unk4[1]; /* (and on) */
+    u16 unk4[2]; /* (and on) */
 } UnkStruct_800861E4;
 SIZE_CHECK(UnkStruct_800861E4, 8);
 

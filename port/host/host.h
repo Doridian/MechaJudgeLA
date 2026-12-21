@@ -1,0 +1,47 @@
+/* MechaJudgeLA: the host's own files' shared declarations (port/host).
+   What it gives the Psy-Q libraries is port/include/port.h's. */
+#ifndef HOST_H
+#define HOST_H
+
+#include <stdint.h>
+
+#include "port.h"
+
+/* ---- options (main.c) ---- */
+extern int host_headless;         /* --headless: no window, no pace */
+extern int host_quiet;            /* -q */
+extern int host_no_sound;         /* --no-sound */
+
+/* ---- the disc (disc.c) ---- */
+void host_disc_open(const char *path);
+/* a file of the disc's, malloc'd; NULL if it isn't there */
+uint8_t *host_disc_load(const char *name, uint32_t *size);
+
+/* ---- the executable's data (exefill.c) ---- */
+void host_exe_fill(void);
+
+/* ---- the picture (video.c) ---- */
+void host_video_init(void);
+void host_video_frame(void);
+int host_quit_requested(void);
+/* FNV-1a of the displayed picture, and the picture as a BMP */
+uint32_t host_frame_hash(void);
+void host_frame_shot(const char *path);
+
+/* ---- the input (input.c) ---- */
+/* --input: a script, the pads' buttons by frame */
+void host_input_script(const char *path);
+void host_input_event(const void *sdl_event);
+/* the pads as the next frame's game code reads them */
+void host_input_poll(void);
+
+/* ---- the sound (audio.c) ---- */
+/* wav_path: --wav's file or NULL */
+void host_audio_init(const char *wav_path);
+
+/* ---- the memory cards (cards.c) ---- */
+int host_cards_option(int argc, char **argv, int *i);
+void host_cards_init(void);
+void host_cards_frame(void);
+
+#endif /* HOST_H */

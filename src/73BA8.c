@@ -452,14 +452,18 @@ void func_80084110(UnkStruct_80019C38 *entry) {
     UnkStruct_80060F34 *list;
     UnkStruct_80019C38 *found;
 
+#ifdef TARGET_PC
+    list = port_entry_list(entry);
+#else
     chunk = func_80019CA0(entry->unk0, entry->unk20, 0x6152534C, entry->unk1C);
     chunk->unk8 = (u32) (chunk->unk4 - sizeof(UnkStruct_80019CA0)) / sizeof(UnkStruct_80060FAC);
     list = (UnkStruct_80060F34 *) &chunk->unk8;
+#endif
     found = func_80019BF0(list->unk4[0].unk0, list->unk4[0].unk4.unk0);
     list->unk4[0].unk4.unk1 = found;
     func_80083A10((UnkStruct_80083A10 *) (func_80019C38(entry->unk0, entry->unk20, 0x74414354, entry->unk1C) - 4),
                   (UnkStruct_8003CDAC *) found->unk0, -1, NULL);
-    func_800181D4(entry);
+    FREE_ENTRY(entry);
 }
 
 /* Messages 0x19 to 0x1B to the model `id`. */
@@ -519,8 +523,8 @@ void func_800841C4(s32 key, s32 msg, s32 arg) {
 
 /* Draws the models of 5 by 5 cells from (z, x) on, those in the sixteenths
    of masks. */
-void func_80084398(s32 z, s32 x, UnkStruct_8004A924 *masks) {
-    UnkStruct_8004A924 *cells;
+void func_80084398(s32 z, s32 x, UnkStruct_80064460 *masks) {
+    UnkStruct_80064460 *cells;
     s32 sin;
     s32 cos;
     u32 flags;

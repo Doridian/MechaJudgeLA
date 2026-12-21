@@ -3,6 +3,7 @@
 #include "4214.h"
 #include "51FD8.h"
 #include "A16C.h"
+#include "EB18.h"
 #include "game/model.h"
 #include "game/object.h"
 
@@ -147,6 +148,109 @@ s32 func_8001306C(UnkStruct_8001306C *list) {
     return 0;
 }
 
+#ifdef TARGET_PC
+/* A 4DGI chunk, a 3DRF chunk's data, a 3DTA and a 3DAL chunk as they are in
+   the file: the model and its lists are made in blocks of the entry's, since
+   their pointers don't fit in the file's words. */
+typedef struct ModelChunk {
+    s32 unk0;
+    s32 unk4;
+    s32 unk8;
+    u32 unkC;
+    s32 unk10[3];
+    s32 unk1C; /* which 3DRF chunks */
+    s32 unk20;
+    s32 unk24[2];
+    s32 unk2C;
+    u8 unk30[4];
+    s32 unk34[2];
+} ModelChunk;
+
+typedef struct ListChunk {
+    u32 unk0; /* the tag */
+    u32 unk4; /* how many */
+    s32 unk8[1];
+} ListChunk;
+
+typedef struct AnimChunk {
+    UnkStruct_80019CA0 unk0; /* (its unk8: how many) */
+    struct {
+        u8 unk0[4];
+        s16 unk4[2];
+        s32 unk8;
+        s32 unkC;
+    } unkC[1];
+} AnimChunk;
+
+typedef struct ColourChunk {
+    UnkStruct_80019CA0 unk0; /* (its unk8: how many) */
+    UnkStruct_800135DC unkC[1];
+} ColourChunk;
+
+static UnkStruct_80019C38 *file_entry; /* whose model func_800131A0 makes */
+
+static UnkStruct_8001306C *host_list(s32 id) {
+    ListChunk *chunk = (ListChunk *) D_8009F560[id];
+    UnkStruct_8001306C *list = port_entry_block(file_entry, sizeof(*list) + chunk->unk4 * sizeof(void *));
+    u32 i;
+
+    list->unk0 = chunk->unk0;
+    list->unk4.unk0.unk0 = chunk->unk4;
+    for (i = 0; i < chunk->unk4; i++) {
+        switch (chunk->unk0) {
+            case TAG_4DVL:
+                list->unk4.unk1.unk4[i] = D_8009F554[chunk->unk8[i]];
+                break;
+            case TAG_4DNL:
+                list->unk4.unk1.unk4[i] = D_8009F558[chunk->unk8[i]];
+                break;
+            case TAG_3DRL:
+                list->unk4.unk2.unk4[i] = D_8009F55C[chunk->unk8[i]];
+                break;
+        }
+    }
+    return list;
+}
+
+static UnkStruct_8003CDAC *host_model(ModelChunk *chunk) {
+    UnkStruct_8003CDAC *model = port_entry_block(file_entry, sizeof(*model));
+
+    model->unk0 = chunk->unk0;
+    model->unk4 = chunk->unk4;
+    model->unkC.unk0 = chunk->unkC;
+    model->unk20 = &host_list(chunk->unk20)->unk4.unk1;
+    model->unk1C = &host_list(chunk->unk1C)->unk4.unk1;
+    model->unk2C = &host_list(chunk->unk2C)->unk4.unk2;
+    func_8001E318(model->unk30, chunk->unk30, sizeof(model->unk30));
+    return model;
+}
+
+static UnkStruct_800597C0 *host_anim(AnimChunk *chunk, UnkStruct_8003CDAC *model) {
+    s32 n = chunk->unk0.unk8;
+    UnkStruct_800597C0 *anim = port_entry_block(file_entry, sizeof(*anim) + n * sizeof(anim->unkC[0]));
+    u8 *frames = (u8 *) (chunk->unkC + n);
+    s32 i;
+
+    anim->unk4 = chunk->unk0.unk4;
+    anim->unk8 = n;
+    for (i = 0; i < n; i++) {
+        func_8001E318(&anim->unkC[i], &chunk->unkC[i], 8);
+        anim->unkC[i].unk8.unk1 = (u16 *) (frames + chunk->unkC[i].unk8);
+        anim->unkC[i].unkC.unk1 = (u16 *) ((u8 *) model->unk28 + chunk->unkC[i].unkC);
+    }
+    return anim;
+}
+
+static UnkStruct_800135C0 *host_colours(ColourChunk *chunk) {
+    s32 n = chunk->unk0.unk8;
+    UnkStruct_800135C0 *colours = port_entry_block(file_entry, sizeof(*colours) + n * sizeof(colours->unkC[0]));
+
+    colours->unk8 = n;
+    func_8001E318(colours->unkC, chunk->unkC, n * sizeof(colours->unkC[0]));
+    return colours;
+}
+#endif
+
 /* A model from its file's chunks. */
 void func_800131A0(UnkStruct_8003CDAC **out, UnkStruct_80019CA0 *chunks, u32 size, s32 arg3) {
     UnkStruct_8003CDAC *model;
@@ -168,12 +272,17 @@ void func_800131A0(UnkStruct_8003CDAC **out, UnkStruct_80019CA0 *chunks, u32 siz
     s32 high;
 
     func_80012E48(chunks, size, arg3);
+#ifdef TARGET_PC
+    model = host_model((ModelChunk *) D_8009F52C);
+#else
     model = D_8009F52C;
+#endif
     model->unk34 = D_8009F540;
     model->unk34->unk4 = model->unkC.unk1.unk0 * sizeof(UnkStruct_800175F8);
     model->unk28 = D_8009F534;
     model->unk24 = D_8009F530;
 
+#ifndef TARGET_PC
     list = (UnkStruct_8001306C *) model->unk20;
     list = D_8009F560[(s32) list];
     model->unk20 = &list->unk4.unk1;
@@ -186,6 +295,7 @@ void func_800131A0(UnkStruct_8003CDAC **out, UnkStruct_80019CA0 *chunks, u32 siz
     list = D_8009F560[(s32) list];
     model->unk2C = &list->unk4.unk2;
     func_8001306C(list);
+#endif
 
     colour = end = model->unk28;
     end = (UnkStruct_800172A8 *) (D_8009F528 + (u8 *) end);
@@ -210,7 +320,11 @@ void func_800131A0(UnkStruct_8003CDAC **out, UnkStruct_80019CA0 *chunks, u32 siz
     }
 
     if (D_8009F54C != NULL) {
+#ifdef TARGET_PC
+        anim = host_anim((AnimChunk *) D_8009F54C, model);
+#else
         anim = D_8009F54C;
+#endif
         entry = anim->unkC;
         model->unk8 = anim;
         model->unkC.unk1.unk3_0 = 1;
@@ -218,8 +332,10 @@ void func_800131A0(UnkStruct_8003CDAC **out, UnkStruct_80019CA0 *chunks, u32 siz
         D_8009F564 = anim;
         frames = &entry[anim->unk8];
         for (i = 0; i < anim->unk8; i++, entry++) {
+#ifndef TARGET_PC
             entry->unk8.unk1 = (u16 *) ((u8 *) frames + entry->unk8.unk0);
             entry->unkC.unk1 = (u16 *) ((u8 *) model->unk28 + entry->unkC.unk0);
+#endif
             if (entry->unk2 >= 0x10) {
                 entry->unk4 = 0x20000 / (entry->unk4 * entry->unk0);
             }
@@ -230,6 +346,9 @@ void func_800131A0(UnkStruct_8003CDAC **out, UnkStruct_80019CA0 *chunks, u32 siz
     }
 
     if (D_8009F550 != NULL) {
+#ifdef TARGET_PC
+        D_8009F550 = host_colours((ColourChunk *) D_8009F550);
+#endif
         D_8009F550->unk4 = model->unk24->unk4;
         D_8009F550->unk0 = D_8009F568;
         D_8009F568 = D_8009F550;
@@ -303,6 +422,9 @@ void func_80013550(UnkStruct_80019C38 *entry) {
 
     model = NULL;
     if (func_80019AA8(entry) == 0) {
+#ifdef TARGET_PC
+        file_entry = entry;
+#endif
         func_800131A0(&model, entry->unk0, entry->unk20, entry->unk1C);
         entry->unk8 = NULL;
         entry->unk0 = (UnkStruct_80019CA0 *) model;

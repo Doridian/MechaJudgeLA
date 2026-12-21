@@ -851,7 +851,7 @@ void func_8006E720(UnkStruct_8006EB80 *obj) {
     obj->unk86 = (((0x80000000 / ((((UnkStruct_8003C590 *) obj->unk0.unk20)->unk48 << 4) * 150)) >> 4) * inner) >> 4;
 }
 
-s32 func_8006E814(s32 msg, UnkStruct_8003C14C *arg1, s32 arg2, s32 arg3) {
+intptr_t func_8006E814(s32 msg, UnkStruct_8003C14C *arg1, uintptr_t arg2, s32 arg3) {
     u8 flags;
 
     if (func_8003C7B8(msg, arg1, arg2, arg3) != 0) {

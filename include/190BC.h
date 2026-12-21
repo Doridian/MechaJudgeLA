@@ -47,7 +47,11 @@ SIZE_CHECK(UnkStruct_80028918, 0x14);
 typedef struct UnkStruct_80029650 {
     union {
         s32 unk0;                 /* its tag */
+#ifdef TARGET_PC
+        s32 unk1; /* (a chunk is 4 bytes aligned, its tag 4 bytes: how far it is into its buffer) */
+#else
         UnkStruct_80028918 *unk1; /* while a VAGM or CANM chunk is in use: its buffer */
+#endif
     } unk0;
     s32 unk4; /* its size, with this */
     union {
@@ -80,6 +84,15 @@ typedef struct UnkStruct_80029650 {
     } unk8;
 } UnkStruct_80029650;
 SIZE_CHECK(UnkStruct_80029650, 0x5F9C); /* (the part known) */
+
+/* The buffer a chunk in use is in. */
+#ifdef TARGET_PC
+#define CHUNK_BUFFER(chunk) ((UnkStruct_80028918 *) ((u8 *) (chunk) - (chunk)->unk0.unk1))
+#define SET_CHUNK_BUFFER(chunk, buf) ((chunk)->unk0.unk1 = (u8 *) (chunk) - (u8 *) (buf))
+#else
+#define CHUNK_BUFFER(chunk) ((chunk)->unk0.unk1)
+#define SET_CHUNK_BUFFER(chunk, buf) ((chunk)->unk0.unk1 = (buf))
+#endif
 
 void func_80029650(UnkStruct_80029650 *arg0);
 void func_80029720(void);

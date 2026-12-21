@@ -158,6 +158,11 @@ typedef struct UnkStruct_80060F34 {
     UnkStruct_80060FAC unk4[1]; /* (unk0 of them) */
 } UnkStruct_80060F34;
 SIZE_CHECK(UnkStruct_80060F34, 0xC);
+#ifdef TARGET_PC
+/* The port: the entry's list, its pairs of 32-bit words copied to where
+   they have room for a pointer (port_entry_block). */
+UnkStruct_80060F34 *port_entry_list(UnkStruct_80019C38 *entry);
+#endif
 
 /* The data of a tSAC chunk (0x74534143), an entry's (func_80060E74): it
    makes actors from the entry's tACT record, now and then
@@ -234,7 +239,7 @@ typedef struct UnkStruct_8005CA04 {
     u8 unk2A; /* how many of unk38 */
     u8 unk2B;
     UnkStruct_80044610 unk2C;
-    s32 unk38[10]; /* func_8005C2C8 adds to them once */
+    UnkStruct_8002AD58 *unk38[10]; /* what it has hit (func_8005C2C8 adds each once) */
 } UnkStruct_8005CA04;
 SIZE_CHECK(UnkStruct_8005CA04, 0x60); /* (the part known) */
 
@@ -444,17 +449,17 @@ void func_8005BD20(UnkStruct_8003BE2C *pool, s32 dt);
 void func_8005C0C0(UnkStruct_8003BE2C *pool, s32 dt);
 UnkStruct_8005CA04 *func_8005CB80(UnkStruct_8003BE2C *pool, UnkStruct_8002AD58 *actor);
 /* (a kind 0x57 object's; message 4 returns an SVECTOR *, D_8009F7F0) */
-s32 func_8005B934(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3);
+intptr_t func_8005B934(s32 msg, UnkStruct_8003C14C *obj, uintptr_t arg2, s32 arg3);
 void func_8005BDE4(UnkStruct_8002AD58 *owner, UnkStruct_8002AD58 *arg1, UnkStruct_8002AD58 *target, UnkStruct_8003CF6C *model, s8 index,
                    UnkStruct_800607B8 *def);
 void func_8005C048(UnkStruct_8002AD58 *actor, UnkStruct_800607B8 *def);
 /* Every 5 frames: node's object (its unk1E) at pos. */
 void func_8005C184(UnkStruct_80044610 *pos, s32 arg1, UnkStruct_8005CA04 *node);
-u8 func_8005C2C8(UnkStruct_8005CA04 *node, s32 value);
+u8 func_8005C2C8(UnkStruct_8005CA04 *node, UnkStruct_8002AD58 *value);
 void func_8005CBCC(UnkStruct_8002AD58 *owner, UnkStruct_8002AD58 *arg1, UnkStruct_8002AD58 *target, UnkStruct_8003CF6C *model, s8 index,
                    UnkStruct_800607B8 *def);
 void func_8005C344(UnkStruct_8003C14C *made, UnkStruct_8005CA04 *node);
-s32 func_8005CA04(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3);
+intptr_t func_8005CA04(s32 msg, UnkStruct_8003C14C *obj, uintptr_t arg2, s32 arg3);
 void func_8005CEA8(UnkStruct_8005CEA8 *spark);
 u8 func_8005CED4(UnkStruct_8005D3FC *shield, UnkStruct_80044610 *out, UnkStruct_8002AD58 *actor);
 void func_8005D060(UnkStruct_8005D3FC *shield, UnkStruct_8005CEA8 *spark);

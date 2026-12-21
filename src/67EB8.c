@@ -2,16 +2,19 @@
    the movies between missions. */
 #include "67EB8.h"
 #include "13B14.h"
+#include "game/player.h"
 #include "A16C.h"
 #include "14FA8.h"
 #include "190BC.h"
 #include "356F8.h"
+#include "41EA0.h"
 #include "3803C.h"
 #include "4214.h"
 #include "670C4.h"
 #include "74FE0.h"
 #include "78EC8.h"
 #include "A874.h"
+#include "C948.h"
 #include "CA7C.h"
 #include "EB18.h"
 #include "psyq/libc.h"
@@ -60,10 +63,8 @@ void func_80077944(s32 what, s32 x, s32 y, s32 arg3, s32 item);
 void func_80077990(void);
 void func_80077AD4(s32 language);
 void func_80077FFC(void);
-void func_800780DC(void);
 void func_80078210(void);
 void func_800782EC(void);
-void func_8007852C(void);
 void func_800785F8(void);
 void func_80078650(UnkStruct_800A35F8 *menu, s32 from);
 s32 func_80078740(void);
@@ -73,7 +74,6 @@ void func_800788F0(char *text, s32 x, s32 y, s32 colour, s32 id, s32 alignX, s32
 void func_80078B34(u16 id, s32 line, s32 place);
 void func_80078B98(void);
 s32 func_80078C88(void);
-void func_80078DD0(void);
 void func_80079F54(void);
 void func_80079FE0(s32 what, s32 x, s32 y, s32 arg3, s32 item);
 void func_8007A0A4(s32 what, s32 x, s32 y, s32 arg3, s32 item);
@@ -213,13 +213,14 @@ static s8 D_8009F928[2];
 static u16 D_8009F92A;
 static UnkStruct_8009F92C *D_8009F92C;
 static UnkStruct_800A3578 D_800A3578[2];
-static UnkStruct_800A3588 D_800A3588[2];
-static UnkStruct_800A3588 D_800A3598[2];
-static UnkStruct_800A3588 D_800A35A8[2];
-static UnkStruct_800A3588 D_800A35B8[2];
-static UnkStruct_800A3588 D_800A35C8[2];
-static UnkStruct_800A3588 D_800A35D8[2];
-static UnkStruct_800A3588 D_800A35E8[2];
+/* the players' buttons (func_800780DC sets their bits) */
+static UnkStruct_8005780C D_800A3588[2];
+static UnkStruct_8005780C D_800A3598[2];
+static UnkStruct_8005780C D_800A35A8[2];
+static UnkStruct_8005780C D_800A35B8[2];
+static UnkStruct_8005780C D_800A35C8[2];
+static UnkStruct_8005780C D_800A35D8[2];
+static UnkStruct_8005780C D_800A35E8[2];
 static UnkStruct_800A35F8 D_800A35F8;
 static UnkStruct_800A35F8 D_800A3628;
 static UnkStruct_800A35F8 D_800A3658;
@@ -1665,6 +1666,7 @@ void func_80078DD0(void) {
                 func_80078B98();
                 func_8001B4A8(1);
                 while (D_8009FA3C != 0) {
+                    port_idle();
                 }
                 func_80082DDC(D_8009F8C4, 1);
             }
@@ -3173,8 +3175,18 @@ void func_8007E1A4(s32 what, s32 x, s32 y, s32 arg3, s32 item) {
         row = cursor - 5;
         itemRow = item - 5;
     }
-    chosen = D_8009C0A8[row].unk4;
-    choice = &D_8009C0A8[row];
+#ifdef TARGET_PC
+    /* (the original reads outside the table while the cursor is on another
+       item, and doesn't use what it reads) */
+    if ((u32) row >= ARRAY_COUNT(D_8009C0A8)) {
+        chosen = NULL;
+        choice = NULL;
+    } else
+#endif
+    {
+        chosen = D_8009C0A8[row].unk4;
+        choice = &D_8009C0A8[row];
+    }
     switch (what) {
     case 2:
         func_80046C84(0x46, NULL);
@@ -4553,6 +4565,13 @@ void func_8008125C(s32 what, s32 x, s32 y, s32 colour, s32 item) {
 }
 
 void func_80082020(void) {
+#ifdef TARGET_PC
+    /* (no menu open: the original reads address 0, and func_800787D8 does
+       nothing with it) */
+    if (D_8009F468 == NULL) {
+        return;
+    }
+#endif
     func_800787D8(D_8009F468->unk0[0], 1, 0);
 }
 

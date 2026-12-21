@@ -705,9 +705,9 @@ void func_80024EC8(void) {
                         D_8009F66C->unkC = NULL;
                     }
                 }
-                entry->unk24 += (uintptr_t) D_8009F9F4;
-                entry->unk28 += (uintptr_t) D_8009F9F4;
-                entry->unk2C += (uintptr_t) D_8009F9F4;
+                entry->unk24 = (u8 *) ((uintptr_t) entry->unk24 + (uintptr_t) D_8009F9F4);
+                entry->unk28 = (u8 *) ((uintptr_t) entry->unk28 + (uintptr_t) D_8009F9F4);
+                entry->unk2C = (u8 *) ((uintptr_t) entry->unk2C + (uintptr_t) D_8009F9F4);
                 switch ((u32) entry->unk18) {
                 case FILE_CTRS:
                     func_800899A4(entry);
@@ -942,6 +942,7 @@ s32 func_800259D8(void) {
         func_80086134();
     }
     while (D_8009FA3C != 0) {
+        port_idle();
     }
     p = NEW_LARGE_PRIM();
     setaddr(&p->move, 0);
@@ -1499,6 +1500,7 @@ again:
     D_8009FAA4 = now = D_8009FA60;
     elapsed = now - D_8009FA30;
     if (elapsed < 5) {
+        port_idle();
         goto again;
     }
     D_8009F9FC = elapsed;
@@ -1832,6 +1834,11 @@ void func_80027E68(void) {
         func_80057864();
         D_8009FAA4 = now = D_8009FA60;
         elapsed = now - D_8009FA30;
+#ifdef TARGET_PC
+        if (elapsed < 5) {
+            port_idle();
+        }
+#endif
     } while (elapsed < 5);
     if (elapsed > 300) {
         elapsed = 300;

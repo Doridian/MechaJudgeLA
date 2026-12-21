@@ -94,7 +94,7 @@ ASSET_LIBS = build/tools/libvag.so build/tools/libmdec.so
 .PHONY: all setup toolchain check disc-check extract exe disc clean distclean selftest layout-check \
 	find-abs shift-check shift-build move-check stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
-	units-check offline-decomp-status assets assets-check movies-check views assets-kept always
+	units-check offline-decomp-status assets assets-check movies-check views port port-test assets-kept always
 
 all: disc
 
@@ -169,6 +169,15 @@ progress: $(ELF)
 # comments record
 nonmatching-check: $(ELF)
 	$(PYTHON) $(TOOLS_DIR)/nonmatching.py --check $(VERSION)
+
+# The PC port (docs/PORT.md) of the version extracted and built: build/port-<v>/mechajudgela
+PORT_FLAGS ?=
+port: exe
+	cmake -S port -B build/port-$(VERSION) -G Ninja -DPORT_VERSION=$(VERSION) $(PORT_FLAGS)
+	cmake --build build/port-$(VERSION)
+
+port-test: port
+	ctest --test-dir build/port-$(VERSION) --output-on-failure
 
 # what CI checks without a disc
 selftest: $(CDSECTOR_LIB) $(ASSET_LIBS)

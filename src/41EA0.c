@@ -1,5 +1,6 @@
 #include "common.h"
 #include "41EA0.h"
+#include "A7CC.h"
 #include "game/model.h"
 #include "psyq/libgte.h"
 #include "game/object.h"
@@ -19,6 +20,9 @@
 #include "A874.h"
 #include "EB18.h"
 #include "text0.h"
+
+/* (550BC's: keeps a place inside D_800A2950's bounds.) */
+s32 func_8006943C(UnkStruct_80044610 *pos);
 
 s8 D_8009ACF4[2][10] = {
     { 16, 32, 16, 32, -1, -1, 8, 16, 1, 1 },
@@ -82,7 +86,7 @@ UnkStruct_8009AEC4 D_8009AEC4[] = {
 /* The buttons per player (in us 48F14 has them in the .sbss as two s32s:
    see its func_80059DB8; in eu and de they are in the .bss). */
 extern s32 D_8009F7C0[2];
-#if VERSION_US
+#if VERSION_US && !defined(TARGET_PC)
 s32 D_8009F7C4; /* the second, $gp-relative */
 #else
 #define D_8009F7C4 D_8009F7C0[1]
@@ -421,7 +425,7 @@ s32 func_80052098(UnkStruct_80047088 *obj, UnkStruct_8003CF6C *model, UnkStruct_
     }
     if (a + (b >> 2) - (b >> 6) - (((s16) model->unk46 + (s16) other->unk46) << 4) < 0
         && (((dy >> 31) + dy) ^ (dy >> 31)) - (((s16) model->unk44 + (s16) other->unk44) << 4) < 0) {
-        hits = func_80061CAC(model, other, a, dy);
+        hits = func_80061CAC(model, other);
         if (hits != 0) {
             func_80058378(obj, (s16) actor->unk1A, actor->unk8);
             func_80051EB8(obj, other, hits, flags);
