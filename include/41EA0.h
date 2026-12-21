@@ -114,7 +114,7 @@ s32 func_80055EE8(UnkStruct_80044610 *from, UnkStruct_80044610 *to);
 s32 func_8005605C(s32 from, s32 to, s32 n);
 void func_8005612C(UnkStruct_80044610 *pos, s32 heading, s32 angle, s32 arg3, s32 arg4, UnkStruct_80044610 *arg5,
                    UnkStruct_80044610 *out, s32 arg7, s32 arg8);
-s32 func_800564A8(s16 angle);
+s32 func_800564A8(s32 angle);
 s32 func_80056530(UnkStruct_80047088 *obj, s32 dt, s32 n);
 void func_80056634(void);
 void func_8005678C(UnkStruct_80047088 *obj, s32 index, UnkStruct_80044610 *out, s32 arg3);

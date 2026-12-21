@@ -2159,11 +2159,12 @@ void func_8005612C(UnkStruct_80044610 *pos, s32 heading, s32 angle, s32 arg3, s3
     out->unk8 = z + from.unk8 - t;
 }
 
-s32 func_800564A8(s16 angle) {
+s32 func_800564A8(s32 arg0) {
+    s16 angle;
     s32 t;
     s32 v;
 
-    angle -= 330;
+    angle = arg0 - 330;
     t = 0x10000 - (angle << 16) / 600;
     t = 0x10000 - MUL_FIXED16(t, t);
     v = MUL_FIXED16_K(0x20000, t) + 0xD800;
@@ -2291,7 +2292,239 @@ u8 func_80056994(UnkStruct_800471C4 *arg0, s32 dt) {
     return D_800A2290[arg0->unkC1][arg0->unk313];
 }
 
-INCLUDE_ASM("asm/nonmatchings/41EA0", func_800569EC);
+/* The highest power of two in x; 1 for 0.  (Inlined: it has no code of its
+   own.) */
+static inline s32 floor_pow2(s32 x) {
+    return x != 0 ? 1 << (31 - Lzc(x)) : 1;
+}
+
+/* The player's view: from its unkA4's place, or the first of the others it
+   tries that sees the player; its angles, its offset and its unkA8 go
+   there little by little. */
+void func_800569EC(UnkStruct_80047088 *obj, s32 dt, s32 n) {
+    UnkStruct_80044610 out;
+    UnkStruct_80044610 off;
+    UnkStruct_80044610 pos;
+    UnkStruct_80044610 eye;
+    UnkStruct_80017994 *view;
+    UnkStruct_800471C4 *p;
+    UnkStruct_8009AD08 *e;
+    s32 i;
+    s8 *places;
+    s32 mode;
+    s32 flags;
+    s32 heading;
+    s32 index;
+    s32 hit;
+    s32 turn;
+    s32 tilt;
+    s32 d;
+    s32 step;
+    s32 dist;
+    s32 angle;
+    s32 shake;
+    s32 shift;
+
+    func_8005780C(obj->unkAC->unk30, &obj->unkAC->unk44);
+    p = obj->unkAC;
+    if (p->unk44.unk4 == 0 && p->unk310 == 0) {
+        p->unkA4++;
+        if (p->unkA4 == 7) {
+            p->unkA4 = 0;
+        }
+        p->unkA6 = p->unkA7 = 1;
+        p->unkAA = 0;
+        p->unkAE = 900;
+    }
+    if ((p->unkA4 == 5 || p->unkA4 == 6) && func_80031B40(&obj->unk0.unk28.unk4.unk24, obj->unk0.unk28.unk40) == 0) {
+        p->unkA4 = 0;
+    }
+    mode = p->unkA4;
+    heading = obj->unkB0;
+    pos = obj->unk0.unk28.unk4.unk24;
+    eye = obj->unk0.unk28.unk34;
+    pos.unk4 = func_80056530(obj, dt, n);
+    if (p->unkA0 != 0) {
+        p->unk311 = 0x11;
+    } else if (p->unkC0 != 0 && D_8009FA94->unk5C != 1) {
+        if (p->unk311 == 0) {
+            p->unk311 = func_80056870(obj);
+        }
+    } else if (p->unk311 != 0) {
+        p->unk311 = 0;
+    }
+    index = 0;
+    if (D_8009F9A0 != NULL) {
+        heading = ((UnkStruct_80056634 *) D_8009F9A0)->unkEE;
+        mode = ((UnkStruct_80056634 *) D_8009F9A0)->unk11E - 1;
+        pos = D_8009F9A0->unk28.unk4.unk24;
+        eye = pos;
+    } else {
+        index = p->unk311;
+    }
+    if (D_8009FA84 > 0) {
+        mode = func_80056994(p, dt);
+    }
+    view = D_8009F9E4;
+    func_80017B60(p->unkAC);
+    if (index > 0) {
+        func_8005678C(obj, index, &out, 1);
+    } else {
+        flags = D_8009AEC4[mode].unk4;
+        places = D_8009AEC4[mode].unk0;
+        if (flags & 9) {
+            p->unkA8 += dt;
+            if (flags & 1) {
+                if (p->unkA8 > 0x100) {
+                    p->unkA8 = 0x100;
+                }
+            } else if (p->unkA8 > 300) {
+                p->unkA8 = 300;
+            }
+        } else {
+            p->unkA8 -= dt;
+            if (p->unkA8 < 0) {
+                p->unkA8 = 0;
+            }
+        }
+        if (p->unkAE > 0) {
+            p->unkAE -= dt;
+        }
+        if (flags & 2) {
+            heading = -0x400;
+        }
+        if (flags & 4) {
+            i = places[p->unkA6];
+            e = &D_8009AD08[i];
+            func_8005612C(&pos, heading, heading + e->unk0, e->unk2, e->unk4, &e->unk8, &out, p->unkA8, p->unkBC);
+            hit = func_80055EE8(&eye, &out);
+            if (hit != 0 || p->unkA6 != 1) {
+                p->unkAA += dt;
+                if (p->unkAA > 120) {
+                    p->unkAA = 0;
+                    if (p->unkA6 != 1) {
+                        i = places[1];
+                        e = &D_8009AD08[i];
+                        func_8005612C(&pos, heading, heading + e->unk0, e->unk2, e->unk4, &e->unk8, &out, p->unkA8,
+                                      p->unkBC);
+                        if (func_80055EE8(&eye, &out) == 0) {
+                            hit = 0;
+                            p->unkA6 = 1;
+                            p->unkA7 = 1;
+                        }
+                    }
+                    if (hit != 0) {
+                        p->unkA7++;
+                        if (places[p->unkA7] < 0) {
+                            p->unkA7 = 2;
+                        }
+                        i = places[p->unkA7];
+                        e = &D_8009AD08[i];
+                        func_8005612C(&pos, heading, heading + e->unk0, e->unk2, e->unk4, &e->unk8, &out, p->unkA8,
+                                      p->unkBC);
+                        if (func_80055EE8(&eye, &out) == 0) {
+                            p->unkA6 = p->unkA7;
+                        } else {
+                            p->unkAA = 120;
+                        }
+                    }
+                }
+            } else {
+                p->unkAA = 0;
+            }
+        }
+        i = places[p->unkA6];
+        e = &D_8009AD08[i];
+        turn = func_8005605C(D_8009F9E4->unk20, heading + e->unk0, n);
+        tilt = func_8005605C(D_8009F9E4->unk1C, e->unk2, n);
+        step = (dt * 0x200) >> 8;
+        if (D_8009F9E4->unk1C < tilt) {
+            d = tilt - D_8009F9E4->unk1C;
+            if (step < d) {
+                tilt = D_8009F9E4->unk1C + step;
+            }
+        } else {
+            d = D_8009F9E4->unk1C - tilt;
+            if (step < d) {
+                tilt = D_8009F9E4->unk1C - step;
+            }
+        }
+        turn &= 0xFFF;
+        if (turn >= 0x800) {
+            turn -= 0x1000;
+        }
+        angle = (D_8009F9E4->unk20 &= 0xFFF);
+        if (angle >= 0x800) {
+            angle -= 0x1000;
+        }
+        D_8009F9E4->unk20 = angle;
+        d = angle - turn;
+        if ((((d >> 31) + d) ^ (d >> 31)) >= 0x800) {
+            if (d > 0) {
+                turn += 0x1000;
+            } else {
+                turn -= 0x1000;
+            }
+        }
+        step = (dt * 0x400) >> 8;
+        if (D_8009F9E4->unk20 < turn) {
+            d = turn - D_8009F9E4->unk20;
+            if (step < d) {
+                turn = D_8009F9E4->unk20 + step;
+            }
+        } else {
+            d = D_8009F9E4->unk20 - turn;
+            if (step < d) {
+                turn = D_8009F9E4->unk20 - step;
+            }
+        }
+        dist = func_800564A8(tilt);
+        off.unk0 = e->unk8.unk0 - p->unkB0.unk0;
+        off.unk4 = e->unk8.unk4 - p->unkB0.unk4;
+        off.unk8 = e->unk8.unk8 - p->unkB0.unk8;
+        d = func_8001A314(&off);
+        step = (dt * 0x500) >> 4;
+        if (d < step) {
+            p->unkB0 = e->unk8;
+        } else {
+            func_8001AB78(step, &off);
+            p->unkB0.unk0 += off.unk0;
+            p->unkB0.unk4 += off.unk4;
+            p->unkB0.unk8 += off.unk8;
+        }
+        func_8005612C(&pos, heading, turn, tilt, dist, &p->unkB0, &out, p->unkA8, p->unkBC);
+        func_80017860(turn, tilt, 0);
+        func_8001AC28(&out, &D_8009F9E4->unk58.unk0.unk0[2], p->unkA8 << 7, &out);
+        if (p->unkD0 != 0) {
+            shake = p->unkD0;
+            if (shake > 0xFF) {
+                shake = 0xFF;
+            }
+            shake = floor_pow2(shake);
+            shift = (func_80019668() & (shake - 1)) - shake / 2;
+            func_8001AC28(&out, &D_8009F9E4->unk58.unk0.unk0[1], shift * 8, &out);
+            shift = (func_80019668() & (shake - 1)) - shake / 2;
+            func_8001AC28(&out, &D_8009F9E4->unk58.unk0.unk0[0], shift * 8, &out);
+            if (p->unkD0 > 0) {
+                if (dt < p->unkD0) {
+                    p->unkD0 -= dt;
+                } else {
+                    p->unkD0 = 0;
+                }
+            }
+        }
+        if (p->unkA2 > 0) {
+            p->unkA2 -= dt * 2;
+            if (D_8009FA00 == 4) {
+                func_8001EA20(obj, p->unkA2 + 90);
+            }
+        } else {
+            func_8001EA20(obj, 0);
+        }
+        func_800177AC(&out);
+    }
+    D_8009F9E4 = view;
+}
 
 void func_80057358(UnkStruct_80047088 *obj, s32 arg1) {
     UnkStruct_800471C4 *p;
