@@ -1,32 +1,35 @@
-/* 670C4: what other objects use of it (docs/DECOMPILING.md, "Headers"). */
+/* 670C4: main, and the screen of registers a crash shows; what other
+   objects use of it (docs/DECOMPILING.md, "Headers"). */
 #ifndef OBJ_670C4_H
 #define OBJ_670C4_H
 
 #include "common.h"
-#include "A16C.h"
 
-/* A picture shown while a mission loads (14FA8's func_80025370). */
-typedef struct UnkStruct_8009B42C {
-    char *unk0; /* its file, after D_8009F3D8's or D_8009F3E0's */
-    s8 unk4;    /* 1: D_8009F3E0's */
-    u8 unk5;    /* func_800861E4's `dither` */
-} UnkStruct_8009B42C;
-SIZE_CHECK(UnkStruct_8009B42C, 8);
+/* What func_800768C4, the exceptions' handler, saves for func_800773D8:
+   $at, $v0, then coprocessor 0's Cause, its exception code, EPC,
+   BadVaddr, SR and PRId; and the registers, $zero to $ra. */
+extern s32 D_800A6E38[8];
+extern s32 D_800A6E58[32];
 
-extern UnkStruct_8009B42C D_8009B42C[23];
-extern char *D_8009F3D8;
-extern char *D_8009F3E0;
-extern u8 D_8009F3E5; /* not 0: no picture this time */
-extern s8 D_8009F3F0; /* D_8009B42C's */
+/* The mission's file: its name, then ".mis" (main). */
+extern char D_8009B300[20];
 
-/* (14FA8's: D_8009F9C4's game.) */
-void func_800780DC(void);
-void func_8007852C(void);
-void func_80078DD0(void);
-/* The loaders of the "Cmic", "Ctdt", "Ctin" and "Cmdc" files. */
-void func_80082358(UnkStruct_80019C38 *entry);
-void func_800824CC(UnkStruct_80019C38 *entry);
-void func_800825AC(UnkStruct_80019C38 *entry);
-void func_8008263C(UnkStruct_80019C38 *entry);
+
+void func_800768C4(void);
+#if VERSION_EU
+struct UnkStruct_80019C38;
+struct UnkStruct_80019C38 *func_80077110_eu(char *name, u32 tag);
+#endif
+s32 main(void);
+u8 func_80076EB0(void);
+void func_80076FE0(void);
+void func_80077050(void);
+void func_80077088(void);
+void func_800770A8(s32 x, s32 y, s32 digit);
+void func_80077278(s32 x, s32 y, s32 value);
+void func_800772E0(void);
+void func_80077340(void);
+void func_800773D8(void);
+void func_8007757C(s32 a, s32 b, s32 c, s32 d);
 
 #endif /* OBJ_670C4_H */

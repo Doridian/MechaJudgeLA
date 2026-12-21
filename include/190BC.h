@@ -106,6 +106,6 @@ UnkStruct_80029650 *func_8002A398(void);
 void func_8002A408(void);
 void func_8002A49C(void);
 void func_8002A544(void);
-s32 func_8002A58C(void);
+u8 func_8002A58C(void);
 
 #endif /* OBJ_190BC_H */
