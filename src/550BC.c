@@ -1113,48 +1113,38 @@ void func_8006680C(UnkStruct_80047088 *actor, UnkStruct_80044610 *pos) {
 
 /* Where a player looks at the ground's height, and which tiles show. */
 #ifdef NON_MATCHING
-/* 50 differing words (us 50, eu 50, de 50): the last sums' order and registers */
+/* 33 differing words (us 33, eu 33, de 33): the registers of the two sums' intermediates */
 void func_80066C9C(s32 player, UnkStruct_80047088 *actor) {
-    UnkStruct_800A3190 *at;
-    s32 ay;
-    s32 ground;
-    s32 h;
-    s32 d;
-    s32 scale;
     s32 z;
+    s32 v;
     s32 x;
+    s32 scale;
+    s32 ground;
+    UnkStruct_800A3190 *at;
+    s32 t;
+    s32 q;
 
     func_80017B60(actor->unkAC->unkAC);
     func_80010820(&D_8009F9E4->unk28.unk0);
-    ay = actor->unk0.unk28.unk4.unk24.unk4;
-    ground = MAX0(ay);
-    h = D_8009F9E4->unk58.unk24.unk4 - ground;
-    if (h > 0) {
-        d = D_8009F9E4->unk58.unk0.unk0[2].unk4;
-        if (d > 0) {
-            goto pos;
-        }
-        d = -d;
-        d >>= 1;
-        goto neg;
-    }
-    d = D_8009F9E4->unk58.unk0.unk0[2].unk4;
-    if (d > 0) {
-        h = ground - D_8009F9E4->unk58.unk24.unk4;
-        d >>= 1;
-    neg:
-        scale = -MULU_FIXED16_K(h, 0x80000000U / d);
-    } else {
-        h = ground - D_8009F9E4->unk58.unk24.unk4;
-        d = -d;
-    pos:
-        d >>= 1;
-        scale = MULU_FIXED16_K(h, 0x80000000U / d);
-    }
-    at = &D_800A3190[player];
-    at->unk0 = z = D_8009F9E4->unk58.unk24.unk8 - MUL_FIXED16(scale, D_8009F9E4->unk58.unk0.unk0[2].unk8);
-    z = (z >> 17) - 2;
-    at->unk4 = x = D_8009F9E4->unk58.unk24.unk0 - MUL_FIXED16(scale, D_8009F9E4->unk58.unk0.unk0[2].unk0);
+    v = actor->unk0.unk28.unk4.unk24.unk4;
+    ground = MAX0(v);
+    scale = DIV_FIXED16(D_8009F9E4->unk58.unk24.unk4 - ground, D_8009F9E4->unk58.unk0.unk0[2].unk4);
+    at = D_800A3190;
+    at += player;
+    t = D_8009F9E4->unk58.unk0.unk0[2].unk8;
+    q = MUL_FIXED16_K(scale, t);
+    t = D_8009F9E4->unk58.unk24.unk8;
+    t -= q;
+    at->unk0 = t;
+    z = at->unk0;
+    t = D_8009F9E4->unk58.unk0.unk0[2].unk0;
+    t = MUL_FIXED16_K(scale, t);
+    x = D_8009F9E4->unk58.unk24.unk0;
+    x -= t;
+    at->unk4 = x;
+    x = at->unk4;
+    z >>= 17;
+    z -= 2;
     x = (x >> 17) - 2;
     func_80064460(z, x, D_800AB3B8[player]);
     D_8009F834[player][0] = z;
