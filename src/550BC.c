@@ -37,6 +37,15 @@ extern u8 D_8009F37C[]; /* "P" (a literal of its own; in 48F14's .sdata as the o
 extern u8 D_800A2630[0x100]; /* the lights' texture, 16 by 16 */
 s16 D_8009F83C; /* what to add to the scrolling polygons' texture coordinates */
 
+/* How many columns of cells the map shows (eu and de are taller), and where
+   it starts on the screen. */
+#if VERSION_US
+#define MAP_COLS 24
+#define MAP_Y 0x11
+#else
+#define MAP_COLS 25
+#define MAP_Y 0xB
+#endif
 /* On a player's map a cell (0x2000 of a place) is 10 points, 0x10000 each. */
 #define MAP_CELLS(n) (((n) * 10) << 16)
 #define MAP_SCALE 80 /* MAP_CELLS(1) / 0x2000 */
@@ -575,7 +584,7 @@ void func_80065834(UnkStruct_8002AD58 *actor, UnkStruct_800A3190 *from, UnkStruc
         tile->tpage.code[0] = colour | 0x60000000;
 
         px = at.unk0 + 0xD;
-        py = at.unk4 + 0x11;
+        py = at.unk4 + MAP_Y;
         tile->sprt.x0 = px;
         tile->sprt.y0 = py;
         tile->tile.unk8.unk0[1] = 0x20002;
@@ -997,7 +1006,7 @@ void func_8006680C(UnkStruct_80047088 *actor, UnkStruct_80044610 *pos) {
     dx *= MAP_SCALE;
     col0 -= 0xC;
 
-    for (tx = col0 >> 4; tx <= (col0 + 0x18) >> 4; tx++) {
+    for (tx = col0 >> 4; tx <= (col0 + MAP_COLS) >> 4; tx++) {
         for (tz = row0 >> 4; tz <= (row0 + size) >> 4; tz++) {
             tile = D_8009F808[(D_8009F80C->unk24[tz + D_8009F80C->unk4 * tx] >> 2) & 0x3FFF];
             effect = tile->unk36F;
@@ -1011,7 +1020,7 @@ void func_8006680C(UnkStruct_80047088 *actor, UnkStruct_80044610 *pos) {
                 if (c < 0) {
                     continue;
                 }
-                if (c >= 0x1A) {
+                if (c >= MAP_COLS + 2) {
                     break;
                 }
                 for (j = 0; j < 16; j++) {
@@ -1029,7 +1038,7 @@ void func_8006680C(UnkStruct_80047088 *actor, UnkStruct_80044610 *pos) {
     }
     m2 = MAP_CELLS(size) / MAP_SCALE;
     to.unk0 = from.unk0 + m2;
-    to.unk4 = from.unk4 + 0x30000;
+    to.unk4 = from.unk4 + MAP_COLS * 0x2000;
     func_8004ED18(&from, &to, actor->unkAC->unkC1);
     func_800694C8(&mz, &mx, from.unk0, from.unk4);
     w = m2 * ((s32) D_800A2950.unk10 >> 8);
@@ -1037,7 +1046,7 @@ void func_8006680C(UnkStruct_80047088 *actor, UnkStruct_80044610 *pos) {
     z = mz + w;
     a = CLAMP_MAP(z);
     mz = a - w;
-    h = ((s32) D_800A2950.unk14 >> 8) * 0x30000;
+    h = ((s32) D_800A2950.unk14 >> 8) * (MAP_COLS * 0x2000);
     h >>= 24;
     c = mx + h;
     c = CLAMP_MAP(c);
@@ -1046,13 +1055,13 @@ void func_8006680C(UnkStruct_80047088 *actor, UnkStruct_80044610 *pos) {
     if (actor->unkAC->unkC1 != 0) {
         r = 0x50;
     }
-    func_8001C214(0x7FFF, (r + 0xD + mz) * 2, (mx + 0x11) * 2, w * 2, h * 2, 1);
-    func_80066684(actor->unkAC->unk300, &from, MAP_CELLS(size) / MAP_SCALE, 0x30000);
+    func_8001C214(0x7FFF, (r + 0xD + mz) * 2, (mx + MAP_Y) * 2, w * 2, h * 2, 1);
+    func_80066684(actor->unkAC->unk300, &from, MAP_CELLS(size) / MAP_SCALE, MAP_COLS * 0x2000);
 }
 
 /* Where a player looks at the ground's height, and which tiles show. */
 #ifdef NON_MATCHING
-/* 50 differing words (us 50): the last sums' order and registers */
+/* 50 differing words (us 50, eu 50, de 50): the last sums' order and registers */
 void func_80066C9C(s32 player, UnkStruct_80047088 *actor) {
     UnkStruct_800A3190 *at;
     s32 ay;
