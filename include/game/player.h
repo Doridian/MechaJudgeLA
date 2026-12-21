@@ -141,12 +141,13 @@ typedef struct UnkStruct_800471C4 {
     /* an actor of 30BD0's (UnkStruct_800426A8): func_800423F0 sets it,
        func_80042470 clears it; 3D084's func_8004EDC8 shows its places */
     struct UnkStruct_800426A8 *unk300;
-    u8 unk304[0xC];
+    UnkStruct_80044610 unk304; /* the place the map is drawn from while the game is stopped (14FA8's func_800267C8) */
     s8 unk310; /* not 0: 48F14's func_8005AB8C draws less, 41EA0's func_80055E10 reads no buttons */
     s8 unk311; /* an entry of D_8009AD08 for the view, 0: none (func_800569EC) */
-    s8 unk312;
+    s8 unk312; /* the pause menu's item, -1: it isn't open (14FA8's func_800260B8) */
     u8 unk313; /* the step of D_800A2290 (func_80056994) */
-    u8 unk314[4];
+    s16 unk314; /* how fast unk304 moves along z and x (-0x200 to 0x200) */
+    s16 unk316;
     s16 unk318; /* above 0: it isn't drawn (48F14's func_800597C0); 1200 or 150 when it goes (func_80058D78) */
     s16 unk31A; /* counted down, from 600 (func_800584BC, 48F14's func_800588D4) */
     UnkStruct_8005780C unk31C;
