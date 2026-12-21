@@ -12,25 +12,22 @@
 
 INCLUDE_ASM("asm/nonmatchings/64904", func_80074104);
 
-#ifdef NON_MATCHING
-/* 42 differing words (us 42, eu 42, de 42): the colour's register and the blocks laid out otherwise */
-/* A piece's colour a step towards (r, g, b): how many of the three are
-   not there yet. */
 u8 func_800751A4(UnkStruct_800754B8 *p, s32 dr, s32 dg, s32 db, u8 r, u8 g, u8 b) {
-    u8 c;
     s32 n = 3;
 
     if (dr > 0) {
-        c = p->unk15;
-        if (c + dr < r) {
-            p->unk15 = c + dr;
-        } else {
+        u8 c = p->unk15;
+
+        if (r <= c + dr) {
             n--;
             p->unk15 = r;
+        } else {
+            p->unk15 = c + dr;
         }
     } else if (dr < 0) {
-        c = p->unk15;
-        if (c + dr <= r) {
+        u8 c = p->unk15;
+
+        if (r >= c + dr) {
             n--;
             p->unk15 = r;
         } else {
@@ -40,16 +37,18 @@ u8 func_800751A4(UnkStruct_800754B8 *p, s32 dr, s32 dg, s32 db, u8 r, u8 g, u8 b
         n--;
     }
     if (dg > 0) {
-        c = p->unk16;
-        if (c + dg < g) {
-            p->unk16 = c + dg;
-        } else {
+        u8 c = p->unk16;
+
+        if (g <= c + dg) {
             n--;
             p->unk16 = g;
+        } else {
+            p->unk16 = c + dg;
         }
     } else if (dg < 0) {
-        c = p->unk16;
-        if (c + dg <= g) {
+        u8 c = p->unk16;
+
+        if (g >= c + dg) {
             n--;
             p->unk16 = g;
         } else {
@@ -59,16 +58,18 @@ u8 func_800751A4(UnkStruct_800754B8 *p, s32 dr, s32 dg, s32 db, u8 r, u8 g, u8 b
         n--;
     }
     if (db > 0) {
-        c = p->unk17;
-        if (c + db < b) {
-            p->unk17 = c + db;
-        } else {
+        u8 c = p->unk17;
+
+        if (b <= c + db) {
             n--;
             p->unk17 = b;
+        } else {
+            p->unk17 = c + db;
         }
     } else if (db < 0) {
-        c = p->unk17;
-        if (c + db <= b) {
+        u8 c = p->unk17;
+
+        if (b >= c + db) {
             n--;
             p->unk17 = b;
         } else {
@@ -79,9 +80,6 @@ u8 func_800751A4(UnkStruct_800754B8 *p, s32 dr, s32 dg, s32 db, u8 r, u8 g, u8 b
     }
     return n;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/64904", func_800751A4);
-#endif
 
 /* A piece's light (48F14's func_8005A6A4, 39C00's block). */
 void func_800752E0(UnkStruct_800754B8 *p) {
@@ -269,8 +267,6 @@ s32 func_80075698(s32 msg, UnkStruct_8003C14C *arg1, s32 arg2, s32 arg3) {
     return 0;
 }
 
-#ifdef NON_MATCHING
-/* 495 differing words (us 495, eu 495, de 495): the registers allocated otherwise: the original keeps the object in a register of its own beside the list's */
 /* Each object of the list (2B10C's D_800A1070[5]) a frame on, arg1 its
    length: new pieces let out as it moves, each piece moved, grown and
    faded, and freed once gone. */
@@ -333,7 +329,6 @@ void func_80075A84(UnkStruct_8003C14C *list, s32 arg1) {
             model = obj->unk0.unk1C != NULL ? obj->unk0.unk1C->unk34 : NULL;
             if (model != NULL && (s8) obj->unk0.unkE >= 0 && (s8) obj->unk0.unkE < 4) {
                 func_80017668(model, (s8) obj->unk0.unkE, &local.unk24);
-                src = &local;
                 t = obj->unk0.unk34.unk0.unk0[0].unk0;
                 local.unk0.unk0[0].unk4 = obj->unk0.unk34.unk0.unk0[0].unk4;
                 local.unk0.unk0[0].unk8 = obj->unk0.unk34.unk0.unk0[0].unk8;
@@ -342,8 +337,9 @@ void func_80075A84(UnkStruct_8003C14C *list, s32 arg1) {
                 local.unk0.unk0[1].unk8 = obj->unk0.unk34.unk0.unk0[1].unk8;
                 local.unk0.unk0[2].unk0 = obj->unk0.unk34.unk0.unk0[2].unk0;
                 local.unk0.unk0[2].unk4 = obj->unk0.unk34.unk0.unk0[2].unk4;
-                local.unk0.unk0[0].unk0 = t;
                 local.unk0.unk0[2].unk8 = obj->unk0.unk34.unk0.unk0[2].unk8;
+                local.unk0.unk0[0].unk0 = t;
+                src = &local;
             } else {
                 src = m;
             }
@@ -389,8 +385,8 @@ void func_80075A84(UnkStruct_8003C14C *list, s32 arg1) {
                 gone = 1;
             }
             anim = &p->unk28;
-            if ((anim->unk6 -= arg1) <= 0) {
-                if (++anim->unk2 >= p->unk28.unk0 + p->unk28.unk1) {
+            if ((anim->unk6 = p->unk28.unk6 - arg1) <= 0) {
+                if ((anim->unk2 = p->unk28.unk2 + 1) >= p->unk28.unk0 + p->unk28.unk1) {
                     p->unk28.unk2 = p->unk28.unk0;
                 }
                 p->unk28.unk6 = p->unk28.unk4;
@@ -400,12 +396,12 @@ void func_80075A84(UnkStruct_8003C14C *list, s32 arg1) {
                 dg = (obj->unk82[p->unk14] * arg1) >> 8;
                 db = (obj->unk88[p->unk14] * arg1) >> 8;
                 if (p->unk14 == 2) {
-                    res = func_800751A4(p, dr, dg, db, 0, 0, 0);
+                    res = func_800751A4(p, dr, dg, db, 0, 0, 0) == 0;
                 } else {
                     res = func_800751A4(p, dr, dg, db, obj->unk73[p->unk14 + 1], obj->unk76[p->unk14 + 1],
-                                        obj->unk79[p->unk14 + 1]);
+                                        obj->unk79[p->unk14 + 1]) == 0;
                 }
-                if (!res) {
+                if (res) {
                     if (++p->unk14 < 3) {
                         p->unk15 = obj->unk73[p->unk14];
                         p->unk16 = obj->unk76[p->unk14];
@@ -439,19 +435,16 @@ void func_80075A84(UnkStruct_8003C14C *list, s32 arg1) {
                     obj->unk0.unkF |= 1;
                     break;
                 }
-            } else if ((obj->unk8E & 8) && p->unk4.unk4 < func_80066F78(&p->unk4, 0, 0, 0)) {
-                prev = p;
-                p->unk18 |= 1;
             } else {
+                if ((obj->unk8E & 8) && p->unk4.unk4 < func_80066F78(&p->unk4, 0, 0, 0)) {
+                    p->unk18 |= 1;
+                }
                 prev = p;
             }
             phase = p->unk14;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/64904", func_80075A84);
-#endif
 
 /* An object of kind 0x57 from its record (func_800767E4). */
 UnkStruct_800762B0 *func_800762B0(UnkStruct_800767E4 *record) {
