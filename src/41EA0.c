@@ -71,6 +71,7 @@ void func_800516A0(UnkStruct_80047088 *obj) {
 }
 
 #ifdef NON_MATCHING
+/* 2 differing words (us 2, eu 2, de 2): the loads of w and z the other way round */
 /* Its box from the model's frame and how far it is from unkAD 0 (0) to 1
    (0x10000), and its unk25C's size. */
 void func_800518A8(UnkStruct_8003CF6C *model, UnkStruct_800518A8 *box, s32 t, UnkStruct_80047088 *obj) {
@@ -538,7 +539,6 @@ void func_80052708(UnkStruct_80047088 *obj, s32 twice) {
     }
 }
 
-#ifdef NON_MATCHING
 /* The model's parts to its fifth, each its own turn and place put after
    the part's before it: the third's is b, the fifth's a. */
 void func_80052960(UnkStruct_8003CF6C *model, UnkStruct_8009AA38 *a, UnkStruct_8009AA38 *b) {
@@ -553,9 +553,22 @@ void func_80052960(UnkStruct_8003CF6C *model, UnkStruct_8009AA38 *a, UnkStruct_8
     s32 depth;
     s32 flags;
     s32 i;
+    s32 first;
 
     mesh = model->unk0;
-    COPY_MATRIX(parts[0], model->unk4);
+    first = model->unk4.unk0.unk0[0].unk0;
+    parts[0].unk0.unk0[0].unk4 = model->unk4.unk0.unk0[0].unk4;
+    parts[0].unk0.unk0[0].unk8 = model->unk4.unk0.unk0[0].unk8;
+    parts[0].unk0.unk0[1].unk0 = model->unk4.unk0.unk0[1].unk0;
+    parts[0].unk0.unk0[1].unk4 = model->unk4.unk0.unk0[1].unk4;
+    parts[0].unk0.unk0[1].unk8 = model->unk4.unk0.unk0[1].unk8;
+    parts[0].unk0.unk0[2].unk0 = model->unk4.unk0.unk0[2].unk0;
+    parts[0].unk0.unk0[2].unk4 = model->unk4.unk0.unk0[2].unk4;
+    parts[0].unk0.unk0[2].unk8 = model->unk4.unk0.unk0[2].unk8;
+    parts[0].unk24.unk0 = model->unk4.unk24.unk0;
+    parts[0].unk24.unk4 = model->unk4.unk24.unk4;
+    parts[0].unk24.unk8 = model->unk4.unk24.unk8;
+    parts[0].unk0.unk0[0].unk0 = first;
     group = mesh->unk14;
     keys = mesh->unk18;
     frame = model->unk48;
@@ -586,9 +599,6 @@ void func_80052960(UnkStruct_8003CF6C *model, UnkStruct_8009AA38 *a, UnkStruct_8
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/41EA0", func_80052960);
-#endif
 
 void func_80052D7C(UnkStruct_80052D7C *obj, s32 dt) {
     UnkStruct_800471C4 *p;
