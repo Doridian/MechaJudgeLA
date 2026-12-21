@@ -14,6 +14,13 @@
 #include "A16C.h"
 #include "psyq/libgte.h"
 
+/* A colour, a word with r, g, b in its upper three bytes. */
+typedef union UnkStruct_8006F898 {
+    u32 unk0;
+    u8 unk1[4];
+} UnkStruct_8006F898;
+SIZE_CHECK(UnkStruct_8006F898, 4);
+
 /* The object of kind 0x5C, 0xA0 bytes: func_8006EB80 makes it from its
    record (2B10C's UnkStruct_8003C590); its handler is 5CCC4's
    func_8006E814. */
@@ -37,20 +44,15 @@ typedef struct UnkStruct_8006EB80 {
     s16 unk82; /* 0x19 */
     s16 unk84; /* 5 */
     s16 unk86;
-    u8 unk88;
-    u8 unk89;
-    u8 unk8A;
-    u8 unk8B;
-    u8 unk8C;
-    u8 unk8D;
-    u8 unk8E;
-    u8 unk8F;
+    UnkStruct_8006F898 unk88; /* its inner edge's colour */
+    UnkStruct_8006F898 unk8C; /* its outer edge's */
     s16 unk90;
     s16 unk92;
     s16 unk94;
     s16 unk96;
     u16 unk98; /* flags: 1, 4, 0x10 */
-    u8 unk9A[6];
+    s16 unk9A; /* the base's unk12 when 5CCC4's func_8006D520 last ran */
+    struct UnkStruct_8006C84C *unk9C; /* with unk98 & 0x40, a sphere (5CCC4's func_8006E814) */
 } UnkStruct_8006EB80;
 SIZE_CHECK(UnkStruct_8006EB80, 0xA0);
 
@@ -100,13 +102,6 @@ typedef struct UnkStruct_800703A8 {
     u16 unk56; /* the object's unk8C */
 } UnkStruct_800703A8;
 SIZE_CHECK(UnkStruct_800703A8, 0x58);
-
-/* Two colours, each a word with r, g, b in its upper three bytes. */
-typedef union UnkStruct_8006F898 {
-    u32 unk0;
-    u8 unk1[4];
-} UnkStruct_8006F898;
-SIZE_CHECK(UnkStruct_8006F898, 4);
 
 /* The object of kind 0x59, 0x9C bytes: func_8007043C makes it from its
    record; its handler is func_8006FF44, func_80070048 moves them and
@@ -213,7 +208,7 @@ SIZE_CHECK(UnkStruct_8007377C, 0x2C);
    func_80074024 makes the object): an arc from the object (func_80073BBC). */
 typedef struct UnkStruct_80073F88 {
     UnkStruct_8003C2A4 unk0;
-    u8 unk34[2];
+    s16 unk34; /* (5A31C's func_8006B23C: how far off its other end may be, x 16) */
     u16 unk36; /* the arc's segments */
     u16 unk38; /* its strands */
     u8 unk3A;

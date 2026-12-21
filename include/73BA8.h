@@ -7,4 +7,7 @@
 /* Given a point and a rectangle around it (39C00's func_80049980). */
 s16 func_80083764(s32 z, s32 x, s32 z0, s32 z1, s32 x0, s32 x1);
 
+/* (5A31C's func_80069D68, 0x3E: message `msg` to what `key` names.) */
+void func_800841C4(s32 key, s32 msg, s32 arg);
+
 #endif /* OBJ_73BA8_H */
