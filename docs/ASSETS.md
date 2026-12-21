@@ -15,8 +15,12 @@ make movies-check          # every movie of the three discs decodes
 
 `make selftest` has the converters' tests that need no disc. Everything
 these write is the game's data and stays out of git (`assets/`, `build/`).
-**`make clean`, `make extract` for another version and `make assets` delete
-`assets/game/`**: copy what you have changed first.
+
+`make clean`, `make extract` and `make assets` delete `assets/game/`. If
+anything there was changed, added or taken out since it was extracted
+(`assets/game/.extracted` has every file's SHA-1), they stop, name the files
+and delete nothing: copy them to another place, then `FORCE=1` deletes them
+(`make clean FORCE=1`). `tools/edited.py` does this.
 
 ## The files
 

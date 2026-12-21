@@ -94,7 +94,7 @@ ASSET_LIBS = build/tools/libvag.so build/tools/libmdec.so
 .PHONY: all setup toolchain check disc-check extract exe disc clean distclean selftest layout-check \
 	find-abs shift-check shift-build move-check stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
-	units-check offline-decomp-status assets assets-check movies-check views FORCE
+	units-check offline-decomp-status assets assets-check movies-check views assets-kept always
 
 all: disc
 
@@ -119,7 +119,12 @@ disc-check: .disc.$(VERSION).ok
 	cd disc/$* && sha1sum -c --quiet ../../$<
 	@touch $@
 
-stamp:
+# clean, extract and assets delete assets/game/: not if something in it was
+# changed since it was extracted (tools/edited.py), but with FORCE=1
+assets-kept:
+	$(if $(wildcard assets/game),@$(or $(wildcard $(PYTHON)),python3) $(TOOLS_DIR)/edited.py check)
+
+stamp: assets-kept
 	@echo $(VERSION) > .version
 
 # The data track becomes assets/disc/ (checked to rebuild), its config is
@@ -244,16 +249,16 @@ $(TRACK): $(EXE_OUT) $(TOOLS_DIR)/disc.py $(TOOLS_DIR)/cdsector.py assets/disc/l
 $(CUE): $(TRACK) $(BASENAME).$(VERSION).sha1
 	$(PYTHON) $(TOOLS_DIR)/disc.py image $(VERSION) $(BUILD_DIR) $(if $(filter-out 0,$(SHIFT))$(filter 0,$(CHECK)),--no-check)
 
-$(GAME_FILES)/.stamp: $(ASSET_LIBS) FORCE
+$(GAME_FILES)/.stamp: $(ASSET_LIBS) always
 	$(PYTHON) $(TOOLS_DIR)/assets.py build $(VERSION) $(GAME_FILES)
 
-FORCE:
+always:
 
 # The disc's files as ones to read and change (docs/ASSETS.md): the missions'
 # models, actors, sounds and pictures, the loading screens and the demos in
-# assets/game/, from which make then builds the disc.  make clean and make
-# assets delete what was changed there.
-assets: assets/disc/layout.yaml $(ASSET_LIBS)
+# assets/game/, from which make then builds the disc.  What was
+# changed there is deleted only with FORCE=1 (assets-kept).
+assets: assets-kept assets/disc/layout.yaml $(ASSET_LIBS)
 	$(PYTHON) $(TOOLS_DIR)/assets.py extract $(VERSION)
 
 # models and ground as .obj, the menus' pictures (tools/views.py): one way
@@ -345,7 +350,7 @@ offline-decomp-status:
 	$(PYTHON) $(TOOLS_DIR)/offline_decomp.py status
 
 # keeps build/tools/ (the emulator, the sector helper), which no version owns
-clean:
+clean: assets-kept
 	rm -rf asm assets .version $(BASENAME).*.ld undefined_*_auto.*.txt
 	find build -mindepth 1 -maxdepth 1 ! -name tools -exec rm -rf {} + 2>/dev/null || true
 	rm -f include/macro.inc include/labels.inc include/gte_macros.inc include/include_asm.h

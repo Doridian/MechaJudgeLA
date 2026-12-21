@@ -25,6 +25,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import disc  # noqa: E402
+import edited  # noqa: E402
 import images  # noqa: E402
 import mdec  # noqa: E402
 import mission  # noqa: E402
@@ -33,7 +34,8 @@ import rpn  # noqa: E402
 import vag  # noqa: E402
 from cstruct import Structs  # noqa: E402
 
-GAME = os.path.join(disc.ROOT, "assets", "game")
+GAME = edited.GAME
+NEW = GAME + ".new"  # until all of it is there
 _structs = {}
 
 
@@ -211,7 +213,7 @@ def make(path, src, build=None):
         return (build or CONVERTERS[os.path.splitext(path)[1]][1])(src)
     except (KeyError, FileNotFoundError, TypeError, ValueError, AssertionError, struct.error) as e:
         raise RuntimeError(f"{src}: {type(e).__name__}: {e}\n(if a struct's fields changed since it was extracted, "
-                           "extract it again: make assets)") from e
+                           "extract it again: make assets; copy what you changed first)") from e
 
 
 # --- the tree's version
@@ -226,18 +228,22 @@ def original(path):
 
 
 def _extract_one(path):
-    return convert(path, original, os.path.join(GAME, path))
+    return convert(path, original, os.path.join(NEW, path))
 
 
 def cmd_extract(v):
     assert disc.load_layout()["version"] == v, f"assets/disc/ isn't {v}'s"
-    if os.path.isdir(GAME):
-        shutil.rmtree(GAME)
+    edited.check()
+    for d in (GAME, NEW):
+        if os.path.isdir(d):
+            shutil.rmtree(d)
     structs()
     stats, files = Counter(), disc_files()
     with pool_of() as pool:
         for s in pool.map(_extract_one, files):
             stats += s
+    edited.record(NEW)
+    os.rename(NEW, GAME)
     print(f"assets/game: {len(files)} files of {v}'s disc")
     report(stats)
 
@@ -336,6 +342,7 @@ def cmd_test(versions):
 
 
 def selftest():
+    edited.selftest()
     for m in (rpn, vag, images, mdec):
         m.selftest()
     mission.selftest(structs())
