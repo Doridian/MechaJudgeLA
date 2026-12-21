@@ -97,4 +97,7 @@ void func_80084110(UnkStruct_80019C38 *entry);
 void func_800841C4(s32 id, s32 what, s32 arg);
 void func_80084398(s32 z, s32 x, UnkStruct_8004A924 *masks);
 
+/* (5A31C's func_80069D68, 0x3E: message `msg` to what `key` names.) */
+void func_800841C4(s32 key, s32 msg, s32 arg);
+
 #endif /* OBJ_73BA8_H */
