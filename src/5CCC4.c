@@ -416,8 +416,6 @@ void func_8006CB58(UnkStruct_8006C84C *sphere, UnkStruct_8009AA38 *m, s32 size, 
     }
 }
 
-#ifdef NON_MATCHING
-/* 0 differing words (us 0, eu 0, de 0): why */
 void func_8006D520(UnkStruct_8006EB80 *obj) {
     s32 s;
     s32 c;
@@ -429,11 +427,11 @@ void func_8006D520(UnkStruct_8006EB80 *obj) {
     if (obj->unk98 & 0x400) {
         m = func_8003D9F8(obj->unk0.unk1C != NULL ? obj->unk0.unk1C->unk34 : NULL, obj->unk0.unk1A, obj->unk0.unkE, 1,
                           obj->unk0.unk1C, &obj->unk0.unk34);
-        a = 0x200;
         if (obj->unk98 & 0x200) {
-            a = 0x100;
+            func_8001846C(0x100, &s, &c);
+        } else {
+            func_8001846C(0x200, &s, &c);
         }
-        func_8001846C(a, &s, &c);
         func_80041428(&m->unk24, obj->unk0.unk20->unk2E,
                       (obj->unk98 & 0x10 ? obj->unk0.unk12 + obj->unk70 * 2 : obj->unk0.unk12 + obj->unk70) * 16,
                       obj->unk0.unk12 * 16, &m->unk0.unk0[2], c,
@@ -446,7 +444,15 @@ void func_8006D520(UnkStruct_8006EB80 *obj) {
         } else if (obj->unk0.unk10 & 0x10) {
             src = &D_8009FA58[1]->unk0;
         } else {
-            src = obj->unk0.unk1C != NULL && obj->unk0.unk1C->unk38 == 0 ? obj->unk0.unk1C->unk4.unk1.unk0 : NULL;
+            if (obj->unk0.unk1C != NULL) {
+                if (obj->unk0.unk1C->unk38 == 0) {
+                    src = obj->unk0.unk1C->unk4.unk1.unk0;
+                } else {
+                    src = NULL;
+                }
+            } else {
+                src = NULL;
+            }
         }
         func_800413EC(&m2->unk24, obj->unk0.unk20->unk2E,
                       (obj->unk98 & 0x10 ? obj->unk0.unk12 + obj->unk70 * 2 : obj->unk0.unk12 + obj->unk70) * 16,
@@ -454,20 +460,13 @@ void func_8006D520(UnkStruct_8006EB80 *obj) {
     }
     obj->unk9A = obj->unk0.unk12;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/5CCC4", func_8006D520);
-#endif
 
-#ifdef NON_MATCHING
-/* 0 differing words (us 0, eu 0, de 0): why */
 void func_8006D770(UnkStruct_8003C14C *list, s32 dt) {
     UnkStruct_8006EB80 *obj;
     s32 d;
     s32 left;
     s32 step;
     s16 n;
-    s16 t;
-
     u8 done;
 
     for (; list != NULL; list = list->unk0) {
@@ -524,17 +523,18 @@ void func_8006D770(UnkStruct_8003C14C *list, s32 dt) {
                 obj->unk0.unkF |= 1;
             }
         }
-        t = obj->unk76 - dt;
-        obj->unk76 = t;
-        if (t <= 0) {
-            t = -t;
-            obj->unk72 = obj->unk72 + 1 + t / 20;
+        obj->unk76 -= dt;
+        if (obj->unk76 <= 0) {
+            obj->unk76 = -obj->unk76;
+            /* fake: volatile stores. unk72 is read back from memory after each
+               of its two stores, which a plain store (or a volatile field)
+               doesn't give. */
+            *(volatile s16 *) &obj->unk72 += obj->unk76 / 20 + 1;
             n = obj->unk72 % obj->unk74;
             left = n % obj->unk84;
-            obj->unk72 = n;
+            *(volatile s16 *) &obj->unk72 = n;
             step = obj->unk72 / obj->unk84;
-            obj->unk76 = t;
-            obj->unk76 = 20 - t % 20;
+            obj->unk76 = 20 - obj->unk76 % 20;
             obj->unk7C = obj->unk78 + left * obj->unk80;
             obj->unk7E = obj->unk7A + step * obj->unk82;
         }
@@ -562,15 +562,10 @@ void func_8006D770(UnkStruct_8003C14C *list, s32 dt) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/5CCC4", func_8006D770);
-#endif
 
 /* A vertex's place on the screen, x and y as one word. */
 #define XY(v) (*(s32 *) &(v))
 
-#ifdef NON_MATCHING
-/* 0 differing words (us 0, eu 0, de 0): why */
 void func_8006DC24(UnkStruct_8006EB80 *obj, UnkStruct_80044610 *pos) {
     UnkStruct_8009AA38 mat;
     UnkStruct_8006DC24 flags;
@@ -792,10 +787,10 @@ void func_8006DC24(UnkStruct_8006EB80 *obj, UnkStruct_80044610 *pos) {
                 p->gt4w.unk4 = p->gt4w.unk1C = inner;
                 p->gt4w.unk10 = p->gt4w.unk28 = outer;
                 {
-                    s32 xy0 = XY(screen[0]);
-                    s32 xy1 = XY(screen[1]);
-                    s32 xy2 = XY(screen[2]);
-                    s32 xy3 = XY(screen[3]);
+                    s32 xy0 = screen[0].unk0;
+                    s32 xy1 = screen[1].unk0;
+                    s32 xy2 = screen[2].unk0;
+                    s32 xy3 = screen[3].unk0;
 
                     p->gt4w.unk8 = xy0;
                     p->gt4w.unk14 = xy1;
@@ -813,10 +808,10 @@ void func_8006DC24(UnkStruct_8006EB80 *obj, UnkStruct_80044610 *pos) {
                     p->gt4w.unk4 = p->gt4w.unk1C = inner;
                     p->gt4w.unk10 = p->gt4w.unk28 = outer;
                     {
-                        s32 xy1 = XY(screen[1]);
-                        s32 xy2 = XY(screen[2]);
-                        s32 xy4 = XY(screen[4]);
-                        s32 xy5 = XY(screen[5]);
+                        s32 xy1 = screen[1].unk0;
+                        s32 xy2 = screen[2].unk0;
+                        s32 xy4 = screen[4].unk0;
+                        s32 xy5 = screen[5].unk0;
 
                         p->gt4w.unk8 = xy5;
                         p->gt4w.unk14 = xy2;
@@ -833,9 +828,6 @@ void func_8006DC24(UnkStruct_8006EB80 *obj, UnkStruct_80044610 *pos) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/5CCC4", func_8006DC24);
-#endif
 
 void func_8006E720(UnkStruct_8006EB80 *obj) {
     s32 inner;

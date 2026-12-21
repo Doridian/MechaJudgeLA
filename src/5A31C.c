@@ -965,6 +965,14 @@ void func_8006BF44(s32 which, s32 bright, s32 x, s32 y) {
     p->sprt.clut = tex >> 16;
 }
 
+/* Where the player's weapons are down the screen (PAL's has 20 lines more
+   above). */
+#if VERSION_US
+#define WEAPONS_Y 224
+#else
+#define WEAPONS_Y 244
+#endif
+
 /* A player's weapons along the bottom: what each has left. */
 void func_8006C080(UnkStruct_80047088 *obj) {
     s32 i;
@@ -977,14 +985,14 @@ void func_8006C080(UnkStruct_80047088 *obj) {
         strong = 0;
         if (D_8009FA8C[player->unkC1] == 0 && player->unk84[3 + i] > 0) {
             strong = 1;
-            func_800491F8(player->unk84[3 + i], i * 0x29 + 0x33, 0xCE, D_8009FAA4 & 0x40 ? 9 : 0xC);
+            func_800491F8(player->unk84[3 + i], i * 0x29 + 0x33, WEAPONS_Y - 18, D_8009FAA4 & 0x40 ? 9 : 0xC);
         }
-        func_8006BF44(i, D_8009FA8C[player->unkC1] != 0 || strong, i * 0x29 + 0x22, 0xE0);
-        func_800491F8(D_8009FA8C[player->unkC1] != 0 ? player->unk84[3 + i] : player->unk84[i], i * 0x29 + 0x33, 0xD8, 8);
+        func_8006BF44(i, D_8009FA8C[player->unkC1] != 0 || strong, i * 0x29 + 0x22, WEAPONS_Y);
+        func_800491F8(D_8009FA8C[player->unkC1] != 0 ? player->unk84[3 + i] : player->unk84[i], i * 0x29 + 0x33, WEAPONS_Y - 8, 8);
     }
-    func_8006BF44(-1, D_8009FA8C[player->unkC1], 0xC, 0xE0);
+    func_8006BF44(-1, D_8009FA8C[player->unkC1], 0xC, WEAPONS_Y);
     if (D_8009F9EC != NULL) {
-        func_8006BF44(-1, 0, 0x124, 0xE0);
+        func_8006BF44(-1, 0, 0x124, WEAPONS_Y);
     }
 }
 
