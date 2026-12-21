@@ -4,7 +4,9 @@
    game controllers, and from --input's script (FutureTankSR's tools/src/psx_run.c's
    format).  A pad is digital unless a game controller drives it or the
    script's line has a stick (LX=N, LY=N, RX=N, RY=N, or ANALOG): then a
-   DualShock in its analog mode.  From FutureTankSR's port/host/input.c, its
+   DualShock in its analog mode, whose motors shake the controller.  The
+   keyboard is pad 1's (--keyboard 2: pad 2's), the first controller pad
+   1's, the second pad 2's.  From FutureTankSR's port/host/input.c, its
    keys after Fuse64's (the same author: NOTICES.md). */
 #include <stdio.h>
 #include <stdlib.h>
@@ -43,7 +45,13 @@ static int analog[2];
 
 #ifdef PORT_HAVE_SDL
 static SDL_GameController *pads[2];
+static uint32_t shaking[2]; /* the motors as last given to the controller */
+static uint32_t shaken_at[2];
 #endif
+
+int host_input_keyboard = 1;
+int host_input_digital;
+int host_no_rumble;
 
 /* --input: from FRAME on, BUTTON... held, and the ones after `every N`
    pressed for the last 4 of every N frames, until the next line;
@@ -192,29 +200,73 @@ static uint16_t script_buttons(int pad) {
     return b;
 }
 
-/* the keys of each button (SDL's scancodes) */
+/* the keys of each button (SDL's scancodes): these, or --key's */
 #define KEYS_MAX 4
 #ifdef PORT_HAVE_SDL
-static const struct {
+static struct {
     uint16_t bit;
     int key[KEYS_MAX]; /* SDL_Scancode, 0: none */
+    int set;           /* by --key */
 } keymap[] = {
-    { PAD_UP, { SDL_SCANCODE_UP } },
-    { PAD_DOWN, { SDL_SCANCODE_DOWN } },
-    { PAD_LEFT, { SDL_SCANCODE_LEFT } },
-    { PAD_RIGHT, { SDL_SCANCODE_RIGHT } },
-    { PAD_CROSS, { SDL_SCANCODE_X, SDL_SCANCODE_SPACE } },
-    { PAD_CIRCLE, { SDL_SCANCODE_C } },
-    { PAD_SQUARE, { SDL_SCANCODE_Z } },
-    { PAD_TRIANGLE, { SDL_SCANCODE_S } },
-    { PAD_L1, { SDL_SCANCODE_Q } },
-    { PAD_R1, { SDL_SCANCODE_W } },
-    { PAD_L2, { SDL_SCANCODE_A } },
-    { PAD_R2, { SDL_SCANCODE_D } },
-    { PAD_START, { SDL_SCANCODE_RETURN } },
-    { PAD_SELECT, { SDL_SCANCODE_RSHIFT, SDL_SCANCODE_BACKSPACE } },
+    { PAD_UP, { SDL_SCANCODE_UP }, 0 },
+    { PAD_DOWN, { SDL_SCANCODE_DOWN }, 0 },
+    { PAD_LEFT, { SDL_SCANCODE_LEFT }, 0 },
+    { PAD_RIGHT, { SDL_SCANCODE_RIGHT }, 0 },
+    { PAD_CROSS, { SDL_SCANCODE_X, SDL_SCANCODE_SPACE }, 0 },
+    { PAD_CIRCLE, { SDL_SCANCODE_C }, 0 },
+    { PAD_SQUARE, { SDL_SCANCODE_Z }, 0 },
+    { PAD_TRIANGLE, { SDL_SCANCODE_S }, 0 },
+    { PAD_L1, { SDL_SCANCODE_Q }, 0 },
+    { PAD_R1, { SDL_SCANCODE_W }, 0 },
+    { PAD_L2, { SDL_SCANCODE_A }, 0 },
+    { PAD_R2, { SDL_SCANCODE_D }, 0 },
+    { PAD_START, { SDL_SCANCODE_RETURN }, 0 },
+    { PAD_SELECT, { SDL_SCANCODE_RSHIFT, SDL_SCANCODE_BACKSPACE }, 0 },
 };
 #endif
+
+/* --key BUTTON=KEY (CROSS=Space, L1=Left Shift: SDL's key names; none: no
+   key): the first for a button replaces its keys, the next ones add */
+void host_input_key(const char *spec) {
+    const char *eq = strchr(spec, '=');
+    size_t k;
+
+    for (k = 0; eq && k < sizeof(button_names) / sizeof(button_names[0]); k++) {
+        if (strlen(button_names[k].name) == (size_t) (eq - spec) &&
+            strncmp(spec, button_names[k].name, (size_t) (eq - spec)) == 0) {
+            break;
+        }
+    }
+    if (!eq || k == sizeof(button_names) / sizeof(button_names[0])) {
+        port_fatal("--key %s: BUTTON=KEY, BUTTON one of CROSS CIRCLE SQUARE TRIANGLE START SELECT UP DOWN LEFT "
+                   "RIGHT L1 R1 L2 R2\n", spec);
+    }
+#ifdef PORT_HAVE_SDL
+    {
+        int none = strcmp(eq + 1, "none") == 0;
+        int key = none ? 0 : (int) SDL_GetScancodeFromName(eq + 1);
+        size_t j;
+        int n = 0;
+
+        if (!none && key == SDL_SCANCODE_UNKNOWN) {
+            port_fatal("--key %s: no key \"%s\" (SDL's names: X, Space, Return, Left Shift, Keypad 8...)\n", spec,
+                       eq + 1);
+        }
+        for (j = 0; keymap[j].bit != button_names[k].bit; j++) {
+        }
+        if (!keymap[j].set) {
+            memset(keymap[j].key, 0, sizeof(keymap[j].key));
+            keymap[j].set = 1;
+        }
+        while (n < KEYS_MAX && keymap[j].key[n]) {
+            n++;
+        }
+        if (!none && n < KEYS_MAX) {
+            keymap[j].key[n] = key;
+        }
+    }
+#endif
+}
 
 void host_input_event(const void *sdl_event) {
 #ifdef PORT_HAVE_SDL
@@ -225,6 +277,10 @@ void host_input_event(const void *sdl_event) {
         for (i = 0; i < 2; i++) {
             if (!pads[i]) {
                 pads[i] = SDL_GameControllerOpen(ev->cdevice.which);
+                shaking[i] = 0;
+                if (pads[i]) {
+                    port_log("pad %d: %s\n", i + 1, SDL_GameControllerName(pads[i]));
+                }
                 break;
             }
         }
@@ -233,6 +289,7 @@ void host_input_event(const void *sdl_event) {
             if (pads[i] && SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(pads[i])) == ev->cdevice.which) {
                 SDL_GameControllerClose(pads[i]);
                 pads[i] = NULL;
+                port_log("pad %d: its controller is gone\n", i + 1);
             }
         }
     }
@@ -262,7 +319,7 @@ void host_input_poll(void) {
     for (j = 0; j < sizeof(keymap) / sizeof(keymap[0]); j++) {
         for (n = 0; n < KEYS_MAX && keymap[j].key[n]; n++) {
             if (k[keymap[j].key[n]]) {
-                down[0] |= keymap[j].bit;
+                down[host_input_keyboard == 2] |= keymap[j].bit;
             }
         }
     }
@@ -289,7 +346,7 @@ void host_input_poll(void) {
         if (SDL_GameControllerGetButton(c, SDL_CONTROLLER_BUTTON_BACK)) p |= PAD_SELECT;
         if (SDL_GameControllerGetButton(c, SDL_CONTROLLER_BUTTON_LEFTSTICK)) p |= PAD_L3;
         if (SDL_GameControllerGetButton(c, SDL_CONTROLLER_BUTTON_RIGHTSTICK)) p |= PAD_R3;
-        analog[i] = 1;
+        analog[i] = !host_input_digital;
         for (n = 0; n < 4; n++) {
             axes[i][n] = (uint8_t) ((SDL_GameControllerGetAxis(c, stick[n]) + 32768) >> 8);
         }
@@ -307,7 +364,7 @@ int port_pad_present(int port) {
         return 1;
     }
 #ifdef PORT_HAVE_SDL
-    return !host_headless && pads[1] != NULL;
+    return !host_headless && (pads[1] != NULL || host_input_keyboard == 2);
 #else
     return 0;
 #endif
@@ -317,4 +374,22 @@ int port_pad_analog(int port, uint8_t sticks[4]) {
     port &= 1;
     memcpy(sticks, axes[port], 4);
     return analog[port] ? 0x73 : 0;
+}
+
+/* a DualShock's motors as the game last set them: the fast one on or off,
+   the slow one's strength.  SDL stops a controller by itself after the
+   time given, so a motor that goes on is asked for again. */
+void port_pad_motors(int port, int fast, int slow) {
+#ifdef PORT_HAVE_SDL
+    uint32_t want = (uint32_t) (fast != 0) << 8 | (uint32_t) (slow & 0xFF);
+
+    port &= 1;
+    if (host_headless || host_no_rumble || !pads[port] ||
+        (want == shaking[port] && (want == 0 || port_vblanks - shaken_at[port] < 20))) {
+        return;
+    }
+    shaking[port] = want;
+    shaken_at[port] = port_vblanks;
+    SDL_GameControllerRumble(pads[port], (uint16_t) ((slow & 0xFF) * 257), fast ? 0xFFFF : 0, want ? 1000 : 0);
+#endif
 }

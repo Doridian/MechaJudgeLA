@@ -34,9 +34,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
 #ifdef _WIN32
-#include <direct.h>
 #include <io.h>
 #else
 #include <unistd.h>
@@ -135,76 +133,8 @@ static void format_blank(uint8_t *m) {
     }
 }
 
-void host_make_dirs(const char *path) {
-    char buf[1024];
-    char *p;
-
-    snprintf(buf, sizeof(buf), "%s", path);
-    for (p = buf + 1; *p; p++) {
-        if (*p == '/' || *p == '\\') {
-            char c = *p;
-
-            *p = 0;
-#ifdef _WIN32
-            _mkdir(buf);
-#else
-            mkdir(buf, 0777);
-#endif
-            *p = c;
-        }
-    }
-}
-
-char *host_data_dir(void) {
-    const char *base = NULL;
-    const char *sub = "mechajudgela";
-#ifndef _WIN32
-    char buf[1024];
-#endif
-
-#ifdef _WIN32
-    base = getenv("APPDATA");
-    sub = "MechaJudgeLA";
-#elif defined(__APPLE__)
-    const char *home = getenv("HOME");
-
-    if (home && *home) {
-        snprintf(buf, sizeof(buf), "%s/Library/Application Support", home);
-        base = buf;
-    }
-    sub = "MechaJudgeLA";
-#else
-    const char *xdg = getenv("XDG_DATA_HOME");
-    const char *home = getenv("HOME");
-
-    if (xdg && *xdg) {
-        base = xdg;
-    } else if (home && *home) {
-        snprintf(buf, sizeof(buf), "%s/.local/share", home);
-        base = buf;
-    }
-#endif
-    if (!base) {
-        return NULL;
-    }
-    {
-        char path[1100];
-
-        snprintf(path, sizeof(path), "%s/%s", base, sub);
-        return strdup(path);
-    }
-}
-
 static char *default_path(void) {
-    char *dir = host_data_dir();
-    char path[1200];
-
-    if (!dir) {
-        return NULL;
-    }
-    snprintf(path, sizeof(path), "%s/card1.mcd", dir);
-    free(dir);
-    return strdup(path);
+    return host_path_in(host_data_dir(), "card1.mcd");
 }
 
 void port_card_flush(int slot) {

@@ -3,20 +3,32 @@
    60 Hz for us, 882 at 50 Hz for eu and de), rendered in pieces between
    the CD drive's sectors (port/psyq/libcd.c's clock, in the same samples),
    so that the CD's audio, the movies' frames and the SPU's voices keep the
-   same time on every run.  The samples go to SDL's queue (nothing renders
-   in the device's callback) and to --wav's file.  From FutureTankSR's
-   port/host/audio.c (the same author: NOTICES.md). */
+   same time on every run.  The samples go to --wav's file as they are, and
+   to the device through drift.c, which plays them a little faster or
+   slower: the game's frames keep the display's time, or a timer's (us
+   makes 735 samples 59.94 times a second), and the device its own.  From
+   FutureTankSR's port/host/audio.c (the same author: NOTICES.md). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "drift.h"
 #include "host.h"
 #include "libspu_port.h"
 
 #ifdef PORT_HAVE_SDL
 #include <SDL.h>
 static SDL_AudioDeviceID dev;
+static Drift *drift;
+static uint32_t target;      /* samples kept waiting for the device */
+static int playing;
+static struct {
+    unsigned long frames, empty, dropped;
+    double level, lowest, step;
+} st;
 #endif
+
+double host_volume = 1;
 
 #define RATE 44100
 #define FRAME (RATE / PORT_VBLANK_HZ)
@@ -53,6 +65,75 @@ static void wav_close(void) {
     wav = NULL;
 }
 
+#ifdef PORT_HAVE_SDL
+#define TARGET (RATE * 40 / 1000)
+#define TARGET_MAX (RATE * 120 / 1000)
+
+static void report(void) {
+    fprintf(stderr, "sound: %lu frames, %.1f ms waiting on average (lowest %.1f), speed %.4f, run dry %lu times, "
+            "%lu frames left out\n", st.frames, st.level * 1e3 / RATE / (st.frames ? (double) st.frames : 1),
+            st.lowest * 1e3 / RATE, st.frames ? st.step / (double) st.frames : 1, st.empty, st.dropped);
+}
+
+static void silence(uint32_t n) {
+    static const int16_t none[256 * 2];
+
+    while (n) {
+        uint32_t k = n < 256 ? n : 256;
+
+        SDL_QueueAudio(dev, none, k * 4);
+        n -= k;
+    }
+}
+
+/* a frame's samples to the device.  About `target` of them wait there
+   before each: with more the sound is played faster, with fewer slower,
+   half a percent at most (not to be heard).  Run dry (the game was held
+   up), it starts again from the target, 10 ms higher. */
+static void play(const int16_t *in) {
+    int16_t out[(FRAME + FRAME / 50 + 2) * 2];
+    uint32_t level = SDL_GetQueuedAudioSize(dev) / 4;
+    static double smooth;
+    double step, d;
+    size_t n, i;
+
+    if (!playing || level == 0) {
+        if (playing) {
+            st.empty++;
+            if (target < TARGET_MAX) {
+                target += RATE / 100;
+            }
+        }
+        silence(target);
+        level = target;
+        smooth = target;
+        if (!playing) {
+            playing = 1;
+            SDL_PauseAudioDevice(dev, 0);
+        }
+    }
+    if (level > target * 4) { /* (no pace, or the device stopped) */
+        st.dropped++;
+        return;
+    }
+    smooth += (level - smooth) / 32;
+    d = (smooth - target) / target * 0.01;
+    step = 1 + (d < -0.005 ? -0.005 : d > 0.005 ? 0.005 : d);
+    n = drift_run(drift, in, FRAME, step, out, sizeof(out) / 4);
+    if (host_volume < 1) {
+        for (i = 0; i < n * 2; i++) {
+            out[i] = (int16_t) (out[i] * host_volume);
+        }
+    }
+    SDL_QueueAudio(dev, out, (uint32_t) n * 4);
+    if (st.frames++ == 0 || level < st.lowest) {
+        st.lowest = level;
+    }
+    st.level += level;
+    st.step += step;
+}
+#endif
+
 void host_audio_init(const char *wav_path) {
     PsxSpu *spu = psxspu_create();
 
@@ -84,13 +165,20 @@ void host_audio_init(const char *wav_path) {
         want.freq = RATE;
         want.format = AUDIO_S16SYS;
         want.channels = 2;
-        want.samples = 1024;
+        want.samples = 512;
         dev = SDL_OpenAudioDevice(NULL, 0, &want, NULL, 0);
         if (dev == 0) {
             port_log("no sound: %s\n", SDL_GetError());
             return;
         }
-        SDL_PauseAudioDevice(dev, 0);
+        drift = drift_create();
+        target = TARGET;
+        if (!drift) {
+            port_fatal("out of memory for the sound\n");
+        }
+        if (host_pace_stats) {
+            atexit(report);
+        }
     }
 #endif
 }
@@ -115,10 +203,8 @@ void port_vsync_hooks(void) {
         wav_frames += FRAME;
     }
 #ifdef PORT_HAVE_SDL
-    /* without the pace, more is made than played: past a quarter of a
-       second waiting, a frame's sound is left out rather than late */
-    if (dev != 0 && SDL_GetQueuedAudioSize(dev) < RATE * 4 / 4) {
-        SDL_QueueAudio(dev, buf, sizeof(buf));
+    if (dev != 0) {
+        play(buf);
     }
 #endif
 }

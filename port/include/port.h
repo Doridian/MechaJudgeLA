@@ -107,8 +107,7 @@ void port_card_changed(int slot);
    its buttons: active low, bit 0 SELECT ... bit 15 SQUARE */
 uint16_t port_pad_buttons(int port);
 /* whether a pad is plugged in port `port`: 1 always; 2 when something can
-   drive it (a script's 2: buttons or --input2, --pads, an online match, a
-   second game controller), else the BIOS reads no pad there, as the
+   drive it (a script's 2: buttons, a second game controller, --keyboard 2), else the BIOS reads no pad there, as the
    emulator's run without one */
 int port_pad_present(int port);
 
@@ -116,6 +115,9 @@ int port_pad_present(int port);
    mode, 0x53 the analog joystick; 0: the digital pad), its sticks in
    sticks[] as it sends them: RX RY LX LY, 0x80 centred */
 int port_pad_analog(int port, uint8_t sticks[4]);
+/* its two motors, at each vertical blank: the fast one on or off, the slow
+   one from 0 to 255 */
+void port_pad_motors(int port, int fast, int slow);
 
 /* one vertical blank, as VSync() runs it (port/psyq/libetc.c): the
    picture, the input, the pace, then what the interrupt does */
