@@ -420,7 +420,7 @@ void func_8002902C(void) {
                             D_8009F6D4 = 0;
                         }
                         buf->unkC++;
-                        chunk->unk0.unk1 = buf;
+                        SET_CHUNK_BUFFER(chunk, buf);
                         if (D_8009F6DC == 3) {
                             D_8009F6E0++;
                             if (D_8009F6E0 >= 2) {
@@ -465,7 +465,7 @@ void func_8002902C(void) {
             case TAG_CANM:
                 if (D_800A0C30.unk11 < 2) {
                     buf->unkC++;
-                    chunk->unk0.unk1 = buf;
+                    SET_CHUNK_BUFFER(chunk, buf);
                     D_800A0C30.unk8[D_800A0C30.unk11++] = chunk;
                     D_8009F6B8 |= 2;
                     if (D_800A0C30.unk11 == 1) {
@@ -532,7 +532,7 @@ void func_80029650(UnkStruct_80029650 *arg0) {
     UnkStruct_80028918 *buf;
     UnkStruct_80028918 *next;
 
-    arg0->unk0.unk1->unkC--;
+    CHUNK_BUFFER(arg0)->unkC--;
     buf = stream->unk18;
     if (buf != NULL) {
         while (buf->unk0 != NULL) {

@@ -111,10 +111,8 @@ static void run_out(void) {
 
 void DecDCTReset(s32 mode) {
     init();
-    if (mode == 0) {
-        /* ResetCallback(): libpress's two callbacks with the rest */
-        in_callback = out_callback = NULL;
-    }
+    /* (mode 0 also calls ResetCallback(), which does nothing once the
+       callbacks run: libpress's two stay) */
     if (mode != 0 && mode != 1)
         return; /* libpress prints an error */
     psx_mdec_reset(&mdec);

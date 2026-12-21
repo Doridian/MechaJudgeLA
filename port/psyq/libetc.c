@@ -89,17 +89,28 @@ s32 VSyncCallbacks(s32 ch, void (*func)(void)) {
     return 0;
 }
 
+/* Psy-Q's (asm/libetc/intr.s, func_80091614 and func_80091A04): resets the
+   callbacks the first time only, until StopCallback().  So DecDCTReset(0),
+   which calls it, leaves libpress's callbacks. */
+static int callbacks_on;
+
 s32 ResetCallback(void) {
+    if (callbacks_on) {
+        return 0;
+    }
+    callbacks_on = 1;
     vsync_cb = NULL;
-    return 0;
+    return 1;
 }
 
 s32 StopCallback(void) {
+    callbacks_on = 0;
     vsync_cb = NULL;
     return 0;
 }
 
 s32 RestartCallback(void) {
+    callbacks_on = 1;
     return 0;
 }
 
