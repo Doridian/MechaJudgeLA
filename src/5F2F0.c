@@ -748,8 +748,8 @@ s16 func_80070730(UnkStruct_8007377C *arc, UnkStruct_80073590 *end, UnkStruct_80
 }
 
 #ifdef NON_MATCHING
-/* 24 differing words (us 24, eu 24, de 24): registers: the bolt's width in s1 not s0, and the
-   products of the steps */
+/* 8 differing words (us 8, eu 8, de 8): registers: a step's length in v0 not v1, the third
+   side's in v1 not v0 */
 #define V(v) ((s32 *) (v))
 void func_80070E48(UnkStruct_8007377C *arc, UnkStruct_80070E48 *strand, u8 arg2) {
     UnkStruct_80044610 d;
@@ -826,109 +826,111 @@ void func_80070E48(UnkStruct_8007377C *arc, UnkStruct_80070E48 *strand, u8 arg2)
             }
         }
     }
-    w = arc->unk16 >> 7;
+    /* fake: the loop puts w in s0 */
     do {
-        d.unk0 = strand->unk0[strand->unk8].unk0 - strand->unk0[0].unk0;
-        d.unk4 = strand->unk0[strand->unk8].unk4 - strand->unk0[0].unk4;
-        d.unk8 = strand->unk0[strand->unk8].unk8 - strand->unk0[0].unk8;
-        len = (func_8001A314(&d) >> 4) / strand->unk8;
-        s[0].unk0 = d.unk0 >> 4;
-        s[0].unk4 = d.unk4 >> 4;
-        s[0].unk8 = d.unk8 >> 4;
-        s[0].unk0 = (s[0].unk0 * len) >> 9;
-        s[0].unk4 = (s[0].unk4 * len) >> 9;
-        s[0].unk8 = (s[0].unk8 * len) >> 9;
-        for (m = 1; m < 3; m++) {
-            V(&s[m])[0] = s[0].unk0 + V(&s[m - 1])[0];
-            V(&s[m])[1] = s[0].unk4 + V(&s[m - 1])[1];
-            V(&s[m])[2] = s[0].unk8 + V(&s[m - 1])[2];
-        }
-        /* fake: p[1] holds the sizes until it is filled */
-        p[1].unk0 = d.unk0 < 0 ? -d.unk0 : d.unk0;
-        p[1].unk4 = d.unk4 < 0 ? -d.unk4 : d.unk4;
-        p[1].unk8 = d.unk8 < 0 ? -d.unk8 : d.unk8;
-        if (p[1].unk0 < 0xCCCC) {
-            p[0].unk0 = 0;
-            p[0].unk4 = -d.unk8;
-            p[0].unk8 = d.unk4;
-        } else if (p[1].unk4 < 0xCCCC) {
-            p[0].unk0 = d.unk8;
-            p[0].unk4 = 0;
-            p[0].unk8 = -d.unk0;
-        } else if (p[1].unk8 < 0xCCCC) {
-            p[0].unk0 = -d.unk4;
-            p[0].unk4 = d.unk0;
-            p[0].unk8 = 0;
-        }
-        q[0].unk0 = ((d.unk8 * (p[0].unk4 >> 4)) >> 12) - ((d.unk4 * (p[0].unk8 >> 4)) >> 12);
-        q[0].unk4 = ((d.unk0 * (p[0].unk8 >> 4)) >> 12) - ((d.unk8 * (p[0].unk0 >> 4)) >> 12);
-        q[0].unk8 = ((d.unk4 * (p[0].unk0 >> 4)) >> 12) - ((d.unk0 * (p[0].unk4 >> 4)) >> 12);
-        p[0].unk0 = -((p[0].unk0 * w) >> 12);
-        p[0].unk4 = -((p[0].unk4 * w) >> 12);
-        p[0].unk8 = -((p[0].unk8 * w) >> 12);
-        half.unk0 = -(p[0].unk0 >> 1);
-        half.unk4 = -(p[0].unk4 >> 1);
-        half.unk8 = -(p[0].unk8 >> 1);
-        for (m = 1; m < 5; m++) {
-            V(&p[m])[0] = half.unk0 + V(&p[m - 1])[0];
-            V(&p[m])[1] = half.unk4 + V(&p[m - 1])[1];
-            V(&p[m])[2] = half.unk8 + V(&p[m - 1])[2];
-        }
-        q[0].unk0 = -((q[0].unk0 * w) >> 12);
-        q[0].unk4 = -((q[0].unk4 * w) >> 12);
-        q[0].unk8 = -((q[0].unk8 * w) >> 12);
-        half.unk0 = -(q[0].unk0 >> 1);
-        half.unk4 = -(q[0].unk4 >> 1);
-        half.unk8 = -(q[0].unk8 >> 1);
-        for (m = 1; m < 5; m++) {
-            V(&q[m])[0] = half.unk0 + V(&q[m - 1])[0];
-            V(&q[m])[1] = half.unk4 + V(&q[m - 1])[1];
-            V(&q[m])[2] = half.unk8 + V(&q[m - 1])[2];
-        }
-        f = 0x1000;
-        cur = strand->unk0[0];
-        a.unk0 = 0;
-        a.unk4 = 0;
-        a.unk8 = 0;
-        b.unk0 = 0;
-        b.unk4 = 0;
-        b.unk8 = 0;
-        step = 0x1000 / strand->unk8;
-        {
-            UnkStruct_80044610 o;
+        w = arc->unk16 >> 7;
+    } while (0);
+    d.unk0 = strand->unk0[strand->unk8].unk0 - strand->unk0[0].unk0;
+    d.unk4 = strand->unk0[strand->unk8].unk4 - strand->unk0[0].unk4;
+    d.unk8 = strand->unk0[strand->unk8].unk8 - strand->unk0[0].unk8;
+    len = (func_8001A314(&d) >> 4) / strand->unk8;
+    s[0].unk0 = d.unk0 >> 4;
+    s[0].unk4 = d.unk4 >> 4;
+    s[0].unk8 = d.unk8 >> 4;
+    s[0].unk0 = (s[0].unk0 * len) >> 9;
+    s[0].unk4 = (s[0].unk4 * len) >> 9;
+    len = s[0].unk8 * len;
+    s[0].unk8 = len >> 9;
+    for (m = 1; m < 3; m++) {
+        V(&s[m])[0] = s[0].unk0 + V(&s[m - 1])[0];
+        V(&s[m])[1] = s[0].unk4 + V(&s[m - 1])[1];
+        V(&s[m])[2] = s[0].unk8 + V(&s[m - 1])[2];
+    }
+    /* fake: p[1] holds the sizes until it is filled */
+    p[1].unk0 = d.unk0 < 0 ? -d.unk0 : d.unk0;
+    p[1].unk4 = d.unk4 < 0 ? -d.unk4 : d.unk4;
+    p[1].unk8 = d.unk8 < 0 ? -d.unk8 : d.unk8;
+    if (p[1].unk0 < 0xCCCC) {
+        p[0].unk0 = 0;
+        p[0].unk4 = -d.unk8;
+        p[0].unk8 = d.unk4;
+    } else if (p[1].unk4 < 0xCCCC) {
+        p[0].unk0 = d.unk8;
+        p[0].unk4 = 0;
+        p[0].unk8 = -d.unk0;
+    } else if (p[1].unk8 < 0xCCCC) {
+        p[0].unk0 = -d.unk4;
+        p[0].unk4 = d.unk0;
+        p[0].unk8 = 0;
+    }
+    q[0].unk0 = ((d.unk8 * (p[0].unk4 >> 4)) >> 12) - ((d.unk4 * (p[0].unk8 >> 4)) >> 12);
+    q[0].unk4 = ((d.unk0 * (p[0].unk8 >> 4)) >> 12) - ((d.unk8 * (p[0].unk0 >> 4)) >> 12);
+    q[0].unk8 = ((d.unk4 * (p[0].unk0 >> 4)) >> 12) - ((d.unk0 * (p[0].unk4 >> 4)) >> 12);
+    p[0].unk0 = -((p[0].unk0 * w) >> 12);
+    p[0].unk4 = -((p[0].unk4 * w) >> 12);
+    p[0].unk8 = -((p[0].unk8 * w) >> 12);
+    half.unk0 = -(p[0].unk0 >> 1);
+    half.unk4 = -(p[0].unk4 >> 1);
+    half.unk8 = -(p[0].unk8 >> 1);
+    for (m = 1; m < 5; m++) {
+        V(&p[m])[0] = half.unk0 + V(&p[m - 1])[0];
+        V(&p[m])[1] = half.unk4 + V(&p[m - 1])[1];
+        V(&p[m])[2] = half.unk8 + V(&p[m - 1])[2];
+    }
+    q[0].unk0 = -((q[0].unk0 * w) >> 12);
+    q[0].unk4 = -((q[0].unk4 * w) >> 12);
+    q[0].unk8 = -((q[0].unk8 * w) >> 12);
+    half.unk0 = -(q[0].unk0 >> 1);
+    half.unk4 = -(q[0].unk4 >> 1);
+    half.unk8 = -(q[0].unk8 >> 1);
+    for (m = 1; m < 5; m++) {
+        V(&q[m])[0] = half.unk0 + V(&q[m - 1])[0];
+        V(&q[m])[1] = half.unk4 + V(&q[m - 1])[1];
+        V(&q[m])[2] = half.unk8 + V(&q[m - 1])[2];
+    }
+    f = 0x1000;
+    cur = strand->unk0[0];
+    a.unk0 = 0;
+    a.unk4 = 0;
+    a.unk8 = 0;
+    b.unk0 = 0;
+    b.unk4 = 0;
+    b.unk8 = 0;
+    step = 0x1000 / strand->unk8;
+    {
+        UnkStruct_80044610 o;
 
-            for (i = 1; i < strand->unk8; i++) {
-                j = (u32) func_80019668() % 5;
-                k = (u32) func_80019668() % 5;
-                r = (u32) func_80019668() % 3;
-                a.unk0 += V(&p[j])[0];
-                a.unk4 += V(&p[j])[1];
-                a.unk8 += V(&p[j])[2];
-                b.unk0 += V(&q[k])[0];
-                b.unk4 += V(&q[k])[1];
-                b.unk8 += V(&q[k])[2];
-                o.unk0 = (((a.unk0 + b.unk0) >> 4) * f) >> 8;
-                o.unk4 = (((a.unk4 + b.unk4) >> 4) * f) >> 8;
-                o.unk8 = (((a.unk8 + b.unk8) >> 4) * f) >> 8;
-                strand->unk0[i].unk0 = cur.unk0 + V(&s[r])[0];
-                strand->unk0[i].unk4 = cur.unk4 + V(&s[r])[1];
-                strand->unk0[i].unk8 = cur.unk8 + V(&s[r])[2];
-                strand->unk0[i].unk0 += o.unk0;
-                strand->unk0[i].unk4 += o.unk4;
-                strand->unk0[i].unk8 += o.unk8;
-                cur.unk0 += s[1].unk0;
-                cur.unk4 += s[1].unk4;
-                cur.unk8 += s[1].unk8;
-                f -= step;
-                n = arc->unk14;
-                if (n != 0) {
-                    strand->unk4[i].unk0 = ((o.unk0 >> 4) * n) >> 12;
-                    strand->unk4[i].unk2 = ((o.unk4 >> 4) * n) >> 12;
-                    strand->unk4[i].unk4 = ((o.unk8 >> 4) * n) >> 12;
-                }
+        for (i = 1; i < strand->unk8; i++) {
+            j = (u32) func_80019668() % 5;
+            k = (u32) func_80019668() % 5;
+            r = (u32) func_80019668() % 3;
+            a.unk0 += V(&p[j])[0];
+            a.unk4 += V(&p[j])[1];
+            a.unk8 += V(&p[j])[2];
+            b.unk0 += V(&q[k])[0];
+            b.unk4 += V(&q[k])[1];
+            b.unk8 += V(&q[k])[2];
+            o.unk0 = (((a.unk0 + b.unk0) >> 4) * f) >> 8;
+            o.unk4 = (((a.unk4 + b.unk4) >> 4) * f) >> 8;
+            o.unk8 = (((a.unk8 + b.unk8) >> 4) * f) >> 8;
+            strand->unk0[i].unk0 = cur.unk0 + V(&s[r])[0];
+            strand->unk0[i].unk4 = cur.unk4 + V(&s[r])[1];
+            strand->unk0[i].unk8 = cur.unk8 + V(&s[r])[2];
+            strand->unk0[i].unk0 += o.unk0;
+            strand->unk0[i].unk4 += o.unk4;
+            strand->unk0[i].unk8 += o.unk8;
+            cur.unk0 += s[1].unk0;
+            cur.unk4 += s[1].unk4;
+            cur.unk8 += s[1].unk8;
+            f -= step;
+            n = arc->unk14;
+            if (n != 0) {
+                strand->unk4[i].unk0 = ((o.unk0 >> 4) * n) >> 12;
+                strand->unk4[i].unk2 = ((o.unk4 >> 4) * n) >> 12;
+                strand->unk4[i].unk4 = ((o.unk8 >> 4) * n) >> 12;
             }
         }
-    } while (0);
+    }
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80070E48);
