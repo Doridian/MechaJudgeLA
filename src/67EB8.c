@@ -3364,17 +3364,15 @@ void func_8007E8D8(u8 *numbers, u8 unk8C, u8 unk90, u8 unk94, u8 arg4, u8 level,
 }
 
 /* What a password says, if it is one. */
-#ifdef NON_MATCHING
-/* differing words: us 239; register allocation and order */
 u8 func_8007EA78(void) {
     u8 numbers[10];
     u32 i;
     u32 j;
     u8 letter;
-    u8 valid;
-    u8 sum0;
-    u8 sum1;
-    u8 sum2;
+    s8 valid;
+    s8 sum0;
+    s8 sum1;
+    s8 sum2;
     u8 unk8C;
     u8 unk90;
     u8 unk94;
@@ -3392,48 +3390,52 @@ u8 func_8007EA78(void) {
 
     played4 = 0;
     valid = 0;
-    for (i = 0; i < 10; i++) {
-        letter = D_800A3948[i] + 'A';
-        if (i & 1) {
-            for (j = 0; j < 8; j++) {
-                if (letter == D_8009C1BC[j]) {
-                    numbers[i] = (j - i) & 7;
+    do {
+        for (i = 0; i < 10; i++) {
+            letter = D_800A3948[i] + 'A';
+            if (i & 1) {
+                for (j = 0; j < 8; j++) {
+                    if (letter == D_8009C1BC[j]) {
+                        numbers[i] = (j - i) & 7;
+                        break;
+                    }
+                }
+                if (j == 8) {
                     break;
                 }
-            }
-            if (j == 8) {
-                break;
-            }
-        } else {
-            for (j = 0; j < 16; j++) {
-                if (letter == D_8009C1AC[j]) {
-                    numbers[i] = (j - i) & 0xF;
+            } else {
+                for (j = 0; j < 16; j++) {
+                    if (letter == D_8009C1AC[j]) {
+                        numbers[i] = (j - i) & 0xF;
+                        break;
+                    }
+                }
+                if (j == 16) {
                     break;
                 }
-            }
-            if (j == 16) {
-                break;
             }
         }
-    }
-    if (i >= 10) {
+        if (i < 10) {
+            break;
+        }
         sum0 = numbers[0] & 3;
+        level = numbers[1] & 3;
         sum1 = (numbers[9] >> 1) & 3;
         sum2 = (numbers[2] & 3) | (numbers[8] & 0xC);
         unk8C = (numbers[1] >> 2) & 1;
         unk90 = numbers[5] & 1;
         unk94 = (numbers[7] >> 2) & 1;
-        level = (numbers[1] & 3) | ((numbers[3] & 3) << 2);
-        played0 = ((numbers[2] >> 2) & 3) | ((numbers[8] & 3) << 2);
+        level |= (numbers[3] & 3) << 2;
         played1 = numbers[4];
+        flag0 = (numbers[3] >> 2) & 1;
+        played0 = ((numbers[2] >> 2) & 3) | ((numbers[8] & 3) << 2);
         played2 = numbers[6];
         played3 = ((numbers[0] >> 2) & 3) | ((numbers[5] << 1) & 0xC);
         flag1 = numbers[7] & 1;
         flag2 = (numbers[7] >> 1) & 1;
         flag3 = numbers[9] & 1;
-        flag0 = (numbers[3] >> 2) & 1;
         if (played0 >= 10 && played1 >= 10 && played2 == 10 && played3 == 10) {
-            played4 = played0 - 20 + played1;
+            played4 = played0 + (played1 - 20);
             played1 = played0 = 10;
         }
         level = CLAMP(level, 0, 8);
@@ -3443,58 +3445,58 @@ u8 func_8007EA78(void) {
         played3 = CLAMP(played3, 0, 10);
         played4 = CLAMP(played4, 0, 10);
         sum = level + played0 + played1 + played2 + played3 + played4;
-        if (sum0 == (sum & 3)) {
-            sum = unk8C + sum + unk90 + unk94 + flag1 + flag2 + flag3 + flag0;
-            if (sum1 == (sum & 3) && sum2 == (sum & 0xF)) {
-                if (unk8C != 0) {
-                    D_8009FA94->unk8C = unk8C;
-                }
-                if (unk90 != 0) {
-                    D_8009FA94->unk90 = unk90;
-                    D_8009FA94->unk94 = unk94;
-                }
-                if (flag0 != 0) {
-                    D_8009F3C0 = flag0;
-                }
-                if (flag1 != 0) {
-                    D_8009F3C1 = flag1;
-                }
-                if (flag2 != 0) {
-                    D_8009F3C3 = flag2;
-                }
-                if (flag3 != 0) {
-                    D_8009F3C4 = flag3;
-                }
-                D_8009F458[0] = level;
-                D_8009F3F1 = level;
-                D_8009B4E4[D_8009B72C[0]].unk1F = played0;
-                D_8009B4E4[D_8009B72C[1]].unk1F = played1;
-                D_8009B4E4[D_8009B72C[2]].unk1F = played2;
-                D_8009B4E4[D_8009B72C[3]].unk1F = played3;
-                D_8009B4E4[D_8009B72C[4]].unk1F = played4;
-                D_8009B4E4[D_8009B72C[0]].unk20 = played0;
-                D_8009B4E4[D_8009B72C[1]].unk20 = played1;
-                D_8009B4E4[D_8009B72C[2]].unk20 = played2;
-                D_8009B4E4[D_8009B72C[3]].unk20 = played3;
-                D_8009B4E4[D_8009B72C[4]].unk20 = played4;
-                func_80077FFC();
-                if (D_8009FA94->unk5C == 1) {
-                    func_80077708();
-                } else {
-                    func_800776B8();
-                    D_8009F880 = D_8009F882 = CLAMP(D_8009F458[0], 0, 7);
-                    D_8009F881 = 0;
-                }
-                valid = 1;
-                func_8007A168();
-            }
+        if (sum0 != (sum & 3)) {
+            break;
         }
-    }
+        sum = sum + unk8C + unk90 + unk94 + flag1 + flag2 + flag3 + flag0;
+        if (sum1 != (sum & 3) || sum2 != (sum & 0xF)) {
+            break;
+        }
+        if (unk8C != 0) {
+            D_8009FA94->unk8C = unk8C;
+        }
+        if (unk90 != 0) {
+            D_8009FA94->unk90 = unk90;
+            D_8009FA94->unk94 = unk94;
+        }
+        if (flag0 != 0) {
+            D_8009F3C0 = flag0;
+        }
+        if (flag1 != 0) {
+            D_8009F3C1 = flag1;
+        }
+        if (flag2 != 0) {
+            D_8009F3C3 = flag2;
+        }
+        if (flag3 != 0) {
+            D_8009F3C4 = flag3;
+        }
+        D_8009F458[0] = level;
+        D_8009F3F1 = level;
+        D_8009B4E4[D_8009B72C[0]].unk1F = played0;
+        D_8009B4E4[D_8009B72C[1]].unk1F = played1;
+        D_8009B4E4[D_8009B72C[2]].unk1F = played2;
+        D_8009B4E4[D_8009B72C[3]].unk1F = played3;
+        D_8009B4E4[D_8009B72C[4]].unk1F = played4;
+        D_8009B4E4[D_8009B72C[0]].unk20 = played0;
+        D_8009B4E4[D_8009B72C[1]].unk20 = played1;
+        D_8009B4E4[D_8009B72C[2]].unk20 = played2;
+        D_8009B4E4[D_8009B72C[3]].unk20 = played3;
+        D_8009B4E4[D_8009B72C[4]].unk20 = played4;
+        func_80077FFC();
+        if (D_8009FA94->unk5C == 1) {
+            func_80077708();
+        } else {
+            func_800776B8();
+            D_8009F882 = CLAMP(D_8009F458[0], 0, 7);
+            D_8009F881 = 0;
+            D_8009F880 = D_8009F882;
+        }
+        func_8007A168();
+        valid = 1;
+    } while (0);
     return valid;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/67EB8", func_8007EA78);
-#endif
 
 void func_8007F02C(void) {
     func_8007E8D8(D_800A3938, D_8009FA94->unk8C, D_8009FA94->unk90, D_8009FA94->unk94, D_8009F3C0, D_8009F458[0],
