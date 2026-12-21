@@ -7,11 +7,21 @@
 #include "game/model.h"
 #include "5F2F0.h"
 
+/* What 550BC's handwritten func_800646BC makes of a point of the ground. */
+typedef struct UnkStruct_800646BC {
+    s32 unk0; /* where it is on the screen, x and y */
+    s16 unk4; /* its depth */
+    u8 unk6;
+    u8 unk7; /* where it is outside: flags (func_800648E8) */
+} UnkStruct_800646BC;
+SIZE_CHECK(UnkStruct_800646BC, 8);
+
 /* A vertex of a sphere's (UnkStruct_8006C84C), or what text0's
    func_8001047C makes of one in the same place. */
 typedef union UnkStruct_8009FA08 {
     SVECTOR in;
     UnkStruct_8001047C out;
+    UnkStruct_800646BC ground;
     s16 unk0[4]; /* in, by the axis (func_8006CAAC) */
 } UnkStruct_8009FA08;
 SIZE_CHECK(UnkStruct_8009FA08, 8);

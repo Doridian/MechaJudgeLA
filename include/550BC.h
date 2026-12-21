@@ -26,6 +26,9 @@ void func_80069580(u32 player, UnkStruct_80044610 *out);
 /* The ground's height at a place: 0, 1 or 2: from the lowest up; -1: the
    highest; -2: the lowest; -3: 0, as where there is none. */
 s32 func_80067684(UnkStruct_80044610 *pos, s32 which);
+/* Which way round three places on the screen are: 1, not towards us (the
+   GTE's NCLIP, handwritten). */
+s32 func_800648BC(s32 a, s32 b, s32 c);
 void func_800648E8(UnkStruct_8009FA08 *verts, u32 poly, UnkStruct_800648E8 *coords, u32 cell);
 void func_80065134(UnkStruct_8006429C *tile, UnkStruct_8009FA08 *verts, s32 z, s32 x, u32 first);
 void func_800654F8(u32 effect);
