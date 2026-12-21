@@ -1208,8 +1208,6 @@ void func_8004ED18(s32 arg1, s32 arg2, s32 arg3) {
     }
 }
 
-#ifdef NON_MATCHING
-/* 5 differing words (us 0, eu 5, de 5): obj and D_800A6F60's address in each other's registers (s2, s3) in eu and de; us matches since MUL_FIXED16's fix */
 void func_8004EDC8(UnkStruct_80047088 *obj) {
     UnkStruct_80044610 pos;
     UnkStruct_8002AD58 **cursor;
@@ -1224,10 +1222,17 @@ void func_8004EDC8(UnkStruct_80047088 *obj) {
     s32 k;
 
     func_8005A9C4(obj);
+#if VERSION_US
     size = 0x5C;
     if (obj->unkAC->unkC1 == 0) {
         size = 0xC;
     }
+#else
+    size = 0xC;
+    if (obj->unkAC->unkC1 == 1) {
+        size = 0x5C;
+    }
+#endif
     cursor = D_800A8F90.unk8;
     p = &(D_8009FA90 < D_8009F9C0 ? D_8009FA90++ : D_8009FA90)->tpage;
     p->code[0] = 0xE100069E;
@@ -1266,9 +1271,6 @@ void func_8004EDC8(UnkStruct_80047088 *obj) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/3D084", func_8004EDC8);
-#endif
 
 void func_8004EFD4(void) {
     D_8009F7B0 = NULL;
