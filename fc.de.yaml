@@ -66,7 +66,6 @@ segments:
       - [0x223C, .rodata, 41EA0]
       - [0x2358, .rodata, 48F14]
       - [0x2458, .rodata, 550BC]
-      - [0x24B0, rodata, 550BC_80011CB0]
       - [0x24C4, .rodata, 5A31C]
       - [0x2610, .rodata, 5CCC4]
       - [0x263C, rodata, 5F2F0]

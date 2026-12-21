@@ -33,6 +33,16 @@ SIZE_CHECK(UnkStruct_8009AFE8, 4);
 extern UnkStruct_8009AFE8 D_8009AFE8[0x47];
 extern u8 D_8009B1A4[0x70];
 
+/* func_80067914's: the line's ends and where it meets a wall, from the
+   cell's corner; and each wall it meets, where, which side and how high. */
+extern UnkStruct_800A2600 D_800A2600;
+extern UnkStruct_800A2600 D_800A2610;
+extern UnkStruct_800A2600 D_800A2620;
+extern u32 D_800A3260[8];
+extern s32 D_800A3280[8];
+extern UnkStruct_800A2600 D_800A32A0[8];
+extern s32 D_800A3300[8];
+
 extern u8 D_8009F37C[]; /* "P" (a literal of its own; in 48F14's .sdata as the objects are cut) */
 extern u8 D_800A2630[0x100]; /* the lights' texture, 16 by 16 */
 s16 D_8009F83C; /* what to add to the scrolling polygons' texture coordinates */
@@ -1441,7 +1451,323 @@ s32 func_80067684(UnkStruct_80044610 *pos, s32 which) {
     return 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/550BC", func_80067914);
+s32 func_80067914(UnkStruct_800A2600 *from, UnkStruct_800A2600 *to, UnkStruct_80044610 *out, s32 *height, s32 floors) {
+    s32 h0;
+    s32 z;
+    s32 c;
+    s32 cell;
+    u32 word;
+    s8 *points;
+    s32 index;
+    s32 vz;
+    s32 z0;
+    s32 b;
+    s32 side;
+    u8 *corners;
+    s32 type;
+    s32 low;
+    s32 vx;
+    s32 y0;
+    s32 x;
+    s32 d0;
+    s32 y1;
+    s32 dx;
+    s32 high;
+    s32 best;
+    s32 count;
+    s32 x0;
+    s32 oz;
+    s32 hit;
+    s32 ux;
+    s32 shape;
+    s32 d;
+    UnkStruct_800A2600 *place;
+    s32 dist;
+    UnkStruct_800A2600 *end;
+    s32 a;
+    s32 row;
+    UnkStruct_8006429C *tile;
+    s32 d1;
+    u32 *poly;
+    s32 h1;
+
+    z = from->unk0 + to->unk0;
+    x = from->unk4 + to->unk4;
+    z /= 2;
+    z0 = z >> 13;
+    x /= 2;
+    x0 = x >> 13;
+    index = D_8009F80C->unk24[(z >> 17) + D_8009F80C->unk4 * (x >> 17)];
+    row = x0 & 0xF;
+    index >>= 2;
+    cell = row * 16 + (z0 & 0xF);
+    index &= 0x3FFF;
+    hit = -1;
+    row += cell;
+    tile = D_8009F808[index];
+    cell = tile->unk3CC[cell];
+    z0 <<= 13;
+    poly = (u32 *) ((u8 *) tile->unk5D0 + (cell >> 4));
+    D_800A2600.unk0 = from->unk0 - z0;
+    x0 <<= 13;
+    D_800A2600.unk4 = from->unk4 - x0;
+    points = tile->unkC[row];
+    D_800A2600.unk8 = from->unk8;
+    D_800A2610.unk0 = to->unk0 - z0;
+    D_800A2610.unk4 = to->unk4 - x0;
+    count = cell & 0xF;
+    D_800A2610.unk8 = to->unk8;
+    for (; count > 0; count--) {
+        word = *poly++;
+        type = (word >> 15) & 0x7F;
+        if (type < 0x47) {
+            if (!floors) {
+                continue;
+            }
+            corners = D_8009AFE8[type].unk0;
+            a = points[corners[0]];
+            b = points[corners[1]];
+            c = points[corners[2]];
+            high = a;
+            low = a;
+            if (a < b) {
+                high = b;
+            } else if (b < a) {
+                low = b;
+            }
+            if (high < c) {
+                high = c;
+            } else if (c < low) {
+                low = c;
+            }
+            y0 = from->unk8 >> 8;
+            y1 = to->unk8 >> 8;
+            end = to;
+            if (y1 < y0) {
+                end = from;
+                SWAP(y0, y1);
+            }
+            if (high < y0 || y1 < low) {
+                continue;
+            }
+            d = a;
+            oz = 0;
+            dx = 0x20;
+            switch (D_8009B1A4[type] >> 3) {
+                case 0:
+                    ux = 0;
+                    vz = 0;
+                    vx = 0x20;
+                    break;
+                case 1:
+                    d = b;
+                    oz = 0x20;
+                    vz = 0x20;
+                    vx = 0;
+                    ux = -0x20;
+                    break;
+                case 2:
+                    ux = 0;
+                    vx = 0x20;
+                    vz = 0x20;
+                    break;
+                case 3:
+                case 4:
+                    vz = 0;
+                    ux = 0x20;
+                    vx = 0x20;
+                    break;
+            }
+            b -= a;
+            c -= a;
+            y0 = ux * b - c * vx;
+            shape = dx * vx - ux * vz;
+            high = c * vz - dx * b;
+            d0 = D_800A2600.unk4 * y0 + (D_800A2600.unk0 - oz) * high + (D_800A2600.unk8 - (d << 8)) * shape;
+            d1 = D_800A2610.unk4 * y0 + (D_800A2610.unk0 - oz) * high + (D_800A2610.unk8 - (d << 8)) * shape;
+            if ((d0 ^ d1) > 0) {
+                continue;
+            }
+            if (height != NULL) {
+                *height = end->unk8;
+            }
+            if (out != NULL) {
+                out->unk0 = end->unk4;
+                out->unk4 = end->unk8;
+                out->unk8 = end->unk0;
+            }
+            return (tile->unk370[(word >> 13) & 3] << 8) | 5;
+        }
+        side = D_8009B1A4[type];
+        shape = side >> 3;
+        side &= 7;
+        switch (side) {
+            case 1:
+                if (D_800A2600.unk4 > 0 && D_800A2610.unk4 > 0) {
+                    continue;
+                }
+                break;
+            case 2:
+                if (D_800A2600.unk0 > 0 && D_800A2610.unk0 > 0) {
+                    continue;
+                }
+                break;
+            case 3:
+                dist = D_800A2600.unk0 + D_800A2600.unk4 - 0x2000;
+                best = D_800A2610.unk0 + D_800A2610.unk4 - 0x2000;
+                dist ^= best;
+                if (best != 0 && dist >= 0) {
+                    continue;
+                }
+                break;
+            case 4:
+                dist = D_800A2600.unk0 - D_800A2600.unk4;
+                best = D_800A2610.unk0 - D_800A2610.unk4;
+                dist ^= best;
+                if (best != 0 && dist >= 0) {
+                    continue;
+                }
+                break;
+        }
+        corners = D_8009AFE8[type].unk0;
+        a = points[corners[0]];
+        b = points[corners[1]];
+        c = points[corners[2]];
+        d = points[corners[3]];
+        switch (side) {
+            case 1:
+                if (shape == 12) {
+                    d = c;
+                    c = b;
+                    b = a;
+                } else if (shape == 11) {
+                    d = c;
+                }
+                end = D_800A2600.unk4 != 0 ? &D_800A2610 : &D_800A2600;
+                dist = end->unk0;
+                break;
+            case 2:
+                if (shape == 10) {
+                    d = c;
+                    c = b;
+                    b = a;
+                } else if (shape == 9) {
+                    d = c;
+                }
+                end = D_800A2600.unk0 != 0 ? &D_800A2610 : &D_800A2600;
+                dist = end->unk4;
+                break;
+            case 3:
+                if (shape == 6) {
+                    d = c;
+                    c = b;
+                    b = a;
+                } else if (shape == 5) {
+                    d = b;
+                    b = c;
+                    c = d;
+                }
+                if (D_800A2600.unk0 == D_800A2610.unk0) {
+                    end = &D_800A2600;
+                } else {
+                    s32 dx;
+                    s32 u;
+                    s32 dz;
+                    s32 size;
+                    s32 t;
+                    s32 q;
+
+                    dz = D_800A2610.unk0 - D_800A2600.unk0;
+                    dx = D_800A2610.unk4 - D_800A2600.unk4;
+                    t = dx + dz;
+                    if (t == 0) {
+                        return 0;
+                    }
+                    u = D_800A2600.unk0 * dx;
+                    size = 0x2000;
+                    u = (u + (size - D_800A2600.unk4) * dz) / t;
+                    q = (D_800A2610.unk8 - D_800A2600.unk8) * (u - D_800A2600.unk0) / dz;
+                    D_800A2620.unk8 = D_800A2600.unk8 + q;
+                    D_800A2620.unk0 = u;
+                    size -= u;
+                    D_800A2620.unk4 = size;
+                    end = &D_800A2620;
+                }
+                dist = end->unk0;
+                break;
+            case 4:
+                if (shape == 8) {
+                    d = c;
+                    c = b;
+                    b = a;
+                } else if (shape == 7) {
+                    d = c;
+                }
+                if (D_800A2600.unk0 == D_800A2610.unk0) {
+                    end = &D_800A2600;
+                } else {
+                    s32 dx;
+                    s32 dz;
+                    s32 u;
+                    s32 t;
+                    s32 q;
+
+                    dz = D_800A2610.unk0 - D_800A2600.unk0;
+                    dx = D_800A2610.unk4 - D_800A2600.unk4;
+                    t = dx - dz;
+                    if (t == 0) {
+                        return 0;
+                    }
+                    u = D_800A2600.unk0 * dx - D_800A2600.unk4 * dz;
+                    u /= t;
+                    q = (D_800A2610.unk8 - D_800A2600.unk8) * (u - D_800A2600.unk0) / dz;
+                    D_800A2620.unk8 = D_800A2600.unk8 + q;
+                    D_800A2620.unk4 = u;
+                    D_800A2620.unk0 = u;
+                    end = &D_800A2620;
+                }
+                dist = end->unk0;
+                break;
+        }
+        h0 = (a << 8) + (((d - a) * dist) >> 5);
+        h1 = (b << 8) + (((c - b) * dist) >> 5);
+        if (h1 < h0) {
+            SWAP(h0, h1);
+        }
+        if (end->unk8 < h1 && h0 < end->unk8) {
+            hit++;
+            place = &D_800A32A0[hit];
+            *place = *end;
+            D_800A3260[hit] = word;
+            D_800A3280[hit] = side;
+            D_800A3300[hit] = h1;
+        }
+    }
+    if (hit < 0) {
+        return 0;
+    }
+    if (hit > 0) {
+        /* The nearest: best is what the last wall's test left (or nothing). */
+        for (count = hit; count >= 0; count--) {
+            dist = LENGTH2(D_800A32A0[count].unk0 - D_800A2600.unk0, D_800A32A0[count].unk4 - D_800A2600.unk4);
+            if (dist < best) {
+                best = dist;
+                hit = count;
+            }
+        }
+    }
+    if (height != NULL) {
+        *height = D_800A3300[hit];
+    }
+    if (out != NULL) {
+        UnkStruct_800A2600 *q = &D_800A32A0[hit];
+
+        out->unk0 = q->unk4 + x0;
+        out->unk4 = q->unk8;
+        out->unk8 = q->unk0 + z0;
+    }
+    return D_800A3280[hit] | (tile->unk370[(D_800A3260[hit] >> 13) & 3] << 8);
+}
 
 INCLUDE_ASM("asm/nonmatchings/550BC", func_800684AC);
 
