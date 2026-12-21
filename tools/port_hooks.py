@@ -26,9 +26,10 @@ def main():
             addr[parts[2]] = (int(parts[0], 16) & 0xFFFFFFFF, parts[1])
     for line in sys.stdin:
         symbol, name, flags = line.split()
-        if symbol not in addr:
-            sys.exit(f"port_hooks.py: no symbol {symbol} in {elf}")
-        print(f"{addr[symbol][0]:08x}", name, flags)
+        base, _, offset = symbol.partition("+")
+        if base not in addr:
+            sys.exit(f"port_hooks.py: no symbol {base} in {elf}")
+        print(f"{addr[base][0] + int(offset or '0', 16):08x}", name, flags)
     objects = []
     for line in (ROOT / f"objects.{version}.txt").read_text().splitlines():
         parts = line.split()

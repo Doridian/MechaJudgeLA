@@ -74,7 +74,7 @@ static const struct {
     /* the frame only */
     { PORT_T_SETDISPMASK, "SetDispMask", "SetDispMask", "RS" },
     { PORT_T_PUTDISPENV, "PutDispEnv", "PutDispEnv", "RS" },
-    { PORT_T_LOADIMAGE, "LoadImage", "LoadImage", "RS" },
+    { PORT_T_LOADIMAGE, "LoadImage", "LoadImage", "ES" },
     /* (its entry: psx_run's $PSX_RUN_RAM_AT, --digest-at's point too) */
     { PORT_T_DRAWOTAG, "DrawOTag", "DrawOTag", "ES" },
     /* the callbacks the game sets.  VSyncCallback's: EB18's (the clocks),
@@ -105,6 +105,10 @@ static const struct {
     { PORT_T_CARD_EVENT + 5, "HwCARD.ERROR", "func_8001F968", "I" },
     { PORT_T_CARD_EVENT + 6, "HwCARD.TIMOUT", "func_8001F818", "I" },
     { PORT_T_CARD_EVENT + 7, "HwCARD.NEW", "func_8001F784", "I" },
+    /* the pads' buffers (PadInitDirect's, EB18): LIBPAD fills them some time
+       after the vertical blank, as the pads answer */
+    { PORT_T_PAD + 0, "pad 1's buffer", "D_800A78F0", "B" },
+    { PORT_T_PAD + 1, "pad 2's buffer", "D_800A78F0+0x24", "B" },
     /* the clocks (port_clock) */
     { PORT_T_CLOCK, "clock", "D_8009FA2C", "C" },
     { PORT_T_GAME_CLOCK, "game clock", "D_8009FA60", "C" },
@@ -195,7 +199,7 @@ static int gpu_call(int call, uint32_t *value) {
         char kind;
     } hook[] = {
         [LIBGPU_T_DRAWSYNC] = { PORT_T_DRAWSYNC, 'R' },     [LIBGPU_T_SETDISPMASK] = { PORT_T_SETDISPMASK, 'R' },
-        [LIBGPU_T_PUTDISPENV] = { PORT_T_PUTDISPENV, 'R' }, [LIBGPU_T_LOADIMAGE] = { PORT_T_LOADIMAGE, 'R' },
+        [LIBGPU_T_PUTDISPENV] = { PORT_T_PUTDISPENV, 'R' }, [LIBGPU_T_LOADIMAGE] = { PORT_T_LOADIMAGE, 'E' },
         [LIBGPU_T_DRAWOTAG] = { PORT_T_DRAWOTAG, 'E' },
     };
     return port_timing_call(hook[call].hook, hook[call].kind, -1, value);

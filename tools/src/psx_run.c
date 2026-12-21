@@ -52,10 +52,12 @@
  *   FRAME E NAME A0 A1     FRAME R NAME V0 RA
  * (FRAME the frame being run, from 1; the registers in decimal, RA the
  * return address in hex), and for
- * flag I (a callback, from anywhere) FRAME I NAME A0 A1 N and at its return
+ * flag I (a callback, from anywhere but the game's own code) FRAME I NAME A0 A1 N and at its return
  * FRAME O NAME (what it calls comes between the two), for flag M (what
  * a call wrote) after its R, FRAME M NAME N W... (the A1 words at A0;
  * flag @RxW: the W words at register R's address).  ADDR is a variable's for
+ * flag B (a buffer an interrupt fills): when its word has changed, FRAME I
+ * NAME WORD 0 N and FRAME O NAME, as a callback's;
  * flag C (a clock the game polls): each load of its word by the callers'
  * code is a line FRAME L NAME VALUE PC N and each store FRAME W NAME VALUE
  * PC N, N the times in a row the same instruction met the same value with
@@ -532,6 +534,11 @@ static struct {
     uint32_t value, pc;
 } poll_last;
 static int nclocks;
+static struct {
+    int hook;
+    uint32_t last;
+} buffers[8];
+static int nbuffers;
 
 static void poll_flush(void) {
     if (poll_last.n)
@@ -604,8 +611,28 @@ static void trace_softcall_end(uint32_t pc, const unsigned int *gpr) {
         }
 }
 
+/* the variables of flag B: what the interrupts have written there, once the
+   main line goes on, as a callback of its own with two words */
+static void trace_buffers(void) {
+    if (in_callback)
+        return;
+    for (int i = 0; i < nbuffers; i++) {
+        struct hook *h = &hooks[buffers[i].hook];
+        uint32_t w;
+        memcpy(&w, trace_ram + (h->addr & 0x1FFFFC), 4);
+        if (w == buffers[i].last)
+            continue;
+        buffers[i].last = w;
+        poll_flush();
+        fprintf(trace, "%u I %s %u 0 %u\n%u O %s\n", trace_frame, h->name, w, fn_steps, trace_frame, h->name);
+        traced();
+    }
+}
+
 static void trace_hook(unsigned int pc, unsigned int cycle, const unsigned int *gpr) {
     (void)cycle;
+    if (nbuffers)
+        trace_buffers();
     if (nsoftcalls)
         trace_softcall_end(pc, gpr);
     if (nfns)
@@ -649,7 +676,9 @@ static void trace_hook(unsigned int pc, unsigned int cycle, const unsigned int *
     for (int h = 0; h < nhooks; h++) {
         if (hooks[h].addr != pc || hooks[h].clock)
             continue;
-        if (hooks[h].intr) { /* a callback: called from anywhere (an interrupt) */
+        if (hooks[h].intr && ours) /* (the game calls it itself: no interrupt) */
+            continue;
+        if (hooks[h].intr) { /* a callback: called by the library (an interrupt) */
             poll_flush();
             fprintf(trace, "%u I %s %u %u %u\n", trace_frame, hooks[h].name, gpr[4], gpr[5], fn_steps);
             in_callback++;
@@ -704,7 +733,8 @@ static void mdec_block(unsigned cmd, const uint16_t *rl, int n, void *image) {
    also the W words at the address in register R (4-7: $a0-$a3), when it
    isn't 0, at the return; I: the
    entry from anywhere, a callback, and its return; C: a variable's loads
-   and stores), and a line `callers LO HI`: E, R and M
+   and stores; B: a variable's word when it has changed, as an I and an O),
+   and a line `callers LO HI`: E, R and M
    only for the calls from code in [LO, HI) (the game's, not the
    libraries' own) */
 static void read_hooks(const char *path) {
@@ -744,6 +774,11 @@ static void read_hooks(const char *path) {
             h->ret = 1;
         if (h->clock)
             nclocks++;
+        else if (strchr(flags, 'B')) {
+            if (nbuffers == (int)(sizeof buffers / sizeof buffers[0]))
+                die("%s: too many buffers", path);
+            buffers[nbuffers++].hook = nhooks - 1;
+        }
         else
             map_set(addr);
     }
