@@ -1804,13 +1804,13 @@ void func_80037064(UnkStruct_80037708 *obj, UnkStruct_8003AA94 *arg1, s32 arg2) 
     func_800193F8(&obj->unk0.unk78, &obj->unk0.unk28.unk4.unk0);
 }
 
-#ifdef NON_MATCHING
 void func_800371FC(UnkStruct_80037708 *obj, s32 dt) {
     UnkStruct_80044610 hit;
     UnkStruct_80044610 d;
     UnkStruct_8002AD58 *actor;
     s32 radius;
     s32 twice;
+    s32 v;
     s32 i;
     s32 y;
     u8 side;
@@ -1832,21 +1832,40 @@ void func_800371FC(UnkStruct_80037708 *obj, s32 dt) {
                 d.unk4 = actor->unk28.unk34.unk4 - obj->unk0.unk28.unk4.unk24.unk4;
                 d.unk8 = actor->unk28.unk34.unk8 - obj->unk0.unk28.unk4.unk24.unk8;
                 if (ABS(d.unk0) <= 0xFFFF && ABS(d.unk4) <= 0xFFFF && ABS(d.unk8) <= 0xFFFF) {
-                    s32 dist = (((d.unk0 >> 4) * (d.unk0 >> 4)) >> 12) + (((d.unk4 >> 4) * (d.unk4 >> 4)) >> 12) +
-                               (((d.unk8 >> 4) * (d.unk8 >> 4)) >> 12);
-                    s32 r = (s16) actor->unk28.unk46;
+                    s32 x;
+                    s32 yy;
+                    s32 z;
+                    s32 r;
+                    s32 t;
+                    s32 reach;
 
-                    if (dist < radius + (((r + twice) * r) >> 12)) {
-                    obj->unkC4 = 300;
-                    obj->unkD2 = 0;
-                    obj->unkA0.unk0 = 0;
-                    obj->unkA0.unk4 = -0x8000;
-                    obj->unkA0.unk8 = 0;
-                    obj->unkB8 = 0x8000;
-                    obj->unkD1 = 0;
-                    obj->unkD0 &= ~1;
-                    obj->unkD0 |= 2;
-                    func_8003BC0C(&obj->unk0);
+                    t = d.unk0 >> 4;
+                    x = t * t;
+                    t = d.unk4 >> 4;
+                    yy = t * t;
+                    t = d.unk8 >> 4;
+                    z = t * t;
+                    r = (s16) actor->unk28.unk46;
+                    t = r + twice;
+                    reach = t * r;
+                    r = x >> 12;
+                    t = yy >> 12;
+                    r += t;
+                    t = z >> 12;
+                    r += t;
+                    t = reach >> 12;
+                    t = radius - -t; /* fake: radius + t adds them the other way round */
+                    if (r < t) {
+                        obj->unkC4 = 300;
+                        obj->unkD2 = 0;
+                        obj->unkA0.unk0 = 0;
+                        obj->unkA0.unk4 = -0x8000;
+                        obj->unkA0.unk8 = 0;
+                        obj->unkB8 = 0x8000;
+                        obj->unkD1 = 0;
+                        obj->unkD0 &= ~1;
+                        obj->unkD0 |= 2;
+                        func_8003BC0C(&obj->unk0);
                     }
                 }
             }
@@ -1857,9 +1876,9 @@ void func_800371FC(UnkStruct_80037708 *obj, s32 dt) {
             obj->unkD1 += dt;
             func_800188D0(obj->unkD1 << 4, 0, 0, &obj->unk0.unk28.unk4.unk0);
         }
-        y = func_80066F78(&obj->unk0.unk28.unk4.unk24, 0, 0, 0);
-        y += obj->unk0.unk28.unk40;
-        if (y >= obj->unk0.unk28.unk4.unk24.unk4) {
+        y = obj->unk0.unk28.unk40 + func_80066F78(&obj->unk0.unk28.unk4.unk24, 0, 0, 0);
+        v = obj->unk0.unk28.unk4.unk24.unk4;
+        if (y >= v) {
             if (ABS(obj->unkA0.unk4) < 0x1800 && ABS(obj->unkA0.unk0) < 0x1800 && ABS(obj->unkA0.unk8) < 0x1800) {
                 obj->unkA0.unk0 = 0;
                 obj->unkA0.unk4 = 0;
@@ -1871,32 +1890,32 @@ void func_800371FC(UnkStruct_80037708 *obj, s32 dt) {
             }
             obj->unk0.unk28.unk4.unk24.unk4 = y;
             {
-                s32 v = obj->unkA0.unk4;
+                s32 w = obj->unkA0.unk4;
 
-                if (v != 0) {
-                    v = v * 5 / 8;
-                    obj->unkA0.unk4 = -v;
+                if (w != 0) {
+                    w = w * 5 / 8;
+                    obj->unkA0.unk4 = -w;
                 }
             }
             {
-                s32 v = obj->unkA0.unk0;
+                s32 w = obj->unkA0.unk0;
 
-                if (v != 0) {
-                    v = v * 7 / 8;
-                    obj->unkA0.unk0 = v;
+                if (w != 0) {
+                    w = w * 7 / 8;
+                    obj->unkA0.unk0 = w;
                 }
             }
             {
-                s32 v = obj->unkA0.unk8;
+                s32 w = obj->unkA0.unk8;
 
-                if (v != 0) {
-                    v = v * 7 / 8;
-                    obj->unkA0.unk8 = v;
+                if (w != 0) {
+                    w = w * 7 / 8;
+                    obj->unkA0.unk8 = w;
                 }
             }
         } else {
             s32 pull = obj->unkB8 * dt / 300;
-            s32 v = obj->unkA0.unk4;
+            v = obj->unkA0.unk4;
             if (v > 0 && v < pull) {
                 obj->unkA0.unk4 = 0;
             } else {
@@ -1920,9 +1939,6 @@ void func_800371FC(UnkStruct_80037708 *obj, s32 dt) {
         obj->unk0.unk1C = -1;
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/228E4", func_800371FC);
-#endif
 
 s32 func_80037708(s32 msg, UnkStruct_80037708 *obj, uintptr_t arg2, s32 arg3) {
     UnkStruct_8002AD58 *other;
