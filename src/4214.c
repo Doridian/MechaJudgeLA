@@ -1235,8 +1235,12 @@ void func_80018860(UnkStruct_8009AA38 *m, UnkStruct_8009AA38 *out) {
     t->unk8 = -t->unk8;
 }
 
-#ifdef NON_MATCHING
-/* 286 differing words (us 286, eu 286, de 286): an extra saved register (s3) and the stack frame 8 bytes larger, so every slot moves */
+/* A matrix's row r's word c, through an array of s32[3]: the first of each
+   row then isn't a field to the compiler, and a store to it may change
+   what the locals' addresses point at (func_800188D0's sines are read again
+   after it). */
+#define ELT(m, r, c) (((s32 (*)[3]) (m))[r][c])
+
 void func_800188D0(s32 rx, s32 ry, s32 rz, UnkStruct_800188D0 *m) {
     s32 sy;
     s32 cy;
@@ -1253,127 +1257,108 @@ void func_800188D0(s32 rx, s32 ry, s32 rz, UnkStruct_800188D0 *m) {
 
     if (rz == 0) {
         if (ry == 0) {
-            m->unk0[1].unk4 = 0x10000;
-            m->unk0[2].unk4 = 0;
-            m->unk0[1].unk8 = 0;
-            m->unk0[1].unk0 = 0;
-            m->unk0[0].unk4 = 0;
+            ELT(m, 1, 1) = 0x10000;
+            ELT(m, 0, 1) = ELT(m, 1, 0) = ELT(m, 1, 2) = ELT(m, 2, 1) = 0;
             if (rx != 0) {
                 func_8001846C(rx, &sy, &cy);
-                sxcy = cy;
-                m->unk0[0].unk0 = sxcy;
-                m->unk0[2].unk8 = sxcy;
-                m->unk0[2].unk0 = sy;
-                m->unk0[0].unk8 = -sy;
+                ELT(m, 2, 2) = ELT(m, 0, 0) = cy;
+                ELT(m, 2, 0) = sy;
+                ELT(m, 0, 2) = -sy;
             } else {
-                m->unk0[2].unk8 = 0x10000;
-                m->unk0[0].unk0 = 0x10000;
-                m->unk0[2].unk0 = 0;
-                m->unk0[0].unk8 = 0;
+                ELT(m, 0, 0) = ELT(m, 2, 2) = 0x10000;
+                ELT(m, 0, 2) = ELT(m, 2, 0) = 0;
             }
         } else {
             func_8001846C(ry, &sx, &cx);
             if (rx == 0) {
-                m->unk0[0].unk0 = 0x10000;
-                m->unk0[2].unk0 = 0;
-                m->unk0[1].unk0 = 0;
-                m->unk0[0].unk8 = 0;
-                m->unk0[0].unk4 = 0;
-                m->unk0[1].unk8 = sx;
-                m->unk0[1].unk4 = cx;
-                m->unk0[2].unk8 = cx;
-                m->unk0[2].unk4 = -sx;
+                ELT(m, 0, 0) = 0x10000;
+                ELT(m, 0, 1) = ELT(m, 0, 2) = ELT(m, 1, 0) = ELT(m, 2, 0) = 0;
+                ELT(m, 1, 1) = ELT(m, 2, 2) = cx;
+                ELT(m, 1, 2) = sx;
+                ELT(m, 2, 1) = -sx;
             } else {
                 func_8001846C(rx, &sy, &cy);
-                m->unk0[0].unk0 = cy;
-                m->unk0[0].unk4 = 0;
-                m->unk0[0].unk8 = -sy;
-                m->unk0[1].unk4 = cx;
-                m->unk0[2].unk4 = -sx;
+                ELT(m, 0, 0) = cy;
+                ELT(m, 0, 1) = 0;
+                ELT(m, 0, 2) = -sy;
+                ELT(m, 1, 1) = cx;
+                ELT(m, 2, 1) = -sx;
                 sx >>= 2;
                 cx >>= 2;
                 sy >>= 2;
                 cy >>= 2;
-                m->unk0[1].unk0 = (sx * sy) >> 12;
-                m->unk0[1].unk8 = (sx * cy) >> 12;
-                m->unk0[2].unk0 = (cx * sy) >> 12;
-                m->unk0[2].unk8 = (cx * cy) >> 12;
+                ELT(m, 1, 0) = (sx * sy) >> 12;
+                ELT(m, 1, 2) = (sx * cy) >> 12;
+                ELT(m, 2, 0) = (cx * sy) >> 12;
+                ELT(m, 2, 2) = (cx * cy) >> 12;
             }
         }
     } else {
         func_8001846C(rz, &sz, &cz);
         if (ry == 0) {
             if (rx == 0) {
-                m->unk0[2].unk0 = 0;
-                m->unk0[0].unk0 = cz;
-                m->unk0[2].unk8 = 0x10000;
-                m->unk0[2].unk4 = 0;
-                m->unk0[1].unk8 = 0;
-                m->unk0[0].unk8 = 0;
-                m->unk0[1].unk4 = cz;
-                m->unk0[0].unk4 = sz;
-                m->unk0[1].unk0 = -sz;
-            } else {
+ELT(m, 2, 0) = 0;
+                ELT(m, 1, 1) = ELT(m, 0, 0) = cz;
+                ELT(m, 2, 2) = 0x10000;
+                ELT(m, 0, 2) = ELT(m, 1, 2) = ELT(m, 2, 1) = 0;
+                ELT(m, 0, 1) = sz;
+                ELT(m, 1, 0) = -sz;
+                           } else {
                 func_8001846C(rx, &sy, &cy);
-                m->unk0[2].unk0 = sy;
-                m->unk0[0].unk4 = sz;
-                m->unk0[1].unk4 = cz;
-                m->unk0[2].unk4 = 0;
-                m->unk0[2].unk8 = cy;
+                ELT(m, 2, 0) = sy;
+                ELT(m, 2, 1) = 0;
+                ELT(m, 2, 2) = cy;
+                ELT(m, 0, 1) = sz;
+                ELT(m, 1, 1) = cz;
                 sz >>= 2;
                 cz >>= 2;
                 sy >>= 2;
                 cy >>= 2;
-                m->unk0[0].unk0 = (cz * cy) >> 12;
-                m->unk0[0].unk8 = -(cz * sy) >> 12;
-                m->unk0[1].unk0 = -(sz * cy) >> 12;
-                m->unk0[1].unk8 = (sz * sy) >> 12;
+                ELT(m, 0, 0) = (cz * cy) >> 12;
+                ELT(m, 0, 2) = -(cz * sy) >> 12;
+                ELT(m, 1, 0) = -(sz * cy) >> 12;
+                ELT(m, 1, 2) = (sz * sy) >> 12;
             }
         } else {
             func_8001846C(ry, &sx, &cx);
             if (rx == 0) {
-                m->unk0[0].unk0 = cz;
-                m->unk0[1].unk0 = -sz;
-                m->unk0[2].unk0 = 0;
-                m->unk0[2].unk4 = -sx;
-                m->unk0[2].unk8 = cx;
+                ELT(m, 2, 0) = 0;
+                ELT(m, 2, 1) = -sx;
+                ELT(m, 2, 2) = cx;
+                ELT(m, 0, 0) = cz;
+                ELT(m, 1, 0) = -sz;
                 sz >>= 2;
                 cz >>= 2;
                 sx >>= 2;
                 cx >>= 2;
-                m->unk0[0].unk4 = (sz * cx) >> 12;
-                m->unk0[0].unk8 = (sz * sx) >> 12;
-                m->unk0[1].unk4 = (cz * cx) >> 12;
-                m->unk0[1].unk8 = (cz * sx) >> 12;
+                ELT(m, 0, 1) = (sz * cx) >> 12;
+                ELT(m, 0, 2) = (sz * sx) >> 12;
+                ELT(m, 1, 1) = (cz * cx) >> 12;
+                ELT(m, 1, 2) = (cz * sx) >> 12;
             } else {
                 func_8001846C(rx, &sy, &cy);
-                m->unk0[2].unk4 = -sx;
+                ELT(m, 2, 1) = -sx;
                 sz >>= 2;
-                sx >>= 2;
-                sxsy = (sz * sx) >> 14;
                 cz >>= 2;
-                cy >>= 2;
-                sy >>= 2;
+                sx >>= 2;
                 cx >>= 2;
+                sy >>= 2;
+                cy >>= 2;
+                sxsy = (sz * sx) >> 14;
+                ELT(m, 0, 0) = (cz * cy + sxsy * sy) >> 12;
+                ELT(m, 0, 1) = (sz * cx) >> 12;
+                ELT(m, 0, 2) = (sxsy * cy - cz * sy) >> 12;
                 sxcy = (sx * cz) >> 14;
-                m->unk0[0].unk0 = (cz * cy + sxsy * sy) >> 12;
-                m->unk0[0].unk4 = (sz * cx) >> 12;
-                m->unk0[0].unk8 = (sxsy * cy - cz * sy) >> 12;
-                m->unk0[1].unk4 = (cz * cx) >> 12;
-                m->unk0[2].unk0 = (cx * sy) >> 12;
-                m->unk0[2].unk8 = (cx * cy) >> 12;
-                m->unk0[1].unk0 = (sxcy * sy - sz * cy) >> 12;
-                m->unk0[1].unk8 = (sz * sy + sxcy * cy) >> 12;
+                ELT(m, 1, 0) = (sxcy * sy - sz * cy) >> 12;
+                ELT(m, 1, 1) = (cz * cx) >> 12;
+                ELT(m, 1, 2) = (sz * sy + sxcy * cy) >> 12;
+                ELT(m, 2, 0) = (cx * sy) >> 12;
+                ELT(m, 2, 2) = (cx * cy) >> 12;
             }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/4214", func_800188D0);
-#endif
 
-#ifdef NON_MATCHING
-/* 293 differing words (us 293, eu 293, de 293): as func_800188D0's, an extra saved register and a larger frame */
 void func_80018DC0(s32 rx, s32 ry, s32 rz, UnkStruct_800188D0 *m) {
     s32 sy;
     s32 cy;
@@ -1382,7 +1367,7 @@ void func_80018DC0(s32 rx, s32 ry, s32 rz, UnkStruct_800188D0 *m) {
     s32 sz;
     s32 cz;
     s32 sxsy;
-    s32 sxcy;
+    s32 sycx;
 
     rz &= 0xFFF;
     ry &= 0xFFF;
@@ -1390,123 +1375,107 @@ void func_80018DC0(s32 rx, s32 ry, s32 rz, UnkStruct_800188D0 *m) {
 
     if (rz == 0) {
         if (ry == 0) {
-            m->unk0[1].unk4 = 0x10000;
-            m->unk0[2].unk4 = 0;
-            m->unk0[1].unk8 = 0;
-            m->unk0[1].unk0 = 0;
-            m->unk0[0].unk4 = 0;
+            ELT(m, 1, 1) = 0x10000;
+            ELT(m, 0, 1) = ELT(m, 1, 0) = ELT(m, 1, 2) = ELT(m, 2, 1) = 0;
             if (rx != 0) {
                 func_8001846C(rx, &sy, &cy);
-                sxcy = cy;
-                m->unk0[0].unk0 = sxcy;
-                m->unk0[2].unk8 = sxcy;
-                m->unk0[2].unk0 = sy;
-                m->unk0[0].unk8 = -sy;
+                ELT(m, 2, 2) = ELT(m, 0, 0) = cy;
+                ELT(m, 2, 0) = sy;
+                ELT(m, 0, 2) = -sy;
             } else {
-                m->unk0[2].unk8 = 0x10000;
-                m->unk0[0].unk0 = 0x10000;
-                m->unk0[2].unk0 = 0;
-                m->unk0[0].unk8 = 0;
+                ELT(m, 0, 0) = ELT(m, 2, 2) = 0x10000;
+                ELT(m, 0, 2) = ELT(m, 2, 0) = 0;
             }
         } else {
             func_8001846C(ry, &sx, &cx);
             if (rx == 0) {
-                m->unk0[0].unk0 = 0x10000;
-                m->unk0[2].unk0 = 0;
-                m->unk0[1].unk0 = 0;
-                m->unk0[0].unk8 = 0;
-                m->unk0[0].unk4 = 0;
-                m->unk0[1].unk8 = sx;
-                m->unk0[1].unk4 = cx;
-                m->unk0[2].unk8 = cx;
+                ELT(m, 0, 0) = 0x10000;
+                ELT(m, 0, 1) = ELT(m, 0, 2) = ELT(m, 1, 0) = ELT(m, 2, 0) = 0;
+                ELT(m, 1, 1) = ELT(m, 2, 2) = cx;
+                ELT(m, 1, 2) = sx;
+                ELT(m, 2, 1) = -sx;
             } else {
                 func_8001846C(rx, &sy, &cy);
-                m->unk0[0].unk0 = cy;
-                m->unk0[0].unk4 = 0;
-                m->unk0[0].unk8 = -sy;
-                m->unk0[1].unk4 = cx;
-                m->unk0[2].unk4 = -sx;
+                ELT(m, 0, 0) = cy;
+                ELT(m, 0, 1) = 0;
+                ELT(m, 0, 2) = -sy;
+                ELT(m, 1, 1) = cx;
+                ELT(m, 2, 1) = -sx;
                 sx >>= 2;
                 cx >>= 2;
                 sy >>= 2;
                 cy >>= 2;
-                m->unk0[1].unk0 = (sx * sy) >> 12;
-                m->unk0[1].unk8 = (sx * cy) >> 12;
-                m->unk0[2].unk0 = (cx * sy) >> 12;
-                m->unk0[2].unk8 = (cx * cy) >> 12;
+                ELT(m, 1, 0) = (sx * sy) >> 12;
+                ELT(m, 1, 2) = (sx * cy) >> 12;
+                ELT(m, 2, 0) = (cx * sy) >> 12;
+                ELT(m, 2, 2) = (cx * cy) >> 12;
             }
         }
     } else {
         func_8001846C(rz, &sz, &cz);
         if (ry == 0) {
             if (rx == 0) {
-                m->unk0[2].unk0 = 0;
-                m->unk0[0].unk0 = cz;
-                m->unk0[2].unk8 = 0x10000;
-                m->unk0[2].unk4 = 0;
-                m->unk0[1].unk8 = 0;
-                m->unk0[0].unk8 = 0;
-                m->unk0[1].unk4 = cz;
-                m->unk0[0].unk4 = sz;
-                m->unk0[1].unk0 = -sz;
-            } else {
+ELT(m, 2, 0) = 0;
+                ELT(m, 1, 1) = ELT(m, 0, 0) = cz;
+                ELT(m, 2, 2) = 0x10000;
+                ELT(m, 0, 2) = ELT(m, 1, 2) = ELT(m, 2, 1) = 0;
+                ELT(m, 0, 1) = sz;
+                ELT(m, 1, 0) = -sz;
+                           } else {
                 func_8001846C(rx, &sy, &cy);
-                m->unk0[0].unk8 = -sy;
-                m->unk0[1].unk0 = -sz;
-                m->unk0[1].unk4 = cz;
-                m->unk0[1].unk8 = 0;
-                m->unk0[2].unk8 = cy;
+                ELT(m, 1, 0) = -sz;
+                ELT(m, 1, 1) = cz;
+                ELT(m, 1, 2) = 0;
+                ELT(m, 0, 2) = -sy;
+                ELT(m, 2, 2) = cy;
                 sz >>= 2;
                 cz >>= 2;
                 sy >>= 2;
                 cy >>= 2;
-                m->unk0[0].unk0 = (cz * cy) >> 12;
-                m->unk0[0].unk4 = (sz * cy) >> 12;
-                m->unk0[2].unk0 = (cz * sy) >> 12;
-                m->unk0[2].unk4 = (sz * sy) >> 12;
+                ELT(m, 0, 0) = (cz * cy) >> 12;
+                ELT(m, 0, 1) = (cy * sz) >> 12;
+                ELT(m, 2, 0) = (cz * sy) >> 12;
+                ELT(m, 2, 1) = (sz * sy) >> 12;
             }
         } else {
             func_8001846C(ry, &sx, &cx);
             if (rx == 0) {
-                m->unk0[0].unk0 = cz;
-                m->unk0[0].unk4 = sz;
-                m->unk0[0].unk8 = 0;
-                m->unk0[1].unk8 = sx;
-                m->unk0[2].unk8 = cx;
+                ELT(m, 0, 0) = cz;
+                ELT(m, 0, 1) = sz;
+                ELT(m, 0, 2) = 0;
+                ELT(m, 1, 2) = sx;
+                ELT(m, 2, 2) = cx;
                 sz >>= 2;
                 cz >>= 2;
                 sx >>= 2;
                 cx >>= 2;
-                m->unk0[1].unk0 = -(sz * cx) >> 12;
-                m->unk0[1].unk4 = (cz * cx) >> 12;
-                m->unk0[2].unk0 = (sz * sx) >> 12;
-                m->unk0[2].unk4 = -(cz * sx) >> 12;
+                ELT(m, 1, 0) = -(cx * sz) >> 12;
+                ELT(m, 1, 1) = (cx * cz) >> 12;
+                ELT(m, 2, 0) = (sx * sz) >> 12;
+                ELT(m, 2, 1) = -(cz * sx) >> 12;
             } else {
                 func_8001846C(rx, &sy, &cy);
-                m->unk0[0].unk8 = -sy;
+                ELT(m, 0, 2) = -sy;
                 sz >>= 2;
-                sx >>= 2;
                 cz >>= 2;
-                cy >>= 2;
-                sy >>= 2;
+                sx >>= 2;
                 cx >>= 2;
+                sy >>= 2;
+                cy >>= 2;
+                ELT(m, 0, 0) = (cz * cy) >> 12;
+                ELT(m, 0, 1) = (cy * sz) >> 12;
                 sxsy = (sx * sy) >> 14;
-                sxcy = (cx * sy) >> 14;
-                m->unk0[0].unk0 = (cz * cy) >> 12;
-                m->unk0[0].unk4 = (sz * cy) >> 12;
-                m->unk0[1].unk0 = (cz * sxsy - sz * cx) >> 12;
-                m->unk0[1].unk4 = (sz * sxsy + cz * cx) >> 12;
-                m->unk0[1].unk8 = (sx * cy) >> 12;
-                m->unk0[2].unk0 = (sz * sx + cz * sxcy) >> 12;
-                m->unk0[2].unk4 = (sz * sxcy - cz * sx) >> 12;
-                m->unk0[2].unk8 = (cx * cy) >> 12;
+                ELT(m, 1, 0) = (cz * sxsy - cx * sz) >> 12;
+                ELT(m, 1, 1) = (cx * cz + sz * sxsy) >> 12;
+                ELT(m, 1, 2) = (cy * sx) >> 12;
+                sycx = (cx * sy) >> 14;
+                ELT(m, 2, 0) = (sx * sz + sycx * cz) >> 12;
+                ELT(m, 2, 1) = (sycx * sz - cz * sx) >> 12;
+                ELT(m, 2, 2) = (cx * cy) >> 12;
             }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/4214", func_80018DC0);
-#endif
 
 void func_800192AC(UnkStruct_80044610 *a, UnkStruct_80044610 *b, UnkStruct_800188D0 *m) {
     func_80010974(a, b, &m->unk0[0]);
