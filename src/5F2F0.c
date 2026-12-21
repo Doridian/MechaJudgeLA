@@ -609,12 +609,13 @@ void func_80070710(UnkStruct_80073590 *end) {
     func_800181D4(end);
 }
 
-/* us calls func_80019668 for the scatter, eu and de func_800196C4 (seven
- calls; the player's pick is func_80019668 in all three). */
+/* us calls func_80019668 for the scatter, eu and de func_800196C4: seven
+   calls in func_80070730 (the player's pick is func_80019668 in all three)
+   and func_80070E48's three. */
 #if VERSION_US
-#define FUNC_80070730_CALLEE func_80019668
+#define ARC_RANDOM func_80019668
 #else
-#define FUNC_80070730_CALLEE func_800196C4
+#define ARC_RANDOM func_800196C4
 #endif
 
 /* Where an arc's end is (out): its place, or its model's point, moved by
@@ -680,13 +681,13 @@ s16 func_80070730(UnkStruct_8007377C *arc, UnkStruct_80073590 *end, UnkStruct_80
         d = r;
         if (d != 0) {
             if (end->unk18 & 9) {
-                d = (u32) ((FUNC_80070730_CALLEE() & 0xFFF) * d) >> 12;
-                func_8001846C(FUNC_80070730_CALLEE() & 0xFFF, &v.vx, &v.vz);
+                d = (u32) ((ARC_RANDOM() & 0xFFF) * d) >> 12;
+                func_8001846C(ARC_RANDOM() & 0xFFF, &v.vx, &v.vz);
                 v.vy = 0;
                 if ((end->unk18 & 8) && arg3 != NULL) {
                     out->unk0 = arg3->unk0;
                     out->unk8 = arg3->unk8;
-                    out->unk4 = func_80067684(arg3, (FUNC_80070730_CALLEE() & 1) ? -1 : -2);
+                    out->unk4 = func_80067684(arg3, (ARC_RANDOM() & 1) ? -1 : -2);
                     if (end->unk0 != NULL && (arc->unkE & 8)) {
                         out->unk0 -= arc->unk4->unk0->unk4.unk24.unk0;
                         out->unk4 -= arc->unk4->unk0->unk4.unk24.unk4;
@@ -704,7 +705,7 @@ s16 func_80070730(UnkStruct_8007377C *arc, UnkStruct_80073590 *end, UnkStruct_80
                         v.vx += pos->unk0;
                         v.vy += pos->unk4;
                         v.vz += pos->unk8;
-                        v.vy = func_80067684((UnkStruct_80044610 *) &v, (FUNC_80070730_CALLEE() & 1) ? -1 : -2);
+                        v.vy = func_80067684((UnkStruct_80044610 *) &v, (ARC_RANDOM() & 1) ? -1 : -2);
                         out->unk0 = v.vx - arc->unk4->unk0->unk4.unk24.unk0;
                         out->unk4 = v.vy - arc->unk4->unk0->unk4.unk24.unk4;
                         out->unk8 = v.vz - arc->unk4->unk0->unk4.unk24.unk8;
@@ -713,12 +714,12 @@ s16 func_80070730(UnkStruct_8007377C *arc, UnkStruct_80073590 *end, UnkStruct_80
                         out->unk0 = v.vx + pos->unk0;
                         out->unk4 = v.vy + pos->unk4;
                         out->unk8 = v.vz + pos->unk8;
-                        out->unk4 = func_80067684(out, (FUNC_80070730_CALLEE() & 1) ? -1 : -2);
+                        out->unk4 = func_80067684(out, (ARC_RANDOM() & 1) ? -1 : -2);
                     }
                 }
             } else {
-                func_8001846C(FUNC_80070730_CALLEE() & 0xFFF, &w[0], &w[1]);
-                func_8001846C(FUNC_80070730_CALLEE() & 0xFFF, &w[2], &w[3]);
+                func_8001846C(ARC_RANDOM() & 0xFFF, &w[0], &w[1]);
+                func_8001846C(ARC_RANDOM() & 0xFFF, &w[2], &w[3]);
                 w[1] >>= 2;
                 w[2] >>= 2;
                 w[3] >>= 2;
@@ -900,9 +901,9 @@ void func_80070E48(UnkStruct_8007377C *arc, UnkStruct_80070E48 *strand, u8 arg2)
         UnkStruct_80044610 o;
 
         for (i = 1; i < strand->unk8; i++) {
-            j = (u32) func_80019668() % 5;
-            k = (u32) func_80019668() % 5;
-            r = (u32) func_80019668() % 3;
+            j = (u32) ARC_RANDOM() % 5;
+            k = (u32) ARC_RANDOM() % 5;
+            r = (u32) ARC_RANDOM() % 3;
             a.unk0 += V(&p[j])[0];
             a.unk4 += V(&p[j])[1];
             a.unk8 += V(&p[j])[2];
