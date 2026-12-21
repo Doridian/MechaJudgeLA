@@ -114,7 +114,7 @@ INCLUDE_ASM("asm/nonmatchings/41EA0", func_800549F0);
 
 INCLUDE_ASM("asm/nonmatchings/41EA0", func_80055988);
 
-void func_80055E10(UnkStruct_80047088 *obj) {
+void func_80055E10(UnkStruct_80047088 *obj, s32 dt) {
     UnkStruct_800471C4 *p;
     u32 buttons;
 

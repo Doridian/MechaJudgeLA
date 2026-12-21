@@ -6,10 +6,42 @@
 #include "2B10C.h"
 #include "39C00.h"
 #include "3D084.h"
+#include "4214.h"
+#include "41EA0.h"
 #include "5CCC4.h"
+#include "5F2F0.h"
 #include "A16C.h"
 #include "game/object.h"
 #include "game/player.h"
+
+/* What a model's unk8 points to (func_800597C0): the part known. */
+typedef struct UnkStruct_800597C0 {
+    u8 unk0[0xC];
+    u8 unkC; /* how many frames its lights take */
+    u8 unkD; /* the frame now */
+    u8 unkE[2];
+} UnkStruct_800597C0;
+SIZE_CHECK(UnkStruct_800597C0, 0x10); /* (the part known) */
+
+typedef struct UnkStruct_8009AF3C {
+    u8 unk0[4]; /* which of the points of the player's unk210 its lights are at (func_800597C0): 2 */
+    SVECTOR unk4[7]; /* the arrow over a player that points at the other (func_800592D0) */
+} UnkStruct_8009AF3C;
+SIZE_CHECK(UnkStruct_8009AF3C, 0x3C);
+
+/* A coordinate of the map's middle: a struct, since func_8005AB8C sets
+   them in order with what it reads from its arguments. */
+typedef struct UnkStruct_8009F7E8 {
+    s32 unk0;
+} UnkStruct_8009F7E8;
+SIZE_CHECK(UnkStruct_8009F7E8, 4);
+
+/* A corner of D_8009AFB4's. */
+typedef struct UnkStruct_8009AFB4 {
+    s16 unk0; /* along the angle */
+    s16 unk2; /* across it */
+} UnkStruct_8009AFB4;
+SIZE_CHECK(UnkStruct_8009AFB4, 4);
 
 /* A strip of a texture's (func_8005A414 loads them from a chunk and puts
    their pixels in VRAM from (0x140, 0x1E0)): its header, then unk2
@@ -277,6 +309,42 @@ typedef struct UnkStruct_800600E8 {
 } UnkStruct_800600E8;
 SIZE_CHECK(UnkStruct_800600E8, 0x28);
 
+/* The players' lights (func_800597C0): the colour now, and none. */
+extern UnkStruct_8006F898 D_8009F36C;
+extern u32 D_8009F370;
+extern s32 D_8009F374;
+extern UnkStruct_8006F898 D_8009F378;
+extern UnkStruct_8009AF3C D_8009AF3C;
+/* The player's streak (func_800596C4) and the textures it picks from. */
+extern UnkStruct_80014C64 D_8009AF78;
+extern UnkStruct_8009AF94 D_8009AF94[3];
+/* A bar as it starts. */
+extern UnkStruct_8005A0C4 D_8009AFA0;
+/* An arrow's three corners, around where it points (func_8005A828). */
+extern UnkStruct_8009AFB4 D_8009AFB4[3];
+
+/* The round map func_8005AB8C draws: what is up on it (sine and cosine),
+   and its middle. */
+extern s32 D_8009F7E0;
+extern s32 D_8009F7E4;
+extern UnkStruct_8009F7E8 D_8009F7E8; /* z */
+extern UnkStruct_8009F7E8 D_8009F7EC; /* x */
+/* A map's frame and inside (func_8005AB8C). */
+extern UnkStruct_8001C214 D_8009AFC0[5];
+
+/* The player's actor (game/player.h): the first of its two (its handler is
+   func_8005908C). */
+void func_80058714(UnkStruct_80047088 *obj);
+s32 func_800588D4(UnkStruct_80047088 *obj, s32 dt);
+void func_80058C3C(UnkStruct_80019CA0 *chunks, UnkStruct_80044610 *pos, UnkStruct_80047088 *obj);
+void func_80058D78(UnkStruct_80047088 *obj);
+s32 func_8005908C(s32 msg, UnkStruct_80047088 *obj, uintptr_t arg2, s32 arg3);
+/* The second (its unkDC: 41EA0.h; its handler is func_80059ABC). */
+void func_8005920C(UnkStruct_80052D7C *obj, UnkStruct_8003AA94 *def, s32 arg2);
+void func_800592D0(UnkStruct_80047088 *obj);
+void func_800596C4(UnkStruct_80047088 *obj);
+void func_800597C0(UnkStruct_80052D7C *obj);
+s32 func_80059ABC(s32 msg, UnkStruct_80052D7C *obj, uintptr_t arg2, s32 arg3);
 UnkStruct_80059BFC *func_80059BA0(char *name);
 /* Loads the demo of `players` players for the mission `name` (a ".mis"
    dropped), number D_8009FA84, into D_8009F7D0. */
@@ -318,7 +386,8 @@ void func_8005AB8C(UnkStruct_80047088 *obj, UnkStruct_80044610 *arg1, UnkStruct_
 /* (3D084's func_8004EDC8, for each actor it shows: its place, a colour of
    3D084's D_800A6F60, 0x5C or 0xC by the player, the top 3 bits of its
    unk23.) */
-void func_8005B088(UnkStruct_80044610 *pos, s32 colour, s32 arg2, s32 arg3);
+/* 1, or 0 if the place is too far. */
+s32 func_8005B088(UnkStruct_80044610 *pos, s32 colour, s32 arg2, s32 arg3);
 void func_8005B3D4(void);
 void func_8005B5A0(UnkStruct_8005B934 *elem, UnkStruct_8002AD58 *actor, UnkStruct_8005B5A0 *node);
 UnkStruct_8005B934 *func_8005BCD4(UnkStruct_8003BE2C *pool, UnkStruct_8002AD58 *actor);
@@ -340,6 +409,9 @@ void func_8005E074(UnkStruct_8005D3FC *shield);
    direction, 0x10000 long). */
 void func_8005E2A0(UnkStruct_80044610 *from, UnkStruct_80044610 *out, s32 speed, s32 range, UnkStruct_80044610 *pos,
                    UnkStruct_80044610 *vel, s32 t);
+/* The velocity (into *out) that throws something from `from` to `to`:
+   speed / 300 of it. */
+void func_8005E624(s32 speed, UnkStruct_80044610 *out, UnkStruct_80044610 *from, UnkStruct_80044610 *to, s32 gravity);
 void func_8005E47C(UnkStruct_800607B8 *def, UnkStruct_80019CA0 *chunks, UnkStruct_80044610 *pos,
                    UnkStruct_80044610 *dir, UnkStruct_8002AD58 *owner, UnkStruct_8002AD58 *target, s32 flags,
                    u8 arg7, u8 arg8, s16 arg9, u8 arg10, s32 arg11);

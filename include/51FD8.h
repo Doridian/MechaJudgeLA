@@ -11,4 +11,6 @@ s32 func_8006314C(UnkStruct_8002AD58 *obj, u8 arg1);
 /* Takes the actor out of that table (message 5 of 30BD0's kinds). */
 void func_80063194(UnkStruct_8002AD58 *obj);
 
+extern u32 D_800A8E80[10]; /* the ground's textures: CLUT << 16 | texture page (func_80063C5C) */
+
 #endif /* OBJ_51FD8_H */

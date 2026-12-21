@@ -154,9 +154,10 @@ SIZE_CHECK(UnkStruct_8003A960, 0x10);
    func_8003CE30 and func_8003D0F0 look its points up in it: the part
    known. */
 typedef struct UnkStruct_8003CDAC {
-    u8 unk0[0xC];
+    u8 unk0[8];
+    struct UnkStruct_800597C0 *unk8; /* (48F14's func_800597C0: the player's unk210) */
     u32 unkC; /* flags: bit 25, the points are unk38's */
-    u8 unk10[4];
+    struct UnkStruct_80044988 *unk10; /* its tracks (34DB0.h; 48F14's func_8005920C) */
     UnkStruct_8003A90C *unk14; /* its groups of faces (func_8003A960) */
     s16 *unk18; /* the groups' values; a model's unk48 is where its frame's start (func_8003AA94) */
     UnkStruct_8003CEA4 *unk1C; /* else unk30's indices into these */
@@ -246,7 +247,7 @@ typedef struct UnkStruct_8002AD58 {
     UnkStruct_80044610 unk78; /* where it faces (3D084's func_8004E5F0; a player's: its unkA0) */
     s32 unk84;
     s32 unk88; /* 3D084's func_8004EC74 sends 0xD while it isn't 0 */
-    u8 unk8C[4];
+    s32 unk8C; /* the unk8 of what hit it last, with 0x40000000, or 0 (1ADB4's func_8002A810) */
     s16 unk90; /* 0x7F00 (func_8002A5F4) */
     u8 unk92; /* both 0 or not (func_8003B2D0) */
     u8 unk93;
