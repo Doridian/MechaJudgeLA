@@ -20,7 +20,7 @@ typedef struct UnkStruct_8006A898 {
     u8 unk6; /* how many shots until unk8, not unkA */
     u8 unk7;
     s16 unk8; /* how long until the next shot (x 0x1000 / 218) */
-    s16 unkA;
+    s16 unkA; /* a shield's unk10 (48F14's func_8005D690) */
     UnkStruct_800607B8 unkC;
 } UnkStruct_8006A898;
 SIZE_CHECK(UnkStruct_8006A898, 0x20);

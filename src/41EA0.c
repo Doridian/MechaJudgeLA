@@ -100,7 +100,7 @@ void func_800516A0(UnkStruct_80047088 *obj) {
     model->unk0 = 0;
     model->unkC.unk1.unk0 = 1;
     model->unk4 = 0;
-    model->unk8 = 0;
+    model->unk8 = NULL;
     model->unk10 = NULL;
     model->unk14 = NULL;
     model->unk18 = NULL;
@@ -886,7 +886,7 @@ void func_80053188(UnkStruct_80047088 *obj, s32 kind) {
                 rec.unk0 = kind - 100;
                 rec.unk6 = 1;
                 rec.unk8 = NULL;
-                func_8005908C(14, &obj->unk0, (uintptr_t) &rec, 0);
+                func_8005908C(14, obj, (uintptr_t) &rec, 0);
             }
             break;
     }
@@ -1531,7 +1531,7 @@ s32 func_800549F0(UnkStruct_80047088 *obj, s32 dt, s32 steps, u32 buttons) {
         tmp.unk0 = obj->unk0.unk28.unk4.unk24.unk0 + (obj->unkA0.unk0 >> 3);
         tmp.unk4 = obj->unk0.unk28.unk4.unk24.unk4 + 0x10000;
         tmp.unk8 = obj->unk0.unk28.unk4.unk24.unk8 + (obj->unkA0.unk8 >> 3);
-        h = func_80066F78(&tmp, 0, 0, (s32) &on) - obj->unk0.unk28.unk4.unk24.unk4;
+        h = func_80066F78(&tmp, 0, 0, &on) - obj->unk0.unk28.unk4.unk24.unk4;
         mode = 15;
         if (h >= 0xAE2) {
             mode = 10;
@@ -1810,7 +1810,7 @@ s32 func_800549F0(UnkStruct_80047088 *obj, s32 dt, s32 steps, u32 buttons) {
         tmp.unk0 = obj->unk0.unk28.unk4.unk24.unk0;
         tmp.unk4 = obj->unk0.unk28.unk4.unk24.unk4 + 0xCCC;
         tmp.unk8 = obj->unk0.unk28.unk4.unk24.unk8;
-        h = func_80066F78(&tmp, (s32) &n, (s32) &kind, (s32) &on);
+        h = func_80066F78(&tmp, &n, &kind, &on);
         if (obj->unkAC->unkDE != 0) {
             h = obj->unk0.unk28.unk4.unk24.unk4 - 0xC0;
             obj->unkAC->unkEC.unk70.unk4 = 0;
@@ -1852,7 +1852,7 @@ s32 func_800549F0(UnkStruct_80047088 *obj, s32 dt, s32 steps, u32 buttons) {
                 tmp.unk0 = old.unk0;
                 tmp.unk4 = old.unk4 + 0xCCC;
                 tmp.unk8 = old.unk8;
-                below = func_80066F78(&tmp, 0, (s32) &kind2, (s32) &on2);
+                below = func_80066F78(&tmp, 0, &kind2, &on2);
                 if (obj->unk0.unk28.unk4.unk24.unk4 < below || obj->unk0.unk28.unk4.unk24.unk4 - below < 0x333) {
                     obj->unk0.unk28.unk4.unk24 = old;
                     kind2 &= ~0xC0;
@@ -2065,7 +2065,7 @@ void func_80055988(UnkStruct_80047088 *obj, s32 dt, s32 arg2, s32 *flags) {
     }
 }
 
-void func_80055E10(UnkStruct_80047088 *obj) {
+void func_80055E10(UnkStruct_80047088 *obj, s32 dt) {
     UnkStruct_800471C4 *p;
     u32 buttons;
 
@@ -2796,7 +2796,7 @@ void func_80057864(void) {
 s32 func_800578B4(s32 msg, UnkStruct_8002AD58 *actor, uintptr_t arg2, s32 arg3) {
     switch (msg) {
         case 5:
-            return func_8005908C(msg, actor, arg2, arg3);
+            return func_8005908C(msg, (UnkStruct_80047088 *) actor, arg2, arg3);
     }
     return 0;
 }
@@ -2868,7 +2868,7 @@ void func_800579D4(UnkStruct_80047088 *obj, UnkStruct_8004D444 *def, s32 arg2) {
     obj->unkC4 = NULL;
     list = def->unk4;
     if (list->unk4[2].unk4.unk1 != NULL) {
-        obj->unkE0 = list->unk4[2].unk4.unk1->unk0;
+        obj->unkE0 = (UnkStruct_8003CDAC *) list->unk4[2].unk4.unk1->unk0;
     } else {
         obj->unkE0 = NULL;
     }
@@ -3133,7 +3133,7 @@ void func_80058378(UnkStruct_80047088 *obj, s32 damage, s32 from) {
 }
 
 /* Message 0xE or another: an UnkStruct_8003C9FC or an actor that hit it. */
-s32 func_800584BC(s32 msg, UnkStruct_80047088 *obj, uintptr_t arg2) {
+s32 func_800584BC(s32 msg, UnkStruct_80047088 *obj, uintptr_t arg2, s32 arg3, s32 arg4) {
     UnkStruct_8003C9FC *hit;
     UnkStruct_8002AD58 *actor;
     s32 from;
