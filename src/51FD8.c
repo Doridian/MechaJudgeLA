@@ -481,93 +481,66 @@ void func_80062504(UnkStruct_800A2990 *acell, UnkStruct_800A2990 *bcell) {
 
 /* Each pair of actors in the same cell of the grid, or in cells next to
    each other. */
+/* func_80062504 with the actors of another cell. */
+static inline void func_80062504_cell(UnkStruct_800A2990 *entry, UnkStruct_800A2990 *entries, u8 *cell) {
+    u8 n = *cell;
+
+    if (n != 0) {
+        func_80062504(entry, &entries[n]);
+    }
+}
+
 #ifdef NON_MATCHING
-/* 156 differing words (us 156, eu 156, de 156): one more induction variable in the inner loop (next - 1) */
+/* 74 differing words (us 74, eu 74, de 74): cell + width is computed in each cell, where the original steps it as a second pointer; the counters' registers */
 void func_80062614(void) {
     UnkStruct_800A2990 *entry;
+    UnkStruct_800A2990 *entries;
     u8 *cell;
-    u8 *next;
     s32 width;
     s32 i;
     s32 j;
-    s32 n;
-    UnkStruct_800A2990 *entries;
 
     entries = D_800A2990;
     cell = D_8009F820;
     width = D_800A2970.unk8;
-    next = cell + width;
     for (j = D_800A2970.unkC - 1; j > 0; j--) {
         if (*cell != 0) {
-            entry = entries + *cell;
+            entry = &entries[*cell];
             func_800623FC(entry);
-            n = cell[1];
-            if (n != 0) {
-                func_80062504(entry, entries + n);
-            }
-            n = next[0];
-            if (n != 0) {
-                func_80062504(entry, entries + n);
-            }
-            n = next[1];
-            if (n != 0) {
-                func_80062504(entry, entries + n);
-            }
+            func_80062504_cell(entry, entries, &cell[1]);
+            func_80062504_cell(entry, entries, &cell[width]);
+            func_80062504_cell(entry, entries, &cell[width + 1]);
         }
-        next++;
         cell++;
         for (i = width - 2; i > 0; i--) {
             if (*cell != 0) {
-                entry = entries + *cell;
+                entry = &entries[*cell];
                 func_800623FC(entry);
-                n = cell[1];
-                if (n != 0) {
-                    func_80062504(entry, entries + n);
-                }
-                n = next[0];
-                if (n != 0) {
-                    func_80062504(entry, entries + n);
-                }
-                n = next[1];
-                if (n != 0) {
-                    func_80062504(entry, entries + n);
-                }
-                n = next[-1];
-                if (n != 0) {
-                    func_80062504(entry, entries + n);
-                }
+                func_80062504_cell(entry, entries, &cell[1]);
+                func_80062504_cell(entry, entries, &cell[width]);
+                func_80062504_cell(entry, entries, &cell[width + 1]);
+                func_80062504_cell(entry, entries, &cell[width - 1]);
             }
-            next++;
             cell++;
         }
         if (*cell != 0) {
-            entry = entries + *cell;
+            entry = &entries[*cell];
             func_800623FC(entry);
-            n = next[0];
-            if (n != 0) {
-                func_80062504(entry, entries + n);
-            }
-            n = next[-1];
-            if (n != 0) {
-                func_80062504(entry, entries + n);
-            }
+            func_80062504_cell(entry, entries, &cell[width]);
+            func_80062504_cell(entry, entries, &cell[width - 1]);
         }
-        next++;
         cell++;
     }
     for (i = width - 1; i > 0; i--) {
         if (*cell != 0) {
-            entry = entries + *cell;
+            entry = &entries[*cell];
             func_800623FC(entry);
-            n = cell[1];
-            if (n != 0) {
-                func_80062504(entry, entries + n);
-            }
+            func_80062504_cell(entry, entries, &cell[1]);
         }
         cell++;
     }
     if (*cell != 0) {
-        func_800623FC(entries + *cell);
+        func_800623FC(&entries[*cell]);
     }
 }
 #else
