@@ -1300,7 +1300,241 @@ void func_80035904(UnkStruct_80036624 *obj, UnkStruct_8003AA94 *arg1, s32 arg2) 
     func_800193F8(&obj->unk0.unk78, &obj->unk0.unk28.unk4.unk0);
 }
 
-INCLUDE_ASM("asm/nonmatchings/228E4", func_80035B7C);
+/* What it goes for next: what 3D084 finds, or for a player's (unkDD 0xFF)
+   what 5A31C does, not `not`. */
+#define FIND_NEXT(obj, not, cosmin)                                                                             \
+    ((obj)->unkDD != 0xFF                                                                                       \
+         ? func_8004E80C((obj)->unkC8 != NULL ? (obj)->unkC8 : &(obj)->unk0, (obj)->unkDD, (s16) (obj)->unkD8,  \
+                         1, (obj)->unkA6 << 8, -0x10000, 0)                                                     \
+     : (obj)->unkC8 != NULL                                                                                     \
+         ? func_8006C224((obj)->unkC8->unk16 == 0x12 ? &((UnkStruct_80035B7C *) (obj)->unkC8)->unkB4->unk0      \
+                                                     : (obj)->unkC8,                                            \
+                         not, (obj)->unkA6 << 8, cosmin)                                                        \
+         : NULL)
+
+/* The shot moves. */
+void func_80035B7C(UnkStruct_80036624 *obj, s32 dt) {
+    UnkStruct_80044610 d;
+    UnkStruct_80044610 turn;
+    UnkStruct_80044610 hit;
+    UnkStruct_80044610 to;
+    UnkStruct_80044610 dir;
+    UnkStruct_80044610 pos;
+    UnkStruct_800607B8 def;
+    UnkStruct_80036624 *shots[3];
+    UnkStruct_800188D0 m;
+    UnkStruct_80044610 up;
+    UnkStruct_8002AD58 *target;
+    s32 dist;
+    s32 speed;
+    s32 top;
+    s32 step;
+    s32 i;
+
+    if (obj->unkE0 == 4) {
+        func_8003B898(obj->unk0.unk20, &obj->unk0, NULL, (obj->unk0.unk19 >> 3) & 0x1E, 2);
+        target = FIND_NEXT(obj, obj->unkC4, -1);
+        if (target != NULL) {
+            obj->unkDA = 0x5DC;
+            obj->unkE0 = 1;
+            obj->unkC0 = target->unk8;
+            obj->unkC4 = target;
+            obj->unk0.unk84 = obj->unkD4;
+        } else {
+            obj->unkE0 = 0;
+        }
+    }
+    if (obj->unk0.unk28.unk0 != NULL && obj->unk0.unk28.unk0->unk10 != NULL) {
+        switch (obj->unkE8.unk4->unk1) {
+        case 1:
+            step = dt;
+            break;
+        case 2:
+            step = obj->unk0.unk84 * dt;
+            break;
+        default:
+            step = 0;
+            break;
+        }
+        func_80044B34(&obj->unk0, &obj->unkE8, step, 0);
+        func_800175F8(&obj->unk0.unk28, obj->unkE8.unkC);
+    }
+    if (obj->unkC8 != NULL && obj->unkCC != obj->unkC8->unk8) {
+        obj->unkC8 = NULL;
+    }
+    d.unk0 = obj->unkA0 << 8;
+    d.unk4 = obj->unkA2 << 8;
+    d.unk8 = obj->unkA4 << 8;
+    dist = func_8001A4E8(&d, &obj->unk0.unk28.unk4.unk24);
+    if (obj->unkDC == 0x12 && dist > 0x3000) {
+        def.unk6 = obj->unkD4;
+        def.unk8 = obj->unkD2;
+        def.unk0 = obj->unk0.unk1A;
+        def.unkA = obj->unkA6 << 4;
+        def.unk12 = 0;
+        def.unkE = obj->unk0.unk20;
+        def.unk2 = obj->unkD0 >> 4;
+        for (i = 0; i < 3; i++) {
+            UnkStruct_8002AD58 *next;
+
+            next = FIND_NEXT(obj, i > 0 ? shots[i - 1]->unkC4 : obj->unkC4, 40000);
+            if (next == NULL) {
+                if (!(i & 1)) {
+                    next = obj->unkC4;
+                } else {
+                    next = shots[i - 1]->unkC4;
+                }
+            }
+            if (next == NULL) {
+                break;
+            }
+            pos = obj->unk0.unk28.unk4.unk24;
+            dir.unk0 = next->unk28.unk34.unk0 - obj->unk0.unk28.unk34.unk0;
+            dir.unk4 = next->unk28.unk34.unk4 - obj->unk0.unk28.unk34.unk4;
+            dir.unk8 = next->unk28.unk34.unk8 - obj->unk0.unk28.unk34.unk8;
+            switch (i) {
+            case 0:
+                dir.unk0 += 0x2000;
+                dir.unk8 += 0x2000;
+                break;
+            case 1:
+                dir.unk0 -= 0x2000;
+                dir.unk8 -= 0x2000;
+                break;
+            case 2:
+                dir.unk4 += 0x2000;
+                break;
+            }
+            func_8001A180(&dir);
+            if (func_8001AB00(&obj->unk0.unk28.unk4.unk0.unk0[2], &dir) <= -60547) {
+                break;
+            }
+            shots[i] = (UnkStruct_80036624 *) func_8005E47C(&def, (UnkStruct_80019CA0 *) obj->unk0.unk28.unk0, &pos, &dir,
+                                                            obj->unkC8, next, obj->unk0.unk24, 3, 0, 0, 0, obj->unkE4);
+            if (shots[i] != NULL && obj->unk0.unk28.unk4B != 0) {
+                func_800402DC(&shots[i]->unk0, obj->unk0.unk28.unk4B, NULL, 1, NULL);
+            }
+        }
+        obj->unkDC = 3;
+    }
+    if (dist > obj->unkA6 << 8) {
+        obj->unk0.unk1C = -1;
+    }
+    if (obj->unk0.unk1C >= 0) {
+        obj->unkA8 = obj->unk0.unk28.unk4.unk24;
+        top = obj->unkD4 << 4;
+        if (obj->unkD2 != 0 && obj->unk0.unk84 < top) {
+            obj->unk0.unk84 += obj->unkD2 * dt / 16;
+            if (obj->unk0.unk84 > top) {
+                obj->unk0.unk84 = top;
+            }
+        }
+        speed = dt * obj->unk0.unk84;
+        target = NULL;
+        switch ((u32) obj->unkE0) {
+        case 2:
+            if (obj->unk0.unk28.unk4.unk24.unk4 - (obj->unkA2 << 8) > 0x4000) {
+                obj->unkE0 = 1;
+            }
+            top = obj->unk0.unk78.unk4 * 3;
+            obj->unk0.unk78.unk4 = (top + 0x18000) / 4;
+            func_8001A180(&obj->unk0.unk78);
+            func_80010974(&obj->unk0.unk78, &obj->unk0.unk28.unk4.unk0.unk0[0], &obj->unkB4);
+            goto move;
+        case 1:
+        case 3:
+            obj->unkDA -= dt;
+            if (obj->unkDA < 0) {
+                obj->unk0.unk84 /= 2;
+                obj->unkD4 = obj->unk0.unk84 >> 4;
+                obj->unkDA += 300;
+                if (obj->unk0.unk84 < 0x10) {
+                    obj->unk0.unk1C = -1;
+                }
+            }
+            target = obj->unkC4;
+            if (target != NULL && target->unk8 != obj->unkC0) {
+                target = NULL;
+            }
+            if (target == NULL) {
+                obj->unkE0 = 0;
+            } else {
+                to = target->unk28.unk34;
+                if (target->unk8 > obj->unk0.unk8) {
+                    func_8001ACA4(&to, &target->unk78, target->unk84 * dt, &to);
+                }
+                d.unk0 = to.unk0 - obj->unk0.unk28.unk4.unk24.unk0;
+                d.unk4 = to.unk4 - obj->unk0.unk28.unk4.unk24.unk4;
+                d.unk8 = to.unk8 - obj->unk0.unk28.unk4.unk24.unk8;
+                dist = func_8001A314(&d);
+                if (dist < 0x8000 &&
+                    ((target->unk16 == 1 && ((UnkStruct_80047088 *) target)->unkAC->unk324 > 0) ||
+                     (target->unk16 == 0x12 && ((UnkStruct_80035B7C *) target)->unkB4->unkAC->unk324 > 0))) {
+                    obj->unkE0 = 0;
+                }
+                if (obj->unkE0 == 3) {
+                    d.unk4 += 0xA000;
+                    dist = func_8001A314(&d);
+                }
+                if (speed >= dist) {
+                    speed = dist;
+                    if (speed < 8) {
+                        obj->unkE0 = 0;
+                    } else {
+                        obj->unk0.unk78 = d;
+                    }
+                } else {
+                    turn.unk0 = d.unk0 - obj->unk0.unk78.unk0;
+                    turn.unk4 = d.unk4 - obj->unk0.unk78.unk4;
+                    turn.unk8 = d.unk8 - obj->unk0.unk78.unk8;
+                    func_8001A6F8(&d, &obj->unk0.unk78);
+                    func_8001A180(&obj->unk0.unk78);
+                    turn.unk4 += 0x2000;
+                    func_8001A180(&turn);
+                    func_8001A6F8(&turn, &obj->unkB4);
+                }
+            }
+        case 0:
+        move:
+            func_8001ACA4(&obj->unk0.unk28.unk4.unk24, &obj->unk0.unk78, speed, &obj->unk0.unk28.unk4.unk24);
+            if (obj->unkDC == 0x15) {
+                if (obj->unkE0 == 3) {
+                    obj->unkE0 = 1;
+                }
+                if (target != NULL && func_8001A13C(&obj->unk0.unk28.unk4.unk24, &to) > 0x300 &&
+                    obj->unk0.unk28.unk4.unk24.unk4 - func_80069A38(&obj->unk0.unk28.unk4.unk24) < 0x800) {
+                    obj->unk0.unk28.unk4.unk24.unk4 += 0x200;
+                    obj->unkE0 = 3;
+                    obj->unk0.unk84 /= 2;
+                }
+            }
+            if (func_800684AC(&obj->unkA8, &obj->unk0.unk28.unk4.unk24, &hit, 0, 0)) {
+                obj->unk0.unk1C = -1;
+                obj->unk0.unk28.unk4.unk24 = hit;
+            } else if (obj->unk0.unk28.unk4.unk24.unk4 < func_80066F78(&obj->unk0.unk28.unk4.unk24, 0, 0, 0)) {
+                obj->unk0.unk1C = -1;
+                obj->unk0.unk28.unk4.unk24.unk0 = (obj->unk0.unk28.unk4.unk24.unk0 + obj->unkA8.unk0) >> 1;
+                obj->unk0.unk28.unk4.unk24.unk4 = (obj->unk0.unk28.unk4.unk24.unk4 + obj->unkA8.unk4) >> 1;
+                obj->unk0.unk28.unk4.unk24.unk8 = (obj->unk0.unk28.unk4.unk24.unk8 + obj->unkA8.unk8) >> 1;
+            }
+            break;
+        }
+    }
+    up.unk0 = obj->unkB4.unk0;
+    up.unk4 = obj->unkB4.unk4 + 0x20000;
+    up.unk8 = obj->unkB4.unk8;
+    if (obj->unkE4 & 2) {
+        obj->unkD6 = (obj->unkD6 + ((dt << 12) >> 6)) & 0xFFF;
+        func_800188D0(0, 0, obj->unkD6, &obj->unk0.unk28.unk4.unk0);
+        func_80019310(&obj->unk0.unk78, &up, &m);
+        func_80010820(&m);
+        func_8001006C(obj->unk0.unk28.unk4.unk0.unk0, obj->unk0.unk28.unk4.unk0.unk0, 3);
+    } else {
+        func_80019310(&obj->unk0.unk78, &up, &obj->unk0.unk28.unk4.unk0);
+    }
+    func_80010750(&obj->unk0.unk28.unk4);
+    func_80010234(&obj->unk0.unk28.unk0->unk34->unk8[obj->unk0.unk28.unk48].unk0, &obj->unk0.unk28.unk34, 1);
+}
 
 s32 func_80036624(s32 msg, UnkStruct_80036624 *obj, uintptr_t arg2, s32 arg3) {
     UnkStruct_8002AD58 *other;
