@@ -118,7 +118,7 @@ void func_8001BE50(void);
 void func_8001BE58(void);
 void func_8001BE60(void);
 s32 func_8001BE68(void);
-void func_8001BF78(void);
+s32 func_8001BF78(void);
 void func_8001BFA8(void);
 void func_8001BFD8(u8 arg0);
 s32 func_8001BFE4(void);

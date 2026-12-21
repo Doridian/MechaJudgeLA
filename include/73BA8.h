@@ -86,9 +86,6 @@ typedef struct UnkStruct_8009F938 {
 } UnkStruct_8009F938;
 SIZE_CHECK(UnkStruct_8009F938, 8);
 
-/* The directory a mission's file is in: "PA\", or "CW\" for the five of
-   D_8009C1CC. */
-char *func_800833A8(char *name);
 void func_80083428(void);
 void func_8008347C(void);
 void func_800834C4(s32 width, s32 height);

@@ -29,6 +29,7 @@ void func_8006680C(UnkStruct_80047088 *actor, UnkStruct_80044610 *pos);
 /* The height of the ground under a place (0: none): its normal, what it is
    (the tile's unk370) and the actor that is there, each unless NULL. */
 s32 func_80066F78(UnkStruct_80044610 *pos, UnkStruct_80044610 *up, s32 *kind, UnkStruct_8002AD58 **on);
+
 /* A place over the ground's map: z, x, the height. */
 typedef struct UnkStruct_800A2600 {
     s32 unk0; /* z */
@@ -64,6 +65,8 @@ s32 func_80067480(s8 *points, u32 kind, s32 z, s32 x, s32 *out);
 s32 func_8006943C(UnkStruct_80044610 *pos);
 void func_800694C8(s32 *outz, s32 *outx, s32 z, s32 x);
 void func_800695A8(void);
+/* The height of the ground at pos, or of what is there (228E4's
+   func_800324E0). */
 s32 func_80069A38(UnkStruct_80044610 *pos);
 
 /* (14FA8's, for each player as it is drawn.) */

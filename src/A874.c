@@ -931,14 +931,14 @@ s32 func_8001BE68(void) {
     return 0;
 }
 
-void func_8001BF78(void) {
+s32 func_8001BF78(void) {
 #if VERSION_US
     SetVideoMode(0); /* NTSC */
 #else
     SetVideoMode(1); /* PAL */
 #endif
     D_8009F225 = 2;
-    func_8001BE68();
+    return func_8001BE68();
 }
 
 void func_8001BFA8(void) {

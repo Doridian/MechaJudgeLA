@@ -58,8 +58,11 @@ SIZE_CHECK(UnkStruct_800A0A80, 0x20);
 
 extern s32 D_8009F27C; /* where the stream's buffers are in the SPU's memory (12C84's func_80022BEC) */
 
+u8 func_8002333C(void);
+void func_80023478(void);
 u8 func_8002385C(void);
 void func_80023930(struct UnkStruct_80019C38 *entry);
+void func_80023BF8(void);
 u8 func_80023CA4(u8 *data, u32 size, s32 first);
 void func_80023D78(void);
 void func_80023E84(void);

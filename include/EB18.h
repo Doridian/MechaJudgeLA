@@ -131,7 +131,7 @@ extern UnkStruct_800AAC50 D_800AAC50[2];
    every object reads them with lui/lw). */
 extern volatile u8 D_8009FA3C; /* 1: func_8001EFF8 waits for the GPU (DrawSync), then
                          calls A874's func_8001BFE4 and func_8001BFA8 */
-extern s32 D_8009FA60; /* counts with D_8009FA2C while D_8009FA00 is 4 or 0xD */
+extern volatile s32 D_8009FA60; /* counts with D_8009FA2C while D_8009FA00 is 4 or 0xD */
 
 void *func_8001E318(void *dst, void *src, u32 count);
 u8 *func_8001E44C(u8 *dst, u8 *src, s32 count);
@@ -196,7 +196,7 @@ u32 func_80020D3C(char *name, u8 *buf, u32 size);
 s32 func_80020DF8(u32 entry);
 u32 func_80020E68(u32 size);
 void func_80020F34(char *name, s32 entry);
-s32 func_80020FDC(char *name, u8 *buf, u32 size);
+s32 func_80020FDC(char *name, u8 *buf, u32 size, s32 arg3);
 u16 func_800210D0(u8 c);
 
 #endif /* OBJ_EB18_H */
