@@ -115,8 +115,13 @@ void port_heap_take(void *block, s32 size, s32 room) {
 void port_heap_give(void *block, s32 room) {
     __asan_poison_memory_region(block, (size_t) room);
 }
+
+void port_heap_keep(void *block, s32 size) {
+    __asan_unpoison_memory_region(block, (size_t) size);
+}
 #elif defined(PORT_HEAP_MSAN)
 void __msan_allocated_memory(const volatile void *addr, size_t size);
+void __msan_unpoison(const volatile void *addr, size_t size);
 
 void port_heap_take(void *block, s32 size, s32 room) {
     (void) size;
@@ -125,6 +130,10 @@ void port_heap_take(void *block, s32 size, s32 room) {
 
 void port_heap_give(void *block, s32 room) {
     __msan_allocated_memory(block, (size_t) room);
+}
+
+void port_heap_keep(void *block, s32 size) {
+    __msan_unpoison(block, (size_t) size);
 }
 #endif
 

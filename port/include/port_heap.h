@@ -24,10 +24,13 @@
 void port_heap_take(void *block, s32 size, s32 room);
 /* and given back */
 void port_heap_give(void *block, s32 room);
+/* (but for its first `size` bytes, which may still be read) */
+void port_heap_keep(void *block, s32 size);
 #else
 #define PORT_HEAP_GUARD 0
 #define port_heap_take(block, size, room)
 #define port_heap_give(block, room)
+#define port_heap_keep(block, size)
 #endif
 
 #endif /* PORT_HEAP_H */

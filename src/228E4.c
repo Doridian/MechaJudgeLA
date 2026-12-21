@@ -10,6 +10,7 @@
 #include "2FD70.h"
 #include "30BD0.h"
 #include "34DB0.h"
+#include "41EA0.h"
 #include "3D084.h"
 #include "4214.h"
 #include "48F14.h"
@@ -1308,7 +1309,7 @@ void func_80035904(UnkStruct_80036624 *obj, UnkStruct_8003AA94 *arg1, s32 arg2) 
          ? func_8004E80C((obj)->unkC8 != NULL ? (obj)->unkC8 : &(obj)->unk0, (obj)->unkDD, (s16) (obj)->unkD8,  \
                          1, (obj)->unkA6 << 8, -0x10000, 0)                                                     \
      : (obj)->unkC8 != NULL                                                                                     \
-         ? func_8006C224((obj)->unkC8->unk16 == 0x12 ? &((UnkStruct_80035B7C *) (obj)->unkC8)->unkB4->unk0      \
+         ? func_8006C224((obj)->unkC8->unk16 == 0x12 ? &((UnkStruct_80052D7C *) (obj)->unkC8)->unkB4->unk0      \
                                                      : (obj)->unkC8,                                            \
                          not, (obj)->unkA6 << 8, cosmin)                                                        \
          : NULL)
@@ -1470,7 +1471,7 @@ void func_80035B7C(UnkStruct_80036624 *obj, s32 dt) {
                 dist = func_8001A314(&d);
                 if (dist < 0x8000 &&
                     ((target->unk16 == 1 && ((UnkStruct_80047088 *) target)->unkAC->unk324 > 0) ||
-                     (target->unk16 == 0x12 && ((UnkStruct_80035B7C *) target)->unkB4->unkAC->unk324 > 0))) {
+                     (target->unk16 == 0x12 && ((UnkStruct_80052D7C *) target)->unkB4->unkAC->unk324 > 0))) {
                     obj->unkE0 = 0;
                 }
                 if (obj->unkE0 == 3) {
@@ -1560,12 +1561,12 @@ s32 func_80036624(s32 msg, UnkStruct_80036624 *obj, uintptr_t arg2, s32 arg3) {
         if (obj->unkC8 != NULL) {
             switch (obj->unkC8->unk16) {
             case 0x12:
-                if (&((UnkStruct_80035B7C *) obj->unkC8)->unkB4->unk0 == other) {
+                if (&((UnkStruct_80052D7C *) obj->unkC8)->unkB4->unk0 == other) {
                     return 0;
                 }
                 break;
             case 0x15:
-                if (((UnkStruct_800366E8 *) obj->unkC8)->unkEC == other) {
+                if (&((UnkStruct_80039298 *) obj->unkC8)->unkEC->unk0 == other) {
                     return 0;
                 }
                 break;

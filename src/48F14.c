@@ -333,7 +333,7 @@ void func_80058D78(UnkStruct_80047088 *obj) {
 }
 
 s32 func_8005908C(s32 msg, UnkStruct_80047088 *obj, uintptr_t arg2, s32 arg3) {
-    UnkStruct_8003C9FC *hit;
+    UnkStruct_800410BC *hit;
     s32 n;
 
     switch (msg) {
@@ -359,7 +359,7 @@ s32 func_8005908C(s32 msg, UnkStruct_80047088 *obj, uintptr_t arg2, s32 arg3) {
         }
         goto done;
     case 9:
-        hit = (UnkStruct_8003C9FC *) arg2;
+        hit = (UnkStruct_800410BC *) arg2;
         if (hit->unk8 != &obj->unk0) {
             n = func_8002AD58(msg, &obj->unk0, arg2, arg3);
             if (n > 0) {
@@ -624,7 +624,16 @@ void func_80059BFC(s32 players, s32 seed, char *name) {
     }
     demo = D_8009F7D0 = func_80059BA0(path);
     if (demo != NULL) {
+#ifdef TARGET_PC
+        /* the file has room for 32-bit pointers: a header of the port's */
+        static UnkStruct_80059BFC host_demo;
+
+        run = (UnkStruct_80059DB8 *) ((u8 *) demo + 0x24);
+        memcpy(&host_demo, demo, OFFSETOF(UnkStruct_80059BFC, unkC));
+        demo = D_8009F7D0 = &host_demo;
+#else
         run = (UnkStruct_80059DB8 *) (demo + 1);
+#endif
         D_8009FA94->unk8 = demo->unk1;
         D_8009FA94->unk98 = demo->unk1;
         D_8009FA94->unk28[0] = demo->unk2[0];

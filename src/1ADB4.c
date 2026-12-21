@@ -2751,7 +2751,7 @@ s32 func_80030AD4(UnkStruct_80030D3C *obj, UnkStruct_8004D444 *def, s32 arg2) {
 
 s32 func_80030C60(UnkStruct_80030D3C *obj, UnkStruct_8002AD58 *other, s32 arg2) {
     if (other->unk16 == 0x12) {
-        other = &((UnkStruct_80035B7C *) other)->unkB4->unk0;
+        other = &((UnkStruct_80052D7C *) other)->unkB4->unk0;
     }
     other->unk28.unk4.unk24 = obj->unkA0;
     func_80010750(&other->unk28.unk4);

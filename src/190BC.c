@@ -767,7 +767,7 @@ void func_80029C34(void) {
         first = D_800A0BC0.unk2;
         id = D_800A0BC0.unk4[first].unk0;
         if (D_800A0BC0.unk4[first].unk2) {
-            func_80044FF8(id, (UnkStruct_80044FF8 *) D_800A0BC0.unk4[first].unk4);
+            func_80044FF8(id, D_800A0BC0.unk4[first].unk4);
         } else {
             func_80044FF8(-1, NULL);
         }

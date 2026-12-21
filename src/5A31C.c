@@ -2,6 +2,7 @@
    (func_80069D68), then the player's three weapons (func_8006A880 on). */
 #include "5A31C.h"
 #include "190BC.h"
+#include "228E4.h"
 #include "2FD70.h"
 #include "30BD0.h"
 #include "356F8.h"
@@ -29,6 +30,14 @@ UnkStruct_800A3340 D_800A3340[6];
 #define SIZE_OF(x) ((((x) >> 31) + (x)) ^ ((x) >> 31))
 
 #define VARS ((UnkStruct_80069D68 *) D_8009FA94)
+/* A script that counts one of unkE4's (0x16, 0x1A, 0x31, 0x35): the original
+   steps the pointer, not what it points to, which would stop it the next
+   time it is read; the port counts what was meant. */
+#ifdef TARGET_PC
+#define COUNT(a) (*VARS->unk0.unkE4[a])
+#else
+#define COUNT(a) (VARS->unk2.unkE4[a])
+#endif
 
 void func_80069B1C(void) {
     UnkStruct_8009FA94 *vars;
@@ -176,7 +185,7 @@ s32 func_80069D68(u8 *text, s32 arg1, s32 arg2, UnkStruct_8002AD58 *actor) {
                 VARS->unk1[a]++;
                 break;
             case 0x16:
-                VARS->unk2.unkE4[a]++;
+                COUNT(a)++;
                 break;
             case 0x17:
                 D_8009F9A4[a] += 5;
@@ -188,7 +197,7 @@ s32 func_80069D68(u8 *text, s32 arg1, s32 arg2, UnkStruct_8002AD58 *actor) {
                 VARS->unk1[a]--;
                 break;
             case 0x1A:
-                VARS->unk2.unkE4[a]--;
+                COUNT(a)--;
                 break;
             case 0x1B:
                 D_8009F9A4[a] -= 5;
@@ -200,7 +209,7 @@ s32 func_80069D68(u8 *text, s32 arg1, s32 arg2, UnkStruct_8002AD58 *actor) {
                 VARS->unk1[a] += b;
                 break;
             case 0x31:
-                VARS->unk2.unkE4[a] += b;
+                COUNT(a) += b;
                 break;
             case 0x32:
                 D_8009F9A4[a] += b * 5;
@@ -212,7 +221,7 @@ s32 func_80069D68(u8 *text, s32 arg1, s32 arg2, UnkStruct_8002AD58 *actor) {
                 VARS->unk1[a] -= b;
                 break;
             case 0x35:
-                VARS->unk2.unkE4[a] -= b;
+                COUNT(a) -= b;
                 break;
             case 0x36:
                 D_8009F9A4[a] -= b * 5;
@@ -808,7 +817,7 @@ void func_8006BA50(UnkStruct_80047088 *obj, s32 which) {
                         actor->unk1C = -1;
                         break;
                     case 0xF:
-                        ((UnkStruct_8003BA50 *) actor)->unkA8.unk1.unk1C = 0;
+                        ((UnkStruct_80037708 *) actor)->unkC4 = 0;
                         break;
                     default:
                         actor->unk1C = -1;

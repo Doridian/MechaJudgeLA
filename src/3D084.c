@@ -22,6 +22,9 @@
 #include "73BA8.h"
 #include "74FE0.h"
 #include "A16C.h"
+#ifdef TARGET_PC
+#include "port_heap.h"
+#endif
 
 static s32 D_8009F7A0; /* the last actor's unk8 */
 static s32 D_8009F7A4;
@@ -452,6 +455,9 @@ void func_8004D598(void) {
     UnkStruct_8002AD58 *actor;
     UnkStruct_8002AD58 *next;
     UnkStruct_8002AD58 *prev;
+#ifdef TARGET_PC
+    s32 keep;
+#endif
 
     prev = NULL;
     next = D_8009FA40;
@@ -474,7 +480,17 @@ void func_8004D598(void) {
             }
             D_8009FA88 = prev;
         release:
+#ifdef TARGET_PC
+            keep = actor->unk16 == 1 ? sizeof(UnkStruct_80047088) : sizeof(*actor);
+#endif
             func_800181D4(actor);
+#ifdef TARGET_PC
+            /* Who points to an actor finds out that it went by its unk8, still
+               0 in the freed block or another's by then; and D_8009FA58 still
+               has the players at a mission's end, their unkAC NULL by then
+               (30BD0's func_80042470 reads it). */
+            port_heap_keep(actor, keep);
+#endif
         } else {
             prev = actor;
         }

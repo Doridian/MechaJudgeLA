@@ -131,6 +131,9 @@ typedef struct UnkStruct_8001C148 {
     UnkStruct_8001C214 unk8; /* where and how large */
 } UnkStruct_8001C148;
 SIZE_CHECK(UnkStruct_8001C148, 0x10);
+#ifdef TARGET_PC
+_Static_assert(__builtin_offsetof(UnkStruct_8001C148, unk8) == __builtin_offsetof(TILE, x0), "a TILE");
+#endif
 
 /* A primitive's tag (no next one, or its depth, which A874's
    func_8001B4A8 sorts it by; its length) and its first colour and code,
