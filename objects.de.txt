@@ -13,41 +13,42 @@ A104                 800199AC -        -        -        -        -         # ha
 A16C                 80019A14 -        -        -        -        -         # after handwritten code; graph: link 0.00, chance 0.01
 A7CC                 8001A0E0 -        -        -        -        -         # handwritten: add/sub
 A874                 8001A188 -        -        8009F560 -        -         # after handwritten code; graph: link 1.00, chance 0.04
-CA7C                 8001C3C8 80010A8C -        8009F574 -        -         # graph: link 0.03, chance 2.06
-EB18                 8001E464 80010AE8 -        -        -        -         # rdata: string 80010AE8 after jump table 80010AA4; graph: link 0.00, chance 2.58
-119FC                80021348 -        -        8009F5B4 -        -         # graph: link 3.58, chance 8.08
-14FA8                8002490C 80010B6C -        8009F5D0 -        -         # graph: link 19.29, chance 39.10
-1ADB4                8002A770 80010E5C -        -        -        -         # graph: link 9.74, chance 39.44
-228E4                800322A0 800112C8 -        -        -        -         # rdata: jump tables 8001123C and 80011270 differ mod 8; graph: link 20.25, chance 9.08
+CA7C                 8001C3C8 80010A8C -        8009F574 -        -         # graph: link 0.03, chance 2.05
+EB18                 8001E464 80010AE8 -        -        -        -         # rdata: string 80010AE8 after jump table 80010AA4; graph: link 0.00, chance 2.59
+119FC                80021348 -        -        8009F5B4 -        -         # graph: link 3.58, chance 8.12
+14FA8                8002490C 80010B6C -        8009F5D0 -        -         # gp: $gp and lui both reach 8009FA2C; graph: link 19.29, chance 39.34
+1ADB4                8002A770 80010E5C -        -        -        -         # graph: link 9.74, chance 39.68
+228E4                800322A0 800112C8 -        -        -        -         # rdata: jump tables 8001123C and 80011270 differ mod 8; graph: link 20.25, chance 9.06
 280BC                80037A78 80011434 -        -        -        -         # rdata: jump tables 800113B0 and 800113DC differ mod 8; graph: link 8.14, chance 3.18
-2B10C                8003AAC8 80011568 -        -        -        -         # rdata: jump tables 800114FC and 80011510 differ mod 8; graph: link 1.20, chance 3.51
+2B10C                8003AAC8 80011568 -        -        -        -         # rdata: jump tables 800114FC and 80011510 differ mod 8; graph: link 1.20, chance 3.50
 2FD30                8003F6EC -        -        -        -        -         # handwritten: a frame with no room for arguments
-2FD70                8003F72C -        -        -        -        -         # after handwritten code; graph: link 1.00, chance 0.03
+2FD70                8003F72C -        -        -        -        -         # after handwritten code; graph: link 1.00, chance 0.04
 30BD0                8004058C 800116B8 -        -        -        -         # graph: link 0.19, chance 2.14
 34A60                8004441C -        -        -        -        -         # handwritten: addi
 34DB0                8004476C -        -        -        -        -         # after handwritten code; graph: link 1.00, chance 0.04
 356F8                800450B4 -        -        8009F678 -        -         # graph: link 0.00, chance 1.23
-3803C                80047A00 80011788 -        8009F694 -        -         # graph: link 0.07, chance 5.52
-39C00                800495C4 -        -        -        -        -         # graph: link 0.48, chance 2.13
+3803C                80047A00 80011788 -        8009F694 -        -         # graph: link 0.07, chance 5.51
+39C00                800495C4 -        -        -        -        -         # graph: link 0.48, chance 2.12
 3B290                8004AC54 -        -        -        -        -         # graph: link 0.35, chance 1.19
 3D084                8004CA48 80011824 -        -        -        -         # graph: link 0.37, chance 1.81
 3F8F0                8004F2B4 800119A8 -        -        -        -         # rdata: jump tables 80011934 and 80011950 differ mod 8; graph: link 1.16, chance 1.25
-41EA0                80051864 80011A3C -        -        -        -         # rdata: jump tables 800119A8 and 800119E4 differ mod 8; graph: link 1.39, chance 2.06
+41EA0                80051864 80011A3C -        -        -        -         # rdata: jump tables 800119A8 and 800119E4 differ mod 8; graph: link 1.39, chance 2.05
 48ED4                800589BC -        -        -        -        -         # handwritten: a frame with no room for arguments
-48F14                800589FC 80011B58 -        8009F6B8 -        -         # after handwritten code; graph: link 1.00, chance 0.14
-51FD8                80061AC8 -        -        -        -        -         # graph: link 1.65, chance 9.19
+48F14                800589FC 80011B58 -        8009F6B8 -        -         # after handwritten code; graph: link 1.00, chance 0.20
+51FD8                80061AC8 -        -        -        -        -         # graph: link 1.65, chance 9.18
 548D8                800643E8 -        -        -        -        -         # handwritten: add/sub
 5491C                8006442C -        -        -        -        -         # after handwritten code; graph: link 1.00, chance 0.00
 54EBC                800649CC -        -        -        -        -         # handwritten: add/sub, addi
 550BC                80064BCC 80011C58 -        -        -        -         # after handwritten code; graph: link 1.03, chance 0.03
 5A31C                80069E3C 80011CC4 -        8009F6CC -        -         # rdata: jump tables 80011C58 and 80011C6C differ mod 8; graph: link 0.51, chance 2.17
-5CCC4                8006C7E4 80011E10 -        -        -        -         # rdata: jump tables 80011D64 and 80011DB8 differ mod 8; graph: link 0.13, chance 1.10
-5F2F0                8006EE10 80011E3C -        8009F6D4 -        -         # rdata: jump tables 80011DB8 and 80011DE4 differ mod 8; graph: link 4.42, chance 1.41
-64904                80074424 80011E68 -        -        -        -         # rdata: jump tables 80011DE4 and 80011E10 differ mod 8; graph: link 6.68, chance 1.65
-670C4                80076BE4 80011E94 -        8009F6EC -        -         # rdata: string 80011E3C after jump table 80011E10; graph: link 0.58, chance 10.82
-73BA8                800836B8 -        -        -        -        -         # graph: link 0.21, chance 12.41
-74FE0                80084AF0 80012264 8009C52C 8009F808 -        800A3C98  # graph: link 0.22, chance 4.11
-libpad/padentry      8008A124 80012274 -        8009F86C 8009FE18 800A3EA0  # lib_objects: LIBPAD.LIB PADENTRY.OBJ
+5CCC4                8006C7E4 80011E10 -        -        -        -         # rdata: jump tables 80011D64 and 80011DB8 differ mod 8; graph: link 0.13, chance 1.09
+5F2F0                8006EE10 80011E3C -        8009F6D4 -        -         # rdata: jump tables 80011DB8 and 80011DE4 differ mod 8; graph: link 4.42, chance 1.40
+64904                80074424 80011E68 -        -        -        -         # rdata: jump tables 80011DE4 and 80011E10 differ mod 8; graph: link 6.68, chance 1.64
+670C4                80076BE4 80011E94 -        8009F6EC -        -         # rdata: string 80011E3C after jump table 80011E10; graph: link 0.58, chance 10.80
+73BA8                800836B8 -        -        -        -        -         # graph: link 0.21, chance 12.39
+74FE0                80084AF0 80012264 -        8009F808 -        800A3C98  # graph: link 0.17, chance 3.03
+78EC8                80088A08 -        8009C52C 8009F854 -        -         # gp: $gp and lui both reach 8009F508; graph: link 13.97, chance 3.69
+libpad/padentry      8008A124 80012274 -        -        -        800A3EA0  # lib_objects: LIBPAD.LIB PADENTRY.OBJ
 7AA90                8008A5D4 -        -        -        -        -         # lib_objects: code no signature explains
 libpad/pdmaiini      8008A900 -        -        -        -        -         # lib_objects: LIBPAD.LIB PDMAIINI.OBJ
 7AECC                8008AA10 -        -        -        -        -         # lib_objects: code no signature explains

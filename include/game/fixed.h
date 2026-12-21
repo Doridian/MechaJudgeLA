@@ -84,4 +84,34 @@
     })
 #endif
 
+/* |x| without a branch. */
+#define ABS_SHIFT(x) ((((x) >> 31) + (x)) ^ ((x) >> 31))
+
+/* The length of (x, y), roughly (as A874's func_8001A074; 3F8F0, 280BC's
+   func_80038A00). */
+#define LENGTH2(x, y)                                                               \
+    ({                                                                              \
+        s32 __x, __y, __s;                                                          \
+        __x = (x);                                                                  \
+        if (__x < 0) {                                                              \
+            __x = -__x;                                                             \
+        }                                                                           \
+        __y = (y);                                                                  \
+        if (__y < 0) {                                                              \
+            __y = -__y;                                                             \
+        }                                                                           \
+        if (__x < __y) {                                                            \
+            __x ^= __y;                                                             \
+            __y ^= __x;                                                             \
+            __x ^= __y;                                                             \
+        }                                                                           \
+        if ((__x >> 1) < __y) {                                                     \
+            __s = __x + __y;                                                        \
+            __s = (__s << 6) + (__s << 3) + (__s << 1) + __x + (__y << 5);          \
+            __y = __x - __y;                                                        \
+            __x = __s >> 7;                                                         \
+        }                                                                           \
+        __x + (__y >> 2) - (__y >> 6);                                              \
+    })
+
 #endif /* GAME_FIXED_H */

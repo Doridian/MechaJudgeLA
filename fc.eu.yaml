@@ -57,13 +57,13 @@ segments:
       - [0x136C, rodata, 14FA8]
       - [0x188C, rodata, 1ADB4]
       - [0x1CF8, rodata, 228E4]
-      - [0x1E64, rodata, 280BC]
+      - [0x1E64, .rodata, 280BC]
       - [0x1F98, .rodata, 2B10C]
       - [0x2088, rodata, 2B10C_80011888]
       - [0x20E8, .rodata, 30BD0]
       - [0x21B8, .rodata, 3803C]
       - [0x22D4, rodata, 3D084]
-      - [0x2458, rodata, 3F8F0]
+      - [0x2458, .rodata, 3F8F0]
       - [0x24EC, .rodata, 41EA0]
       - [0x2608, .rodata, 48F14]
       - [0x2708, rodata, 550BC]
@@ -104,7 +104,7 @@ segments:
       - [0x153F8, asm, 14FA8]
       - [0x1B30C, asm, 1ADB4]
       - [0x22E3C, asm, 228E4]
-      - [0x28614, asm, 280BC]
+      - [0x28614, c, 280BC]
       - [0x2B664, c, 2B10C]
       - [0x30288, asm, 2FD30]
       - [0x302C8, c, 2FD70]
@@ -116,7 +116,7 @@ segments:
       - [0x3A188, c, 39C00]
       - [0x3B818, c, 3B290]
       - [0x3D60C, c, 3D084]
-      - [0x3FE78, asm, 3F8F0]
+      - [0x3FE78, c, 3F8F0]
       - [0x42428, c, 41EA0]
       - [0x49580, asm, 48ED4]
       - [0x495C0, c, 48F14]
@@ -132,6 +132,7 @@ segments:
       - [0x677A8, asm, 670C4]
       - [0x74840, c, 73BA8]
       - [0x75C78, c, 74FE0]
+      - [0x79B90, c, 78EC8]
       - [0x7B2C8, asm, libpad/padentry]
       - [0x7B778, asm, 7AA90]
       - [0x7BAA4, asm, libpad/pdmaiini]
@@ -271,7 +272,7 @@ segments:
       - [0x8C570, data, 4214_8009B750_8009B760_8009B7C8_8009B844_8009B9FC_8009BCC4_8009BD70]
       - [0x8C79C, .data, 5CCC4]
       - [0x8C7BC, data, 4214_8009B750_8009B760_8009B7C8_8009B844_8009B9FC_8009BCC4_8009BD70_8009BFBC]
-      - [0x8D7BC, .data, 74FE0]
+      - [0x8D7BC, .data, 78EC8]
       - [0x8DD04, data, libapi/pad]
       - [0x8DE94, data, libcd/bios]
       - [0x8E19C, data, libcd/iso9660]
@@ -297,8 +298,9 @@ segments:
       - [0x90978, .sdata, 5F2F0]
       - [0x90980, sdata, 5F2F0_800A0180]
       - [0x90990, sdata, 670C4]
-      - [0x90AC4, sdata, 74FE0]
-      - [0x90B28, sdata, libpad/padentry]
+      - [0x90AC4, .sdata, 74FE0]
+      - [0x90B10, .sdata, 78EC8]
+      - [0x90B2C, sdata, 78EC8_800A032C]
       - { type: sbss, vram: 0x800A0330, name: 361C }
       - { type: .sbss, vram: 0x800A0378, name: 4214 }
       - { type: sbss, vram: 0x800A03B0, name: 4214_800A03B0 }
@@ -311,12 +313,18 @@ segments:
       - { type: .sbss, vram: 0x800A05B0, name: 3B290 }
       - { type: .sbss, vram: 0x800A05B8, name: 3D084 }
       - { type: sbss, vram: 0x800A05CC, name: 4214_800A03B0_800A03C0_800A040C_800A0424_800A05B0_800A05B8_800A05CC }
+      - { type: .sbss, vram: 0x800A05D0, name: 3F8F0 }
+      - { type: sbss, vram: 0x800A05D4, name: 4214_800A03B0_800A03C0_800A040C_800A0424_800A05B0_800A05B8_800A05CC_800A05D4 }
       - { type: .sbss, vram: 0x800A05E0, name: 48F14 }
-      - { type: sbss, vram: 0x800A0600, name: 4214_800A03B0_800A03C0_800A040C_800A0424_800A05B0_800A05B8_800A05CC_800A0600 }
+      - { type: sbss, vram: 0x800A0600, name: 4214_800A03B0_800A03C0_800A040C_800A0424_800A05B0_800A05B8_800A05CC_800A05D4_800A0600 }
       - { type: .sbss, vram: 0x800A0738, name: 73BA8 }
-      - { type: sbss, vram: 0x800A0750, name: 4214_800A03B0_800A03C0_800A040C_800A0424_800A05B0_800A05B8_800A05CC_800A0600_800A0750 }
-      - { type: sbss, vram: 0x800A08F8, name: libpad/padentry }
+      - { type: .sbss, vram: 0x800A0750, name: 74FE0 }
+      - { type: sbss, vram: 0x800A0774, name: 4214_800A03B0_800A03C0_800A040C_800A0424_800A05B0_800A05B8_800A05CC_800A05D4_800A0600_800A0750_800A0774 }
+      - { type: .sbss, vram: 0x800A0778, name: 78EC8 }
+      - { type: sbss, vram: 0x800A0794, name: 4214_800A03B0_800A03C0_800A040C_800A0424_800A05B0_800A05B8_800A05CC_800A05D4_800A0600_800A0750_800A0774_800A0794 }
       - { type: bss, vram: 0x800A0900, name: 4214 }
+      - { type: .bss, vram: 0x800A3030, name: 3F8F0 }
+      - { type: bss, vram: 0x800A30B0, name: 4214_800A30B0 }
       - { type: .bss, vram: 0x800A4778, name: 74FE0 }
       - { type: bss, vram: 0x800A4980, name: libpad/padentry }
   - [0x90B30]

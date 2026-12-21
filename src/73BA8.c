@@ -92,7 +92,7 @@ void func_8008352C(s32 dt) {
                 slot->unk4 = 300;
             } else {
                 free |= bit;
-                model->unk0.unk4B = -1;
+                model->unk0.unk0.unk4B = -1;
                 func_800457B8(model->unk54 | 0x40000000, slot->unk6);
             }
         }
@@ -114,12 +114,12 @@ void func_8008363C(UnkStruct_8008363C *model) {
     s32 half;
 
     slots = D_8009F930;
-    if (model->unk0.unk4B < 0) {
+    if (model->unk0.unk0.unk4B < 0) {
         free = slots->unk0;
         if (free == 0) {
             return;
         }
-        index = func_80045678(model->unk57, model->unk54 | 0x40000000, model->unk0.unk34.unk0, model->unk0.unk34.unk8, -1);
+        index = func_80045678(model->unk57, model->unk54 | 0x40000000, model->unk0.unk0.unk34.unk0, model->unk0.unk0.unk34.unk8, -1);
         if (index < 0) {
             return;
         }
@@ -137,15 +137,15 @@ void func_8008363C(UnkStruct_8008363C *model) {
         } while (half != 0);
         slot = &slots->unk4[n];
         slots->unk0 = free & ~(1 << n);
-        model->unk0.unk4B = n;
+        model->unk0.unk0.unk4B = n;
         slot->unk0 = model;
         slot->unk4 = 300;
         slot->unk6 = index;
     } else {
-        slot = &slots->unk4[model->unk0.unk4B];
+        slot = &slots->unk4[model->unk0.unk0.unk4B];
         slot->unk4 = 900;
         if (model->unk56 != 0) {
-            func_8004572C(model->unk54 | 0x40000000, model->unk0.unk34.unk0, model->unk0.unk34.unk8, -1, slot->unk6);
+            func_8004572C(model->unk54 | 0x40000000, model->unk0.unk0.unk34.unk0, model->unk0.unk0.unk34.unk8, -1, slot->unk6);
         }
     }
 }
@@ -221,7 +221,7 @@ void func_80083834(s32 before, u8 one) {
             }
             if (D_8009FAA4 >= model->unk50.unk0) {
                 if (model->unk57 != 0) {
-                    n = model->unk0.unk4B;
+                    n = model->unk0.unk0.unk4B;
                     if (n >= 0) {
                         slots->unk0 |= 1 << n;
                         slot = &slots->unk4[n];
@@ -253,8 +253,6 @@ void func_80083834(s32 before, u8 one) {
     }
 }
 
-#ifdef NON_MATCHING
-/* 6 differing words (us 6, eu 6, de 6): the scaled row's address, and a load's place */
 /* A model in its cell: 0 when there is no room. */
 s32 func_80083A10(UnkStruct_80083A10 *record, UnkStruct_8003CDAC *mesh, s32 time, UnkStruct_8009AA38 *m) {
     UnkStruct_8009AA38 in;
@@ -268,7 +266,7 @@ s32 func_80083A10(UnkStruct_80083A10 *record, UnkStruct_8003CDAC *mesh, s32 time
     s32 floor;
     s32 cell;
     s32 x;
-    s32 *value;
+    s32 sum;
     s32 scaled;
     s32 rate;
     s32 r;
@@ -288,16 +286,16 @@ s32 func_80083A10(UnkStruct_80083A10 *record, UnkStruct_8003CDAC *mesh, s32 time
             return 0;
         }
     }
-    func_80013BD8(&model->unk0, mesh, 0);
-    model->unk0.unk4B = -1;
+    func_80013BD8(&model->unk0.unk0, mesh, 0);
+    model->unk0.unk0.unk4B = -1;
     model->unk56 = record->unk22;
     model->unk54 = record->unk0.unk0;
     model->unk4C = record->unk1D;
     if (model->unk4C & 1) {
-        model->unk0.unk4A |= 8;
+        model->unk0.unk0.unk4A |= 8;
     }
     if (model->unk4C & 2) {
-        model->unk0.unk4A |= 4;
+        model->unk0.unk0.unk4A |= 4;
     }
     if (record->unk1E != 0) {
         rate = record->unk1E;
@@ -318,25 +316,25 @@ s32 func_80083A10(UnkStruct_80083A10 *record, UnkStruct_8003CDAC *mesh, s32 time
         model->unk50.unk1.unk2 = record->unk23 * 0x1000 / 360;
     }
     if (m != NULL) {
-        model->unk0.unk4.unk0.unk0[0].unk0 = m->unk0.unk0[0].unk0;
-        model->unk0.unk4.unk0.unk0[0].unk4 = m->unk0.unk0[0].unk4;
-        model->unk0.unk4.unk0.unk0[0].unk8 = m->unk0.unk0[0].unk8;
-        model->unk0.unk4.unk0.unk0[1].unk0 = m->unk0.unk0[1].unk0;
-        model->unk0.unk4.unk0.unk0[1].unk4 = m->unk0.unk0[1].unk4;
-        model->unk0.unk4.unk0.unk0[1].unk8 = m->unk0.unk0[1].unk8;
-        model->unk0.unk4.unk0.unk0[2].unk0 = m->unk0.unk0[2].unk0;
-        model->unk0.unk4.unk0.unk0[2].unk4 = m->unk0.unk0[2].unk4;
-        model->unk0.unk4.unk0.unk0[2].unk8 = m->unk0.unk0[2].unk8;
-        model->unk0.unk4.unk24.unk0 = m->unk24.unk0;
-        model->unk0.unk4.unk24.unk4 = m->unk24.unk4;
-        model->unk0.unk4.unk24.unk8 = m->unk24.unk8;
+        model->unk0.unk0.unk4.unk0.unk0[0].unk0 = m->unk0.unk0[0].unk0;
+        model->unk0.unk0.unk4.unk0.unk0[0].unk4 = m->unk0.unk0[0].unk4;
+        model->unk0.unk0.unk4.unk0.unk0[0].unk8 = m->unk0.unk0[0].unk8;
+        model->unk0.unk0.unk4.unk0.unk0[1].unk0 = m->unk0.unk0[1].unk0;
+        model->unk0.unk0.unk4.unk0.unk0[1].unk4 = m->unk0.unk0[1].unk4;
+        model->unk0.unk0.unk4.unk0.unk0[1].unk8 = m->unk0.unk0[1].unk8;
+        model->unk0.unk0.unk4.unk0.unk0[2].unk0 = m->unk0.unk0[2].unk0;
+        model->unk0.unk0.unk4.unk0.unk0[2].unk4 = m->unk0.unk0[2].unk4;
+        model->unk0.unk0.unk4.unk0.unk0[2].unk8 = m->unk0.unk0[2].unk8;
+        model->unk0.unk0.unk4.unk24.unk0 = m->unk24.unk0;
+        model->unk0.unk0.unk4.unk24.unk4 = m->unk24.unk4;
+        model->unk0.unk0.unk4.unk24.unk8 = m->unk24.unk8;
         if (model->unk4C & 0x40) {
             model->unk57 = record->unk16.unk1;
         } else {
             model->unk57 = 0;
         }
     } else {
-        model->unk0.unk4.unk24 = record->unk8;
+        model->unk0.unk0.unk4.unk24 = record->unk8;
         if (record->unk1C != -99) {
             if (record->unk1C != 0) {
                 if (record->unk1C == 1) {
@@ -347,7 +345,7 @@ s32 func_80083A10(UnkStruct_80083A10 *record, UnkStruct_8003CDAC *mesh, s32 time
             } else {
                 floor = -1;
             }
-            model->unk0.unk4.unk24.unk4 = func_80067684(&model->unk0.unk4.unk24, floor) + (record->unk1A << 4);
+            model->unk0.unk0.unk4.unk24.unk4 = func_80067684(&model->unk0.unk0.unk4.unk24, floor) + (record->unk1A << 4);
         }
         rx = record->unk14 < 0 ? func_80019668() & 0xFFF : record->unk14;
         ry = record->unk18 < 0 ? func_80019668() & 0xFFF : record->unk18;
@@ -361,7 +359,7 @@ s32 func_80083A10(UnkStruct_80083A10 *record, UnkStruct_8003CDAC *mesh, s32 time
             }
             model->unk57 = 0;
         }
-        func_800188D0(rx, ry, rz, &model->unk0.unk4.unk0);
+        func_800188D0(rx, ry, rz, &model->unk0.unk0.unk4.unk0);
         if (record->unk1F[0] != 0x40 || record->unk1F[1] != 0x40 || record->unk1F[2] != 0x40) {
             for (i = 0; i < 3; i++) {
                 n = record->unk1F[i];
@@ -370,23 +368,22 @@ s32 func_80083A10(UnkStruct_80083A10 *record, UnkStruct_8003CDAC *mesh, s32 time
                     r += 0x40;
                     n += r;
                 }
-                value = &model->unk0.unk4.unk0.unk0[i].unk0;
                 for (j = 0; j < 3; j++) {
-                    scaled = value[j];
+                    scaled = model->unk0.unk1.unk4[i][j];
                     scaled *= n;
-                    value[j] = scaled >> 6;
+                    model->unk0.unk1.unk4[i][j] = scaled >> 6;
                 }
             }
         }
     }
     if (model->unk56 != 0) {
-        model->unk0.unk4.unk0.unk0[1].unk4 = 0x10000;
-        model->unk0.unk4.unk0.unk0[2].unk4 = 0;
-        model->unk0.unk4.unk0.unk0[1].unk8 = 0;
-        model->unk0.unk4.unk0.unk0[1].unk0 = 0;
-        model->unk0.unk4.unk0.unk0[0].unk4 = 0;
+        model->unk0.unk0.unk4.unk0.unk0[1].unk4 = 0x10000;
+        model->unk0.unk0.unk4.unk0.unk0[2].unk4 = 0;
+        model->unk0.unk0.unk4.unk0.unk0[1].unk8 = 0;
+        model->unk0.unk0.unk4.unk0.unk0[1].unk0 = 0;
+        model->unk0.unk0.unk4.unk0.unk0[0].unk4 = 0;
     }
-    frame = model->unk0.unk0->unk34->unk8;
+    frame = model->unk0.unk0.unk0->unk34->unk8;
     in.unk24.unk0 = frame->unk0.vx << 4;
     in.unk24.unk4 = frame->unk0.vy << 4;
     in.unk24.unk8 = frame->unk0.vz << 4;
@@ -399,13 +396,15 @@ s32 func_80083A10(UnkStruct_80083A10 *record, UnkStruct_8003CDAC *mesh, s32 time
     in.unk0.unk0[2].unk0 = 0;
     in.unk0.unk0[2].unk4 = 0;
     in.unk0.unk0[2].unk8 = frame->unkA << 4;
-    func_80010820(&model->unk0.unk4.unk0);
+    func_80010820(&model->unk0.unk0.unk4.unk0);
     func_8001006C(in.unk0.unk0, out.unk0.unk0, 4);
-    x = model->unk0.unk4.unk24.unk0;
-    out.unk24.unk4 += model->unk0.unk4.unk24.unk4;
-    out.unk24.unk8 += model->unk0.unk4.unk24.unk8;
-    model->unk0.unk34 = out.unk24;
-    out.unk24.unk0 += x;
+    x = model->unk0.unk0.unk4.unk24.unk0;
+    out.unk24.unk4 += model->unk0.unk0.unk4.unk24.unk4;
+    out.unk24.unk8 += model->unk0.unk0.unk4.unk24.unk8;
+    model->unk0.unk0.unk34 = out.unk24;
+    sum = out.unk24.unk0;
+    sum += x;
+    out.unk24.unk0 = sum;
     x1 = in.unk0.unk0[0].unk0;
     x0 = x1;
     if (x1 > 0) {
@@ -462,14 +461,11 @@ s32 func_80083A10(UnkStruct_80083A10 *record, UnkStruct_8003CDAC *mesh, s32 time
     }
     D_8009F938[cell].unk4 = D_8009FAA4;
     if (model->unk57 != 0) {
-        func_80010750(&model->unk0.unk4);
-        func_80010234(&model->unk0.unk0->unk34->unk8[model->unk0.unk48].unk0, &model->unk0.unk34, 1);
+        func_80010750(&model->unk0.unk0.unk4);
+        func_80010234(&model->unk0.unk0.unk0->unk34->unk8[model->unk0.unk0.unk48].unk0, &model->unk0.unk0.unk34, 1);
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/73BA8", func_80083A10);
-#endif
 
 void func_80084110(UnkStruct_80019C38 *entry) {
     UnkStruct_80019CA0 *chunk;
@@ -584,7 +580,7 @@ void func_80084398(s32 z, s32 x, UnkStruct_8004A924 *masks) {
                 }
                 if (!(model->unk4C & 8) && model->unk4D != 0) {
                     if (model->unk4C & 0x20) {
-                        frame = model->unk0.unk48;
+                        frame = model->unk0.unk0.unk48;
                         model->unk4D -= D_8009FAA4 & 7;
                         if (model->unk4D == 0 || model->unk4D > 0xF0) {
                             if (frame == 1) {
@@ -596,17 +592,17 @@ void func_80084398(s32 z, s32 x, UnkStruct_8004A924 *masks) {
                             }
                         }
                     } else if (model->unk4C & 4) {
-                        frames = model->unk0.unk0->unkC.unk1.unk0;
+                        frames = model->unk0.unk0.unk0->unkC.unk1.unk0;
                         frame = D_8009FAA4 % ((model->unk4D << 1) * (frames - 1)) / model->unk4D;
                         if (frame >= frames) {
                             n = frames - 2;
                             frame = n - (frame - frames);
                         }
                     } else {
-                        frame = (u32) D_8009FAA4 % (u32) (model->unk4D * model->unk0.unk0->unkC.unk1.unk0) / model->unk4D;
+                        frame = (u32) D_8009FAA4 % (u32) (model->unk4D * model->unk0.unk0.unk0->unkC.unk1.unk0) / model->unk4D;
                     }
-                    if (frame != model->unk0.unk48) {
-                        func_800175F8(&model->unk0, frame);
+                    if (frame != model->unk0.unk0.unk48) {
+                        func_800175F8(&model->unk0.unk0, frame);
                     }
                 }
                 if (model->unk56 != 0) {
@@ -634,23 +630,23 @@ void func_80084398(s32 z, s32 x, UnkStruct_8004A924 *masks) {
                     }
                     if (angle != 0) {
                         func_8001846C(angle, &sin, &cos);
-                        model->unk0.unk4.unk0.unk0[2].unk0 = sin;
+                        model->unk0.unk0.unk4.unk0.unk0[2].unk0 = sin;
                         s = -sin;
                         c = cos;
                     } else {
                         c = 0x10000;
-                        model->unk0.unk4.unk0.unk0[2].unk0 = 0;
+                        model->unk0.unk0.unk4.unk0.unk0[2].unk0 = 0;
                         s = 0;
                     }
-                    model->unk0.unk4.unk0.unk0[2].unk8 = c;
-                    model->unk0.unk4.unk0.unk0[0].unk0 = c;
-                    model->unk0.unk4.unk0.unk0[0].unk8 = s;
+                    model->unk0.unk0.unk4.unk0.unk0[2].unk8 = c;
+                    model->unk0.unk0.unk4.unk0.unk0[0].unk0 = c;
+                    model->unk0.unk0.unk4.unk0.unk0[0].unk8 = s;
                     if (model->unk57 != 0) {
-                        func_80010750(&model->unk0.unk4);
-                        func_80010234(&model->unk0.unk0->unk34->unk8[model->unk0.unk48].unk0, &model->unk0.unk34, 1);
+                        func_80010750(&model->unk0.unk0.unk4);
+                        func_80010234(&model->unk0.unk0.unk0->unk34->unk8[model->unk0.unk0.unk48].unk0, &model->unk0.unk0.unk34, 1);
                     }
                 }
-                func_80017508(&model->unk0, &flags, 1);
+                func_80017508(&model->unk0.unk0, &flags, 1);
                 if (model->unk57 != 0) {
                     func_8008363C(model);
                 }
