@@ -128,6 +128,7 @@ typedef union UnkStruct_8009FA90 {
     POLY_F3 f3; /* 48F14's func_8005A828 */
     POLY_F4 f4; /* 48F14's func_8005B088 */
     TILE rect;  /* 48F14's func_8005AB8C */
+    POLY_G3 g3; /* 4214's func_80014490, func_8001484C */
     UnkStruct_8001C148 tile; /* A874's func_8001C148 */
     DR_AREA area;     /* A874's D_800A63E0 */
     DR_OFFSET offset;
@@ -317,10 +318,10 @@ s32 func_80013F08(UnkStruct_8003CF6C *inst);
 void func_80014164(UnkStruct_8003B144 *where, UnkStruct_8009AA38 *in, UnkStruct_8009AA38 *out,
                    UnkStruct_8009AA38 *view);
 void func_8001428C(UnkStruct_8003CF6C *inst, UnkStruct_8003B144 *where);
-/* A sprite at a point on the screen (5F2F0's func_80070158: c1 and c2
-   colours, the rest not known). */
-void func_80014490(SVECTOR *pos, u32 c1, u32 c2, u8 arg3, s32 size, s32 arg5, s32 arg6);
-void func_8001484C(SVECTOR *pos, u32 c1, u32 c2, u8 arg3, s32 size, s32 arg5, s32 arg6);
+/* A star and a disc round a point on the screen (5F2F0's func_80070158),
+   of n triangles, near closer than the point's depth. */
+void func_80014490(SVECTOR *pos, u32 c1, u32 c2, s32 n, s32 size, s32 near, s32 angle);
+void func_8001484C(SVECTOR *pos, u32 c1, u32 c2, s32 n, s32 size, s32 near, s32 angle);
 /* A streak between two places (48F14's func_800596C4: arg3 a random
    number). */
 void func_80014C64(UnkStruct_80044610 *from, UnkStruct_80044610 *to, UnkStruct_80014C64 *def, s32 arg3);

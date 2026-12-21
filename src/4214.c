@@ -305,23 +305,20 @@ void func_80013BD8(UnkStruct_8003CF6C *inst, UnkStruct_8003CDAC *model, s32 flag
     }
 }
 
-#if VERSION_US
 void func_80013C80(void) {
+#if !VERSION_US
+    s32 y;
+
+#endif
     func_8001A81C(&D_8009F9E4->unk28.unk0, &D_8009A228, &D_800A02E0);
-}
-#else
-#ifdef NON_MATCHING
-/* 6 differing words (us 0, eu 6, de 6): the product's register; the
-   original compares it and divides into a copy, this divides in place */
-void func_80013C80(void) {
-    func_8001A81C(&D_8009F9E4->unk28.unk0, &D_8009A228, &D_800A02E0);
+#if !VERSION_US
     /* y less a 16th, as func_8001016C_eu and func_8001016C_de do */
-    D_800A02E0.unk4 = D_800A02E0.unk4 * 15 / 16;
+    y = D_800A02E0.unk4;
+    y *= 15;
+    y /= 16;
+    D_800A02E0.unk4 = y;
+#endif
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/4214", func_80013C80);
-#endif
-#endif
 
 void func_80013CB8(s32 i, UnkStruct_8003A90C *part, s16 *values, s32 frame) {
     UnkStruct_8009AA38 m;
@@ -467,9 +464,182 @@ void func_8001428C(UnkStruct_8003CF6C *inst, UnkStruct_8003B144 *where) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_80014490);
+/* A star round a point: n triangles (at least as many as it is large, a
+   multiple of four), each with its tip out by size (as far off as pos->vz)
+   and its base through the point, narrower by angle's low byte (a shift);
+   c2 at the tip, c1 at the base. angle >> 8 turns it. */
+void func_80014490(SVECTOR *pos, u32 c1, u32 c2, s32 n, s32 size, s32 near, s32 angle) {
+    s32 sin;
+    s32 cos;
+    UnkStruct_8009FA90 *p;
+    UnkStruct_8009FA90 *q1;
+    UnkStruct_8009FA90 *q2;
+    UnkStruct_8009FA90 *q3;
+    s32 z;
+    s32 x;
+    s32 y;
+    s32 i;
+    s32 base;
+    s32 step;
+    s32 hs;
+    s32 hc;
 
-INCLUDE_ASM("asm/nonmatchings/4214", func_8001484C);
+    z = pos->vz;
+    if (z - near <= 0) {
+        return;
+    }
+    size = (size << 9) / z;
+    x = pos->vx;
+    y = pos->vy;
+    p = NEW_PRIM();
+    setlen(p, 1);
+    p->tpage.code[0] = 0xE10006A0;
+    setaddr(p, z - near);
+    i = size * 4;
+    if (i < 4) {
+        i = 4;
+    }
+    n += ((i - n) >> 31) & (i - n);
+    i = n - 1;
+    c2 >>= 8;
+    c2 |= 0x32000000;
+    c1 >>= 8;
+    do {
+        TAKE_PRIM(p);
+        SET_TAG_Z(p, 6, z - near);
+        SET_COLOUR(&p->g3, c2);
+        *(u32 *) &p->g3.r1 = *(u32 *) &p->g3.r2 = c1;
+        i--;
+    } while (i >= 0);
+    p -= n - 1;
+    q1 = p + n / 4;
+    q2 = p + n / 2;
+    q3 = p + n * 3 / 4;
+    step = 0x20000 / n;
+    base = angle >> 8;
+    angle &= 0xFF;
+    for (i = 1; i <= n / 4; i++) {
+        func_8001846C(base + i * step / 32, &sin, &cos);
+        cos = (cos * size) >> 16;
+        sin = (sin * size) >> 16;
+        hc = cos >> angle;
+        hs = sin >> angle;
+        p->g3.x0 = x + cos;
+        p->g3.y0 = y + sin;
+        p->g3.x1 = x - hs;
+        p->g3.y1 = y + hc;
+        p->g3.x2 = x + hs;
+        p->g3.y2 = y - hc;
+        p++;
+        q1->g3.x0 = x - sin;
+        q1->g3.y0 = y + cos;
+        q1->g3.x1 = x + hc;
+        q1->g3.y1 = y + hs;
+        q1->g3.x2 = x - hc;
+        q1->g3.y2 = y - hs;
+        q1++;
+        q2->g3.x0 = x - cos;
+        q2->g3.y0 = y - sin;
+        q2->g3.x1 = x + hs;
+        q2->g3.y1 = y - hc;
+        q2->g3.x2 = x - hs;
+        q2->g3.y2 = y + hc;
+        q2++;
+        q3->g3.x0 = x + sin;
+        q3->g3.y0 = y - cos;
+        q3->g3.x1 = x - hc;
+        q3->g3.y1 = y - hs;
+        q3->g3.x2 = x + hc;
+        q3->g3.y2 = y + hs;
+        q3++;
+    }
+}
+
+/* A disc of n triangles round a point: c1 in the middle, c2 at the edge.
+   angle's low byte turns its corners by that many steps, too. */
+void func_8001484C(SVECTOR *pos, u32 c1, u32 c2, s32 n, s32 size, s32 near, s32 angle) {
+    s32 sin;
+    s32 cos;
+    s32 sin2;
+    s32 cos2;
+    UnkStruct_8009FA90 *p;
+    UnkStruct_8009FA90 *q1;
+    UnkStruct_8009FA90 *q2;
+    UnkStruct_8009FA90 *q3;
+    s32 z;
+    s32 x;
+    s32 y;
+    s32 i;
+    s32 base;
+    s32 step;
+
+    z = pos->vz;
+    if (z - near <= 0) {
+        return;
+    }
+    size = (size << 9) / z;
+    x = pos->vx;
+    y = pos->vy;
+    TAKE_PRIM(p);
+    setlen(p, 1);
+    p->tpage.code[0] = 0xE10006A0;
+    setaddr(p, z - near);
+    i = size / 4 * 4;
+    if (i < 4) {
+        i = 4;
+    }
+    n += ((i - n) >> 31) & (i - n);
+    i = n - 1;
+    c1 >>= 8;
+    c1 |= 0x32000000;
+    c2 >>= 8;
+    do {
+        TAKE_PRIM(p);
+        SET_TAG_Z(p, 6, z - near);
+        p->g3.x0 = x;
+        p->g3.y0 = y;
+        SET_COLOUR(&p->g3, c1);
+        *(u32 *) &p->g3.r1 = *(u32 *) &p->g3.r2 = c2;
+        i--;
+    } while (i >= 0);
+    p -= n - 1;
+    q1 = p + n / 4;
+    q2 = p + n / 2;
+    q3 = p + n * 3 / 4;
+    base = angle >> 8;
+    angle &= 0xFF;
+    func_8001846C(base, &sin, &cos);
+    cos = (cos * size) >> 16;
+    sin = (sin * size) >> 16;
+    step = 0x20000 / n;
+    for (i = 1; i <= n / 4; i++) {
+        func_8001846C(base + (i + angle) * step / 32, &sin2, &cos2);
+        cos2 = (cos2 * size) >> 16;
+        sin2 = (sin2 * size) >> 16;
+        p->g3.x1 = x + cos;
+        p->g3.y1 = y + sin;
+        q1->g3.x1 = x - sin;
+        q1->g3.y1 = y + cos;
+        q2->g3.x1 = x - cos;
+        q2->g3.y1 = y - sin;
+        q3->g3.x1 = x + sin;
+        q3->g3.y1 = y - cos;
+        cos = cos2;
+        sin = sin2;
+        p->g3.x2 = x + cos2;
+        p->g3.y2 = y + sin2;
+        p++;
+        q1->g3.x2 = x - sin2;
+        q1->g3.y2 = y + cos2;
+        q1++;
+        q2->g3.x2 = x - cos2;
+        q2->g3.y2 = y - sin2;
+        q2++;
+        q3->g3.x2 = x + sin2;
+        q3->g3.y2 = y - cos2;
+        q3++;
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/4214", func_80014C64);
 
