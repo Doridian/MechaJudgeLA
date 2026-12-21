@@ -667,7 +667,7 @@ UnkStruct_8005D3FC *func_8005D3FC(UnkStruct_8002AD58 *actor, s32 which) {
         if (D_800A22F0[j] == NULL) {
             D_800A22F0[j] = func_80017EBC(sizeof(UnkStruct_8005D3FC), 2);
             if (actor->unk16 == 1) {
-                if (((UnkStruct_80047088 *) actor)->unkAC[0].unk8A[which] > 0) {
+                if (((UnkStruct_80047088 *) actor)->unkAC->unk84[3 + which] > 0) {
                     D_800A22F0[j]->unk0 = func_8006C84C(0x100, 9);
                     D_800A22F0[j]->unk1AB[0] = 0x7F;
                     D_800A22F0[j]->unk1AB[1] = 0x60;
@@ -757,7 +757,7 @@ s32 func_8005D690(UnkStruct_8002AD58 *actor, UnkStruct_800607B8 *def, UnkStruct_
         shield->unkC = D_8009FAA4 + 60;
         if (shield->unk52 & 1) {
             shield->unk10 = arg2->unkA;
-            if (player->unkAC->unk8A[shield->unk54] > 0) {
+            if (player->unkAC->unk84[3 + shield->unk54] > 0) {
                 shield->unk52 |= 4;
                 shield->unk0->unk18 &= ~4;
             } else {
@@ -900,7 +900,7 @@ void func_8005E2A0(UnkStruct_80044610 *from, UnkStruct_80044610 *out, s32 speed,
 INCLUDE_ASM("asm/nonmatchings/48F14", func_8005E2A0);
 #endif
 
-void func_8005E47C(UnkStruct_800607B8 *def, UnkStruct_80019CA0 *chunks, UnkStruct_80044610 *pos,
+UnkStruct_8002AD58 *func_8005E47C(UnkStruct_800607B8 *def, UnkStruct_80019CA0 *chunks, UnkStruct_80044610 *pos,
                    UnkStruct_80044610 *dir, UnkStruct_8002AD58 *owner, UnkStruct_8002AD58 *target, s32 flags,
                    u8 arg7, u8 arg8, s16 arg9, u8 arg10, s32 arg11) {
     UnkStruct_8004D444 make;
@@ -957,14 +957,14 @@ void func_8005E47C(UnkStruct_800607B8 *def, UnkStruct_80019CA0 *chunks, UnkStruc
         rec.unk30 = 0;
     }
     rec.unk44 = def->unk2 << 4;
-    func_8004D444(&make);
+    return func_8004D444(&make);
 }
 
 INCLUDE_ASM("asm/nonmatchings/48F14", func_8005E624);
 
 INCLUDE_ASM("asm/nonmatchings/48F14", func_8005E9E4);
 
-void func_8005EB74(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
+UnkStruct_8002AD58 *func_8005EB74(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
                    UnkStruct_8002AD58 *owner, s32 arg4, s32 arg5, s32 flags) {
     UnkStruct_8004D444 make;
     UnkStruct_8005EB74 rec;
@@ -1004,10 +1004,10 @@ void func_8005EB74(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruc
     rec.unk0.unk8 = *pos;
     rec.unk28.unk4 = 0;
     rec.unk28.unk8 = 0;
-    func_8004D444(&make);
+    return func_8004D444(&make);
 }
 
-void func_8005ECB8(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
+UnkStruct_8002AD58 *func_8005ECB8(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
                    UnkStruct_8002AD58 *owner, s32 flags) {
     UnkStruct_8004D444 make;
     UnkStruct_8005ECB8 rec;
@@ -1049,10 +1049,10 @@ void func_8005ECB8(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruc
     rec.unk0.unk8 = *pos;
     rec.unk28.unk4 = 0;
     rec.unk28.unk8 = 0;
-    func_8004D444(&make);
+    return func_8004D444(&make);
 }
 
-void func_8005EE04(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
+UnkStruct_8002AD58 *func_8005EE04(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
                    UnkStruct_8002AD58 *owner, UnkStruct_80044610 *dir, u8 aimed, s32 flags) {
     UnkStruct_8004D444 make;
     UnkStruct_8005ECB8 rec;
@@ -1102,7 +1102,7 @@ void func_8005EE04(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruc
             func_8001AB78(def->unk6, &rec.unk28);
         }
     }
-    func_8004D444(&make);
+    return func_8004D444(&make);
 }
 
 INCLUDE_ASM("asm/nonmatchings/48F14", func_8005F018);

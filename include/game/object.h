@@ -312,7 +312,7 @@ typedef struct UnkStruct_8003BA50 {
         struct {
             u8 unk0[0x18];
             UnkStruct_8002AD58 *unk18; /* kind 7: another, of kind 0x12 or not (func_8003BF50) */
-            u8 unk1C[4];
+            s32 unk1C; /* kind 0xF: 0, it goes off (5A31C's func_8006BA50) */
         } unk1;
     } unkA8;
     union {

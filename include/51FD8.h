@@ -3,6 +3,7 @@
 #define OBJ_51FD8_H
 
 #include "common.h"
+#include "psyq/libgte.h"
 #include "game/object.h"
 
 /* Adds an actor and a byte to a table of 0x18 (D_800A31A0, D_8009F838 of
@@ -10,5 +11,12 @@
 s32 func_8006314C(UnkStruct_8002AD58 *obj, u8 arg1);
 /* Takes the actor out of that table (message 5 of 30BD0's kinds). */
 void func_80063194(UnkStruct_8002AD58 *obj);
+
+/* The texture pages by number, CLUT << 16 | page (libpad's .bss as the
+   objects are cut; 4214's D_800A8EA4 is the last). */
+extern u32 D_800A8E80[10];
+
+/* (5491C's: whether a ball at v, r around, shows on the screen.) */
+s32 func_80063FF8(SVECTOR *v, s32 r);
 
 #endif /* OBJ_51FD8_H */

@@ -156,6 +156,7 @@ typedef struct UnkStruct_80051318 {
 } UnkStruct_80051318;
 SIZE_CHECK(UnkStruct_80051318, 0x38);
 
+/* Opens (what 0) or closes (1) a node of a path (5A31C's func_80069D68, 0x3B). */
 void func_8004F0F0(s32 index, u32 what, s32 node);
 void func_8004F188(UnkStruct_8005027C *walk, UnkStruct_8002AD58 *actor);
 s32 func_8004F330(UnkStruct_8005027C *walk, UnkStruct_8002AD58 *actor, s32 index);
