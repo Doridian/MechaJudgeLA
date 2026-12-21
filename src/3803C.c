@@ -270,17 +270,14 @@ void func_80047F30(UnkStruct_80047088 *obj) {
             name = D_8009F348[obj->unkAC->unkA4];
 #endif
 #if VERSION_US
-            x = 0xC;
             if (obj->unkAC->unkC1 != 0) {
-                x = 0x94 - func_80049340(name) / 2;
-            }
 #else
             if (obj->unkAC->unkC1 == 1) {
+#endif
                 x = 0x94 - func_80049340(name) / 2;
             } else {
                 x = 0xC;
             }
-#endif
             func_80049100(name, x, Y(0x4A, 0x44), 8);
         }
         if (D_8009FA0C >= 2 && obj->unkAC->unkC1 == 0) {
