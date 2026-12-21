@@ -528,6 +528,15 @@ def prune(adj, starts, need):
 BSS_IN_LINK_ORDER = False
 
 
+# Cuts no rule above finds, by their evidence: (us's first function, why).
+GP_CUTS = [
+    # func_800768C4 reaches D_8009F3D0, D_8009F3EC and D_8009F3F0 with
+    # lui/lw and D_8009F9A8 $gp-relative, the functions from 800776B8 on the
+    # other way round; and both sides have an "%s%s" of their own in .sdata.
+    (0x800776B8, "small data: $gp-relative on one side of it and absolute on the other"),
+]
+
+
 def cut_text(ev, lo, hi, located, explain, game=True, hand=()):
     """Cut functions lo..hi-1 into objects: [(function index, evidence)].
     For the libraries (game False), .sbss's and .bss's order doesn't count
@@ -561,6 +570,8 @@ def cut_text(ev, lo, hi, located, explain, game=True, hand=()):
         cuts.append((a - 1, a, f"handwritten from {f[a]:08X}"))
         if b < hi:
             cuts.append((b - 1, b, f"handwritten to {f[b - 1]:08X}"))
+    if im.v == "us":
+        cuts += [(f.index(x) - 1, f.index(x), why) for x, why in GP_CUTS if f[lo] < x < f[hi - 1]]
     need = [(a - lo, b - lo) for a, b, why in cuts]
     adj = graph(ev, lo, hi, located)
     starts, stats = prune(adj, segment(adj, forbid, need), need)
@@ -583,6 +594,8 @@ def cut_text(ev, lo, hi, located, explain, game=True, hand=()):
                 ev_s = f"handwritten: {h[0]}"
             elif any(b == k for a, b, w in hand):
                 ev_s = f"after handwritten code; {ev_s}"
+            elif any(x == f[k] for x, _ in GP_CUTS):
+                ev_s = why[0]
             elif why:
                 ev_s = f"rdata: {why[0]}; {ev_s}"
         out.append((k, ev_s))
