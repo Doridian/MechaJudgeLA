@@ -1,47 +1,792 @@
-#include "common.h"
+/* 550BC (0x800648BC): the ground: drawing its tiles, the map of it, its
+   heights and what is between two places on it. */
+#include "550BC.h"
+#include "2FD70.h"
+#include "39C00.h"
+#include "3D084.h"
+#include "4214.h"
+#include "51FD8.h"
+#include "5491C.h"
+#include "5CCC4.h"
+#include "73BA8.h"
+#include "game/fixed.h"
+#include "game/player.h"
+#include "text0.h"
+
+/* 51FD8's (and 5491C's), $gp-relative here too: one file in the original. */
+UnkStruct_8006429C **D_8009F808;
+UnkStruct_8009F80C *D_8009F80C;
+UnkStruct_8009FA08 *D_8009FA08;
+
+/* 51FD8's: the first tile of each player's of D_800AB3B8, z and x. */
+extern u8 D_8009F834[2][2];
+
+/* By a polygon's kind: its corners, from its cell's first point (in
+   unkC's bytes, 3 a point and 51 a row); and below 0x3C (triangles), which
+   half of the cell it is (bits 3 and 4). */
+extern u8 D_8009AFE8[0x47][4];
+extern u8 D_8009B1A4[0x70];
+
+extern u8 D_800A2630[0x100]; /* the lights' texture, 16 by 16 */
+s16 D_8009F83C; /* what to add to the scrolling polygons' texture coordinates */
+
+#define SWAP(a, b) ((a) ^= (b), (b) ^= (a), (a) ^= (b))
+#define CLAMP_U8(x) ((x) < 0 ? 0 : (x) > 0xFF ? 0xFF : (x))
+#define CLAMP_S8(x) ((x) < -0x80 ? -0x80 : (x) >= 0x80 ? 0x7F : (x))
+#define MIN0(x) (((x) >> 31) & (x))
+#define MIN(a, b) (MIN0((a) - (b)) + (b))
+#define MAX(a, b) ((a) - MIN0((a) - (b)))
+/* 0 if x is below 0. */
+#define MAX0(x) ((((-(x)) >> 31) & (-(x))) + (x))
 
 INCLUDE_ASM("asm/nonmatchings/550BC", func_800648BC);
 
 INCLUDE_ASM("asm/nonmatchings/550BC", func_800648E8);
 
-INCLUDE_ASM("asm/nonmatchings/550BC", func_80065134);
+/* A quarter of a quarter of a tile: 4 by 4 cells from the first, (z, x)
+   where it is looked at from (cells * 16). */
+void func_80065134(UnkStruct_8006429C *tile, UnkStruct_8009FA08 *verts, s32 z, s32 x, u32 first) {
+    s32 row;
+    u32 at;
+    u32 side;
+    u32 cell;
+    u32 p;
+    UnkStruct_800648E8 coords;
+    s32 col;
+    s32 d;
+    u32 *poly;
+    s32 n;
 
-INCLUDE_ASM("asm/nonmatchings/550BC", func_8006531C);
+    n = 0;
+    /* (a byte offset, in the file) */
+    poly = (u32 *) ((u8 *) tile->unk5D0 + (tile->unk3CC[first] >> 4));
+    coords = tile->unk0;
+    tile = (UnkStruct_8006429C *) &coords; /* fake: the parameter used again for its copy */
+    do {
+        p = *poly++;
+        side = ((u8 *) SCRATCHPAD)[(p >> 15) & 0x7F] & 7;
+        cell = first;
+        if (p & 1) {
+            p &= ~1;
+            n++;
+            first++;
+            if (!(n & 3)) {
+                first = cell + 13;
+            }
+        }
+        if (side == 0) {
+            p |= (p >> 11) & 1;
+        } else {
+            switch (side) {
+                case 1:
+                    d = (cell & 0xF0) - x;
+                    break;
+                case 2:
+                    d = ((cell << 4) & 0xF0) - z;
+                    break;
+                case 3:
+                    col = (cell << 4) & 0xF0;
+                    row = (cell & 0xF0) + 0x10;
+                    d = col + row - z - x;
+                    break;
+                case 4:
+                    d = z - x - ((cell << 4) & 0xF0) + (cell & 0xF0);
+                    break;
+            }
+            if (d >= 0) {
+                if (!(p & 0x800)) {
+                    continue;
+                }
+                if (d > 0) {
+                    goto draw;
+                }
+            }
+            if (!(p & 0x1000)) {
+                continue;
+            }
+        }
+    draw:
+        at = cell + (cell >> 4);
+        at *= 3;
+        func_800648E8(&verts[at], p, &tile->unk0, cell);
+    } while (n < 16);
+}
 
-INCLUDE_ASM("asm/nonmatchings/550BC", func_800654F8);
+/* Draws a player's 5 by 5 tiles from (z, x). */
+void func_8006531C(s32 z, s32 x, UnkStruct_80064460 *tiles) {
+    UnkStruct_8009FA08 *verts;
+    s32 dx;
+    s32 j;
+    s32 dz;
+    s32 i;
+    s32 col;
+    s32 *to;
+    UnkStruct_8006429C *tile;
+    s32 effect;
+    s32 row;
+    s32 mask;
+    s32 *from;
 
-INCLUDE_ASM("asm/nonmatchings/550BC", func_80065744);
+    from = (s32 *) D_8009B1A4;
+    z <<= 8;
+    x <<= 8;
+    dz = (D_8009F9E4->unk0.unk8 >> 9) - z;
+    dx = (D_8009F9E4->unk0.unk0 >> 9) - x;
+    verts = D_8009FA08;
+    to = SCRATCHPAD;
+    D_800A6F38.unk1 = -1;
+    for (; (s32) to < (s32) SCRATCHPAD + (s32) sizeof(D_8009B1A4); to++, from++) {
+        *to = *from;
+    }
+    for (i = 5; i > 0; i--) {
+        for (j = 5; j > 0; j--) {
+            if (tiles->unk0 != 0) {
+                mask = tiles->unk0;
+                tile = tiles->unk4;
+                effect = tile->unk36F;
+                if (effect != -1 && effect != D_800A6F38.unk1) {
+                    D_800A6F38.unk1 = effect;
+                    func_800654F8(D_800A6F38.unk4[effect]);
+                }
+                D_8009F83C = (func_80065744(tile->unk3C9) << 8) | func_80065744(tile->unk3C8);
+                func_800646BC(tile, verts, &tiles->unk8, mask << 16);
+                for (row = 0xC0; row >= 0; row -= 0x40) {
+                    for (col = 0xC; col >= 0; col -= 4) {
+                        if (mask & 1) {
+                            func_80065134(tile, verts, dz, dx, row + col);
+                        }
+                        mask >>= 1;
+                    }
+                }
+            }
+            dz -= 0x100;
+            tiles++;
+        }
+        dz += 0x500;
+        dx -= 0x100;
+    }
+}
+
+/* Makes the lights' texture (D_800A2630) by an effect (an entry of
+   D_800A6F38), its kind in bits 28 to 31.  0: a wave that moves with the
+   time; 1: 51FD8's D_800A2730. */
+void func_800654F8(u32 effect) {
+    s32 hb;
+    s32 c;
+    s32 v;
+    s32 both;
+    s32 shift;
+    s32 level;
+    s32 hd;
+    u8 *half;
+    s32 down;
+    u8 *to;
+    u8 *now;
+    s32 base;
+    s32 hc;
+    s32 row;
+    u8 *out;
+    s32 step;
+    s32 b;
+    s32 i;
+    s32 mask;
+    s32 add;
+    s32 time;
+    s32 ha;
+    s32 d;
+    s32 n;
+    s32 j;
+    s32 a;
+
+    switch (effect >> 28) {
+        case 0:
+            shift = (effect >> 16) & 0xF;
+            out = D_800A2630;
+            step = 0x100 << shift;
+            both = (effect >> 24) & 0xF;
+            down = ((effect >> 20) & 0xF) + 8;
+            base = (effect >> 8) & 0xFF;
+            time = D_8009FAA4 * (effect & 0xFF);
+            mask = (0x1000 << shift) - 1;
+            for (i = step * 15; i >= 0; i -= step) {
+                row = i;
+                if (both == 0) {
+                    row = 0;
+                }
+                for (j = step * 15; j >= 0; j -= step) {
+                    shift = time + (j + row);
+                    shift &= mask;
+                    v = 0;
+                    if (shift < 0x1000) {
+                        v = func_80018534(shift) >> down;
+                    }
+                    v = v + base;
+                    level = CLAMP_U8(v);
+                    *out++ = level;
+                }
+            }
+            break;
+        case 1:
+            add = (effect >> 8) & 0xFF;
+            effect &= 0xFF;
+            add <<= effect;
+            to = D_800A2630;
+            now = D_800A2730.unk0;
+            half = D_800A2730.unk100;
+            for (n = 0x40; n > 0; n--) {
+                a = now[0];
+                b = now[1];
+                c = now[2];
+                ha = half[0];
+                d = now[3];
+                hb = half[1];
+                hc = half[2];
+                hd = half[3];
+                if (ha < a) {
+                    a = ha * 2 - a;
+                }
+                if (hb < b) {
+                    b = hb * 2 - b;
+                }
+                if (hc < c) {
+                    c = hc * 2 - c;
+                }
+                if (hd < d) {
+                    d = hd * 2 - d;
+                }
+                now += 4;
+                half += 4;
+                to[0] = (add + a) >> effect;
+                to[1] = (add + b) >> effect;
+                to[2] = (add + c) >> effect;
+                to[3] = (add + d) >> effect;
+                to += 4;
+            }
+            break;
+    }
+}
+
+/* The texture's offset (0 to 27 rows, of 0x20 texels) of a tile's scrolling
+   polygons: speed above 0x20: 0 or 28, in turns. */
+s32 func_80065744(s32 speed) {
+    s32 rows;
+
+    if (speed == 0) {
+        return 0;
+    }
+    if (speed > 0x20) {
+        speed -= 0x20;
+        speed = (speed * D_8009FAA4) >> 10;
+        rows = 0;
+        if (speed & 1) {
+            rows = 28;
+        }
+        return rows;
+    }
+    if (speed > 0) {
+        return ((speed * D_8009FAA4) >> 6) % 28;
+    }
+    return 27 - ((-speed * D_8009FAA4) >> 6) % 28;
+}
 
 INCLUDE_ASM("asm/nonmatchings/550BC", func_80065834);
 
 INCLUDE_ASM("asm/nonmatchings/550BC", func_80065CA8);
 
-INCLUDE_ASM("asm/nonmatchings/550BC", func_800665E8);
+/* Keeps a place in the ground that is played in, with z's margin less
+   0x4000 and x's 0x14000: 1 if z was out, 2 x. */
+s32 func_800665E8(UnkStruct_80044610 *pos, s32 margin) {
+    s32 out;
+    s32 z;
+    s32 x;
 
-INCLUDE_ASM("asm/nonmatchings/550BC", func_80066684);
+    margin -= 0x4000;
+    out = 0;
+    z = pos->unk8;
+    x = pos->unk0;
+    if (z < D_800A2950.unk0 + margin) {
+        pos->unk8 = D_800A2950.unk0 + margin;
+        out = 1;
+    } else if (z > D_800A2950.unk4 - margin) {
+        pos->unk8 = D_800A2950.unk4 - margin;
+        out = 1;
+    }
+    if (x < D_800A2950.unk8 + 0x14000) {
+        pos->unk0 = D_800A2950.unk8 + 0x14000;
+        out |= 2;
+    } else if (x > D_800A2950.unkC - 0x14000) {
+        pos->unk0 = D_800A2950.unkC - 0x14000;
+        out |= 2;
+    }
+    return out;
+}
+
+/* The places of a UnkStruct_800426A8 that show, on the map from `from`,
+   (sizez, sizex) big: rings that grow. */
+void func_80066684(UnkStruct_800426A8 *obj, UnkStruct_800A3190 *from, s32 sizez, s32 sizex) {
+    SVECTOR pos;
+    u32 bits;
+    s32 radius;
+    s32 r;
+    s32 i;
+    s32 d;
+
+    if (obj == NULL) {
+        return;
+    }
+    bits = obj->unkA4;
+    if (!(bits & 0x492492)) {
+        return;
+    }
+    r = (D_8009FAA4 & 0xFF) * 2;
+    pos.vz = 0x1000;
+    radius = r * 0x67;
+    sizez += radius;
+    sizex += radius;
+    for (i = 0; i < 8; i++) {
+        if (bits & 2) {
+            d = (obj->unkB0[i].unk0.unk0 << 9) - from->unk0;
+            if (d + radius >= 0 && d < sizez) {
+                d = (u32) (d * 5) >> 12;
+                pos.vx = d;
+                d = (obj->unkB0[i].unk0.unk2 << 9) - from->unk4;
+                if (d + radius >= 0 && d < sizex) {
+                    d = (u32) (d * 5) >> 12;
+                    pos.vy = d;
+                    func_8001484C(&pos, D_800A6F60[obj->unkA8[i] & 0x1F] << 8, 0, 0x20, r, 0xE00, 0);
+                }
+            }
+        }
+        bits >>= 3;
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/550BC", func_8006680C);
 
-INCLUDE_ASM("asm/nonmatchings/550BC", func_80066C9C);
+/* Where a player looks at the ground's height, and which tiles show. */
+#ifdef NON_MATCHING
+/* 50 differing words (us 50): the last sums' order and registers */
+void func_80066C9C(s32 player, UnkStruct_80047088 *actor) {
+    UnkStruct_800A3190 *at;
+    s32 ay;
+    s32 ground;
+    s32 h;
+    s32 d;
+    s32 scale;
+    s32 z;
+    s32 x;
 
-INCLUDE_ASM("asm/nonmatchings/550BC", func_80066E98);
+    func_80017B60(actor->unkAC->unkAC);
+    func_80010820(&D_8009F9E4->unk28.unk0);
+    ay = actor->unk0.unk28.unk4.unk24.unk4;
+    ground = MAX0(ay);
+    h = D_8009F9E4->unk58.unk24.unk4 - ground;
+    if (h > 0) {
+        d = D_8009F9E4->unk58.unk0.unk0[2].unk4;
+        if (d > 0) {
+            goto pos;
+        }
+        d = -d;
+        d >>= 1;
+        goto neg;
+    }
+    d = D_8009F9E4->unk58.unk0.unk0[2].unk4;
+    if (d > 0) {
+        h = ground - D_8009F9E4->unk58.unk24.unk4;
+        d >>= 1;
+    neg:
+        scale = -MULU_FIXED16(h, 0x80000000U / d);
+    } else {
+        h = ground - D_8009F9E4->unk58.unk24.unk4;
+        d = -d;
+    pos:
+        d >>= 1;
+        scale = MULU_FIXED16(h, 0x80000000U / d);
+    }
+    at = &D_800A3190[player];
+    at->unk0 = z = D_8009F9E4->unk58.unk24.unk8 - MUL_FIXED16(scale, D_8009F9E4->unk58.unk0.unk0[2].unk8);
+    z = (z >> 17) - 2;
+    at->unk4 = x = D_8009F9E4->unk58.unk24.unk0 - MUL_FIXED16(scale, D_8009F9E4->unk58.unk0.unk0[2].unk0);
+    x = (x >> 17) - 2;
+    func_80064460(z, x, D_800AB3B8[player]);
+    D_8009F834[player][0] = z;
+    D_8009F834[player][1] = x;
+}
+#else
+INCLUDE_ASM("asm/nonmatchings/550BC", func_80066C9C);
+#endif
+
+/* Draws what a player sees. */
+void func_80066E98(s32 player, UnkStruct_80047088 *actor) {
+    UnkStruct_80064460 *tiles;
+    s32 z;
+    s32 x;
+
+    func_80017B60(actor->unkAC->unkAC);
+    func_80010820(&D_8009F9E4->unk28.unk0);
+    tiles = D_800AB3B8[player];
+    z = D_8009F834[player][0];
+    x = D_8009F834[player][1];
+    func_8006531C(z, x, tiles);
+    func_80010820(&D_8009F9E4->unk28.unk0);
+    func_8004A924(z, x, tiles);
+    func_80084398(z, x, tiles);
+    func_80062EB8(player);
+    func_8003F6E4(player);
+}
 
 INCLUDE_ASM("asm/nonmatchings/550BC", func_80066F78);
 
-INCLUDE_ASM("asm/nonmatchings/550BC", func_80067480);
+/* The height at (z, x) of a cell (16 bits each) on a polygon of the kind,
+   from the cell's first point; 0 if it isn't on it. */
+s32 func_80067480(s8 *points, u32 kind, s32 z, s32 x, s32 *out) {
+    u8 *corners;
+    s32 half;
+    s32 a;
+    s32 b;
+    s32 c;
+    s32 d;
+    s32 h0;
+    s32 h1;
 
-INCLUDE_ASM("asm/nonmatchings/550BC", func_80067684);
+    corners = D_8009AFE8[kind];
+    a = points[corners[0]];
+    b = points[corners[1]];
+    c = points[corners[2]];
+    if (kind >= 0x3C) {
+        d = points[corners[3]];
+        h0 = (a << 7) + (((b - a) * z) >> 9);
+        h1 = (d << 7) + (((c - d) * z) >> 9);
+    } else {
+        half = D_8009B1A4[kind];
+        switch (half >> 3) {
+            case 0:
+                if (x + z > 0x10000) {
+                    return 0;
+                }
+                h0 = (a << 7) + (((b - a) * z) >> 9);
+                h1 = (c << 7) + (((b - c) * z) >> 9);
+                break;
+            case 1:
+                if (x + z <= 0xFFFF) {
+                    return 0;
+                }
+                h0 = (c << 7) + (((a - c) * z) >> 9);
+                h1 = (c << 7) + (((b - c) * z) >> 9);
+                break;
+            case 2:
+                if (x < z) {
+                    return 0;
+                }
+                h0 = (a << 7) + (((b - a) * z) >> 9);
+                h1 = (c << 7) + (((b - c) * z) >> 9);
+                break;
+            case 3:
+                if (z < x) {
+                    return 0;
+                }
+                h0 = (a << 7) + (((b - a) * z) >> 9);
+                h1 = (a << 7) + (((c - a) * z) >> 9);
+                break;
+        }
+    }
+    *out = h0 * 2 + (((h1 - h0) * x) >> 15);
+    return 1;
+}
+
+/* The ground's height at a place: which 0, 1 or 2: from the lowest up; -1:
+   the highest; -2: the lowest; -3: 0, as where there is none. */
+s32 func_80067684(UnkStruct_80044610 *pos, s32 which) {
+    s32 heights[8];
+    UnkStruct_8006429C *tile;
+    u32 *poly;
+    s8 *points;
+    s32 count;
+    s32 i;
+    s32 j;
+    s32 fz;
+    s32 fx;
+    s32 z;
+    s32 x;
+    s32 row;
+    s32 cell;
+    s32 index;
+    s32 n;
+
+    if (which == -3) {
+        return 0;
+    }
+    z = pos->unk8;
+    x = pos->unk0;
+    if (z < 0 || z >> 17 >= D_8009F80C->unk4 - 1 || x < 0 || x >> 17 >= D_8009F80C->unk8 - 1) {
+        return 0;
+    }
+    row = (x >> 13) & 0xF;
+    cell = row * 16 + ((z >> 13) & 0xF);
+    index = D_8009F80C->unk24[(z >> 17) + D_8009F80C->unk4 * (x >> 17)];
+    index >>= 2;
+    index &= 0x3FFF;
+    tile = D_8009F808[index];
+    row += cell;
+    cell = tile->unk3CC[cell];
+    /* (a byte offset, in the file) */
+    poly = (u32 *) ((u8 *) tile->unk5D0 + (cell >> 4));
+    points = tile->unkC[row];
+    n = cell & 0xF;
+    if (n == 0) {
+        return 0;
+    }
+    count = 0;
+    fz = (z << 3) & 0xFFFF;
+    fx = (x << 3) & 0xFFFF;
+    for (i = n; i > 0; i--) {
+        cell = (*poly++ >> 15) & 0x7F;
+        if (cell >= 0x47) {
+            break;
+        }
+        if (func_80067480(points, cell, fz, fx, &heights[count]) != 0) {
+            count++;
+        }
+    }
+    if (count <= 0) {
+        return 0;
+    }
+    for (i = 0; i < count - 1; i++) {
+        for (j = i + 1; j < count; j++) {
+            if (heights[i] > heights[j]) {
+                SWAP(heights[i], heights[j]);
+            }
+        }
+    }
+    switch (which) {
+        case -2:
+            return heights[0];
+        case -1:
+            return heights[count - 1];
+        case 0:
+        case 1:
+        case 2:
+            return heights[which];
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/550BC", func_80067914);
 
 INCLUDE_ASM("asm/nonmatchings/550BC", func_800684AC);
 
-INCLUDE_ASM("asm/nonmatchings/550BC", func_8006943C);
+/* The same with a margin of 0x800. */
+s32 func_8006943C(UnkStruct_80044610 *pos) {
+    s32 out;
+    s32 z;
+    s32 x;
+    s32 end;
 
-INCLUDE_ASM("asm/nonmatchings/550BC", func_800694C8);
+    out = 0;
+    z = pos->unk8;
+    x = pos->unk0;
+    end = D_800A2950.unk0 + 0x800;
+    if (z < end || (end = D_800A2950.unk4 - 0x800, end < z)) {
+        pos->unk8 = end;
+        out = 1;
+    }
+    end = D_800A2950.unk8 + 0x800;
+    if (x < end || (end = D_800A2950.unkC - 0x800, end < x)) {
+        pos->unk0 = end;
+        out |= 2;
+    }
+    return out;
+}
 
-INCLUDE_ASM("asm/nonmatchings/550BC", func_80069580);
+/* Where (z, x) is on the map of the whole ground, 0 to 0x35 each way. */
+void func_800694C8(s32 *outz, s32 *outx, s32 z, s32 x) {
+    if (D_8009F80C != NULL) {
+        z -= D_800A2950.unk0;
+        z *= (s32) D_800A2950.unk10 >> 8;
+        z += 0x800000;
+        z >>= 24;
+        x -= D_800A2950.unk8;
+        x *= (s32) D_800A2950.unk14 >> 8;
+        x += 0x800000;
+        x >>= 24;
+        if (z >= 0) {
+            if (z < 0x36) {
+                *outz = z;
+            } else {
+                *outz = 0x35;
+            }
+        } else {
+            *outz = 0;
+        }
+        if (x >= 0) {
+            if (x < 0x36) {
+                *outx = x;
+            } else {
+                *outx = 0x35;
+            }
+        } else {
+            *outx = 0;
+        }
+    } else {
+        *outx = 0;
+        *outz = 0;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/550BC", func_800695A8);
+/* Where a player looks, its height 0. */
+void func_80069580(u32 player, UnkStruct_80044610 *out) {
+    s32 z;
 
-INCLUDE_ASM("asm/nonmatchings/550BC", func_80069A38);
+    z = D_800A3190[player].unk0;
+    out->unk4 = 0;
+    out->unk8 = z;
+    out->unk0 = D_800A3190[player].unk4;
+}
+
+/* Makes D_800A2940's heights: 8 by 8 a tile, each the highest of 6 bytes
+   of two rows of points, then smoothed with those around it (never below
+   itself). */
+#define MAX2(a, b) ((a) < (b) ? (b) : (a))
+void func_800695A8(void) {
+    s8 *out;
+    s8 *q;
+    s8 *points;
+    s32 k;
+    s32 i;
+    s32 index;
+    s8 *map;
+    s8 *high;
+    s32 width;
+    s8 *after;
+    s32 sum;
+    s32 edge;
+    s8 *p;
+    s32 height;
+    s32 m;
+    s32 j;
+    s8 *before;
+    s32 max;
+    s32 l;
+    s8 *at;
+
+    width = D_8009F80C->unk4 - 1;
+    width -= D_8009F80C->unk18 * 2;
+    width += 2;
+    height = D_8009F80C->unk8 - 1;
+    height -= D_8009F80C->unk18 * 2;
+    height += 2;
+    high = func_80017EBC(width * height * 64, 1);
+    edge = D_8009F80C->unk18 - 1;
+    for (i = 0; i < height; i++) {
+        for (j = 0; j < width; j++) {
+            index = D_8009F80C->unk24[j + edge + D_8009F80C->unk4 * (i + edge)];
+            index >>= 2;
+            index &= 0x3FFF;
+            points = D_8009F808[index]->unkC[0];
+            for (k = 0; k < 8; k++) {
+                index = (i * 8 + k) * 8;
+                at = high + (width * index + j * 8);
+                for (l = 0; l < 8; l++) {
+                    p = points + (k * (17 * 2 * 3) + l * 6);
+                    q = p + 17 * 3;
+                    max = -0x80;
+                    for (m = 0; m < 6; m++) {
+                        sum = p[m];
+                        if (max < sum) {
+                            max = sum;
+                        }
+                        sum = q[m];
+                        if (max < sum) {
+                            max = sum;
+                        }
+                    }
+                    at[l] = max;
+                }
+            }
+        }
+    }
+    width *= 8;
+    height *= 8;
+    map = func_80017EBC(width * height, 2);
+    for (i = 0; i < height; i++) {
+        before = high + MAX(0, i - 1) * width;
+        at = high + i * width;
+        after = high + MIN(i + 1, height - 1) * width;
+        out = map + i * width;
+        sum = before[0] + before[0] * 2 + before[1];
+        sum += at[0] * 2 + at[0] * 4 + at[1] * 2;
+        sum += after[0] + after[0] * 2 + after[1];
+        sum += 8;
+        sum >>= 4;
+        sum = CLAMP_S8(sum);
+        if (sum < at[0]) {
+            sum = at[0];
+        }
+        *out++ = sum;
+        before++;
+        after++;
+        at++;
+        for (j = 1; j < width - 1; j++) {
+            sum = before[-1] + before[0] * 2 + before[1];
+            sum += at[-1] * 2 + at[0] * 4 + at[1] * 2;
+            sum += after[-1] + after[0] * 2 + after[1];
+            sum += 8;
+            sum >>= 4;
+            sum = CLAMP_S8(sum);
+            if (sum < at[0]) {
+                sum = at[0];
+            }
+            *out++ = sum;
+            before++;
+            after++;
+            at++;
+        }
+        sum = before[-1] + before[0] * 2 + before[0];
+        sum += at[-1] * 2 + at[0] * 4 + at[0] * 2;
+        sum += after[-1] + after[0] * 2 + after[0];
+        sum += 8;
+        sum >>= 4;
+        sum = CLAMP_S8(sum);
+        max = at[0];
+        if (sum < max) {
+            sum = max;
+        }
+        *out = sum;
+    }
+    func_800181D4(high);
+    D_800A2940.unkC = map;
+    D_800A2940.unk0 = ((D_8009F80C->unk18 - 1) << 17) + 0x2000;
+    D_800A2940.unk4 = width;
+    D_800A2940.unk8 = height - 2;
+}
+
+/* The ground's highest point around a place (D_800A2940), between its
+   values; 0x8000 out of them. */
+s32 func_80069A38(UnkStruct_80044610 *pos) {
+    s32 width;
+    s32 z;
+    s32 x;
+    s32 row;
+    s32 col;
+    s32 a;
+    s32 b;
+    s8 *p;
+
+    width = D_800A2940.unk4;
+    z = pos->unk8 - D_800A2940.unk0;
+    x = pos->unk0 - D_800A2940.unk0;
+    col = z >> 14;
+    z &= 0x3FFF;
+    row = x >> 14;
+    x &= 0x3FFF;
+    if (col < 0 || col > width - 2 || row < 0 || row > D_800A2940.unk8) {
+        return 0x8000;
+    }
+    p = &D_800A2940.unkC[col + row * width];
+    a = p[0] << 8;
+    a += (((p[1] << 8) - a) * z) >> 14;
+    p += width;
+    b = p[0] << 8;
+    b += (((p[1] << 8) - b) * z) >> 14;
+    return a + (((b - a) * x) >> 14);
+}

@@ -5,6 +5,7 @@
 #include "psyq/libc.h"
 #include "psyq/libgpu.h"
 #include "51FD8.h"
+#include "5CCC4.h"
 #include "3803C.h"
 #include "39C00.h"
 #include "3D084.h"
@@ -62,7 +63,7 @@ static u8 D_8009F834[2][2]; /* the first sector of each player's of D_800AB3B8, 
 static s32 D_8009F838;      /* how many D_800A31A0 has */
 
 UnkStruct_8009FA04 *D_8009FA04; /* the animated texture coordinates */
-s32 *D_8009FA08;
+UnkStruct_8009FA08 *D_8009FA08; /* where the ground's vertices go, and a sphere's */
 
 #define ABS(x) ((((x) >> 31) + (x)) ^ ((x) >> 31))
 
@@ -981,7 +982,7 @@ UnkStruct_8002AD58 *func_8006320C(UnkStruct_80044610 *pos, UnkStruct_80044610 *u
     return NULL;
 }
 
-s32 *func_80063428(void) {
+UnkStruct_8009FA08 *func_80063428(void) {
     s32 i;
     u8 *p;
 
@@ -993,8 +994,8 @@ s32 *func_80063428(void) {
     D_8009F810 = NULL;
     D_8009F808 = func_80017EBC(0x68 * sizeof(UnkStruct_8006429C *), 2);
     memset(D_8009F808, 0, func_80018460((s32 *) D_8009F808));
-    D_8009FA08 = func_80017EBC(0x1B18, 2);
-    memset(D_8009FA08, 0, func_80018460(D_8009FA08));
+    D_8009FA08 = func_80017EBC(17 * 17 * 3 * sizeof(UnkStruct_8009FA08), 2);
+    memset(D_8009FA08, 0, func_80018460((s32 *) D_8009FA08));
     for (i = 9; i >= 0; i--) {
         D_800A8E80[i] = 0;
     }
@@ -1197,12 +1198,12 @@ void func_800639D4(UnkStruct_80019CA0 *chunks, s32 size, s32 index) {
         switch (chunk->unk0) {
             case TAG_SECT:
                 sector = (UnkStruct_8006429C *) chunk;
-                counts = sector->unk8.unk0;
+                counts = sector->unk0.unk8.unk0;
                 other = counts & 0xFFFF;
                 counts >>= 16;
-                sector->unk8.unk1 = (UnkStruct_80016C88 *) &sector->unk5D0[sector->unk3CA];
-                sector->unk0 = sector->unk8.unk1 + counts;
-                sector->unk4 = sector->unk0 + other;
+                sector->unk0.unk8.unk1 = (UnkStruct_80016C88 *) &sector->unk5D0[sector->unk3CA];
+                sector->unk0.unk0 = sector->unk0.unk8.unk1 + counts;
+                sector->unk0.unk4 = sector->unk0.unk0 + other;
                 D_8009F808[index] = sector;
                 sector->unk36F = -1;
                 break;
@@ -1215,7 +1216,7 @@ void func_800639D4(UnkStruct_80019CA0 *chunks, s32 size, s32 index) {
                 for (i = 0; i < anims->unk8; i++, anim++) {
                     /* offsets in bytes, in the file */
                     anim->unk8 = (UnkStruct_80016C88 *) ((u8 *) frames + (s32) anim->unk8);
-                    anim->unkC = (UnkStruct_80016C88 *) ((u8 *) sector->unk8.unk1 + (s32) anim->unkC);
+                    anim->unkC = (UnkStruct_80016C88 *) ((u8 *) sector->unk0.unk8.unk1 + (s32) anim->unkC);
                     if (anim->unk2 >= 0x10) {
                         anim->unk4 = 0x20000 / (anim->unk4 * anim->unk0);
                     }

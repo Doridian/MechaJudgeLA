@@ -136,7 +136,7 @@ void func_80063194(UnkStruct_8002AD58 *obj);
 /* The actor of that table that is under a position, with its height, the
    direction up on it and its byte; or NULL. */
 UnkStruct_8002AD58 *func_8006320C(UnkStruct_80044610 *pos, UnkStruct_80044610 *up, s32 *height, u8 *value);
-s32 *func_80063428(void);
+union UnkStruct_8009FA08 *func_80063428(void);
 void func_800634F4(void);
 void func_80063568(s32 elapsed);
 void func_800639D4(UnkStruct_80019CA0 *chunks, s32 size, s32 index);

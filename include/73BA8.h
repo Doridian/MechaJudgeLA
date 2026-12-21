@@ -12,4 +12,7 @@ void func_800834C4(s32 width, s32 height);
 /* (5A31C's func_80069D68, 0x3E: message `msg` to what `key` names.) */
 void func_800841C4(s32 key, s32 msg, s32 arg);
 
+/* (550BC's func_80066E98: with a player's 5 by 5 tiles from (z, x).) */
+void func_80084398(s32 z, s32 x, struct UnkStruct_80064460 *tiles);
+
 #endif /* OBJ_73BA8_H */

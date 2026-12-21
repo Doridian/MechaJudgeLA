@@ -3,7 +3,11 @@
 #define OBJ_550BC_H
 
 #include "common.h"
+#include "51FD8.h"
+#include "5491C.h"
+#include "5CCC4.h"
 #include "game/object.h"
+#include "game/player.h"
 
 /* (3D084's func_8004ED18, for each actor with a model.) */
 void func_80065834(UnkStruct_8002AD58 *actor, s32 arg1, s32 arg2, s32 arg3);
@@ -11,9 +15,24 @@ void func_80065834(UnkStruct_8002AD58 *actor, s32 arg1, s32 arg2, s32 arg3);
 s32 func_80066F78(UnkStruct_80044610 *arg0, s32 arg1, s32 arg2, s32 arg3);
 /* (41EA0's func_80055EE8: between two places, 0, or a value with flags.) */
 s32 func_800684AC(UnkStruct_80044610 *a, UnkStruct_80044610 *b, UnkStruct_80044610 *out, s32 arg3, s32 arg4);
-/* Where player arg0 is, into *out (2FD70's func_8003FF7C). */
-void func_80069580(s32 arg0, UnkStruct_80044610 *out);
-/* Given a position (three words, 39C00's func_80049C38). */
-s32 func_80067684(UnkStruct_80044610 *pos, s32 arg1);
+/* Where player arg0 looks, into *out (2FD70's func_8003FF7C). */
+void func_80069580(u32 player, UnkStruct_80044610 *out);
+/* The ground's height at a place: 0, 1 or 2: from the lowest up; -1: the
+   highest; -2: the lowest; -3: 0, as where there is none. */
+s32 func_80067684(UnkStruct_80044610 *pos, s32 which);
+void func_800648E8(UnkStruct_8009FA08 *verts, u32 poly, UnkStruct_800648E8 *coords, u32 cell);
+void func_80065134(UnkStruct_8006429C *tile, UnkStruct_8009FA08 *verts, s32 z, s32 x, u32 first);
+void func_800654F8(u32 effect);
+void func_8006531C(s32 z, s32 x, UnkStruct_80064460 *tiles);
+s32 func_80065744(s32 speed);
+s32 func_800665E8(UnkStruct_80044610 *pos, s32 margin);
+void func_80066684(UnkStruct_800426A8 *obj, UnkStruct_800A3190 *from, s32 sizez, s32 sizex);
+void func_80066C9C(s32 player, UnkStruct_80047088 *actor);
+void func_80066E98(s32 player, UnkStruct_80047088 *actor);
+s32 func_80067480(s8 *points, u32 kind, s32 z, s32 x, s32 *out);
+s32 func_8006943C(UnkStruct_80044610 *pos);
+void func_800694C8(s32 *outz, s32 *outx, s32 z, s32 x);
+void func_800695A8(void);
+s32 func_80069A38(UnkStruct_80044610 *pos);
 
 #endif /* OBJ_550BC_H */

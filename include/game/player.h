@@ -68,7 +68,9 @@ typedef struct UnkStruct_800471C4 {
     u8 unkA5;
     u8 unkA6[2];
     s16 unkA8; /* (41EA0's func_8005678C) */
-    u8 unkAA[4];
+    u8 unkAA[2];
+    s8 unkAC; /* its view: the number func_80017B60 takes (550BC's func_80066C9C) */
+    u8 unkAD;
     s16 unkAE; /* above 0: func_80047F30 shows the name */
     u8 unkB0[0xC];
     s32 unkBC; /* (func_8005678C) */

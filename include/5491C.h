@@ -16,18 +16,24 @@ typedef struct UnkStruct_8006411C {
 } UnkStruct_8006411C;
 SIZE_CHECK(UnkStruct_8006411C, 4);
 
-/* A tile of the ground (a sector: a Sect chunk of 51FD8's func_800639D4),
-   16 by 16 cells of 17 by 17 points. */
-typedef struct UnkStruct_8006429C {
-    /* func_800639D4 makes these three from unk8's two halves, how many
-       unk0 and unk8 have */
+/* What a tile's polygons use, copied on 550BC's stack (func_80065134):
+   51FD8's func_800639D4 makes the three from unk8's two halves, how many
+   unk0 and unk8 have. */
+typedef struct UnkStruct_800648E8 {
     UnkStruct_80016C88 *unk0;
     UnkStruct_80016C88 *unk4;
     union {
         s32 unk0;
         UnkStruct_80016C88 *unk1; /* texture coordinates, after unk5D0's entries */
     } unk8;
-    s8 unkC[17][17][3]; /* three heights a point */
+} UnkStruct_800648E8;
+SIZE_CHECK(UnkStruct_800648E8, 0xC);
+
+/* A tile of the ground (a sector: a Sect chunk of 51FD8's func_800639D4),
+   16 by 16 cells of 17 by 17 points. */
+typedef struct UnkStruct_8006429C {
+    UnkStruct_800648E8 unk0;
+    s8 unkC[17 * 17][3]; /* the points, 17 a row: three heights each */
     s8 unk36F;          /* its light effect: its entry of 51FD8's D_800A6F38, or -1 */
     u8 unk370[4];
     /* the tile's ball, its four quarters' (1 to 4), then those of each
@@ -36,9 +42,9 @@ typedef struct UnkStruct_8006429C {
     s8 unk3C8; /* (550BC's func_80065744) */
     s8 unk3C9;
     s16 unk3CA;         /* how many of unk5D0 */
-    u16 unk3CC[16][16]; /* a cell's polygons: how many in the low four bits, where in the rest */
+    u16 unk3CC[16 * 16]; /* the cells, 16 a row: how many polygons in the low four bits, where in the rest (bytes from unk5D0) */
     u8 unk5CC[4];
-    u32 unk5D0[1];
+    u32 unk5D0[1];      /* the polygons: the kind (550BC's D_8009AFE8) in bits 15 to 21 */
 } UnkStruct_8006429C;
 SIZE_CHECK(UnkStruct_8006429C, 0x5D4); /* (the part known: unk5D0 goes on) */
 
