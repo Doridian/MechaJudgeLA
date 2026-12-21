@@ -66,5 +66,9 @@ sed -i 's|^      return 0x200000;$|&\
       return 512 * 1024;|' "$S/frontend/libretro.c"
 test "$(grep -c 'srcheck_\|0x5350' "$S/frontend/libretro.c")" = 6
 make -C "$S" -f Makefile.libretro DYNAREC=0 -j"$(nproc)" >"$B/build.log" 2>&1 || { tail -20 "$B/build.log"; exit 1; }
-cp "$S/pcsx_rearmed_libretro.so" "$S/deps/libretro-common/include/libretro.h" "$B/"
+cp "$S/deps/libretro-common/include/libretro.h" "$B/"
+# put in place by a rename: build/tools/ may be shared by worktrees, and
+# writing over the core that a running emulator has mapped kills it (SIGBUS)
+cp "$S/pcsx_rearmed_libretro.so" "$B/pcsx_rearmed_libretro.so.new.$$"
+mv -f "$B/pcsx_rearmed_libretro.so.new.$$" "$B/pcsx_rearmed_libretro.so"
 echo "$B/pcsx_rearmed_libretro.so"
