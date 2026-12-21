@@ -77,13 +77,14 @@ SIZE_CHECK(UnkStruct_8003BE2C, 0xC);
    rest are set. */
 typedef struct UnkStruct_8003D680 {
     s32 unk0; /* with unk49 & 1 */
-    u8 unk4[0xC];
+    UnkStruct_80044610 unk4;  /* a direction: with unk49 & 2 (1ADB4's func_8002A810) */
     UnkStruct_80044610 unk10; /* where: with unk49 & 4 */
     s32 unk1C[9]; /* with unk49 & 8: a matrix, copied word by word */
-    u8 unk40[4];
+    u16 unk40; /* with unk4 (1ADB4: an actor's unk1A, or 50) */
+    u8 unk42[2];
     UnkStruct_8003CF6C *unk44; /* with unk49 & 0x40 */
     u8 unk48;
-    u8 unk49; /* flags: 1, 4, 8, 0x40 */
+    u8 unk49; /* flags: 1, 2, 4, 8, 0x40 */
     u8 unk4A[2];
 } UnkStruct_8003D680;
 SIZE_CHECK(UnkStruct_8003D680, 0x4C);

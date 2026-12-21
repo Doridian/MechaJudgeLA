@@ -297,7 +297,7 @@ typedef struct UnkStruct_800410BC {
     UnkStruct_80044610 *unk4;   /* where it went off */
     UnkStruct_8002AD58 *unk8;   /* its source, or NULL */
     s16 unkC;                   /* 1 when there is an inner radius (D_8009F324) */
-    s16 unkE;                   /* how much: power at the centre, 0 at the radius */
+    u16 unkE;                   /* how much: power at the centre, 0 at the radius */
 } UnkStruct_800410BC;
 SIZE_CHECK(UnkStruct_800410BC, 0x10);
 

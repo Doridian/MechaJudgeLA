@@ -59,7 +59,10 @@ typedef struct UnkStruct_80019C38 {
     s32 unk18;
     s32 unk1C; /* the chunks' third word (func_80019C38) */
     u32 unk20; /* the chunks' size */
-    u8 unk24[0xC];
+    u8 *unk24; /* three texts of the actor its record makes (1ADB4's
+                  func_8002A5F4: the actor's unk94, unk98, unk9C), or NULL */
+    u8 *unk28;
+    u8 *unk2C;
     s32 unk30; /* (48F14's func_80060E74: where unk38's second text starts) */
     u8 unk34[4];
     u8 unk38[4]; /* (48F14's func_80060E74: two texts) */

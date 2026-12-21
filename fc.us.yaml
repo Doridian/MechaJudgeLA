@@ -101,7 +101,7 @@ segments:
       - [0xEB18, c, EB18]
       - [0x119FC, c, 119FC]
       - [0x14FA8, asm, 14FA8]
-      - [0x1ADB4, asm, 1ADB4]
+      - [0x1ADB4, c, 1ADB4]
       - [0x228E4, asm, 228E4]
       - [0x280BC, asm, 280BC]
       - [0x2B10C, c, 2B10C]
