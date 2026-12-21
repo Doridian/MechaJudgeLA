@@ -4,6 +4,7 @@
 #include "356F8.h"
 #include "3D084.h"
 #include "48F14.h"
+#include "51FD8.h"
 #include "5A31C.h"
 #include "A874.h"
 #include "C948.h"
@@ -99,7 +100,71 @@ void func_80047868(void) {
     func_80048F3C();
 }
 
-INCLUDE_ASM("asm/nonmatchings/3803C", func_80047888);
+void func_80047888(UnkStruct_80047088 *obj) {
+    UnkStruct_80044610 pts[3];
+    SVECTOR v[3];
+    u8 flags[4];
+    UnkStruct_8002AD58 *target;
+    UnkStruct_8009FA90 *p;
+    u32 page;
+    s32 i;
+    s32 z;
+
+    target = obj->unkAC->unk6C;
+    if (target == NULL || (obj->unk0.unk24 & 0x1000000)) {
+        return;
+    }
+    pts[2] = target->unk28.unk34;
+    func_80017668(&obj->unkDC->unk0.unk28, 0, &pts[0]);
+    if (func_800684AC(&pts[0], &pts[2], &pts[1], 0, 1) == 0) {
+        pts[1] = pts[2];
+    }
+    for (i = 0; i < 3; i++) {
+        v[i].vx = (pts[i].unk0 - D_8009F9E4->unk58.unk24.unk0) >> 4;
+        v[i].vy = (pts[i].unk4 - D_8009F9E4->unk58.unk24.unk4) >> 4;
+        v[i].vz = (pts[i].unk8 - D_8009F9E4->unk58.unk24.unk8) >> 4;
+    }
+    func_80010820(&D_8009F9E4->unk28.unk0);
+    func_8001047C(v, (UnkStruct_8001047C *) v, flags, 3);
+    if (flags[2] & 1) {
+        return;
+    }
+
+    p = &NEW_PRIM()[0];
+    setaddr(&p->tpage, 0);
+    page = D_800A8E80[8];
+    setlen(&p->tpage, 1);
+    p->tpage.code[0] = (page & 0x9FF) | 0xE1000000;
+
+    p = &NEW_PRIM()[0];
+    p->sprt.code = 0x66;
+    p->sprt.clut = page >> 16;
+    setRGB0(&p->sprt, 0x80, 0x80, 0x80);
+    p->sprt.u0 = 0;
+    p->sprt.v0 = 0xD2;
+    p->sprt.w = 16;
+    p->sprt.h = 16;
+    setaddr(&p->sprt, 0);
+    setlen(&p->sprt, 4);
+    p->sprt.x0 = v[2].vx - 8;
+    p->sprt.y0 = v[2].vy - 8;
+
+    z = MAX(v[0].vz, 0x400);
+    p = &NEW_PRIM()[0];
+    setlen(&p->tpage, 1);
+    p->tpage.code[0] = 0xE10006A0;
+    setaddr(&p->tpage, z);
+
+    p = &NEW_PRIM()[0];
+    p->f2.code = 0x42;
+    setRGB0(&p->f2, 0x30, 0, 0);
+    setaddr(&p->f2, z);
+    setlen(&p->f2, 3);
+    p->f2.x0 = v[0].vx;
+    p->f2.y0 = v[0].vy;
+    p->f2.x1 = v[1].vx;
+    p->f2.y1 = v[1].vy;
+}
 
 void func_80047BE8(s32 x, s32 y, s32 len, s32 r, s32 g, s32 b, s32 blink) {
     POLY_G4 *p;
