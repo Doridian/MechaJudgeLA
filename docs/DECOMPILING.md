@@ -192,6 +192,17 @@ code goes beside it under `#ifdef TARGET_PC`.
   `func_80042AF4` calls `func_80019668` in us and `func_800196C4` in eu
   and de, at twelve sites, and only the sha1 showed it.  Build every
   version.
+- **`$gp` with an offset** (a field of a small struct or array reached
+  `$gp`-relative) needs a symbol the file defines in `.sdata`/`.sbss`, or a
+  `static`: a common doesn't do it (48F14).
+- **Statements around a call** can be scheduled across it: an assignment
+  written after the call can come out before it, and the other way round.
+- **Swapped `$v0`/`$v1`**: an intermediate product written into its own
+  variable (`reach = r + twice; reach = (reach * r) >> 12;`) fixed
+  48F14's `func_8005D8F4`.
+- **A cast at a function's start** (the handler's parameter into a local of
+  its kind) can change the order the registers are saved in; then the
+  parameter really had the kind's type (`func_8005908C`).
 - **`--use-comm-section` and `.comm`**: an uninitialised global is a
   common, not the object's data (above, "Data").
 

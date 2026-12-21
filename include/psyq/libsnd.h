@@ -107,5 +107,9 @@ void (*SpuSetTransferCallback(void (*func)(void)))(void);
 void SpuSetCommonAttr(SpuCommonAttr *attr);
 void SpuSetVoiceAttr(SpuVoiceAttr *arg);
 void SpuNSetVoiceAttr(s32 vNum, SpuVoiceAttr *arg);
+/* (LIBSPU's, not named: 0x300 bytes to the transfer address, as SpuWrite would) */
+void func_80098E88(u8 *addr, s32 size);
+/* (74FE0: which of the voices reverberate; the ones that did) */
+u32 SpuSetReverbVoice(s32 on_off, u32 voice_bit);
 
 #endif /* PSYQ_LIBSND_H */
