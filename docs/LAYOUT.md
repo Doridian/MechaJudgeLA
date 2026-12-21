@@ -129,7 +129,7 @@ turns that into splat's subsegments, one per object and section. With
 the cut, all three executables still rebuild byte for byte, `find-abs`
 reports 0, and the shift check passes.
 
-us has 163 objects: 40 for the game's code (7 of them short runs of
+us has 164 objects: 41 for the game's code (7 of them short runs of
 handwritten code), and the libraries' 119 from `lib_objects.us.txt`
 (docs/LIBRARIES.md) with the 4 holes in it. The game's cuts come from:
 
@@ -140,6 +140,14 @@ handwritten code), and the libraries' 119 from `lib_objects.us.txt`
 - **The call and reference graph**: functions that share data or call
   each other belong together. The cut with the best modularity is kept,
   but only where both sides are clear.
+- **`$gp`**: the assembler reaches a datum of 8 bytes or less
+  `$gp`-relative in the file that defines it, and by `lui` in one that has
+  it `extern`. So where one function loads or stores a datum by `lui` and
+  another the same one `$gp`-relative, there is a boundary between them.
+  The address taken, or an index added, is a `lui` in the datum's own file
+  too, so those don't count. The place of the definition in the file
+  doesn't either: at `-G8` GCC writes all of a file's data before its
+  functions.
 - **Handwritten code** (no GCC frame, `add`/`sub` where GCC writes
   `addu`/`subu`): an object of its own.
 
@@ -152,6 +160,38 @@ objects.py:
   used;
 - where a run that looks handwritten sits inside what `.rdata` ties
   together (us 0x80026D1C), `.rdata` wins.
+
+`$gp` cut 78EC8 (the disc's reader, the game's texts and the pictures'
+codes) from 74FE0 (the movies): `D_8009F508` is by `lui` in
+`func_80085C4C` and `$gp`-relative in `func_80088A1C`. The graph puts the
+cut at `func_800886C8`, whose callers are all in 78EC8, and `.sbss` agrees:
+every object's part of it starts aligned to 8, and the hole at 0x8009F96C
+is between the two objects' statics. 74FE0's parts (the pictures, the
+sound from `func_800867B0`, the player from `func_800879DC`) and 78EC8's
+(the texts from `func_800898C8`, the codes from `func_80089A40`) may have
+been files of their own too, but nothing proves it, so they aren't cut.
+
+`$gp` shows four more boundaries that aren't cut yet, because their objects
+are being decompiled or are C already (`HELD` in objects.py; `--explain`
+lists them): in A874 (or before CA7C), 119FC and 14FA8 (two).
+
+It also shows objects that are cut too finely, which objects.py doesn't act
+on yet. An initialized datum in `.sdata` or a static in `.sbss` is
+`$gp`-relative in its own object only, so functions that share one so, and
+those whose data lies between theirs, are one object:
+
+- 2B10C, 2FD30, 2FD70 and 30BD0: `D_8009F30C`, `D_8009F310`, `D_8009F314`
+  and `D_8009F31C` are 2B10C's and 2FD70's, 30BD0's `D_8009F318` between
+  them.
+- 51FD8, 548D8, 5491C, 54EBC and 550BC: `D_8009F808`, `D_8009F80C`.
+
+670C4 (main and the crash screen) and 67EB8 (the menus) are cut at
+`func_800776B8` by the same evidence, and 73BA8 starts at `func_80083428`:
+`func_800833A8` before it reaches 67EB8's `D_8009F3D8` and `D_8009F3E0`
+(`GP_CUTS` and `NAMES` in objects.py).
+
+(41EA0 and 48F14 share `D_8009F7C4` so in us only, and `.rdata` has a
+boundary between them.)
 
 The cut is evidence, not proof: a boundary can still move when an
 object's C is written and matched. `--explain` prints the reason for

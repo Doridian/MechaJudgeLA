@@ -8,6 +8,7 @@
 #include "4214.h"
 #include "670C4.h"
 #include "74FE0.h"
+#include "78EC8.h"
 #include "A874.h"
 #include "CA7C.h"
 #include "EB18.h"
@@ -2747,3 +2748,17 @@ INCLUDE_ASM("asm/nonmatchings/67EB8", func_80083060);
 INCLUDE_ASM("asm/nonmatchings/67EB8", func_80083130);
 
 INCLUDE_ASM("asm/nonmatchings/67EB8", func_80083280);
+
+char *func_800833A8(char *name) {
+    u32 i;
+
+    for (i = 0; i < 5; i++) {
+        if (strcmp(name, D_8009C1CC[i]) == 0) {
+            break;
+        }
+    }
+    if (i == 5) {
+        return D_8009F3D8;
+    }
+    return D_8009F3E0;
+}

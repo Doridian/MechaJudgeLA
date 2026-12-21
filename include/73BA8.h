@@ -36,7 +36,13 @@ SIZE_CHECK(UnkStruct_80083A10, 0x24);
 
 /* A still model, in the list of a cell of D_8009F938's grid. */
 typedef struct UnkStruct_8008363C {
-    UnkStruct_8003CF6C unk0; /* (its unk4B, signed: its sound's slot of D_8009F930, -1 for none) */
+    union {
+        UnkStruct_8003CF6C unk0; /* (its unk4B, signed: its sound's slot of D_8009F930, -1 for none) */
+        struct {
+            UnkStruct_8003CDAC *unk0;
+            s32 unk4[3][3]; /* its matrix's words (func_80083A10 scales them) */
+        } unk1;
+    } unk0;
     /* flags: 1 and 2 (the model's unk4A's 8 and 4), 4 (its frames there
        and back), 8 (it stands), 0x10 (not drawn), 0x20 (its frame flickers
        between 0 and 1), 0x40 (it has a sound: unk57), 0x80 (it stays) */
@@ -80,9 +86,6 @@ typedef struct UnkStruct_8009F938 {
 } UnkStruct_8009F938;
 SIZE_CHECK(UnkStruct_8009F938, 8);
 
-/* The directory a mission's file is in: "PA\", or "CW\" for the five of
-   D_8009C1CC. */
-char *func_800833A8(char *name);
 void func_80083428(void);
 void func_8008347C(void);
 void func_800834C4(s32 width, s32 height);

@@ -203,4 +203,10 @@ void func_80080B08(void);
 char *func_80083130(char **credits);
 void func_80083280(u8 x, u8 y, u8 w, u8 h);
 
+/* The missions in "PA\\": hk, joke, ovmp, slim, conft. */
+extern char *D_8009C1CC[5];
+/* The directory a mission's file is in: "PA\", or "CW\" for the five of
+   D_8009C1CC. */
+char *func_800833A8(char *name);
+
 #endif /* OBJ_67EB8_H */
