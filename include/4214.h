@@ -91,7 +91,7 @@ typedef union UnkStruct_8009F9F0 {
 } UnkStruct_8009F9F0;
 SIZE_CHECK(UnkStruct_8009F9F0, 0x34);
 
-/* A rectangle as A874's func_8001C214 builds it, and as func_8001C148
+/* A rectangle as C948's func_8001C214 builds it, and as func_8001C148
    copies it, a word at a time. */
 typedef union UnkStruct_8001C214 {
     RECT rect;
@@ -99,7 +99,7 @@ typedef union UnkStruct_8001C214 {
 } UnkStruct_8001C214;
 SIZE_CHECK(UnkStruct_8001C214, 0x8);
 
-/* A TILE (GPU code 0x60, 0x62 semi-transparent) as A874's func_8001C148
+/* A TILE (GPU code 0x60, 0x62 semi-transparent) as C948's func_8001C148
    fills it. */
 typedef struct UnkStruct_8001C148 {
     P_TAG tag;
@@ -128,7 +128,7 @@ typedef union UnkStruct_8009FA90 {
     POLY_F3 f3; /* 48F14's func_8005A828 */
     POLY_F4 f4; /* 48F14's func_8005B088 */
     TILE rect;  /* 48F14's func_8005AB8C */
-    UnkStruct_8001C148 tile; /* A874's func_8001C148 */
+    UnkStruct_8001C148 tile; /* C948's func_8001C148 */
     DR_AREA area;     /* A874's D_800A63E0 */
     DR_OFFSET offset;
     u8 unk0[0x1C];

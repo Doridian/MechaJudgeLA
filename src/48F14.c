@@ -25,6 +25,7 @@
 #include "A16C.h"
 #include "A7CC.h"
 #include "A874.h"
+#include "C948.h"
 #include "CA7C.h"
 #include "EB18.h"
 #include "text0.h"

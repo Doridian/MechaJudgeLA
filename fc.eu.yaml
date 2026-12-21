@@ -98,6 +98,7 @@ segments:
       - [0xA500, c, A16C]
       - [0xABCC, asm, A7CC]
       - [0xAC74, c, A874]
+      - [0xCD80, c, C948]
       - [0xCEB4, c, CA7C]
       - [0xEF50, c, EB18]
       - [0x11E34, c, 119FC]

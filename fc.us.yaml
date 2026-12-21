@@ -97,6 +97,7 @@ segments:
       - [0xA16C, c, A16C]
       - [0xA7CC, asm, A7CC]
       - [0xA874, c, A874]
+      - [0xC948, c, C948]
       - [0xCA7C, c, CA7C]
       - [0xEB18, c, EB18]
       - [0x119FC, c, 119FC]

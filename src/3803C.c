@@ -6,6 +6,7 @@
 #include "48F14.h"
 #include "5A31C.h"
 #include "A874.h"
+#include "C948.h"
 #include "4214.h"
 #include "psyq/libc.h"
 #include "psyq/libgpu.h"

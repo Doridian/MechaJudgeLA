@@ -13,7 +13,8 @@ A104                 800199AC -        -        -        -        -         # ha
 A16C                 80019A14 -        -        -        -        -         # after handwritten code; graph: link 0.00, chance 0.01
 A7CC                 8001A0E0 -        -        -        -        -         # handwritten: add/sub
 A874                 8001A188 -        -        8009F560 -        -         # after handwritten code; graph: link 1.00, chance 0.04
-CA7C                 8001C3C8 80010A8C -        8009F574 -        -         # graph: link 0.03, chance 2.05
+C948                 8001C294 -        -        -        -        -         # gp: $gp and lui both reach 8009F9C0, 8009FA90; graph: link 0.19, chance 0.09
+CA7C                 8001C3C8 80010A8C -        8009F574 -        -         # placed: nothing joins func_8001C148 and func_8001C214 to CA7C; graph: link 0.00, chance 0.08
 EB18                 8001E464 80010AE8 -        -        -        -         # rdata: string 80010AE8 after jump table 80010AA4; graph: link 0.00, chance 2.59
 119FC                80021348 -        -        8009F5B4 -        -         # graph: link 3.58, chance 8.12
 14FA8                8002490C 80010B6C -        8009F5D0 -        -         # gp: $gp and lui both reach 8009FA2C; graph: link 19.29, chance 39.34

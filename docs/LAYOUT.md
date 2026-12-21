@@ -129,7 +129,7 @@ turns that into splat's subsegments, one per object and section. With
 the cut, all three executables still rebuild byte for byte, `find-abs`
 reports 0, and the shift check passes.
 
-us has 164 objects: 41 for the game's code (7 of them short runs of
+us has 165 objects: 42 for the game's code (7 of them short runs of
 handwritten code), and the libraries' 119 from `lib_objects.us.txt`
 (docs/LIBRARIES.md) with the 4 holes in it. The game's cuts come from:
 
@@ -171,9 +171,18 @@ sound from `func_800867B0`, the player from `func_800879DC`) and 78EC8's
 (the texts from `func_800898C8`, the codes from `func_80089A40`) may have
 been files of their own too, but nothing proves it, so they aren't cut.
 
-`$gp` shows five more boundaries that aren't cut yet, because their objects
+`$gp` cut C948 (a rectangle of one colour: `func_8001C148` and
+`func_8001C214`) from A874: `D_8009FA90` and `D_8009F9C0` are by `lui` in
+`func_8001C148`, `$gp`-relative in A874's `func_8001B4A8` and
+`func_8001B2C8`, and `func_8001C148` matches with them `extern`. That
+shows its start only. Nothing joins it to CA7C after it either (no call,
+no datum: CA7C reads the disc), so it is an object of its own, with no
+data. Two functions are too few for the graph to say so, so this end is
+in `PLACED` in objects.py, with its reason.
+
+`$gp` shows four more boundaries that aren't cut yet, because their objects
 are being decompiled or are C already (`HELD` in objects.py; `--explain`
-lists them): in A874 (or before CA7C), 119FC, 14FA8 (two) and 670C4.
+lists them): in 119FC, 14FA8 (two) and 670C4.
 
 It also shows objects that are cut too finely, which objects.py doesn't act
 on yet. An initialized datum in `.sdata` or a static in `.sbss` is
