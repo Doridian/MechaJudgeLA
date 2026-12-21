@@ -268,8 +268,6 @@ void func_80049980(UnkStruct_800498F0 *obj, s32 x, s32 z, s32 y, s32 w, s32 h, s
     obj->unk12 = func_80083764(z, x, z - w / 2, z + w / 2, x - h / 2, x + h / 2);
 }
 
-#ifdef NON_MATCHING
-/* 4 differing words (us 4, eu 4, de 4): the record's unk15 goes to s1 directly, not through v1 */
 UnkStruct_800498F0 *func_80049C38(UnkStruct_80049C38 *record, s32 arg1) {
     UnkStruct_800498F0 *obj;
     s32 index;
@@ -286,7 +284,6 @@ UnkStruct_800498F0 *func_80049C38(UnkStruct_80049C38 *record, s32 arg1) {
     if (D_8009F780 == NULL) {
         return NULL;
     }
-    index = record->unk15;
     if (record->unk15 >= 0) {
         for (i = 0; i < D_8009F778->unk0; i++) {
             if (D_8009F778->unk4[i].unk7 == record->unk15) {
@@ -294,6 +291,8 @@ UnkStruct_800498F0 *func_80049C38(UnkStruct_80049C38 *record, s32 arg1) {
             }
         }
         index = i;
+    } else {
+        index = record->unk15;
     }
     obj = func_800195A4(D_8009F784);
     if (obj == NULL) {
@@ -346,9 +345,6 @@ UnkStruct_800498F0 *func_80049C38(UnkStruct_80049C38 *record, s32 arg1) {
                   record->unk1A << 4, a, b, c);
     return obj;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/39C00", func_80049C38);
-#endif
 
 s32 func_80049E88(UnkStruct_80049C38 *record, s32 arg1) {
     return func_80049C38(record, arg1) != NULL;
@@ -368,43 +364,40 @@ s32 func_80049EF8(s32 arg0, s32 arg1, s32 arg2) {
            0;
 }
 
-#ifdef NON_MATCHING
-/* 57 differing words (us 57, eu 57, de 57): the original loads D_8009FA0C and both products' operands before the first MUL_FIXED16 */
-/* v[0] from the GTE's screen space to the screen (v[0].vz the depth: 1
-   if it is too near), v[1] (a size) scaled by the same depth. */
 s32 func_80049F4C(SVECTOR *v) {
     s32 scale;
     s32 x;
     s32 y;
+    s32 px;
+    s32 py;
     s32 offset;
-    s32 ret;
 
-    ret = 1;
-    if (v[0].vz > 0x40) {
-        offset = 0x500000;
-        scale = 0x10000000U / v[0].vz;
-        ret = 0;
-        x = v[0].vx << 13;
-        y = v[0].vy << 13;
-        x = MUL_FIXED16(x, scale);
-        y = MUL_FIXED16(y, scale);
-        if (D_8009FA0C == 1) {
-            offset = 0xA00000;
-        }
-        v[0].vx = (x + offset) >> 15;
-        v[0].vy = (0x780000 - y) >> 15;
-        x = v[1].vx << 13;
-        y = v[1].vy << 13;
-        x = MUL_FIXED16(x, scale);
-        y = MUL_FIXED16(y, scale);
-        v[1].vx = x >> 15;
-        v[1].vy = y >> 15;
+    if (v[0].vz <= 0x40) {
+        return 1;
     }
-    return ret;
+    offset = 0x500000;
+    scale = 0x10000000U / v[0].vz;
+    x = v[0].vx;
+    y = v[0].vy;
+    x <<= 13;
+    px = MUL_FIXED16(x, scale);
+    y <<= 13;
+    py = MUL_FIXED16(y, scale);
+    if (D_8009FA0C == 1) {
+        offset = 0xA00000;
+    }
+    v[0].vx = (px + offset) >> 15;
+    v[0].vy = (0x780000 - py) >> 15;
+    x = v[1].vx;
+    y = v[1].vy;
+    x <<= 13;
+    x = MUL_FIXED16(x, scale);
+    y <<= 13;
+    y = MUL_FIXED16(y, scale);
+    v[1].vx = x >> 15;
+    v[1].vy = y >> 15;
+    return 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/39C00", func_80049F4C);
-#endif
 
 INCLUDE_ASM("asm/nonmatchings/39C00", func_8004A048);
 
