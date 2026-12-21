@@ -132,6 +132,9 @@ extern UnkStruct_800AAC50 D_800AAC50[2];
 extern volatile u8 D_8009FA3C; /* 1: func_8001EFF8 waits for the GPU (DrawSync), then
                          calls A874's func_8001BFE4 and func_8001BFA8 */
 extern volatile s32 D_8009FA60; /* counts with D_8009FA2C while D_8009FA00 is 4 or 0xD */
+#ifdef TARGET_PC
+#define D_8009FA60 PORT_CLOCK(D_8009FA60, 1)
+#endif
 
 void *func_8001E318(void *dst, void *src, u32 count);
 u8 *func_8001E44C(u8 *dst, u8 *src, s32 count);

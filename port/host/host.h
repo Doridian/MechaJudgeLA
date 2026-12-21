@@ -44,4 +44,9 @@ int host_cards_option(int argc, char **argv, int *i);
 void host_cards_init(void);
 void host_cards_frame(void);
 
+/* ---- an emulator's timing (timing.c, --timing) ---- */
+void host_timing_load(const char *path);
+/* --timing-hooks: what psx_run is to trace */
+void host_timing_list(void);
+
 #endif /* HOST_H */

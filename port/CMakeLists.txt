@@ -28,6 +28,7 @@ endif()
 string(TOUPPER "VERSION_${PORT_VERSION}" PORT_VERSION_DEFINE)
 option(PORT_SDL "a window, sound and input (SDL2); off: headless only" ON)
 option(PORT_SANITIZE "AddressSanitizer and UndefinedBehaviorSanitizer, for the game and the host" OFF)
+option(PORT_TIMING "for make port-check: --timing at each of the game's functions and reads of its clocks" OFF)
 option(PORT_GAME "the game itself; off: the libraries and their tests only (no extract)" ON)
 
 get_filename_component(ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
@@ -91,8 +92,14 @@ endfunction()
 port_test(gpu gpu/tests/test_gpu.c psx_gpu)
 port_test(spu spu/tests/test_spu.c psx_spu)
 port_test(mdec mdec/tests/test_mdec.c psx_mdec)
+target_sources(test_mdec PRIVATE ${PORT}/tests/no_timing.c)
 port_test(gte tests/test_gte.c psx_gte)
 port_test(xa xa/tests/test_xa.c psx_xa)
+
+# ---- the port's run against an emulator's (make port-check) ----
+add_executable(port_check tools/port_check.c)
+target_link_libraries(port_check PRIVATE psx_gpu)
+target_compile_options(port_check PRIVATE -std=gnu11 -O2 -Wall)
 
 if(NOT PORT_GAME)
     return()
@@ -161,6 +168,14 @@ add_library(game OBJECT ${GAME_TUS})
 target_compile_definitions(game PRIVATE ${PORT_DEFS} NON_MATCHING PORT_ALIASES main=func_80076A2C)
 target_include_directories(game PRIVATE ${ROOT}/include ${PORT}/include ${PORT}/gte)
 target_compile_options(game PRIVATE ${GAME_FLAGS})
+if(PORT_TIMING)
+    target_compile_definitions(game PRIVATE PORT_TIMING)
+    # (the C that is src/'s: the original's handwritten functions aren't counted)
+    foreach(src ${GAME_SRCS})
+        get_filename_component(name ${src} NAME)
+        set_source_files_properties(${GEN}/tu/${name} PROPERTIES COMPILE_OPTIONS -finstrument-functions)
+    endforeach()
+endif()
 
 # ---- the handwritten functions' C against the original's instructions, from
 # the player's executable (skipped without one) ----
@@ -193,7 +208,7 @@ add_custom_command(
 
 # ---- the host ----
 add_executable(mechajudgela
-    host/main.c host/disc.c host/exefill.c host/video.c host/input.c host/audio.c host/cards.c
+    host/main.c host/disc.c host/exefill.c host/video.c host/input.c host/audio.c host/cards.c host/timing.c
     ${GEN}/exe_fill.c ${GEN}/missing.c $<TARGET_OBJECTS:game>)
 target_compile_definitions(mechajudgela PRIVATE ${PORT_DEFS})
 target_include_directories(mechajudgela PRIVATE ${PORT}/host ${PORT}/include)

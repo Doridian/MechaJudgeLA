@@ -22,6 +22,7 @@ static int no_pace;             /* --fast, --headless */
 static int hash_frames;         /* --hash: each frame's picture hash on stdout */
 static const char *shot_dir;    /* --shots */
 static long shot_every = 60;    /* --shot-every */
+static const char *timing_path; /* --timing: the emulator's timing followed */
 static const char *gpulog_path; /* --gpulog: what the GPU is fed */
 
 /* the game's main (670C4) */
@@ -137,6 +138,8 @@ static void usage(int code) {
           "  --wav FILE        the sound to a .wav\n"
           "  --no-sound        no sound device\n"
           "  --gpulog FILE     what the GPU is fed (FutureTankSR's tools/src/psx_run.c's format)\n"
+          "  --timing FILE     an emulator's timing followed (make port-check)\n"
+          "  --timing-hooks    what the emulator's trace is to have, for psx_run\n"
           "  --card1, --card2 FILE|none|blank   the memory cards\n"
           "  -q                quiet\n",
           code ? stderr : stdout);
@@ -175,6 +178,11 @@ int main(int argc, char **argv) {
             host_no_sound = 1;
         } else if (strcmp(a, "--gpulog") == 0 && more) {
             gpulog_path = argv[++i];
+        } else if (strcmp(a, "--timing") == 0 && more) {
+            timing_path = argv[++i];
+        } else if (strcmp(a, "--timing-hooks") == 0) {
+            host_timing_list();
+            return 0;
         } else if (strcmp(a, "-q") == 0) {
             host_quiet = 1;
         } else if (strcmp(a, "--help") == 0) {
@@ -204,6 +212,9 @@ int main(int argc, char **argv) {
     host_input_poll();
     if (gpulog_path && !libgpu_port_log_open(gpulog_path)) {
         port_fatal("can't write %s\n", gpulog_path);
+    }
+    if (timing_path) {
+        host_timing_load(timing_path);
     }
     i = func_80076A2C();
     port_log("the game's main returned %d (frame %u)\n", i, port_vblanks);

@@ -18,7 +18,9 @@
 # and dma.c are turned from CRLF to LF first, for the patch.  It also has
 # a hook on the instructions the interpreter runs in a range
 # (srcheck_set_pc_hook()), for $PSX_RUN_SPULOG_CALLS and $PSX_RUN_TRACE
-# (the calls the port's --timing follows, docs/PORT.md).  None of it
+# (the calls the port's --timing follows, docs/PORT.md).  And
+# tools/pcsx_mdec.patch: srcheck_set_mdec(), other arithmetic for the MDEC
+# (the emulator's own isn't the hardware's), for $PSX_RUN_MDEC.  None of it
 # changes what the core does when the recorders are off.
 #
 # Needs: curl, a C compiler, make.  Output:
@@ -43,6 +45,8 @@ S=$B/src
 patch -s -p1 -d "$S" <"$ROOT/tools/pcsx_gpulog.patch"
 sed -i 's/\r$//' "$S/plugins/dfsound/registers.c" "$S/plugins/dfsound/dma.c"
 patch -s -p1 -d "$S" <"$ROOT/tools/pcsx_spulog.patch"
+patch -s -p1 -d "$S" <"$ROOT/tools/pcsx_mdec.patch"
+sed -i 's|global: retro_\*;|& srcheck_set_mdec;|' "$S/frontend/libretro-version-script"
 cat >> "$S/plugins/gpulib/gpu.c" <<'EOC'
 
 void *srcheck_vram(void) { return gpu.vram; }

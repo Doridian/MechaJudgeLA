@@ -307,12 +307,55 @@ shift-build:
 move-check: $(PSX_RUN) assets/disc/layout.yaml
 	$(PYTHON) $(TOOLS_DIR)/move_check.py $(VERSION)
 
-$(PSX_CORE): $(TOOLS_DIR)/get_psx_core.sh $(TOOLS_DIR)/pcsx_gpulog.patch $(TOOLS_DIR)/pcsx_spulog.patch
+$(PSX_CORE): $(TOOLS_DIR)/get_psx_core.sh $(TOOLS_DIR)/pcsx_gpulog.patch $(TOOLS_DIR)/pcsx_spulog.patch \
+		$(TOOLS_DIR)/pcsx_mdec.patch
 	$(TOOLS_DIR)/get_psx_core.sh
 
-$(PSX_RUN): $(TOOLS_DIR)/src/psx_run.c $(PSX_CORE)
+$(PSX_RUN): $(TOOLS_DIR)/src/psx_run.c port/mdec/mdec.c port/mdec/mdec.h $(PSX_CORE)
 	@mkdir -p $(dir $@)
-	$(CC) -O2 -Wall -o $@ $< -I build/tools/pcsx_rearmed -ldl
+	$(CC) -O2 -Wall -o $@ $< port/mdec/mdec.c -I build/tools/pcsx_rearmed -ldl -lm
+
+# The port against the emulator (docs/PORT.md, "Checking the port against
+# the emulator"): the original disc in PCSX-ReARMed and the port, both with
+# tools/inputs/<PORT_SCRIPT>.<v>.txt for PORT_FRAMES frames (the script's
+# "# length: N" line), each recording what its GPU is fed.  The emulator's
+# run also traces what the port lists with --timing-hooks (the library calls
+# whose answers depend on time, the interrupts' callbacks, the reads of the
+# game's clocks), and the port follows it (--timing).  port_check compares
+# the two frame by frame.  PORT_CHECK_FLAGS goes to it (--dump DIR, --at N,
+# --list N, --vram, --align), PORT_RUN_FLAGS to the port.  The emulator's
+# recording stays until the disc, the script or the hooks change.
+PORT_CHECK_BUILD = build/port-check-$(VERSION)
+PORT_EXE        = $(PORT_CHECK_BUILD)/mechajudgela
+PORT_SCRIPT    ?= menus
+PORT_INPUT      = $(TOOLS_DIR)/inputs/$(PORT_SCRIPT).$(VERSION).txt
+PORT_FRAMES    ?= $(shell sed -n 's/^\# length: *\([0-9]*\).*/\1/p' $(PORT_INPUT) 2>/dev/null)
+PORT_CHECK_DIR  = $(BUILD_DIR)/port-check-$(PORT_SCRIPT)
+PORT_EMU_LOG    = $(PORT_CHECK_DIR)/emu.$(PORT_FRAMES).log
+PORT_TRACE      = $(PORT_CHECK_DIR)/emu.$(PORT_FRAMES).trace
+PORT_HOOKS      = $(PORT_CHECK_DIR)/hooks.txt
+
+# (rewritten only when what it holds changes, so that the recording stays)
+$(PORT_HOOKS): port-check-build FORCE
+	@mkdir -p $(PORT_CHECK_DIR)
+	$(PORT_EXE) --timing-hooks | $(PYTHON) $(TOOLS_DIR)/port_hooks.py $(VERSION) $(ELF) > $@.new
+	@if cmp -s $@.new $@; then rm $@.new; else mv $@.new $@; fi
+
+$(PORT_EMU_LOG): $(CUE) $(PORT_INPUT) $(PORT_HOOKS) $(PSX_RUN)
+	PSX_RUN_MDEC=1 PSX_RUN_GPULOG=$@.part PSX_RUN_GPULOG_FRAMES=1-$(PORT_FRAMES) PSX_RUN_TRACE=$(PORT_TRACE) \
+		PSX_RUN_HOOKS=$(PORT_HOOKS) nice -n 10 $(PSX_RUN) $(PSX_CORE) $(CUE) \
+		$(PORT_CHECK_DIR) $(PORT_FRAMES) $(PORT_INPUT)
+	mv $@.part $@
+
+# (a build of its own: each of the game's functions tells port/host/timing.c)
+port-check-build: exe
+	cmake -S port -B $(PORT_CHECK_BUILD) -G Ninja -DPORT_VERSION=$(VERSION) -DPORT_TIMING=ON -DPORT_SDL=OFF $(PORT_FLAGS)
+	cmake --build $(PORT_CHECK_BUILD)
+
+port-check: port-check-build $(PORT_EMU_LOG)
+	nice -n 10 $(PORT_EXE) --headless -q --frames $(PORT_FRAMES) --input $(PORT_INPUT) \
+		--timing $(PORT_TRACE) --gpulog $(PORT_CHECK_DIR)/port.log $(PORT_RUN_FLAGS) disc/$(VERSION)/*.cue
+	$(PORT_CHECK_BUILD)/port_check --frames 8-$(PORT_FRAMES) $(PORT_CHECK_FLAGS) $(PORT_EMU_LOG) $(PORT_CHECK_DIR)/port.log
 
 ### Upstream's lane (TheGh0stShip's tooling, us only): each matching unit
 ### of config/us/matching_units.json compiled on its own and compared with

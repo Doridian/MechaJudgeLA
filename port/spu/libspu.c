@@ -587,10 +587,32 @@ void (*SpuSetIRQCallback(void (*func)(void)))(void) {
     return old;
 }
 
+/* The interrupts' callbacks made by the host, as another machine's came
+   (libspu_port.h); none is due by itself then. */
+static int by_host;
+
+void libspu_port_callbacks_by_host(void) {
+    by_host = 1;
+}
+
+void libspu_port_transfer_callback(void) {
+    if (transfer_callback)
+        transfer_callback();
+}
+
+void libspu_port_irq_callback(void) {
+    if (irq_callback)
+        irq_callback();
+}
+
 /* The interrupts' callbacks that are due (libspu_port.h). */
 int libspu_port_poll(void) {
     static int in_poll;
     int any = 0;
+    if (by_host) {
+        callback_due = irq_due = 0;
+        return 0;
+    }
     if (in_poll)
         return 0;
     in_poll = 1;

@@ -52,9 +52,17 @@
  *   FRAME E NAME A0 A1     FRAME R NAME V0 RA
  * (FRAME the frame being run, from 1; the registers in decimal, RA the
  * return address in hex), and for
- * flag I (a callback, from anywhere) FRAME I NAME A0 A1, for flag M (what
+ * flag I (a callback, from anywhere) FRAME I NAME A0 A1 N and at its return
+ * FRAME O NAME (what it calls comes between the two), for flag M (what
  * a call wrote) after its R, FRAME M NAME N W... (the A1 words at A0;
- * flag @RxW: the W words at register R's address).
+ * flag @RxW: the W words at register R's address).  ADDR is a variable's for
+ * flag C (a clock the game polls): each load of its word by the callers'
+ * code is a line FRAME L NAME VALUE PC N and each store FRAME W NAME VALUE
+ * PC N, N the times in a row the same instruction met the same value with
+ * nothing else traced in between (a busy wait).
+ * With lines `fn ADDR` (the entries of the program's own functions), a
+ * callback's N is how many of them the main line entered or left (`jr $ra`)
+ * since the last line of its own: where in its work the interrupt came.
  * `callers LO HI` restricts E, R and M to the calls from [LO, HI).  The
  * port's --timing follows it (docs/PORT.md).  With $PSX_RUN_RAM_AT set to
  * one of those functions' names (E), each FRAME's <frame>.ram is instead
@@ -96,6 +104,12 @@
  * tools/get_psx_core.sh (tools/pcsx_spulog.patch).
  * The recordings hold the game's data: keep them out of the repository.
  *
+ * With $PSX_RUN_MDEC set (to anything), the MDEC's pixels are the hardware's:
+ * the core's MDEC has a fixed-point IDCT and a colour conversion of its own,
+ * a step of 31 off here and there (docs/PORT.md, "Where the emulator is
+ * wrong"), so its arithmetic is replaced by port/mdec's, which follows
+ * psx-spx and equals Mednafen's.  Needs tools/pcsx_mdec.patch.
+ *
  * With $PSX_RUN_CARD1 set to a file, slot 1's memory card is that file (a
  * raw 128 KiB image, the port's and emulators' format): read at the start
  * if it exists (else the core's blank card), written back at the end of
@@ -117,6 +131,7 @@
 #include <unistd.h>
 
 #include "libretro.h"
+#include "../../port/mdec/mdec.h"
 
 #define SPU_RAM_ID 0x5350 /* tools/get_psx_core.sh's addition */
 #define TAP_FRAMES 4      /* how long a tap of a button lasts */
@@ -428,6 +443,7 @@ static struct hook {
     uint32_t addr;
     char name[64];
     int entry, ret, intr, mem;
+    int clock;                  /* a variable: its loads and stores */
     int mem_reg, mem_words; /* @RxW: W words at register R's address, at the return */
 } hooks[MAX_HOOKS];
 static int nhooks;
@@ -438,6 +454,16 @@ static struct pending {
 } pending[MAX_PENDING];
 static const uint8_t *trace_ram;
 static int npending;
+static uint32_t fn_map[0x200000 / 4 / 32]; /* `fn` lines */
+static int nfns, in_callback;
+static unsigned fn_steps; /* entries and returns since the main line's last event */
+
+/* a line of the trace: the main line's restart its count */
+static void traced(void) {
+    if (!in_callback)
+        fn_steps = 0;
+}
+
 static FILE *trace;
 static unsigned trace_frame;
 static uint32_t callers_lo = 0, callers_hi = 0xFFFFFFFFu; /* the calls hooked: from code here */
@@ -497,8 +523,95 @@ static void cycles_hook(unsigned int pc, unsigned int cycle, const unsigned int 
     }
 }
 
+/* the last load or store of a clock (flag C), not yet written: the next one
+   may be the same again */
+static struct {
+    unsigned frame, n;
+    int hook;
+    char kind;
+    uint32_t value, pc;
+} poll_last;
+static int nclocks;
+
+static void poll_flush(void) {
+    if (poll_last.n)
+        fprintf(trace, "%u %c %s %u %x %u\n", poll_last.frame, poll_last.kind, hooks[poll_last.hook].name,
+                poll_last.value, poll_last.pc, poll_last.n);
+    poll_last.n = 0;
+}
+
+/* a load or store (lb to sw) of a clock's word */
+static void trace_clock(uint32_t pc, const unsigned int *gpr) {
+    uint32_t op;
+    if (pc - callers_lo >= callers_hi - callers_lo)
+        return;
+    memcpy(&op, trace_ram + (pc & 0x1FFFFC), 4);
+    unsigned code = op >> 26;
+    if (code < 0x20 || code > 0x2B || (code > 0x26 && code < 0x28))
+        return;
+    uint32_t ea = gpr[op >> 21 & 31] + (uint32_t)(int32_t)(int16_t)op;
+    for (int h = 0; h < nhooks; h++) {
+        if (!hooks[h].clock || (hooks[h].addr & 0x1FFFFF) != (ea & 0x1FFFFC))
+            continue;
+        char kind = code < 0x28 ? 'L' : 'W';
+        traced();
+        uint32_t v = gpr[op >> 16 & 31];
+        if (kind == 'L')
+            memcpy(&v, trace_ram + (ea & 0x1FFFFC), 4);
+        if (poll_last.n && poll_last.frame == trace_frame && poll_last.hook == h && poll_last.kind == kind &&
+            poll_last.value == v && poll_last.pc == pc) {
+            poll_last.n++;
+            return;
+        }
+        poll_flush();
+        poll_last.frame = trace_frame, poll_last.n = 1, poll_last.hook = h;
+        poll_last.kind = kind, poll_last.value = v, poll_last.pc = pc;
+        return;
+    }
+}
+
+/* the HLE BIOS calls an event's handler with this return address and takes
+   over again when it gets there, so no instruction is seen there: the
+   handler's own `jr $ra` ends it */
+#define SOFTCALL_RA 0x80001000u
+static int nsoftcalls;
+
+static void trace_step(uint32_t pc) {
+    uint32_t op, i = (pc & 0x1FFFFF) >> 2;
+    if (in_callback || pc - callers_lo >= callers_hi - callers_lo)
+        return;
+    if (fn_map[i >> 5] >> (i & 31) & 1)
+        fn_steps++;
+    memcpy(&op, trace_ram + (pc & 0x1FFFFC), 4);
+    if (op == 0x03E00008)
+        fn_steps++;
+}
+
+static void trace_softcall_end(uint32_t pc, const unsigned int *gpr) {
+    uint32_t op;
+    memcpy(&op, trace_ram + (pc & 0x1FFFFC), 4);
+    if (op != 0x03E00008 || gpr[31] != SOFTCALL_RA)
+        return;
+    for (int i = npending - 1; i >= 0; i--)
+        if (pending[i].ra == SOFTCALL_RA) {
+            poll_flush();
+            fprintf(trace, "%u O %s\n", trace_frame, hooks[pending[i].hook].name);
+            memmove(&pending[i], &pending[i + 1], (size_t)(--npending - i) * sizeof pending[0]);
+            nsoftcalls--;
+            in_callback--;
+            traced();
+            return;
+        }
+}
+
 static void trace_hook(unsigned int pc, unsigned int cycle, const unsigned int *gpr) {
     (void)cycle;
+    if (nsoftcalls)
+        trace_softcall_end(pc, gpr);
+    if (nfns)
+        trace_step(pc);
+    if (nclocks)
+        trace_clock(pc, gpr);
     if (!map_test(pc))
         return;
     /* a return: the address a hooked call returns to, at the stack it was
@@ -506,7 +619,16 @@ static void trace_hook(unsigned int pc, unsigned int cycle, const unsigned int *
     for (int i = npending - 1; i >= 0; i--)
         if (pending[i].ra == pc && pending[i].sp == gpr[29]) {
             struct pending *p = &pending[i];
+            poll_flush();
+            if (hooks[p->hook].intr) {
+                fprintf(trace, "%u O %s\n", trace_frame, hooks[p->hook].name);
+                *p = pending[--npending];
+                in_callback--;
+                traced();
+                break;
+            }
             fprintf(trace, "%u R %s %u %x\n", trace_frame, hooks[p->hook].name, gpr[2], pc);
+            traced();
             const struct hook *hk = &hooks[p->hook];
             /* what it wrote: $a1 words at $a0 (M), or W at register R's (@RxW) */
             uint32_t at = hk->mem ? p->a[0] : hk->mem_reg ? p->a[hk->mem_reg - 4] : 0;
@@ -525,31 +647,64 @@ static void trace_hook(unsigned int pc, unsigned int cycle, const unsigned int *
         }
     int ours = gpr[31] - callers_lo < callers_hi - callers_lo;
     for (int h = 0; h < nhooks; h++) {
-        if (hooks[h].addr != pc)
+        if (hooks[h].addr != pc || hooks[h].clock)
             continue;
-        if (hooks[h].intr) /* a callback: called from anywhere (an interrupt) */
-            fprintf(trace, "%u I %s %u %u\n", trace_frame, hooks[h].name, gpr[4], gpr[5]);
-        if (!ours)
+        if (hooks[h].intr) { /* a callback: called from anywhere (an interrupt) */
+            poll_flush();
+            fprintf(trace, "%u I %s %u %u %u\n", trace_frame, hooks[h].name, gpr[4], gpr[5], fn_steps);
+            in_callback++;
+        }
+        if (!ours && !hooks[h].intr)
             continue;
         if (hooks[h].entry)
-            fprintf(trace, "%u E %s %u %u\n", trace_frame, hooks[h].name, gpr[4], gpr[5]);
+            poll_flush();
+        if (hooks[h].entry)
+            fprintf(trace, "%u E %s %u %u\n", trace_frame, hooks[h].name, gpr[4], gpr[5]), traced();
         if (h == ram_at_hook)
             while (ram_at_next < ram_at_n && ram_at_frames[ram_at_next] < trace_frame)
                 write_file(ram_at_dir, ram_at_frames[ram_at_next++], "ram", trace_ram, 0x200000, NULL);
-        if (hooks[h].ret) {
+        if (hooks[h].ret || hooks[h].intr) {
             if (npending == MAX_PENDING)
                 die("$PSX_RUN_TRACE: too many calls pending");
             pending[npending++] = (struct pending){gpr[31], gpr[29], {gpr[4], gpr[5], gpr[6], gpr[7]}, h};
             map_set(gpr[31]);
+            nsoftcalls += hooks[h].intr && gpr[31] == SOFTCALL_RA;
         }
     }
+}
+
+/* $PSX_RUN_MDEC: port/mdec's arithmetic for the core's MDEC */
+static PsxMdec hw_mdec;
+
+static void mdec_table(unsigned cmd, const void *words, int n) {
+    uint32_t c = cmd;
+    psx_mdec_write(&hw_mdec, &c, 1);
+    psx_mdec_write(&hw_mdec, words, (size_t)n);
+}
+
+/* a macroblock: its run-level halfwords, an even number with the padding */
+static void mdec_block(unsigned cmd, const uint16_t *rl, int n, void *image) {
+    static uint32_t words[6 * 65 + 4];
+    if (n <= 0 || (size_t)n > 2 * sizeof words / sizeof words[0] - 2)
+        die("$PSX_RUN_MDEC: a macroblock of %d halfwords", n);
+    size_t nw = ((size_t)n + 1) / 2;
+    words[nw] = 0xFE00FE00;
+    memcpy(words + 1, rl, (size_t)n * 2);
+    if (n & 1)
+        words[nw] = (words[nw] & 0xFFFF) | 0xFE000000;
+    words[0] = (cmd & 0xFE000000) | (uint32_t)nw;
+    psx_mdec_write(&hw_mdec, words, 1 + nw);
+    size_t want = (cmd >> 27 & 3) == 3 ? 128 : 192;
+    if (psx_mdec_read(&hw_mdec, image, want) != want)
+        die("$PSX_RUN_MDEC: a macroblock without its pixels");
 }
 
 /* the hooks: lines of ADDR NAME FLAGS (E: the entry, with $a0 and $a1; R:
    the return, with $v0; M: also the $a1 words at $a0 at the return; @RxW:
    also the W words at the address in register R (4-7: $a0-$a3), when it
    isn't 0, at the return; I: the
-   entry from anywhere, a callback), and a line `callers LO HI`: E, R and M
+   entry from anywhere, a callback, and its return; C: a variable's loads
+   and stores), and a line `callers LO HI`: E, R and M
    only for the calls from code in [LO, HI) (the game's, not the
    libraries' own) */
 static void read_hooks(const char *path) {
@@ -564,6 +719,12 @@ static void read_hooks(const char *path) {
             callers_lo = lo, callers_hi = hi;
             continue;
         }
+        if (sscanf(line, "fn %x", &lo) == 1) {
+            uint32_t i = (lo & 0x1FFFFF) >> 2;
+            fn_map[i >> 5] |= 1u << (i & 31);
+            nfns++;
+            continue;
+        }
         if (line[0] == '#' || sscanf(line, "%x %63s %15s", &addr, name, flags) != 3)
             continue;
         if (nhooks == MAX_HOOKS)
@@ -575,12 +736,16 @@ static void read_hooks(const char *path) {
         h->ret = strchr(flags, 'R') != NULL || strchr(flags, 'M') != NULL;
         h->intr = strchr(flags, 'I') != NULL;
         h->mem = strchr(flags, 'M') != NULL;
+        h->clock = strchr(flags, 'C') != NULL;
         const char *at = strchr(flags, '@');
         if (at && (sscanf(at, "@%dx%d", &h->mem_reg, &h->mem_words) != 2 || h->mem_reg < 4 || h->mem_reg > 7))
             die("%s: bad flags %s (@RxW: R 4-7)", path, flags);
         if (at)
             h->ret = 1;
-        map_set(addr);
+        if (h->clock)
+            nclocks++;
+        else
+            map_set(addr);
     }
     fclose(f);
 }
@@ -771,6 +936,15 @@ int main(int argc, char **argv) {
     }
     size_t range = 0;
 
+    if (getenv("PSX_RUN_MDEC") && *getenv("PSX_RUN_MDEC")) {
+        void (*p_set_mdec)(void (*)(unsigned, const void *, int), void (*)(unsigned, const uint16_t *, int, void *)) =
+            (void (*)(void (*)(unsigned, const void *, int), void (*)(unsigned, const uint16_t *, int, void *)))dlsym(
+                core, "srcheck_set_mdec");
+        if (!p_set_mdec)
+            die("%s: no MDEC hook (an older core: tools/get_psx_core.sh)", core_path);
+        psx_mdec_init(&hw_mdec);
+        p_set_mdec(mdec_table, mdec_block);
+    }
     /* $PSX_RUN_TRACE: the hooks ($PSX_RUN_HOOKS) on the core's interpreter */
     const char *cyc_path = getenv("PSX_RUN_CYCLES");
     if (cyc_path && *cyc_path) {
@@ -1009,6 +1183,8 @@ int main(int argc, char **argv) {
             fclose(f) || rename(tmp, card1))
             die("%s: write failed", card1);
     }
+    if (trace)
+        poll_flush();
     if (trace && fclose(trace))
         die("%s: write failed", trace_path);
     if (gpulog && fclose(gpulog))
