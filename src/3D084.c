@@ -167,6 +167,13 @@ void func_8004CC68(void) {
     D_800A6F60[19] = level << 11;
 }
 
+#ifdef TARGET_PC
+/* The mission's end: the last actors go.  func_80061020 counts in the
+   players and the opponent, some freed by then, and in the spawners, which
+   nobody reads any more: it isn't called. */
+static s32 host_ending;
+#endif
+
 void func_8004CCDC(void) {
     UnkStruct_8002AD58 *actor;
     struct UnkStruct_80047088 **p;
@@ -178,7 +185,13 @@ void func_8004CCDC(void) {
             func_8004D958(actor);
         }
     }
+#ifdef TARGET_PC
+    host_ending = 1;
+#endif
     func_8004D598();
+#ifdef TARGET_PC
+    host_ending = 0;
+#endif
     D_8009F7A0 = 0;
     for (i = 1, p = &D_8009FA58[1]; i >= 0; i--) {
         *p-- = NULL;
@@ -465,7 +478,11 @@ void func_8004D598(void) {
         actor = next;
         next = next->unk0;
         if (actor->unk8 == 0) {
+#ifdef TARGET_PC
+            if ((actor->unk24 & 0x10000000) && !host_ending) {
+#else
             if (actor->unk24 & 0x10000000) {
+#endif
                 func_80061020(actor);
             }
             actor->unk4(5, actor, 0, 0);
