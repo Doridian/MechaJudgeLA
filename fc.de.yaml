@@ -72,7 +72,7 @@ segments:
       - [0x263C, rodata, 5F2F0]
       - [0x2668, .rodata, 64904]
       - [0x2694, rodata, 670C4]
-      - [0x2A64, rodata, 74FE0]
+      - [0x2A64, .rodata, 74FE0]
       - [0x2A74, rodata, libpad/padentry]
       - [0x2A94, rodata, libc/sprintf]
       - [0x2B74, rodata, libcd/event]
@@ -130,8 +130,8 @@ segments:
       - [0x5F610, c, 5F2F0]
       - [0x64C24, c, 64904]
       - [0x673E4, asm, 670C4]
-      - [0x73EB8, asm, 73BA8]
-      - [0x752F0, asm, 74FE0]
+      - [0x73EB8, c, 73BA8]
+      - [0x752F0, c, 74FE0]
       - [0x7A924, asm, libpad/padentry]
       - [0x7ADD4, asm, 7AA90]
       - [0x7B100, asm, libpad/pdmaiini]
@@ -271,7 +271,7 @@ segments:
       - [0x8BB2C, data, 4214_8009ADAC_8009ADBC_8009AE24_8009AEA0_8009AFB8_8009B280_8009B32C]
       - [0x8BD58, .data, 5CCC4]
       - [0x8BD78, data, 4214_8009ADAC_8009ADBC_8009AE24_8009AEA0_8009AFB8_8009B280_8009B32C_8009B578]
-      - [0x8CD2C, data, 74FE0]
+      - [0x8CD2C, .data, 74FE0]
       - [0x8D274, data, libapi/pad]
       - [0x8D404, data, libcd/bios]
       - [0x8D70C, data, libcd/iso9660]
@@ -313,9 +313,11 @@ segments:
       - { type: sbss, vram: 0x8009FAEC, name: 4214_8009F8F0_8009F900_8009F94C_8009F964_8009FAD0_8009FAD8_8009FAEC }
       - { type: .sbss, vram: 0x8009FB00, name: 48F14 }
       - { type: sbss, vram: 0x8009FB20, name: 4214_8009F8F0_8009F900_8009F94C_8009F964_8009FAD0_8009FAD8_8009FAEC_8009FB20 }
+      - { type: .sbss, vram: 0x8009FC58, name: 73BA8 }
+      - { type: sbss, vram: 0x8009FC70, name: 4214_8009F8F0_8009F900_8009F94C_8009F964_8009FAD0_8009FAD8_8009FAEC_8009FB20_8009FC70 }
       - { type: sbss, vram: 0x8009FE18, name: libpad/padentry }
       - { type: bss, vram: 0x8009FE20, name: 4214 }
-      - { type: bss, vram: 0x800A3C98, name: 74FE0 }
+      - { type: .bss, vram: 0x800A3C98, name: 74FE0 }
       - { type: bss, vram: 0x800A3EA0, name: libpad/padentry }
   - [0x90070]
 # The image runs 0x790 bytes of zeros past the bss start

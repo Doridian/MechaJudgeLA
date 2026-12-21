@@ -293,7 +293,7 @@ s32 SetGraphDebug(s32 level);
 s32 SetGraphQueue(s32 mode);
 s32 GetGraphType(void);
 s32 GetGraphDebug(void);
-u32 DrawSyncCallback(void (*func)(void));
+void (*DrawSyncCallback(void (*func)(void)))(void);
 void SetDispMask(s32 mask);
 s32 DrawSync(s32 mode);
 s32 ClearImage(RECT *rect, u8 r, u8 g, u8 b);
