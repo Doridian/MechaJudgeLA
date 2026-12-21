@@ -687,7 +687,7 @@ s32 func_80041C6C(s32 msg, UnkStruct_80041C6C *obj, uintptr_t arg2, s32 arg3) {
 }
 
 /* Shows an actor of UnkStruct_80042330's kind (0x22) with id. */
-void func_80041DC4(UnkStruct_8002AD58 *obj, s16 id) {
+void func_80041DC4(UnkStruct_8002AD58 *obj, s32 id) {
     if (obj->unk16 == 0x22) {
         ((UnkStruct_80042330 *) obj)->unkA4 = id;
         D_8009F9B0++;

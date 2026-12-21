@@ -36,7 +36,9 @@ SIZE_CHECK(UnkStruct_8003FA34, 8);
 
 void func_8003F570(s32 dt);
 void func_8003F6E4(s32 player);
-void func_8003F79C(void);
+/* (Given the mission's file's name, which it doesn't use: 14FA8's
+   func_80024A24.) */
+void func_8003F79C(char *name);
 void func_8003F854(s32 table);
 void func_8003FA34(UnkStruct_8002AD58 *arg0);
 void func_8003FAD4(void);

@@ -14,11 +14,15 @@ A16C                 80019A14 -        -        -        -        -         # af
 A7CC                 8001A0E0 -        -        -        -        -         # handwritten: add/sub
 A874                 8001A188 -        -        8009F560 -        -         # after handwritten code; graph: link 1.00, chance 0.04
 C948                 8001C294 -        -        -        -        -         # gp: $gp and lui both reach 8009F9C0, 8009FA90; graph: link 0.19, chance 0.09
-CA7C                 8001C3C8 80010A8C -        8009F574 -        -         # placed: nothing joins func_8001C148 and func_8001C214 to CA7C; graph: link 0.00, chance 0.08
+CA7C                 8001C3C8 80010A8C -        8009F574 -        -         # C: nothing joins func_8001C148 and func_8001C214 to CA7C; graph: link 0.00, chance 0.08
 EB18                 8001E464 80010AE8 -        -        -        -         # rdata: string 80010AE8 after jump table 80010AA4; graph: link 0.00, chance 2.59
-119FC                80021348 -        -        8009F5B4 -        -         # graph: link 3.58, chance 8.12
-14FA8                8002490C 80010B6C -        8009F5D0 -        -         # gp: $gp and lui both reach 8009FA2C; graph: link 19.29, chance 39.34
-1ADB4                8002A770 80010E5C -        -        -        -         # graph: link 9.74, chance 39.68
+119FC                80021348 -        -        -        -        -         # C: func_800210D0, which nothing calls, has its tables in EB18's .data; graph: link 0.00, chance 2.56
+12C84                800225E8 -        -        -        -        -         # C: func_80021740 and func_80022B84 are one function twice, a copy each, and .sbss starts again at 8009F630; graph: link 4.67, chance 1.12
+13B14                80023478 -        -        8009F5B8 -        -         # gp: $gp and lui both reach 8009F27C; graph: link 15.24, chance 1.70
+14FA8                8002490C 80010B6C -        8009F5D0 -        -         # gp: $gp and lui both reach 8009FA2C; graph: link 5.78, chance 13.31
+190BC                80028A78 -        -        -        -        -         # gp: $gp and lui both reach 8009FA24; graph: link 13.48, chance 18.35
+1AD98                8002A754 -        -        -        -        -         # C: .sbss starts again at 8009F6F0: 4 bytes unused after 8009F6E8, in every version; graph: link 0.00, chance 0.07
+1ADB4                8002A770 80010E5C -        -        -        -         # C: .sbss starts again at 8009F6F8: 4 bytes unused after 8009F6F0, in every version; graph: link 0.00, chance 0.10
 228E4                800322A0 800112C8 -        -        -        -         # rdata: jump tables 8001123C and 80011270 differ mod 8; graph: link 20.25, chance 9.06
 280BC                80037A78 80011434 -        -        -        -         # rdata: jump tables 800113B0 and 800113DC differ mod 8; graph: link 8.14, chance 3.18
 2B10C                8003AAC8 80011568 -        -        -        -         # rdata: jump tables 800114FC and 80011510 differ mod 8; graph: link 1.20, chance 3.50

@@ -580,22 +580,21 @@ BSS_IN_LINK_ORDER = False
 # one, and the cut is made when their C is split along it (then its line
 # goes).  --explain lists them.
 HELD = (
-    (0x80022BEC, 0x8002333C),   # 119FC
-    (0x80027510, 0x8002902C),   # 14FA8, with the next
-    (0x800287F4, 0x80029748),   # 14FA8
     (0x80076A2C, 0x800780DC),   # 670C4
 )
 
-
-# Cuts the evidence above can't place alone, by us's addresses: (the
-# function an object starts at, why).
-#   8001C27C  $gp cuts func_8001C148 and func_8001C214 from A874 (8001B4A8),
-#             and nothing at all ties them to what follows: they draw a
-#             rectangle into 4214's primitives, and call and share nothing
-#             with CA7C, which reads the disc and touches no graphics.  Two
-#             functions are too few for the graph (MIN_EXPECTED).
-PLACED = (
-    (0x8001C27C, "nothing joins func_8001C148 and func_8001C214 to CA7C"),
+# Cuts the C shows and nothing above finds: (the last function before, the
+# first after, why), us's addresses.
+CUTS = (
+    # $gp cuts func_8001C148 and func_8001C214 from A874; they draw a rectangle
+    # into 4214's primitives, CA7C reads the disc and touches no graphics
+    # (two functions are too few for the graph: MIN_EXPECTED)
+    (0x8001C214, 0x8001C27C, "C: nothing joins func_8001C148 and func_8001C214 to CA7C"),
+    (0x800210D0, 0x800211FC, "C: func_800210D0, which nothing calls, has its tables in EB18's .data"),
+    (0x800223B0, 0x80022484,
+     "C: func_80021740 and func_80022B84 are one function twice, a copy each, and .sbss starts again at 8009F630"),
+    (0x8002A58C, 0x8002A598, "C: .sbss starts again at 8009F6F0: 4 bytes unused after 8009F6E8, in every version"),
+    (0x8002A5AC, 0x8002A5B4, "C: .sbss starts again at 8009F6F8: 4 bytes unused after 8009F6F0, in every version"),
 )
 
 
@@ -638,9 +637,9 @@ def cut_text(ev, lo, hi, located, explain, game=True, hand=()):
                 explain.append(f"  held {f[a]:08X}|..|{f[b]:08X}: {why}")
             continue
         cuts.append((a, b, why))
-    for x, why in PLACED if game and ev.im.v == "us" else ():
-        k = f.index(x)
-        cuts.append((k - 1, k, why))
+    for a, b, why in CUTS if game else ():
+        ks = [k for k in range(lo, hi - 1) if ev.im.v == "us" and (f[k], f[k + 1]) == (a, b)]
+        cuts += [(k, k + 1, why) for k in ks]
     need = [(a - lo, b - lo) for a, b, why in cuts]
     adj = graph(ev, lo, hi, located)
     starts, stats = prune(adj, segment(adj, forbid, need), need)
@@ -649,7 +648,6 @@ def cut_text(ev, lo, hi, located, explain, game=True, hand=()):
             explain.append(f"  glue {f[a]:08X}..{f[b]:08X}: {why}")
         for a, b, why in cuts:
             explain.append(f"  cut  {f[a]:08X}|..|{f[b]:08X}: {why}")
-    placed = {f.index(x) for x, _ in PLACED} if game and ev.im.v == "us" else set()
     out = []
     for s in starts:
         k = s + lo
@@ -665,7 +663,8 @@ def cut_text(ev, lo, hi, located, explain, game=True, hand=()):
             elif any(b == k for a, b, w in hand):
                 ev_s = f"after handwritten code; {ev_s}"
             elif why:
-                ev_s = f"{'gp' if why[0].startswith('$gp') else 'placed' if s + lo in placed else 'rdata'}: {why[0]}; {ev_s}"
+                by = "" if why[0].startswith("C: ") else "gp: " if why[0].startswith("$gp") else "rdata: "
+                ev_s = f"{by}{why[0]}; {ev_s}"
         out.append((k, ev_s))
     return out
 

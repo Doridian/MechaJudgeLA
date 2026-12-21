@@ -96,7 +96,14 @@ void func_8001B148(UnkStruct_8009AA38 *m, SVECTOR *in, SVECTOR *out, s32 n);
 void func_8001B2C8(s32 n, s32 otlen);
 void func_8001B448(void);
 void func_8001B4A8(s32 arg0);
+/* A view's end; eu and de are given which, and don't use it. */
+#if VERSION_US
 void func_8001BBAC(void);
+#define END_VIEW(view) func_8001BBAC()
+#else
+void func_8001BBAC(s32 view);
+#define END_VIEW(view) func_8001BBAC(view)
+#endif
 void func_8001BBEC(struct UnkStruct_80029650 *arg0, struct UnkStruct_800861E4 *picture, s32 arg2, s32 arg3, u8 arg4);
 s32 func_8001BC44(u8 r, u8 g, u8 b);
 void func_8001BC64(u32 colour, s32 scale, UnkStruct_80044610 *out);
@@ -118,5 +125,7 @@ s32 func_8001BFE4(void);
 u8 func_8001C034(void);
 void func_8001C040(u32 colour);
 void func_8001C088(s32 index, u8 isbg);
+
+extern s32 D_8009F9D4; /* 0x100, or 0 when func_8001C034 is not 0 (14FA8's func_800259D8 draws at it) */
 
 #endif /* OBJ_A874_H */

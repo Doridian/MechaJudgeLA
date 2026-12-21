@@ -86,7 +86,7 @@ void func_8003F6E4(s32 player) {
     func_80074104((UnkStruct_800762B0 *) D_800A1070[5], &pos);
 }
 
-void func_8003F79C(void) {
+void func_8003F79C(char *name) {
     s32 i;
     s32 j;
 

@@ -6,7 +6,7 @@
 #include "A104.h"
 #include "A16C.h"
 #include "A7CC.h"
-#include "14FA8.h"
+#include "190BC.h"
 #include "74FE0.h"
 #include "psyq/libgte.h"
 #include "psyq/libgpu.h"
@@ -774,7 +774,11 @@ void func_8001B4A8(s32 arg0) {
     ClearOTagR(D_8009F5D8[i], D_8009F5FC + 2);
 }
 
+#if VERSION_US
 void func_8001BBAC(void) {
+#else
+void func_8001BBAC(s32 view) {
+#endif
     func_8001B4A8(0);
     if (++D_8009F5C0 >= 2) {
         D_8009F5C0 = 0;
