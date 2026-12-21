@@ -9,8 +9,357 @@
 #include "A16C.h"
 #include "A874.h"
 #include "text0.h"
+#include "game/fixed.h"
+#include "psyq/libgpu.h"
 
+/* Where a trail's texture is: its page (func_80074104's), then u, v, how
+   wide and how high. */
+typedef struct UnkStruct_8009B234 {
+    s32 unk0;
+    s32 unk4;
+    s32 unk8;
+    s32 unkC;
+    s32 unk10;
+} UnkStruct_8009B234;
+SIZE_CHECK(UnkStruct_8009B234, 0x14);
+
+UnkStruct_8009B234 D_8009B234[5] = {
+    { 9, 0x90, 0x54, 0x13, 0x40 }, /* taken when unk72 is over 1 */
+    { 8, 0, 0xA7, 0x19, 0x2B },
+    { 8, 0x19, 0xA7, 0x19, 0x2B },
+    { 8, 0x32, 0xA7, 0x19, 0x2B },
+    { 8, 0x4B, 0xA7, 0x19, 0x2B },
+};
+/* func_80074104's: the head of an object's trail as a piece, and for it and
+   the pieces after it (0x28) where they are on the screen, how wide the
+   trail is there and which are off the screen. */
+UnkStruct_800754B8 D_800A3548;
+SVECTOR D_800A6418[0x29];
+s16 D_800A7840[0x29];
+s16 D_800A7898[0x29];
+u8 D_800AB388[0x29];
+
+/* A matrix's nine words. */
+#define COPY_ROTATION(dst, src) \
+    {                           \
+        (dst)[0] = (src)[0];    \
+        (dst)[1] = (src)[1];    \
+        (dst)[2] = (src)[2];    \
+        (dst)[3] = (src)[3];    \
+        (dst)[4] = (src)[4];    \
+        (dst)[5] = (src)[5];    \
+        (dst)[6] = (src)[6];    \
+        (dst)[7] = (src)[7];    \
+        (dst)[8] = (src)[8];    \
+    }
+
+#if VERSION_US
+#define SCREEN_H 240
+#else
+#define SCREEN_H 256
+#endif
+/* Whether a four-cornered primitive is right of the screen or below it. */
+#define OFF_SCREEN(p) \
+    (((p)->x0 >= 320 || (p)->y0 >= SCREEN_H) && \
+     ((p)->x1 >= 320 || (p)->y1 >= SCREEN_H) && \
+     ((p)->x2 >= 320 || (p)->y2 >= SCREEN_H) && \
+     ((p)->x3 >= 320 || (p)->y3 >= SCREEN_H))
+
+#ifdef NON_MATCHING
+/* 4 differing words (us 4, eu 4, de 4): the next piece's colour, shifted, stays in a0 where the original has v1 (twice) */
+void func_80074104(UnkStruct_800762B0 *list, UnkStruct_80044610 *pos) {
+    UnkStruct_80044610 d;
+    UnkStruct_8009AA38 m;
+    UnkStruct_80044610 q;
+    UnkStruct_800762B0 *obj;
+    UnkStruct_800754B8 *p;
+    UnkStruct_8009AA38 *turn;
+    UnkStruct_8009AA38 *mat;
+    UnkStruct_8009B234 *tex;
+    UnkStruct_8009F9F0 *g;
+    s32 n;
+    s32 i;
+    s32 prev;
+    s32 next;
+    s32 flags;
+    u32 colour;
+    u32 clut2;
+    u32 page2;
+    u32 clut;
+    u32 page;
+    u16 uv3;
+    u16 uv2;
+
+    for (; list != NULL; list = (UnkStruct_800762B0 *) list->unk0.unk0) {
+        next = 1;
+        if (list->unk0.unkF & 8) {
+            continue;
+        }
+        n = 0;
+        prev = 0;
+        p = (UnkStruct_800754B8 *) list->unk64.unk4;
+        obj = list;
+        if (p == NULL) {
+            continue;
+        }
+        turn = func_8003D9F8(obj->unk0.unk1C != NULL ? obj->unk0.unk1C->unk34 : NULL, obj->unk0.unk1A,
+                             (s8) obj->unk0.unkE, 1, obj->unk0.unk1C, &obj->unk0.unk34);
+        mat = func_8003D9C4(&obj->unk0);
+        if (!(obj->unk0.unk10 & 1)) {
+            if (mat != NULL) {
+                d.unk0 = mat->unk24.unk0 - pos->unk0;
+                d.unk4 = mat->unk24.unk4 - pos->unk4;
+                d.unk8 = mat->unk24.unk8 - pos->unk8;
+                if (func_8001A100(&d) >= 0x20000) {
+                    continue;
+                }
+            } else {
+                d.unk0 = turn->unk24.unk0 - pos->unk0;
+                d.unk4 = turn->unk24.unk4 - pos->unk4;
+                d.unk8 = turn->unk24.unk8 - pos->unk8;
+                if (func_8001A100(&d) >= 0x20000) {
+                    continue;
+                }
+            }
+        }
+        if (!(obj->unk8E & 0x2000)) {
+            D_800A3548.unk10 = obj->unk0.unk12;
+            D_800A3548.unk15 = obj->unk73[0];
+            D_800A3548.unk16 = obj->unk76[0];
+            D_800A3548.unk17 = obj->unk79[0];
+            D_800A3548.unk0 = p;
+            if (obj->unk0.unk1A & 0x100) {
+                func_8001A81C(&mat->unk0, &obj->unk0.unk34.unk24, &q);
+                D_800A6418[n].vx = q.unk0 >> 4;
+                D_800A6418[n].vy = q.unk4 >> 4;
+                D_800A6418[n].vz = q.unk8 >> 4;
+            } else if (obj->unk8E & 0x10) {
+                q = obj->unk0.unk28;
+                D_800A6418[n].vx = (q.unk0 - D_8009F9E4->unk58.unk24.unk0) >> 4;
+                D_800A6418[n].vy = (q.unk4 - D_8009F9E4->unk58.unk24.unk4) >> 4;
+                D_800A6418[n].vz = (q.unk8 - D_8009F9E4->unk58.unk24.unk8) >> 4;
+            } else {
+                func_80010820(&mat->unk0);
+                func_8001006C(&obj->unk0.unk28, &q, 1);
+                q.unk0 = obj->unk0.unk28.unk0 + mat->unk24.unk0;
+                q.unk4 = obj->unk0.unk28.unk4 + mat->unk24.unk4;
+                q.unk8 = obj->unk0.unk28.unk8 + mat->unk24.unk8;
+                D_800A6418[n].vx = (q.unk0 - D_8009F9E4->unk58.unk24.unk0) >> 4;
+                D_800A6418[n].vy = (q.unk4 - D_8009F9E4->unk58.unk24.unk4) >> 4;
+                D_800A6418[n].vz = (q.unk8 - D_8009F9E4->unk58.unk24.unk8) >> 4;
+            }
+            n++;
+        }
+        for (; p != NULL; n++, p = p->unk0) {
+            if (p->unk18 & 1) {
+                break;
+            }
+            if (obj->unk0.unk1A & 0x100) {
+                D_800A6418[n].vx = p->unk4.unk0 >> 4;
+                D_800A6418[n].vy = p->unk4.unk4 >> 4;
+                D_800A6418[n].vz = p->unk4.unk8 >> 4;
+            } else {
+                D_800A6418[n].vx = (p->unk4.unk0 - D_8009F9E4->unk58.unk24.unk0) >> 4;
+                D_800A6418[n].vy = (p->unk4.unk4 - D_8009F9E4->unk58.unk24.unk4) >> 4;
+                D_800A6418[n].vz = (p->unk4.unk8 - D_8009F9E4->unk58.unk24.unk8) >> 4;
+            }
+        }
+        if (n < 2) {
+            continue;
+        }
+        if (obj->unk0.unk1A & 0x100) {
+            d.unk0 = mat->unk24.unk0 - D_8009F9E4->unk58.unk24.unk0;
+            d.unk4 = mat->unk24.unk4 - D_8009F9E4->unk58.unk24.unk4;
+            d.unk8 = mat->unk24.unk8 - D_8009F9E4->unk58.unk24.unk8;
+            func_80010820(&D_8009F9E4->unk28.unk0);
+            func_8001006C(mat->unk0.unk0, m.unk0.unk0, 3);
+        } else {
+            d.unk0 = turn->unk24.unk0 - D_8009F9E4->unk58.unk24.unk0;
+            d.unk4 = turn->unk24.unk4 - D_8009F9E4->unk58.unk24.unk4;
+            d.unk8 = turn->unk24.unk8 - D_8009F9E4->unk58.unk24.unk8;
+            COPY_ROTATION((s32 *) &m, (s32 *) &D_8009F9E4->unk28);
+        }
+        func_80010820(&D_8009F9E4->unk28.unk0);
+        func_8001006C(&d, &m.unk24, 1);
+        if (obj->unk0.unk1A & 0x100) {
+            func_80010750(&m);
+        } else {
+            func_80010820(&m.unk0);
+        }
+        func_8001047C(D_800A6418, (UnkStruct_8001047C *) D_800A6418, D_800AB388, n);
+
+        if (!(obj->unk8E & 0x2000)) {
+            p = &D_800A3548;
+        } else {
+            p = (UnkStruct_800754B8 *) obj->unk64.unk4;
+        }
+        for (i = 0; i < n; i++) {
+            flags = D_800AB388[i] | D_800AB388[prev] | D_800AB388[next];
+            if (!(flags & 1) && flags == 0xC0) {
+                s32 size;
+                s32 dy;
+                s32 len;
+
+                size = (p->unk10 << 9) / D_800A6418[prev].vz;
+                if (size < 3) {
+                    size = 3;
+                }
+                D_800A7840[i] = D_800A6418[next].vy - D_800A6418[prev].vy;
+                D_800A7898[i] = D_800A6418[prev].vx - D_800A6418[next].vx;
+                dy = D_800A7840[i];
+                len = LENGTH2(dy, D_800A7898[i]);
+                if (len > 0) {
+                    size = (size << 10) / len;
+                    D_800A7840[i] = (dy * size) >> 10;
+                    D_800A7898[i] = (D_800A7898[i] * size) >> 10;
+                } else {
+                    D_800A7840[i] = D_800A7898[i] = 0;
+                }
+            }
+            next = i + 2;
+            p = p->unk0;
+            prev = i;
+            if (next >= n) {
+                next = n - 1;
+            }
+        }
+
+        if (!(obj->unk8E & 0x2000)) {
+            p = &D_800A3548;
+        } else {
+            p = (UnkStruct_800754B8 *) obj->unk64.unk4;
+        }
+        if (!(obj->unk8E & 4)) {
+            if (obj->unk72 >= 0) {
+                tex = D_8009B234;
+                if (obj->unk72 < 2) {
+                    tex = &D_8009B234[obj->unk72];
+                }
+                page = getTPage(1, 1, ((tex->unk0 >> 1) << 7) + 0x180, (tex->unk0 & 1) << 8) << 16;
+                clut = getClut(((tex->unk0 << 6) & 0x100) + 0x180, (tex->unk0 & 3) + ((tex->unk0 << 5) | 0xFC)) << 16;
+                clut |= tex->unk4 | (tex->unk8 << 8);
+                page |= (tex->unk4 + tex->unkC - 1) | (tex->unk8 << 8);
+                uv3 = (tex->unk4 + tex->unkC - 1) | ((tex->unk8 + tex->unk10 - 1) << 8);
+                uv2 = tex->unk4 | ((tex->unk8 + tex->unk10 - 1) << 8);
+            }
+        } else {
+            tex = NULL;
+        }
+        for (i = 0; i < n - 1; i++) {
+            flags = D_800AB388[i] | D_800AB388[i + 1];
+            if (!(flags & 1) && flags == 0xC0) {
+                s16 depth;
+
+                if (!(obj->unk8E & 4) && obj->unk72 < 0) {
+                    if (p->unk0 != NULL) {
+                        tex = &D_8009B234[p->unk0->unk28.unk2];
+                    } else {
+                        tex = &D_8009B234[p->unk28.unk2];
+                    }
+                    page2 = getTPage(1, 1, ((tex->unk0 >> 1) << 7) + 0x180, (tex->unk0 & 1) << 8) << 16;
+                    clut2 = getClut(((tex->unk0 << 6) & 0x100) + 0x180, (tex->unk0 & 3) + ((tex->unk0 << 5) | 0xFC)) << 16;
+                }
+                depth = ((D_800A6418[i].vz + D_800A6418[i + 1].vz) >> 1) - 0x100;
+                if (tex != NULL) {
+                    g = &(D_8009F9F0 < D_8009FA28 ? D_8009F9F0++ : D_8009F9F0)[0];
+                    g->gt4.x0 = D_800A6418[i].vx + D_800A7840[i];
+                    g->gt4.x1 = D_800A6418[i].vx - D_800A7840[i];
+                    g->gt4.y0 = D_800A6418[i].vy + D_800A7898[i];
+                    g->gt4.y1 = D_800A6418[i].vy - D_800A7898[i];
+                    g->gt4.x3 = D_800A6418[i + 1].vx - D_800A7840[i + 1];
+                    g->gt4.x2 = D_800A6418[i + 1].vx + D_800A7840[i + 1];
+                    g->gt4.y3 = D_800A6418[i + 1].vy - D_800A7898[i + 1];
+                    g->gt4.y2 = D_800A6418[i + 1].vy + D_800A7898[i + 1];
+                    if (OFF_SCREEN(&g->gt4)) {
+                        D_8009F9F0--;
+                    } else {
+                        u32 colour2;
+
+                        colour = *(u32 *) &p->unk14 >> 8;
+                        colour2 = *(u32 *) &p->unk0->unk14;
+                        colour |= 0x3E000000;
+                        colour2 >>= 8;
+                        g->gt4w.unk10 = colour;
+                        g->gt4w.unk4 = colour;
+                        g->gt4w.unk28 = colour2;
+                        g->gt4w.unk1C = colour2;
+                        if (obj->unk72 < 0) {
+                            u16 v = tex->unk8;
+                            u16 u = tex->unk4;
+
+                            v = u | (v << 8);
+                            SET_UV(&g->gt4, 0, v | clut2);
+                            SET_UV(&g->gt4, 1, (u16) ((tex->unk4 + tex->unkC - 1) | (tex->unk8 << 8)) | page2);
+                            g->gt4w.unk30 = (tex->unk4 + tex->unkC - 1) | ((tex->unk8 + tex->unk10 - 1) << 8);
+                            g->gt4w.unk24 = tex->unk4 | ((tex->unk8 + tex->unk10 - 1) << 8);
+                        } else {
+                            SET_UV(&g->gt4, 0, clut);
+                            SET_UV(&g->gt4, 1, page);
+                            g->gt4w.unk30 = uv3;
+                            g->gt4w.unk24 = uv2;
+                        }
+                        SET_TAG_Z(&g->gt4, 12, depth);
+                    }
+                } else {
+                    g = &(D_8009F9F0 >= D_8009FA28 ? D_8009F9F0 : D_8009F9F0++)[0];
+                    SET_TAG_Z(&g->tpage, 1, depth);
+                    g->tpage.code[0] = 0xE10006A0;
+                    g = &(D_8009F9F0 >= D_8009FA28 ? D_8009F9F0 : D_8009F9F0++)[0];
+                    g->g4.x0 = D_800A6418[i].vx + D_800A7840[i];
+                    g->g4.y0 = D_800A6418[i].vy + D_800A7898[i];
+                    g->g4.x1 = D_800A6418[i].vx;
+                    g->g4.y1 = D_800A6418[i].vy;
+                    g->g4.x2 = D_800A6418[i + 1].vx + D_800A7840[i + 1];
+                    g->g4.y2 = D_800A6418[i + 1].vy + D_800A7898[i + 1];
+                    g->g4.x3 = D_800A6418[i + 1].vx;
+                    g->g4.y3 = D_800A6418[i + 1].vy;
+                    if (OFF_SCREEN(&g->g4)) {
+                        D_8009F9F0--;
+                    } else {
+                        u32 colour2;
+
+                        colour = *(u32 *) &p->unk14 >> 8;
+                        colour2 = *(u32 *) &p->unk0->unk14;
+                        colour |= 0x3A000000;
+                        SET_COLOUR(&g->g4, 0x3A000000);
+                        *(u32 *) &g->g4.r1 = colour;
+                        *(u32 *) &g->g4.r2 = 0;
+                        *(u32 *) &g->g4.r3 = colour2 >> 8;
+                        SET_TAG_Z(&g->g4, 8, depth);
+                        g = &(D_8009F9F0 < D_8009FA28 ? D_8009F9F0++ : D_8009F9F0)[0];
+                        g->g4.x0 = D_800A6418[i].vx;
+                        g->g4.y0 = D_800A6418[i].vy;
+                        g->g4.x1 = D_800A6418[i].vx - D_800A7840[i];
+                        g->g4.y1 = D_800A6418[i].vy - D_800A7898[i];
+                        g->g4.x2 = D_800A6418[i + 1].vx;
+                        g->g4.y2 = D_800A6418[i + 1].vy;
+                        g->g4.x3 = D_800A6418[i + 1].vx - D_800A7840[i + 1];
+                        g->g4.y3 = D_800A6418[i + 1].vy - D_800A7898[i + 1];
+                        if (OFF_SCREEN(&g->g4)) {
+                            D_8009F9F0--;
+                        } else {
+                            u32 colour2;
+
+                            colour = *(u32 *) &p->unk14 >> 8;
+                            colour2 = *(u32 *) &p->unk0->unk14;
+                            colour |= 0x3A000000;
+                            colour2 >>= 8;
+                            *(u32 *) &g->g4.r1 = 0;
+                            *(u32 *) &g->g4.r3 = 0;
+                            SET_COLOUR(&g->g4, colour);
+                            SET_TAG_Z(&g->g4, 8, depth);
+                            *(u32 *) &g->g4.r2 = colour2;
+                        }
+                    }
+                }
+            }
+            p = p->unk0;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/64904", func_80074104);
+#endif
 
 u8 func_800751A4(UnkStruct_800754B8 *p, s32 dr, s32 dg, s32 db, u8 r, u8 g, u8 b) {
     s32 n = 3;

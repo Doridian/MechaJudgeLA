@@ -485,7 +485,7 @@ s32 func_800489EC(UnkStruct_80048BF8 *image) {
 }
 
 #ifdef NON_MATCHING
-/* 101 differing words (us 101, eu 101, de 101): font->unk10 not loaded again for the loop */
+/* 83 differing words (us 83, eu 83, de 83): one instruction short before the loop (the original has slt and beqz where this has blez), the rest the same but shifted */
 void func_80048A14(UnkStruct_80048A14 *data, UnkStruct_80048A14 *block) {
     UnkStruct_800A19A0 *font;
     UnkStruct_80048BF8 *image;
@@ -497,23 +497,28 @@ void func_80048A14(UnkStruct_80048A14 *data, UnkStruct_80048A14 *block) {
         image = (UnkStruct_80048BF8 *) ((u8 *) data + data->unk1C);
         font->unk18 = block;
         font->unk2 = (s8) data->unk12;
-        font->unk6 = 0;
         font->unk4 = (s8) data->unk13;
-        font->unk14 = image;
+        font->unk6 = 0;
         font->unkC = data->unkA;
+        font->unk14 = image;
+        font->unk10 = (UnkStruct_800489C8 *) ((u8 *) data + data->unk14);
         font->unk8 = 0;
         font->unkA = 0;
-        font->unk10 = (UnkStruct_800489C8 *) ((u8 *) data + data->unk14);
         c = font->unk10;
-        for (i = 0; i < font->unkC; i++, c++) {
-            font->unk1C[c->unk0] = i;
-            font->unkA += c->unk2;
-            if (font->unk8 < c->unk2) {
-                font->unk8 = c->unk2;
-            }
-            if (font->unk6 < c->unk3) {
-                font->unk6 = c->unk3;
-            }
+        i = 0;
+        if (font->unkC > 0) {
+            do {
+                font->unk1C[c->unk0] = i;
+                font->unkA += c->unk2;
+                if (c->unk2 > font->unk8) {
+                    font->unk8 = c->unk2;
+                }
+                if (c->unk3 > font->unk6) {
+                    font->unk6 = c->unk3;
+                }
+                c++;
+                i++;
+            } while (i < font->unkC);
         }
         font->unkA /= font->unkC;
         font->unk0 = func_800489EC(image);
