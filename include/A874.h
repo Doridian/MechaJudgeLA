@@ -21,7 +21,7 @@ SIZE_CHECK(UnkStruct_800A0520, 0x10);
 /* What func_8001BBEC queues for func_8001B4A8, which runs 74FE0's
    func_800861E4 with it and then gives unk4 to 14FA8's func_80029650. */
 typedef struct UnkStruct_800A0660 {
-    s32 unk0;
+    struct UnkStruct_800861E4 *unk0; /* a picture */
     struct UnkStruct_80029650 *unk4;
     u8 unk8;
     s32 unkC;
@@ -104,7 +104,7 @@ void func_8001BBAC(void);
 void func_8001BBAC(s32 view);
 #define END_VIEW(view) func_8001BBAC(view)
 #endif
-void func_8001BBEC(struct UnkStruct_80029650 *arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4);
+void func_8001BBEC(struct UnkStruct_80029650 *arg0, struct UnkStruct_800861E4 *picture, s32 arg2, s32 arg3, u8 arg4);
 s32 func_8001BC44(u8 r, u8 g, u8 b);
 void func_8001BC64(u32 colour, s32 scale, UnkStruct_80044610 *out);
 void func_8001BCA4(u32 colour, UnkStruct_80044610 *out);
@@ -125,9 +125,6 @@ s32 func_8001BFE4(void);
 u8 func_8001C034(void);
 void func_8001C040(u32 colour);
 void func_8001C088(s32 index, u8 isbg);
-void func_8001C148(u8 r, u8 g, u8 b, UnkStruct_8001C214 *rect, u8 arg4);
-/* A rectangle of a 15-bit colour (3803C's func_80047BE8, func_80047F30). */
-void func_8001C214(u32 colour, s32 x, s32 y, s32 w, s32 h, u8 arg5);
 
 extern s32 D_8009F9D4; /* 0x100, or 0 when func_8001C034 is not 0 (14FA8's func_800259D8 draws at it) */
 

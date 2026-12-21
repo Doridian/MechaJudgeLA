@@ -602,12 +602,15 @@ DATA_STARTS = {
 # one, and the cut is made when their C is split along it (then its line
 # goes).  --explain lists them.
 HELD = (
-    (0x8001B4A8, 0x8001C148),   # A874 | its last two, func_8001C148 and func_8001C214 (or CA7C's first)
 )
 
 # Cuts the C shows and nothing above finds: (the last function before, the
 # first after, why), us's addresses.
 CUTS = (
+    # $gp cuts func_8001C148 and func_8001C214 from A874; they draw a rectangle
+    # into 4214's primitives, CA7C reads the disc and touches no graphics
+    # (two functions are too few for the graph: MIN_EXPECTED)
+    (0x8001C214, 0x8001C27C, "C: nothing joins func_8001C148 and func_8001C214 to CA7C"),
     (0x800210D0, 0x800211FC, "C: func_800210D0, which nothing calls, has its tables in EB18's .data"),
     (0x800223B0, 0x80022484,
      "C: func_80021740 and func_80022B84 are one function twice, a copy each, and .sbss starts again at 8009F630"),

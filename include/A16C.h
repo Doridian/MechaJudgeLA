@@ -51,6 +51,7 @@ typedef struct UnkStruct_80019C38 {
     union {
         u8 unk0[4];
         struct UnkStruct_80060E74 *unk1;
+        s32 unk2; /* (3D084's func_8004D6D4: the actor it made's unk8) */
     } unk4;
     void (*unk8)(struct UnkStruct_80019C38 *);
     struct UnkStruct_80019C38 *unkC;  /* the next */

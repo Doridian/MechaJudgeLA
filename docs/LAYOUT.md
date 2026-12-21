@@ -156,7 +156,7 @@ turns that into splat's subsegments, one per object and section. With
 the cut, all three executables still rebuild byte for byte, `find-abs`
 reports 0, and the shift check passes.
 
-us has 166 objects: 43 for the game's code (7 of them short runs of
+us has 168 objects: 45 for the game's code (7 of them short runs of
 handwritten code), and the libraries' 119 from `lib_objects.us.txt`
 (docs/LIBRARIES.md) with the 4 holes in it. The game's cuts come from:
 
@@ -198,6 +198,15 @@ sound from `func_800867B0`, the player from `func_800879DC`) and 78EC8's
 (the texts from `func_800898C8`, the codes from `func_80089A40`) may have
 been files of their own too, but nothing proves it, so they aren't cut.
 
+`$gp` cut C948 (a rectangle of one colour: `func_8001C148` and
+`func_8001C214`) from A874: `D_8009FA90` and `D_8009F9C0` are by `lui` in
+`func_8001C148`, `$gp`-relative in A874's `func_8001B4A8` and
+`func_8001B2C8`, and `func_8001C148` matches with them `extern`. That
+shows its start only. Nothing joins it to CA7C after it either (no call,
+no datum: CA7C reads the disc), so it is an object of its own, with no
+data. Two functions are too few for the graph to say so, so this end is
+in `CUTS` in objects.py, with its reason.
+
 119FC was three objects: 119FC (the banks and the voices), 12C84 (the
 stream, `D_800A0968`) and 13B14 (the game's sound over the two). `$gp`
 cuts 13B14 off: `D_8009F27C`, its own, is by `lui` in 12C84's
@@ -205,11 +214,7 @@ cuts 13B14 off: `D_8009F27C`, its own, is by `lui` in 12C84's
 objects.py): `func_80021740` and `func_80022B84` are the same function,
 one copy each side, and `.sbss` starts again, aligned to 8, at 0x8009F630.
 
-`$gp` shows one more boundary that isn't cut yet, because its object is C
-already (`HELD` in objects.py; `--explain` lists it): in A874 (or before
-CA7C).
-
-It also shows objects that are cut too finely, which objects.py doesn't act
+`$gp` also shows objects that are cut too finely, which objects.py doesn't act
 on yet. An initialized datum in `.sdata` or a static in `.sbss` is
 `$gp`-relative in its own object only, so functions that share one so, and
 those whose data lies between theirs, are one object:

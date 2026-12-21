@@ -49,7 +49,7 @@ segments:
     subsegments:
       - { start: 0x800, type: data, name: head, linker_section_order: .rodata }
       - { start: 0x830, type: asm, name: text0, linker_section_order: .rodata }
-      - [0x11F8, rodata, 361C]
+      - [0x11F8, .rodata, 361C]
       - [0x1214, .rodata, 4214]
       - [0x128C, .rodata, CA7C]
       - [0x12E8, .rodata, EB18]
@@ -58,17 +58,16 @@ segments:
       - [0x1AC8, .rodata, 228E4]
       - [0x1C34, .rodata, 280BC]
       - [0x1D68, .rodata, 2B10C]
-      - [0x1E58, rodata, 2B10C_80011658]
       - [0x1EB8, .rodata, 30BD0]
       - [0x1F88, .rodata, 3803C]
-      - [0x2024, rodata, 3D084]
+      - [0x2024, .rodata, 3D084]
       - [0x21A8, .rodata, 3F8F0]
       - [0x223C, .rodata, 41EA0]
       - [0x2358, .rodata, 48F14]
       - [0x2458, rodata, 550BC]
       - [0x24C4, .rodata, 5A31C]
       - [0x2610, .rodata, 5CCC4]
-      - [0x263C, rodata, 5F2F0]
+      - [0x263C, .rodata, 5F2F0]
       - [0x2668, .rodata, 64904]
       - [0x2694, .rodata, 670C4]
       - [0x26AC, .rodata, 67EB8]
@@ -92,12 +91,13 @@ segments:
       - [0x35B4, rodata, libspu/s_sca]
       - [0x35F4, rodata, libspu/s_sva]
       - [0x3634, rodata, libspu/sn_sva]
-      - [0x3674, asm, 361C]
+      - [0x3674, c, 361C]
       - [0x426C, c, 4214]
       - [0xA1AC, asm, A104]
       - [0xA214, c, A16C]
       - [0xA8E0, asm, A7CC]
       - [0xA988, c, A874]
+      - [0xCA94, c, C948]
       - [0xCBC8, c, CA7C]
       - [0xEC64, c, EB18]
       - [0x11B48, c, 119FC]
@@ -277,7 +277,7 @@ segments:
       - [0x8BA80, .data, 48F14]
       - [0x8BB2C, data, 4214_8009ADAC_8009ADBC_8009AE24_8009AEA0_8009AF94_8009AFB8_8009B280_8009B32C]
       - [0x8BD58, .data, 5CCC4]
-      - [0x8BD78, data, 4214_8009ADAC_8009ADBC_8009AE24_8009AEA0_8009AF94_8009AFB8_8009B280_8009B32C_8009B578]
+      - [0x8BD78, .data, 64904]
       - [0x8BDDC, .data, 670C4]
       - [0x8BE68, .data, 67EB8]
       - [0x8CD2C, .data, 78EC8]
@@ -311,7 +311,8 @@ segments:
       - [0x8FF0C, .sdata, 67EB8]
       - [0x90008, .sdata, 74FE0]
       - [0x90054, .sdata, 78EC8]
-      - { type: sbss, vram: 0x8009F870, name: 361C }
+      - { type: .sbss, vram: 0x8009F870, name: 361C }
+      - { type: sbss, vram: 0x8009F8B4, name: 361C_8009F8B4 }
       - { type: .sbss, vram: 0x8009F8B8, name: 4214 }
       - { type: sbss, vram: 0x8009F8F0, name: 4214_8009F8F0 }
       - { type: .sbss, vram: 0x8009F8F8, name: A16C }

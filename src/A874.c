@@ -105,15 +105,12 @@ s32 func_8001A13C(UnkStruct_80044610 *a, UnkStruct_80044610 *b) {
     return func_8001A074(delta);
 }
 
-#ifdef NON_MATCHING
-/* 6 differing words (us 6, eu 6, de 6): n in $v1 and 20 in $a0, the original's n in $a0 and 20 in $v0 */
 void func_8001A180(UnkStruct_80044610 *v) {
-    s32 n;
     s32 x;
     s32 y;
     s32 z;
     s32 ax;
-    s32 ay;
+    s32 ay; /* then the largest of the three, how far to shift */
     s32 az;
     s32 a;
     s32 b;
@@ -137,19 +134,14 @@ void func_8001A180(UnkStruct_80044610 *v) {
     }
     ay = ay - (((ay - ax) >> 31) & (ay - ax));
     ay = az - (((az - ay) >> 31) & (az - ay));
-    if (ay != 0) {
-        n = 31 - Lzc(ay);
-    } else {
-        n = 0;
-    }
-    if (n > 20) {
-        ay = n - 20;
+    ay = LOG2(ay);
+    if (ay > 20) {
+        ay -= 20;
         x >>= ay;
         y >>= ay;
         z >>= ay;
     } else {
-        ay = 20;
-        ay -= n;
+        ay = 20 - ay;
         x <<= ay;
         y <<= ay;
         z <<= ay;
@@ -165,10 +157,6 @@ void func_8001A180(UnkStruct_80044610 *v) {
         v->unk8 = MUL_FIXED16(z, scale);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001A180);
-#endif
-
 
 /* v scaled to length 1.0 (0x10000); returns the length it had. */
 s32 func_8001A314(UnkStruct_80044610 *v) {
@@ -282,28 +270,21 @@ s32 func_8001A644(VECTOR *v) {
     s32 shift;
 
     len = func_80019F54(v);
-    if (len != 0) {
-        n = 31 - Lzc(len);
-    } else {
-        n = 0;
-    }
+    n = LOG2(len);
+    shift = 15;
     if (n >= 16) {
-        shift = n - 15;
+        shift = n - shift;
         v->vx >>= shift;
         v->vy >>= shift;
         v->vz >>= shift;
     } else {
-        /* fake: 15 - n in two statements, which alone keeps n = 0 a block
-           of its own */
-        shift = 15;
-        shift -= n;
+        shift = shift - n;
         v->vx <<= shift;
         v->vy <<= shift;
         v->vz <<= shift;
     }
     return len;
 }
-
 
 void func_8001A6F8(UnkStruct_80044610 *a, UnkStruct_80044610 *b) {
     s32 t;
@@ -598,8 +579,6 @@ void func_8001B448(void) {
     func_800181D4(D_8009F5D8[1]);
 }
 
-#ifdef NON_MATCHING
-/* 379 differing words (us 379, eu 379, de 379): the registers allocated otherwise (top spilled, the frame 8 bytes larger) and the second sort loop laid out otherwise. */
 /* The frame's end (arg0 not 0) or a view's (two players: func_8001BBAC):
    the primitives built since the last are sorted into the frame's
    ordering table by the depths they hold in their tags, the queued images
@@ -615,14 +594,16 @@ void func_8001B4A8(s32 arg0) {
     OTTag *ot;
     s32 y;
     s32 x;
-    s32 hi;
+    s32 hi; /* the deepest, then a depth, then an index of ot */
     s32 lo;
-    s32 d;
     s32 n;
     s32 shift;
     s32 top;
-    u32 tag;
     u32 e;
+    u32 tag;
+    s32 d;
+    u32 mask;
+    UnkStruct_8009FA90 *dr;
     s32 i;
     UnkStruct_800A0660 *call;
     u16 ofs[2];
@@ -634,20 +615,20 @@ void func_8001B4A8(s32 arg0) {
     if (y != 0) {
         y = 0x100;
     }
+    q34 = p34 = D_8009F9F0 - 1;
     D_8009F9D4 = 0x100 - y;
     base34 = D_8009F5E0;
     base1C = D_8009F5E4;
-    p34 = D_8009F9F0 - 1;
-    p1C = D_8009FA90 - 1;
-    q34 = p34;
-    q1C = p1C;
+    q1C = p1C = D_8009FA90 - 1;
     if (p34 < base34 && p1C < base1C) {
         return;
     }
     hi = -0x400000;
     lo = 0x400000;
     while (q34 >= base34) {
-        d = (q34--)->g4.tag & 0xFFFFFF;
+        s32 d = q34->g4.tag & 0xFFFFFF;
+
+        q34--;
         if (d != 0) {
             if (hi < d) {
                 hi = d;
@@ -658,7 +639,9 @@ void func_8001B4A8(s32 arg0) {
         }
     }
     while (q1C >= base1C) {
-        d = (q1C--)->tpage.tag & 0xFFFFFF;
+        s32 d = q1C->tpage.tag & 0xFFFFFF;
+
+        q1C--;
         if (d != 0) {
             if (hi < d) {
                 hi = d;
@@ -668,7 +651,8 @@ void func_8001B4A8(s32 arg0) {
             }
         }
     }
-    n = ((hi - 1) - lo + D_8009F5FC) / D_8009F5FC;
+    n = hi - 1;
+    n = (D_8009F5FC + n - lo) / D_8009F5FC;
     shift = 1;
     if (n != 0) {
         shift = 32 - Lzc(n);
@@ -678,30 +662,39 @@ void func_8001B4A8(s32 arg0) {
     } else {
         top = 0;
     }
+    mask = 0xFFFFFF;
     ot = D_8009F5D8[D_8009F600];
-    for (; p1C >= base1C; p1C--) {
+    while (p1C >= base1C) {
         tag = p1C->tpage.tag;
-        hi = tag & 0xFFFFFF;
+        hi = tag & mask;
         tag ^= hi;
         if (hi != 0) {
-            hi = ((hi - lo) >> shift) + 1;
+            hi -= lo;
+            hi >>= shift;
+            hi++;
         }
         e = ot[hi];
-        d = e & 0xFFFFFF;
+        d = e & mask;
+        e ^= d;
         p1C->tpage.tag = tag | d;
-        ot[hi] = (e ^ d) | ((u32) p1C & 0xFFFFFF);
+        ot[hi] = e | ((u32) p1C & mask);
+        p1C--;
     }
-    for (; p34 >= base34; p34--) {
+    while (p34 >= base34) {
         tag = p34->g4.tag;
-        hi = tag & 0xFFFFFF;
+        hi = tag & mask;
         tag ^= hi;
         if (hi != 0) {
-            hi = ((hi - lo) >> shift) + 1;
+            hi -= lo;
+            hi >>= shift;
+            hi++;
         }
         e = ot[hi];
-        d = e & 0xFFFFFF;
+        d = e & mask;
+        e ^= d;
         p34->g4.tag = tag | d;
-        ot[hi] = (e ^ d) | ((u32) p34 & 0xFFFFFF);
+        ot[hi] = e | ((u32) p34 & mask);
+        p34--;
     }
     if (D_8009FA0C >= 2 || arg0 != 0) {
         x = 0;
@@ -716,14 +709,14 @@ void func_8001B4A8(s32 arg0) {
 #else
         rect.h = 256;
 #endif
-        SetDrawArea(&D_800A63E0[0].area, &rect);
-        D_800A63E0[0].area.tag = (D_800A63E0[0].area.tag & 0xFF000000) | (ot[top + 1] & 0xFFFFFF);
-        ot[top + 1] = (ot[top + 1] & 0xFF000000) | ((u32) &D_800A63E0[0] & 0xFFFFFF);
+        dr = D_800A63E0;
+        SetDrawArea(&dr->area, &rect);
+        addPrim(&ot[top + 1], &dr->area);
+        dr++;
         ofs[0] = x;
         ofs[1] = y;
-        SetDrawOffset(&D_800A63E0[1].offset, ofs);
-        D_800A63E0[1].offset.tag = (D_800A63E0[1].offset.tag & 0xFF000000) | (ot[top + 1] & 0xFFFFFF);
-        ot[top + 1] = (ot[top + 1] & 0xFF000000) | ((u32) &D_800A63E0[1] & 0xFFFFFF);
+        SetDrawOffset(&dr->offset, ofs);
+        addPrim(&ot[top + 1], &dr->offset);
     }
     while (D_8009F21C != D_8009F220) {
         if (D_800A0520[D_8009F21C].unk4 != NULL) {
@@ -766,8 +759,9 @@ void func_8001B4A8(s32 arg0) {
             }
         }
     }
+    hi = top + 1;
     DrawSync(0);
-    DrawOTag(&ot[top + 1]);
+    DrawOTag(&ot[hi]);
     if (arg0 != 0) {
         D_8009FA3C = 1;
     }
@@ -779,9 +773,6 @@ void func_8001B4A8(s32 arg0) {
     D_8009F9C0 = &D_8009F5E4[D_8009F5F8 - 1];
     ClearOTagR(D_8009F5D8[i], D_8009F5FC + 2);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001B4A8);
-#endif
 
 #if VERSION_US
 void func_8001BBAC(void) {
@@ -794,13 +785,13 @@ void func_8001BBAC(s32 view) {
     }
 }
 
-void func_8001BBEC(struct UnkStruct_80029650 *arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4) {
+void func_8001BBEC(struct UnkStruct_80029650 *arg0, UnkStruct_800861E4 *picture, s32 arg2, s32 arg3, u8 arg4) {
     s32 i;
 
     i = D_8009F5E8;
     D_800A0660[i].unk8 = arg4;
     D_800A0660[i].unk4 = arg0;
-    D_800A0660[i].unk0 = arg1;
+    D_800A0660[i].unk0 = picture;
     D_800A0660[i].unkC = arg2;
     D_800A0660[i].unk10 = arg3;
     if (++D_8009F5E8 >= 4) {
@@ -991,42 +982,4 @@ void func_8001C088(s32 index, u8 isbg) {
         }
     }
     PutDrawEnv(&D_800A06E0[D_8009F224]);
-}
-
-#ifdef NON_MATCHING
-/* 51 differing words (us 51, eu 51, de 51): D_8009FA90 and D_8009F9C0 by lui, where the rest of A874 reaches them $gp-relative: these two are likely an object of their own (C948) */
-/* A rectangle of a colour, semi-transparent with arg4, after a texture
-   page of 0. */
-void func_8001C148(u8 r, u8 g, u8 b, UnkStruct_8001C214 *rect, u8 arg4) {
-    UnkStruct_8009FA90 *p;
-
-    p = D_8009FA90 < D_8009F9C0 ? D_8009FA90++ : D_8009FA90;
-    setaddr(&p->tpage, 0);
-    setlen(&p->tpage, 1);
-    p->tpage.code[0] = 0xE1000000;
-    p = D_8009FA90 < D_8009F9C0 ? D_8009FA90++ : D_8009FA90;
-    p->tile.tag.code = 0x60;
-    setaddr(&p->tile, 0);
-    setlen(&p->tile, 3);
-    if (arg4) {
-        p->tile.tag.code = 0x62;
-    }
-    p->tile.tag.r0 = r;
-    p->tile.tag.g0 = g;
-    p->tile.tag.b0 = b;
-    p->tile.unk8.unk0[0] = rect->unk0[0];
-    p->tile.unk8.unk0[1] = rect->unk0[1];
-}
-#else
-INCLUDE_ASM("asm/nonmatchings/A874", func_8001C148);
-#endif
-
-void func_8001C214(u32 colour, s32 x, s32 y, s32 w, s32 h, u8 arg5) {
-    UnkStruct_8001C214 rect;
-
-    rect.rect.x = x >> 1;
-    rect.rect.y = y >> 1;
-    rect.rect.w = w >> 1;
-    rect.rect.h = h >> 1;
-    func_8001C148((colour >> 8) & 0x7C, (colour >> 3) & 0x7C, (colour & 0x1F) << 2, &rect, arg5);
 }

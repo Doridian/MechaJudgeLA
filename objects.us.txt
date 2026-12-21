@@ -13,7 +13,8 @@ A104                 80019904 -        -        -        -        -         # ha
 A16C                 8001996C -        -        -        -        -         # after handwritten code; graph: link 0.00, chance 0.01
 A7CC                 80019FCC -        -        -        -        -         # handwritten: add/sub
 A874                 8001A074 -        -        8009F214 -        -         # after handwritten code; graph: link 1.00, chance 0.04
-CA7C                 8001C27C 80010A8C -        8009F228 -        -         # graph: link 0.03, chance 2.05
+C948                 8001C148 -        -        -        -        -         # gp: $gp and lui both reach 8009F9C0, 8009FA90; graph: link 0.19, chance 0.09
+CA7C                 8001C27C 80010A8C -        8009F228 -        -         # C: nothing joins func_8001C148 and func_8001C214 to CA7C; graph: link 0.00, chance 0.08
 EB18                 8001E318 80010AE8 -        -        -        -         # rdata: string 80010AE8 after jump table 80010AA4; graph: link 0.00, chance 2.59
 119FC                800211FC -        -        -        -        -         # C: func_800210D0, which nothing calls, has its tables in EB18's .data; graph: link 0.00, chance 2.56
 12C84                80022484 -        -        -        -        -         # C: func_80021740 and func_80022B84 are one function twice, a copy each, and .sbss starts again at 8009F630; graph: link 4.67, chance 1.12
