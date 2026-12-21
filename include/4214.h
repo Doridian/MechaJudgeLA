@@ -85,6 +85,7 @@ typedef union UnkStruct_8009F9F0 {
     POLY_FT4 ft4;
     POLY_GT3 gt3; /* 4214's func_800164F4 */
     POLY_G4 g4;
+    POLY_GT4 gt4; /* 4214's func_80014C64 */
     UnkStruct_80016E6C ft; /* 4214's textured ones (func_80016E6C) */
     DR_TPAGE tpage; /* 5F2F0's func_8006F310 */
     UnkStruct_8006F21C g4w;
