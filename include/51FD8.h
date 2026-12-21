@@ -50,7 +50,13 @@ union UnkStruct_80012E1C *func_80063428(void);
 void func_800634F4(void);
 void func_80063568(s32 elapsed);
 void func_80063C20(struct UnkStruct_80019C38 *entry);
+#if VERSION_US
 void func_80063C5C(struct UnkStruct_80019C38 *entry);
+#elif VERSION_EU
+void func_8006445C_eu(struct UnkStruct_80019C38 *entry);
+#else
+void func_80064098_de(struct UnkStruct_80019C38 *entry);
+#endif
 void func_80063DC8(struct UnkStruct_80019C38 *entry);
 
 #endif /* OBJ_51FD8_H */

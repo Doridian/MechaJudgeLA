@@ -37,6 +37,18 @@
 #include "EB18.h"
 #include "text0.h"
 
+#if VERSION_US
+#define SCREEN_H 240
+#define SCORES_Y 20 /* the results' first line */
+#else
+#define SCREEN_H 256
+#if VERSION_EU
+#define SCORES_Y 28
+#else
+#define SCORES_Y 22
+#endif
+#endif
+
 /* What func_800287F4's mission is at (D_8009FA00). */
 #define STATE_LOADING 1
 #define STATE_PLAYING 4
@@ -89,6 +101,141 @@ SIZE_CHECK(UnkStruct_80025370, 0xC);
 /* .data and .sdata */
 s32 D_8009F284 = 0; /* what func_800197A8 is given as a mission starts */
 
+#if VERSION_EU
+/* The results' texts, English and French (func_80027F80's layouts say where
+   each goes), then the menu's; func_80024A24 chooses. */
+static u8 *D_8009B844_eu[] = {
+    "W I N N E R",
+    "L O S E R",
+    "LEVEL 10",
+    "Created",
+    "Destroyed",
+    "Claimed",
+    "Deaths",
+    "Kills",
+    "Tanks",
+    "Jets",
+    "Dreadnoughts",
+    "SuperFortresses",
+    "Neutral Turrets",
+    "Outposts Claimed",
+    "Walkers",
+    "Current Points",
+    "Points Scored",
+    "Total Time",
+    "First Death",
+    "First Outpost",
+    "Time as Walker",
+    "Time as Hovercraft",
+    "press \x13START\x12 to play again or \x13SELECT\x12 to quit",
+    "press \x13START\x12 to play the next level or \x13SELECT\x12 to quit",
+};
+static u8 *D_8009B8A4_eu[] = {
+    "G A G N A N T",
+    "P E R D A N T",
+    "LEVEL 10",
+    "Cr\351ations",
+    "Destructions",
+    "Prises",
+    "Morts",
+    "Tu\351s",
+    "Tanks",
+    "Avions",
+    "Cuirass\351s",
+    "Super forteresses",
+    "Tourelles neutres",
+    "Avant-postes pris",
+    "VAC",
+    "Points restants",
+    "Total points",
+    "Temps total",
+    "Premi\350re mort",
+    "Premier avant-poste",
+    "Temps de marche",
+    "Temps de vol",
+    "Appuyez sur\x13START\x12 pour rejouer ou sur \x13SELECT\x12 pour quitter",
+    "Appuyez sur \x13START\x12 pour le niveau suivant ou sur \x13SELECT\x12 pour quitter",
+};
+static u8 *D_8009B904_eu[] = {
+    "Continue",
+    "Volume Sound FX:\x13 000",
+    "Volume Music:\x13 000",
+    "Volume Voices:\x13 000",
+    "Sound mode:\x13 Stereo",
+    "Sound mode:\x13 Mono",
+    "Quit",
+    "Quit: \x13NO\x12/YES ?",
+    "Quit: NO/\x13YES\x12 ?",
+    "Valid Password",
+};
+static u8 *D_8009B92C_eu[] = {
+    "Continuer",
+    "Volume son :\x13 000",
+    "Volume musique :\x13 000",
+    "Volume voix :\x13 000",
+    "Mode : \x13 St\351r\351o",
+    "Mode : \x13 Mono",
+    "Quitter",
+    "Quitter : \x13NON\x12/OUI ?",
+    "Quitter : NON/\x13OUI\x12 ?",
+    "Mot de passe correct",
+};
+
+#elif VERSION_DE
+/* The results' texts (func_80027F80's layouts say where each goes). */
+static u8 *D_8009AB5C[] = {
+    "G E W I N N E R",
+    "V E R L I E R E R",
+    "LEVEL 10",
+    "Gebaut",
+    "Zerst\366rt",
+    "Erobert",
+    "Verluste",
+    "Vernichtet",
+    "Panzer",
+    "Jets",
+    "Kampfkolosse",
+    "Fliegende Festungen",
+    "Neutrale T\374rme",
+    "Eroberte Vorposten",
+    "Walker",
+    "Punktestand",
+    "Gesamtpunktzahl",
+    "Gesamtzeit",
+    "Erster Verlust",
+    "Erster Vorposten",
+    "Zeit als Walker",
+    "Zeit als Hovercraft",
+    "Dr\374cken Sie \x13START\x12 f\374r ein neues Spiel",
+    "Dr\374cken Sie \x13START\x12 f\374r den n\344chsten Level",
+    "oder \x13SELECT\x12 um abzubrechen",
+};
+static u8 **D_8009F2C0 = D_8009AB5C;
+
+/* The menu's. */
+static u8 *D_8009ABC0[] = {
+    "Weiter",
+    "Lautst\344rke Effekte:\x13 000",
+    "Lautst\344rke Musik:\x13 000",
+    "Lautst\344rke Stimmen:\x13 000",
+    "Sound-Modus:\x13 Stereo",
+    "Sound-Modus:\x13 Mono",
+    "Beenden",
+    "Beenden: \x13NEIN\x12/JA ?",
+    "Beenden: NEIN/\x13JA\x12 ?",
+    "G\374ltiges Pa\337wort",
+};
+static u8 **D_8009F2CC = D_8009ABC0;
+static u8 *D_8009F2D0 = "Kein Controller";
+static s8 D_8009F2D4 = 9; /* where the colour of the "Beenden" texts' answer is */
+static s8 D_8009F2D5 = 14;
+static u8 *D_8009F2D8 = "Spielpause";
+static u8 *D_8009F2DC = "Editieren:  \x12^ $";
+static u8 *D_8009F624_de = "Fortsetzen:  \x12START";
+static u8 *D_8009F628_de = "Ausw\344hlen:  \x12*  ";
+static u8 *D_8009F62C_de = "Optionen:  \x12SELECT";
+
+#else
 /* The results' texts (func_80027F80's layouts say where each goes). */
 static u8 *D_8009AB5C[] = {
     "W I N N E R",
@@ -139,13 +286,19 @@ static s8 D_8009F2D5 = 9;
 static u8 *D_8009F2D8 = "Game Paused";
 static u8 *D_8009F2DC = "Edit: \x12^ $\x13     Select:\x12*";
 static u8 *D_8009F2E0 = "Resume: \x12Start\x13   Options: \x12Select";
+#endif
 
 /* The results' columns, one line after the other: D_8009AB5C's texts and,
    from VALUE(0), the player's values (func_80059E9C). */
+#if VERSION_EU
+#define SKIP ARRAY_COUNT(D_8009B844_eu) /* an empty line */
+#else
 #define SKIP ARRAY_COUNT(D_8009AB5C) /* an empty line */
+#endif
 #define UP (SKIP + 1)                /* a little up */
 #define END (SKIP + 2)
 #define VALUE(n) (0x40 + (n))
+
 /* The menu's lines and the first column: one object, as unk0, 8 bytes,
    isn't in .sdata. */
 static struct {
@@ -153,10 +306,19 @@ static struct {
     u8 unk8[24];
 } D_8009ABE8 = {
     { 0, 1, 2, 3, 4, 6, -1 },
+#if VERSION_US
     { SKIP, 9, 10, 11, 12, UP, SKIP, 13, SKIP, UP, 15, UP, 14, 16, 17, UP, 18, 19, 20, 21, 22, END },
+#else
+    { SKIP, 8, 9, 10, 11, UP, SKIP, 12, SKIP, UP, 14, UP, 13, 15, 16, UP, 17, 18, 19, 20, 21, END },
+#endif
 };
+#if VERSION_US
 static u8 D_8009AC08[] = { 3, SKIP, SKIP, SKIP, SKIP, UP, 6, SKIP, UP, 8, END };
 static u8 D_8009AC14[] = { 4, SKIP, SKIP, SKIP, SKIP, UP, 5, SKIP, UP, 7, END };
+#else
+static u8 D_8009AC08[] = { 3, SKIP, SKIP, SKIP, SKIP, UP, 5, SKIP, UP, 7, END };
+static u8 D_8009AC14[] = { 4, SKIP, SKIP, SKIP, SKIP, UP, 4, SKIP, UP, 6, END };
+#endif
 static u8 D_8009AC20[] = { SKIP, VALUE(1), VALUE(3), VALUE(5), VALUE(7), UP, SKIP, VALUE(9), UP, SKIP, VALUE(10), END };
 static u8 D_8009AC2C[] = {
     SKIP, SKIP, SKIP, SKIP, SKIP, UP, SKIP, SKIP, UP, SKIP, SKIP, UP,
@@ -167,11 +329,31 @@ static u8 D_8009AC44[] = { SKIP, VALUE(0), VALUE(2), VALUE(4), VALUE(6), UP, SKI
 /* .sbss */
 static s32 D_8009F658;
 static s16 D_8009F65C[2]; /* one per player: how long since it lost (func_80025CFC), 0: it hasn't */
+#if VERSION_US
 static s32 D_8009F660;
 static s32 D_8009F664;
+#endif
 static UnkStruct_80019C38 *D_8009F668; /* the files to load (func_80024EC8): the first, */
 static UnkStruct_80019C38 *D_8009F66C; /* and the last */
 static u32 D_8009F670[2]; /* one per player: the password it types, two bits a button */
+#if VERSION_EU
+/* us's and de's D_8009F2CC to D_8009F2DC and D_8009F2E0's two halves, for
+   the language. */
+static u8 **D_800A0470_eu;
+static u8 *D_800A0474_eu;
+static s8 D_800A0478_eu;
+static s8 D_800A0479_eu;
+static u8 *D_800A047C_eu;
+static u8 *D_800A0480_eu;
+static u8 *D_800A0484_eu;
+static u8 *D_800A0488_eu;
+static u8 *D_800A048C_eu;
+#define D_8009F2CC D_800A0470_eu
+#define D_8009F2D0 D_800A0474_eu
+#define D_8009F2D4 D_800A0478_eu
+#define D_8009F2D5 D_800A0479_eu
+#define D_8009F2D8 D_800A047C_eu
+#endif
 static UnkStruct_800AACC8 *D_8009F678[2]; /* one per player: what the menu plays to set a volume */
 static u8 D_8009F680; /* 1: the game was stopped the last frame */
 static char *D_8009F684; /* the mission's file */
@@ -199,6 +381,10 @@ static UnkStruct_8005780C D_800A0B20[2]; /* closes it */
 static char D_800A0B30[0x40]; /* the mission's file */
 
 /* Commons, gp-relative here. */
+#if VERSION_EU
+u8 **D_800A07B4_eu; /* us's D_8009F2C0, for the language */
+#define D_8009F2C0 D_800A07B4_eu
+#endif
 s32 D_8009F9C4;
 UnkStruct_80017994 *D_8009F9E4;
 UnkStruct_8009F9EC *D_8009F9EC;
@@ -223,18 +409,35 @@ s32 D_8009FAA4;
 u8 D_8009FAA8;
 s32 D_8009FAC0; /* the sound the menu sets the effects' volume with */
 
+/* The two lines under the map (us has them in one). */
+#if VERSION_EU
+#define MENU_EDIT D_800A0480_eu
+#define MENU_RESUME D_800A0484_eu
+#define MENU_SELECT D_800A0488_eu
+#define MENU_OPTIONS D_800A048C_eu
+#elif VERSION_DE
+#define MENU_EDIT D_8009F2DC
+#define MENU_RESUME D_8009F624_de
+#define MENU_SELECT D_8009F628_de
+#define MENU_OPTIONS D_8009F62C_de
+#endif
+
 /* Sets the menu's buttons, and clears what a mission starts with. */
 void func_800247A8(void) {
     s32 i;
 
+#if VERSION_US
     D_8009F660 = 0x40000;
+#endif
     D_8009F9EC = NULL;
     D_8009FA30 = 0;
     D_8009F65C[1] = 0;
     D_8009F65C[0] = 0;
     D_8009FA44[1] = 0;
     D_8009FA44[0] = 0;
+#if VERSION_US
     D_8009F664 = 2;
+#endif
     for (i = 0; i < 2; i++) {
         D_800A0AA0[i].unk0 = 0x40000;
         D_800A0AA0[i].unk4 = 2;
@@ -305,6 +508,31 @@ void func_80024A24(char *name) {
     s32 i;
     s8 *bytes;
 
+#if VERSION_EU
+    if (D_800A0188_eu == 4) {
+        D_800A07B4_eu = D_8009B844_eu;
+        D_800A0470_eu = D_8009B904_eu;
+        D_800A0474_eu = "No Controller";
+        D_800A0478_eu = 6;
+        D_800A0479_eu = 9;
+        D_800A047C_eu = "Game Paused";
+        D_800A0480_eu = "Edit:  \x12^ $";
+        D_800A0484_eu = "Resume:  \x12START";
+        D_800A0488_eu = "Select: \x12* ";
+        D_800A048C_eu = "Options:  \x12SELECT";
+    } else {
+        D_800A07B4_eu = D_8009B8A4_eu;
+        D_800A0470_eu = D_8009B92C_eu;
+        D_800A0474_eu = "Pas de manette";
+        D_800A0478_eu = 10;
+        D_800A0479_eu = 14;
+        D_800A047C_eu = "Pause";
+        D_800A0480_eu = "Modifier :  \x12^ $";
+        D_800A0484_eu = "Reprendre :  \x12START";
+        D_800A0488_eu = "Choisir :  \x12*  ";
+        D_800A048C_eu = "Options :  \x12SELECT";
+    }
+#endif
     D_8009F68C = NULL;
     D_8009F680 = 0;
     for (i = 0; i < 2; i++) {
@@ -497,7 +725,13 @@ void func_80024EC8(void) {
                     func_80063C20(entry);
                     break;
                 case FILE_CBMP:
+#if VERSION_US
                     func_80063C5C(entry);
+#elif VERSION_EU
+                    func_8006445C_eu(entry);
+#else
+                    func_80064098_de(entry);
+#endif
                     break;
                 case FILE_CPTC:
                     func_80063DC8(entry);
@@ -618,7 +852,7 @@ void func_8002549C(s32 z) {
     setcode(&p->sprt, 0x64);
     setRGB0(&p->sprt, 0x80, 0x80, 0x80);
     p->sprt.w = 160;
-    p->sprt.h = 240;
+    p->sprt.h = SCREEN_H;
     p->sprt.u0 = 0;
     p->sprt.v0 = 0;
     p->sprt.x0 = 0;
@@ -633,7 +867,7 @@ void func_8002549C(s32 z) {
     setcode(&p->sprt, 0x64);
     setRGB0(&p->sprt, 0x80, 0x80, 0x80);
     p->sprt.w = 160;
-    p->sprt.h = 240;
+    p->sprt.h = SCREEN_H;
     p->sprt.u0 = 0;
     p->sprt.v0 = 0;
     p->sprt.x0 = 160;
@@ -713,7 +947,7 @@ s32 func_800259D8(void) {
     rect.x = 0;
     rect.y = 256 - D_8009F9D4;
     rect.w = 320;
-    rect.h = 240;
+    rect.h = SCREEN_H;
     SetDrawMove(&p->move, &rect, 0, D_8009F9D4);
     func_8001B4A8(1);
     while (D_8009FA00 != STATE_PLAYING || !func_8002385C()) {
@@ -1037,6 +1271,9 @@ void func_800267C8(UnkStruct_80047088 *actor, s32 player, s32 stopped, s32 arg3)
     s32 size;
     s32 x;
     u8 *text;
+#if !VERSION_US
+    u8 *text2;
+#endif
     u32 buttons;
 
     own = actor->unkAC;
@@ -1091,6 +1328,7 @@ void func_800267C8(UnkStruct_80047088 *actor, s32 player, s32 stopped, s32 arg3)
     }
     if (actor->unkAC->unk312 >= 0) {
         func_800260B8(actor, player, arg3, w, D_800A0B00[player].unk4 == 0);
+#if VERSION_US
         text = D_8009F2DC;
     } else {
         text = D_8009F2E0;
@@ -1099,6 +1337,20 @@ void func_800267C8(UnkStruct_80047088 *actor, s32 player, s32 stopped, s32 arg3)
     x = (w - func_80049340(text)) / 2;
     func_8001C214(1, x - 6, 430, size + 12, 26, 1);
     func_80049100(text, x / 2, 216, 9);
+#else
+        text = MENU_EDIT;
+        text2 = MENU_SELECT;
+    } else {
+        text = MENU_RESUME;
+        text2 = MENU_OPTIONS;
+    }
+    size = func_80049340(text);
+    x = (w - size) / 2;
+    func_8001C214(1, x - 10, 454, size + 20, 50, 1);
+    func_80049100(text, x / 2, 229, 9);
+    x = (w - func_80049340(text2)) / 2;
+    func_80049100(text2, x / 2, 240, 9);
+#endif
     if (own->unk30 & 0x2000000) {
         own->unk304 = actor->unk0.unk28.unk4.unk24;
     }
@@ -1207,7 +1459,7 @@ void func_80026E9C(s32 r, s32 g, s32 b, s32 w) {
     p->rect.b0 = b;
     p->tile.unk8.unk0[0] = 0;
     p->rect.w = w;
-    p->rect.h = 240;
+    p->rect.h = SCREEN_H;
     setaddr(&p->tile, 0);
 }
 
@@ -1347,7 +1599,7 @@ void func_800271A4(void) {
     if (D_8009FA84 > 0 && (D_8009FAA4 & 0x100)) {
         func_80049100("D E M O", 145, 20, 1);
     }
-    func_8001BBAC();
+    END_VIEW(0);
     if (!(flags & STOPPED)) {
         func_80026D1C();
         func_800616A0(D_8009F9FC);
@@ -1444,7 +1696,7 @@ void func_80027510(void) {
         func_80013C80();
         if (flags & MENU_1) {
             func_80026DDC(D_8009FA58[0], 0, flags & STOPPED, D_8009FA94->unk5C == 1);
-            func_8001C214(1, 318, 0, 2, 480, 0);
+            func_8001C214(1, 318, 0, 2, 2 * SCREEN_H, 0);
         } else {
             func_80026E1C(0, D_8009FA58[0]);
             func_80047F30(D_8009FA58[0]);
@@ -1468,7 +1720,7 @@ void func_80027510(void) {
             func_80049100(text, x, 180, colour);
         }
         func_800485AC(0);
-        func_8001BBAC();
+        END_VIEW(0);
         hidden0 = 1;
         if (D_8009FA58[1] != NULL) {
             if (D_8009FA58[0]->unkAC->unk324 > 0) {
@@ -1505,7 +1757,7 @@ void func_80027510(void) {
             D_8009FA58[0]->unk0.unk24 &= ~0x20;
             D_8009FA58[0]->unkDC->unk0.unk24 &= ~0x20;
         }
-        func_8001BBAC();
+        END_VIEW(1);
     }
     func_80017B60(D_8009FA58[0]->unkAC->unkAC);
     if (!(flags & STOPPED)) {
@@ -1619,7 +1871,7 @@ void func_80027F80(UnkStruct_800471C4 *own, u8 *layout, s32 x, s32 colour) {
     s32 c;
     s32 value;
 
-    y = 33;
+    y = SCORES_Y + 13;
     for (i = 0; (c = layout[i]) != END; i++, y += 9) {
         if (c == UP) {
             y -= 4;
@@ -1680,14 +1932,14 @@ void func_80028164(void) {
     if (own1 != NULL) {
         func_800576A8(&own1->unk30, 1);
     }
-    func_8001C214(1, 20, 62, 600, 356, 1);
-    func_8001C214(0x6000, 20, 38, 300, 24, 1);
-    func_8001C214(0x18, 320, 38, 300, 24, 1);
+    func_8001C214(1, 20, 2 * SCORES_Y + 22, 600, 356, 1);
+    func_8001C214(0x6000, 20, 2 * SCORES_Y - 2, 300, 24, 1);
+    func_8001C214(0x18, 320, 2 * SCORES_Y - 2, 300, 24, 1);
     lost = D_8009F68C[2];
     text = *(lost ? &D_8009F2C0[1] : &D_8009F2C0[0]);
-    func_80049100(text, (300 - func_80049340(text)) / 4 + 10, 20, 8);
+    func_80049100(text, (300 - func_80049340(text)) / 4 + 10, SCORES_Y, 8);
     text = *(lost ? &D_8009F2C0[0] : &D_8009F2C0[1]);
-    func_80049100(text, (300 - func_80049340(text)) / 4 + 160, 20, 8);
+    func_80049100(text, (300 - func_80049340(text)) / 4 + 160, SCORES_Y, 8);
     if (D_8009FA0C == 1) {
         text = D_8009F2C0[2];
         x = (600 - func_80049340(text)) / 4 + 10;
@@ -1695,7 +1947,7 @@ void func_80028164(void) {
         if (D_8009FAA4 & 0x20) {
             colour = 8;
         }
-        func_80049100(text, x, 20, colour);
+        func_80049100(text, x, SCORES_Y, colour);
     }
     func_80027F80(NULL, D_8009ABE8.unk8, 160, 9);
     func_80027F80(NULL, D_8009AC08, 40, 2);
@@ -1708,9 +1960,21 @@ void func_80028164(void) {
     func_80027F80(own1, D_8009AC20, 280, 8);
     func_80027F80(own1, D_8009AC2C, 250, 8);
     func_80027F80(own1, D_8009AC44, 220, 8);
-    func_8001C214(0x300, 20, 418, 600, 24, 1);
+#if VERSION_DE
+    func_8001C214(0x300, 20, 2 * SCORES_Y + 378, 600, 48, 1);
+#else
+    func_8001C214(0x300, 20, 2 * SCORES_Y + 378, 600, 24, 1);
+#endif
+#if VERSION_US
     text = *(D_8009F68C[2] == 0 && D_8009FA0C == 1 ? &D_8009F2C0[24] : &D_8009F2C0[23]);
-    func_80049100(text, (600 - func_80049340(text)) / 4 + 10, 210, 8);
+#else
+    text = *(D_8009F68C[2] == 0 && D_8009FA0C == 1 ? &D_8009F2C0[23] : &D_8009F2C0[22]);
+#endif
+    func_80049100(text, (600 - func_80049340(text)) / 4 + 10, SCORES_Y + 190, 8);
+#if VERSION_DE
+    text = D_8009F2C0[24];
+    func_80049100(text, (600 - func_80049340(text)) / 4 + 10, SCORES_Y + 200, 8);
+#endif
     if (own0->unk44.unk4 == 0 || (own1 != NULL && own1->unk44.unk4 == 0) || own0->unk31C.unk4 == 0
         || (own1 != NULL && own1->unk31C.unk4 == 0)) {
         D_8009FA00 = own0->unk31C.unk4 == 0 || (own1 != NULL && own1->unk31C.unk4 == 0) ? 14 : 5;
@@ -1775,7 +2039,7 @@ s32 func_800287F4(char *name, u8 other) {
         D_8009FA3C = 0;
         func_800259D8();
         func_80029E64();
-        func_80010030(D_8009FA0C == 1 ? 160 : 80, 120, 0x200);
+        func_80010030(D_8009FA0C == 1 ? 160 : 80, SCREEN_H / 2, 0x200);
         func_80048E28(func_80048E94());
         func_8003FAD4();
         if (D_8009F9C4 != 0) {
