@@ -765,6 +765,16 @@ static u32 env_tw(const RECT *tw) {
            (u32) (((-tw->h) & 0xFF) >> 3) << 5 | (((-tw->w) & 0xFF) >> 3);
 }
 
+/* a copy inside the frame buffer; nothing when the rectangle is empty */
+void SetDrawMove(DR_MOVE *p, RECT *rect, s32 x, s32 y) {
+    setlen(p, rect->w == 0 || rect->h == 0 ? 0 : 5);
+    p->code[0] = 0x01000000;
+    p->code[1] = 0x80000000;
+    p->code[2] = (u32) (u16) rect->y << 16 | (u16) rect->x;
+    p->code[3] = (u32) y << 16 | (x & 0xFFFF);
+    p->code[4] = (u32) (u16) rect->h << 16 | (u16) rect->w;
+}
+
 /* the environment's packet: the drawing area, offset, mode, texture window
    and mask bit, then the background (a fill when x and w are multiples of
    64, else a rectangle) when isbg */

@@ -1,14 +1,14 @@
-/* MechaJudgeLA: Psy-Q's libspu, the functions the
- * game's copy of libsnd and the game reach, for the port.
+/* MechaJudgeLA: Psy-Q's libspu, the functions the game reaches, for the
+ * port.
  *
  * Translated from the game's own copy of the library (asm/libspu/, the
- * objects lib_objects.us.txt names; S_INI, SPU, S_Q, S_SCA, S_SAV, S_SNV,
- * S_M_*, S_STSA, S_STM, S_IT, S_ITC, and SpuWrite), so that the SPU sees the
+ * objects lib_objects.us.txt names, and SpuInit, SpuRead and SpuWrite), so that the SPU sees the
  * same register writes in the same order with the same values.  What the
  * port does differently, and only that:
  *   - the registers are port/spu's SPU (spu.h), not memory at 0x1F801C00;
  *   - DMA is the SPU's psxspu_dma_write(), done at once, and the DMA
- *     interrupt's handler (_spu_FiDMA) runs right after it, from the caller;
+ *     interrupt's handler (_spu_FiDMA) runs right after it, from the caller, but for the game's own callback
+ *     (libspu_port_poll());
  *     the DMA controller's own registers (DPCR, MADR, BCR, CHCR, the delay
  *     register at 0x1F801014) have no counterpart;
  *   - the kernel's event for a finished transfer is a flag;
@@ -85,6 +85,7 @@ void libspu_port_render_hq(int16_t *out, float *hq, size_t frames) {
             ahead_n--;
         } else
             psxspu_tick_hq(s, out + 2 * i, h);
+        libspu_port_poll();
         if (hq) {
             hq[2 * i] = h[0];
             hq[2 * i + 1] = h[1];
@@ -130,6 +131,8 @@ static int32_t dma_reading;     /* D_801E0E08: the DMA under way reads SPU RAM *
 static int32_t started;         /* D_801E0DB4: SpuStart has run */
 static int32_t env_flags;       /* D_801E0DB0 */
 static int dma_event;           /* the kernel event (HwSPU, EvSpCOMP): delivered */
+static int callback_due;        /* the transfer's callback is to be called */
+static int irq_due;             /* ... the SPU's interrupt's */
 static uint16_t key_shadow[10]; /* D_801FBC28 */
 static uint16_t voice_note[24] = {
     0xC000, 0xC000, 0xC000, 0xC000, 0xC000, 0xC000, 0xC000, 0xC000, 0xC000, 0xC000, 0xC000, 0xC000,
@@ -316,7 +319,7 @@ static void fi_dma(void) {
     for (uint32_t i = 1; (R(0x1AA) & 0x30) && i < 0xF01; i++)
         ;
     if (transfer_callback)
-        transfer_callback();
+        callback_due = 1; /* (libspu_port_poll: never inside the call) */
     else
         dma_event = 1; /* DeliverEvent(HwSPU, EvSpCOMP) */
 }
@@ -426,7 +429,7 @@ static uint32_t fset_rxxa(int32_t index, uint32_t addr) {
 
 /* ---- s_ini.c, s_q.c ---- */
 
-static void spu_start(void) { /* SpuStart */
+void SpuStart(void) {
     if (!started) {
         started = 1;
         /* EnterCriticalSection(); DMACallback(4, _spu_FiDMA); the event
@@ -442,7 +445,7 @@ int32_t _SpuInit(int32_t mode) {
     if (!mode)
         for (int v = 23; v >= 0; v--)
             voice_note[v] = 0xC000;
-    spu_start();
+    SpuStart();
     memset(rev_state, 0, sizeof rev_state);
     rev_reserve = 0;
     rev_start = rev_default_start;
@@ -540,7 +543,183 @@ void SpuSetNoiseVoice(int32_t on_off, uint32_t voice_bit) {
     _SpuSetAnyVoice(on_off, voice_bit, 0xCA, 0xCB);
 }
 
-/* ---- s_stm.c, s_stsa.c, s_it.c, s_itc.c, SpuWrite ---- */
+/* ---- s_srv.c, s_sk.c ---- */
+
+uint32_t SpuSetReverbVoice(int32_t on_off, uint32_t voice_bit) {
+    return (uint32_t)_SpuSetAnyVoice(on_off, voice_bit, 0xCC, 0xCD);
+}
+
+/* (without SpuSetEnv's queue of key events, which the game never turns on) */
+void SpuSetKey(int32_t on_off, uint32_t voice_bit) {
+    if (on_off == 1) {
+        W(0x188, voice_bit);
+        W(0x18A, (voice_bit >> 16) & 0xFF);
+    } else if (on_off == 0) {
+        W(0x18C, voice_bit);
+        W(0x18E, (voice_bit >> 16) & 0xFF);
+    }
+}
+
+/* ---- s_si.c, s_sia.c, s_sic.c: the SPU's interrupt ---- */
+
+/* 0 off, 1 on, 3 off and on again (which acknowledges it) */
+uint32_t SpuSetIRQ(int32_t on_off) {
+    if (on_off == 0 || on_off == 3)
+        W(0x1AA, R(0x1AA) & 0xFFBF);
+    if (on_off == 1 || on_off == 3)
+        W(0x1AA, R(0x1AA) | 0x40);
+    return (uint32_t)on_off;
+}
+
+uint32_t SpuSetIRQAddr(uint32_t addr) {
+    return addr > 0x7FFF8 ? 0 : fset_rxxa(0xD2, addr);
+}
+
+static void on_irq(void *ctx) {
+    (void)ctx;
+    irq_due = 1;
+}
+
+void (*SpuSetIRQCallback(void (*func)(void)))(void) {
+    void (*old)(void) = irq_callback;
+    irq_callback = func;
+    psxspu_set_irq_callback(libspu_port_spu(), on_irq, NULL);
+    return old;
+}
+
+/* The interrupts' callbacks that are due (libspu_port.h). */
+void libspu_port_poll(void) {
+    static int in_poll;
+    if (in_poll)
+        return;
+    in_poll = 1;
+    while (callback_due || irq_due) {
+        if (callback_due) {
+            callback_due = 0;
+            if (transfer_callback)
+                transfer_callback();
+        }
+        if (irq_due) {
+            irq_due = 0;
+            if (irq_callback)
+                irq_callback();
+        }
+    }
+    in_poll = 0;
+}
+
+/* ---- s_n2p.c ---- */
+
+/* the pitch of `note` (a semitone and its 128ths) for a sample whose centre
+   (played at 44100 Hz) is `centre`, by powers of 0x103B/0x1000, a 48th of an
+   octave, and straight lines between them */
+static uint16_t note2pitch(uint32_t centre_note, uint32_t centre_fine, uint32_t note, uint32_t fine) {
+    int32_t d = (int32_t)((note << 7) + fine) - (int32_t)((centre_note << 7) + centre_fine);
+    int32_t n = d < 0 ? -d : d;
+    int32_t octaves = n / 0x600, rest = n % 0x600;
+    uint32_t base, k = 0x103B, lo, hi, v;
+    if (d >= 0)
+        base = octaves > 19 ? 0 : 0x1000u << octaves;
+    else {
+        if (rest) {
+            octaves++;
+            rest = 0x600 - rest;
+        }
+        base = octaves > 12 ? 0 : 0x1000u >> octaves;
+    }
+    base &= 0xFFFF;
+    lo = base << 12;
+    hi = base * k;
+    for (int32_t i = 0; i < rest >> 5; i++) {
+        lo = base * k;
+        k = (k * 0x103B) >> 12;
+        hi = base * k;
+    }
+    v = (lo + ((hi - lo) >> 5) * (uint32_t)(rest & 0x1F)) >> 12;
+    return (uint16_t)(v >= 0x4000 ? 0x3FFF : v);
+}
+
+/* ---- s_sva.c, sn_sva.c: a voice's attributes ---- */
+
+static uint16_t voice_volume(int16_t volume, int sweeps, int16_t volmode) {
+    if (sweeps && volmode >= 1 && volmode <= 7) {
+        int v = volume >= 0x80 ? 0x7F : volume < 0 ? 0 : volume;
+        return (uint16_t)((0x7000 + volmode * 0x1000) | v);
+    }
+    return (uint16_t)volume & 0x7FFF;
+}
+
+static unsigned at_most(unsigned v, unsigned max) {
+    return v > max ? max : v;
+}
+
+void SpuNSetVoiceAttr(int32_t voice, SpuVoiceAttr *arg) {
+    uint32_t mask = arg->mask ? arg->mask : 0xFFFFFFFF; /* (0: all of them) */
+    unsigned v, mode;
+
+    if (mask & SPU_VOICE_PITCH)
+        W(SPU_VOICE(voice, 0x4), arg->pitch);
+    if (mask & SPU_VOICE_SAMPLE_NOTE)
+        voice_note[voice] = arg->sample_note;
+    if (mask & SPU_VOICE_NOTE)
+        W(SPU_VOICE(voice, 0x4), note2pitch(voice_note[voice] >> 8, voice_note[voice] & 0xFF, arg->note >> 8, arg->note & 0xFF));
+    if (mask & SPU_VOICE_VOLL)
+        W(SPU_VOICE(voice, 0x0), voice_volume(arg->volume.left, (mask & SPU_VOICE_VOLMODEL) != 0, arg->volmode.left));
+    if (mask & SPU_VOICE_VOLR)
+        W(SPU_VOICE(voice, 0x2), voice_volume(arg->volume.right, (mask & SPU_VOICE_VOLMODER) != 0, arg->volmode.right));
+    if (mask & SPU_VOICE_WDSA)
+        fset_rxxa(voice * 8 + 3, arg->addr);
+    if (mask & SPU_VOICE_LSAX)
+        fset_rxxa(voice * 8 + 7, arg->loop_addr);
+    if (mask & SPU_VOICE_ADSR_ADSR1)
+        W(SPU_VOICE(voice, 0x8), arg->adsr1);
+    if (mask & SPU_VOICE_ADSR_ADSR2)
+        W(SPU_VOICE(voice, 0xA), arg->adsr2);
+    if (mask & SPU_VOICE_ADSR_AR) {
+        v = at_most(arg->ar, 0x7F);
+        mode = (mask & SPU_VOICE_ADSR_AMODE) && arg->a_mode == 5 ? 0x80 : 0;
+        W(SPU_VOICE(voice, 0x8), (R(SPU_VOICE(voice, 0x8)) & 0xFF) | (v | mode) << 8);
+    }
+    if (mask & SPU_VOICE_ADSR_DR) {
+        v = at_most(arg->dr, 0xF);
+        W(SPU_VOICE(voice, 0x8), (R(SPU_VOICE(voice, 0x8)) & 0xFF0F) | v << 4);
+    }
+    if (mask & SPU_VOICE_ADSR_SR) {
+        v = at_most(arg->sr, 0x7F);
+        mode = 0x100;
+        if (mask & SPU_VOICE_ADSR_SMODE)
+            mode = arg->s_mode == 1 ? 0 : arg->s_mode == 5 ? 0x200 : arg->s_mode == 7 ? 0x300 : 0x100;
+        W(SPU_VOICE(voice, 0xA), (R(SPU_VOICE(voice, 0xA)) & 0x3F) | (v | mode) << 6);
+    }
+    if (mask & SPU_VOICE_ADSR_RR) {
+        v = at_most(arg->rr, 0x1F);
+        mode = (mask & SPU_VOICE_ADSR_RMODE) && arg->r_mode == 7 ? 0x20 : 0;
+        W(SPU_VOICE(voice, 0xA), (R(SPU_VOICE(voice, 0xA)) & 0xFFC0) | v | mode);
+    }
+    if (mask & SPU_VOICE_ADSR_SL) {
+        v = at_most(arg->sl, 0xF);
+        W(SPU_VOICE(voice, 0x8), (R(SPU_VOICE(voice, 0x8)) & 0xFFF0) | v);
+    }
+}
+
+void SpuSetVoiceAttr(SpuVoiceAttr *arg) {
+    for (int32_t v = 0; v < 24; v++)
+        if (arg->voice & (1u << v))
+            SpuNSetVoiceAttr(v, arg);
+}
+
+/* ---- s_stm.c, s_gtm.c, s_stc.c, s_stsa.c, s_it.c, s_itc.c, s_r.c, s_w.c ---- */
+
+int32_t SpuGetTransferMode(void) {
+    trans_mode = trans_by_io;
+    return trans_mode;
+}
+
+void (*SpuSetTransferCallback(void (*func)(void)))(void) {
+    void (*old)(void) = transfer_callback;
+    transfer_callback = func;
+    return old;
+}
 
 int32_t SpuSetTransferMode(int32_t mode) {
     trans_mode = mode;
@@ -583,7 +762,6 @@ int32_t SpuIsTransferCompleted(int32_t flag) {
     return 1;
 }
 
-/* SpuWrite (its object isn't named: lib_objects.us.txt's S_R|S_W) */
 uint32_t SpuWrite(uint8_t *addr, uint32_t size) {
     if (size > 0x7EFF0)
         size = 0x7EFF0;
@@ -591,6 +769,31 @@ uint32_t SpuWrite(uint8_t *addr, uint32_t size) {
     if (!transfer_callback)
         in_transfer = 0;
     return size;
+}
+
+uint32_t SpuRead(uint8_t *addr, uint32_t size) {
+    if (size > 0x7EFF0)
+        size = 0x7EFF0;
+    spu_t(2, (uint32_t)tsa << mem_shift, NULL, 0);
+    spu_t(0, 0, NULL, 0);
+    spu_t(3, 0, (uint16_t *)addr, size);
+    if (!transfer_callback)
+        in_transfer = 0;
+    return size;
+}
+
+/* the game's names for them (config/<v>/lib_objects.*.txt has no object for
+   SpuInit's, SpuRead's and SpuWrite's code) */
+void func_80097A28(void) {
+    SpuInit();
+}
+
+void func_80098E28(uint8_t *addr, int32_t size) {
+    SpuRead(addr, (uint32_t)size);
+}
+
+void func_80098E88(uint8_t *addr, int32_t size) {
+    SpuWrite(addr, (uint32_t)size);
 }
 
 /* ---- s_m_*.c: SPU RAM allocation ---- */
@@ -714,6 +917,126 @@ uint32_t SpuMalloc(int32_t size) {
     t[found].addr &= MALLOC_ADDR;
     gc_spu();
     return t[found].addr;
+}
+
+static uint32_t reserved_size(void) {
+    return rev_reserve ? (0x10000u - rev_start) << mem_shift : 0;
+}
+
+/* func_800980F8: `size` bytes at `addr` out of record `i` */
+static uint32_t malloc_from(int32_t i, uint32_t addr, int32_t size) {
+    SpuMallocRec *t = malloc_rec, e = t[i], tail;
+    uint32_t base = e.addr & MALLOC_ADDR;
+    int32_t off = (int32_t)(addr - base);
+    int32_t avail = (int32_t)e.size - off;
+    int is_tail = (e.addr & MALLOC_TAIL) != 0;
+
+    if (is_tail)
+        avail -= (int32_t)reserved_size();
+    if (avail < size)
+        return (uint32_t)-1;
+    if (is_tail) {
+        if (off > 0) {
+            if (malloc_max - 2 < malloc_last)
+                return (uint32_t)-1;
+            t[malloc_last].addr = (t[malloc_last].addr & MALLOC_ADDR) | MALLOC_FREE;
+            t[malloc_last].size = (uint32_t)off;
+            malloc_last++;
+            t[malloc_last].addr = addr;
+            t[malloc_last].size = (uint32_t)size;
+        } else {
+            if (malloc_max - 1 < malloc_last)
+                return (uint32_t)-1;
+            t[malloc_last].addr &= MALLOC_ADDR;
+            t[malloc_last].size = (uint32_t)size;
+        }
+        malloc_last++;
+        t[malloc_last].addr = (base + (uint32_t)off + (uint32_t)size) | MALLOC_TAIL;
+        t[malloc_last].size = e.size - (uint32_t)off - (uint32_t)size;
+    } else if (off > 0) {
+        if (malloc_max - (avail == size ? 2 : 1) < malloc_last)
+            return (uint32_t)-1;
+        t[i].size = (uint32_t)off;
+        tail = t[malloc_last];
+        t[malloc_last].addr = addr;
+        t[malloc_last].size = (uint32_t)size;
+        malloc_last++;
+        t[malloc_last].addr = (base + (uint32_t)off + (uint32_t)size) | MALLOC_FREE;
+        t[malloc_last].size = (uint32_t)(avail - size);
+        malloc_last++;
+        t[malloc_last] = tail;
+    } else {
+        if (size < avail && malloc_max - 1 < malloc_last)
+            return (uint32_t)-1;
+        t[i].addr &= MALLOC_ADDR;
+        t[i].size = (uint32_t)size;
+        if (size < avail) {
+            tail = t[malloc_last];
+            t[malloc_last].addr = (base + (uint32_t)size) | MALLOC_FREE;
+            t[malloc_last].size = (uint32_t)(avail - size);
+            malloc_last++;
+            t[malloc_last] = tail;
+        }
+    }
+    gc_spu();
+    return addr;
+}
+
+static uint32_t round_up(uint32_t v) {
+    if (v & ~(uint32_t)mem_mask)
+        v += (uint32_t)mem_mask;
+    return (uint32_t)((int32_t)v >> mem_shift) << mem_shift;
+}
+
+/* `size` bytes at `addr`, or at the first free place after it */
+uint32_t SpuMallocWithStartAddr(uint32_t addr, int32_t size) {
+    SpuMallocRec *t = malloc_rec;
+    uint32_t reserved = reserved_size();
+    int32_t sz = (int32_t)round_up((uint32_t)size);
+    int32_t at = (int32_t)round_up(addr);
+
+    if (at < 0x1010 || (int32_t)((0x10000u << mem_shift) - reserved) < at + sz)
+        return (uint32_t)-1;
+    if (t[0].addr & MALLOC_TAIL) { /* nothing allocated yet */
+        int32_t off = at - 0x1010;
+        uint32_t rest = t[0].size - (uint32_t)off - (uint32_t)sz;
+        int32_t n = 0;
+        if (malloc_max - (off > 0 ? 2 : 1) < malloc_last)
+            return (uint32_t)-1;
+        if (off > 0) {
+            t[n].addr = MALLOC_FREE | 0x1010;
+            t[n++].size = (uint32_t)off;
+        }
+        t[n].addr = (uint32_t)at;
+        t[n++].size = (uint32_t)sz;
+        t[n].addr = (uint32_t)(at + sz) | MALLOC_TAIL;
+        t[n].size = rest;
+        malloc_last = n;
+    } else {
+        int32_t i;
+        gc_spu();
+        for (i = 0;; i++) {
+            uint32_t a = t[i].addr & MALLOC_ADDR;
+            if (t[i].addr & MALLOC_FREE) {
+                if ((uint32_t)at < a) {
+                    if ((int32_t)t[i].size >= sz) {
+                        at = (int32_t)a;
+                        break;
+                    }
+                } else if (((uint32_t)at < a + t[i].size || (t[i + 1].addr & MALLOC_TAIL)) &&
+                           (int32_t)(t[i].size - ((uint32_t)at - a)) >= sz)
+                    break;
+            } else if (t[i].addr & MALLOC_TAIL) {
+                if ((int32_t)(t[i].size - reserved) < sz)
+                    return (uint32_t)-1;
+                at = (int32_t)a;
+                break;
+            }
+        }
+        at = (int32_t)malloc_from(i, (uint32_t)at, sz);
+    }
+    gc_spu();
+    return (uint32_t)at;
 }
 
 void SpuFree(uint32_t addr) {

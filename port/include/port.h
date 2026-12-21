@@ -87,7 +87,7 @@ void port_cdrom_audio_hq(void *ctx, float out[2]);
 void port_cdrom_set_hq(int on);
 
 /* ---- what the VSync interrupt does besides libetc's and libapi's
-   (port/host/audio.c): libsnd's tick, then the frame's sound rendered,
+   (port/host/audio.c): the frame's sound rendered,
    with the CD drive's sectors in their time; libetc's vertical blank
    calls it last ---- */
 void port_vsync_hooks(void);

@@ -1,5 +1,4 @@
-/* MechaJudgeLA: the host's side of port/spu's libspu and libsnd
-   (port/spu/README.md, "The host"). */
+/* MechaJudgeLA: the host's side of port/spu's libspu. */
 #ifndef PORT_SPU_LIBSPU_PORT_H
 #define PORT_SPU_LIBSPU_PORT_H
 
@@ -28,10 +27,12 @@ void libspu_port_render_hq(int16_t *out, float *hq, size_t frames);
 /* the samples the waits have run ahead of the host's renders */
 size_t libspu_port_ahead(void);
 
-/* libsnd's tick: what the PlayStation's interrupt calls (SsSeqCalledTbyT
-   at 60 Hz in the game's tick mode): the host calls it once a VSync, from
-   the same thread as the game's calls. */
-void libsnd_port_tick(void);
+/* calls the callbacks of the interrupts since the last call (a transfer's
+   end, SpuSetTransferCallback; the SPU's IRQ, SpuSetIRQCallback).  A
+   transfer is over at once here, but on the PlayStation the call that starts
+   it returns first, and 119FC's queue depends on that: so the callbacks come
+   from here, at VSync, in port_idle() and between the samples rendered. */
+void libspu_port_poll(void);
 
 /* sees every register write, DMA transfer and wait the libraries do, in
    order (the replay tests): kind 0 a register write (reg, value), 1 a DMA

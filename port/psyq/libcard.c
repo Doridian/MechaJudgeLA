@@ -237,6 +237,16 @@ s32 _card_clear(s32 chan) {
     return _card_write(chan, 0x3F, NULL);
 }
 
+/* (the BIOS's: whether _card_info() and _card_load() go on by themselves; the
+   port's are over at once) */
+s32 _card_auto(s32 val) {
+    static s32 now;
+    s32 old = now;
+
+    now = val;
+    return old;
+}
+
 void _new_card(void) {
     skip_new = 1;
 }
