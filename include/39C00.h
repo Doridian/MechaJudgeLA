@@ -3,6 +3,7 @@
 #define OBJ_39C00_H
 
 #include "common.h"
+#include "5491C.h"
 #include "A16C.h"
 #include "game/object.h"
 #include "psyq/libgte.h"
@@ -89,15 +90,6 @@ typedef struct UnkStruct_800498F0 {
 } UnkStruct_800498F0;
 SIZE_CHECK(UnkStruct_800498F0, 0x44);
 
-/* What 550BC passes func_8004A924: 5 by 5 of them, a cell's each. */
-typedef struct UnkStruct_8004A924 {
-    s32 unk0; /* the mask of the cell's objects' unk12 to look at */
-    struct UnkStruct_800639D4 *unk4; /* the cell's sector (51FD8.h) */
-    s32 unk8;
-    s32 unkC;
-} UnkStruct_8004A924;
-SIZE_CHECK(UnkStruct_8004A924, 0x10);
-
 void func_80049400(void);
 void func_80049410(void);
 void func_80049420(UnkStruct_80019C38 *entry);
@@ -118,6 +110,6 @@ void func_80049EA8(UnkStruct_80019C38 *entry);
 s32 func_80049EF8(s32 arg0, s32 arg1, s32 arg2);
 s32 func_80049F4C(SVECTOR *v);
 void func_8004A048(UnkStruct_800498F0 *obj, s32 x, s32 z);
-void func_8004A924(s32 x, s32 z, UnkStruct_8004A924 *masks);
+void func_8004A924(s32 x, s32 z, UnkStruct_80064460 *masks);
 
 #endif /* OBJ_39C00_H */

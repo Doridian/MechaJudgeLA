@@ -7,8 +7,10 @@
 
 #include "common.h"
 #include "39C00.h"
+#include "5491C.h"
 #include "A16C.h"
 #include "game/model.h"
+#include "psyq/libgte.h"
 #include "game/object.h"
 
 /* The tags func_800639D4 and func_80063DC8 look for (the four letters in
@@ -18,40 +20,6 @@
 #define TAG_SCLA 0x53634C41 /* "ScLA" */
 #define TAG_SCTA 0x53635441 /* "ScTA" */
 #define TAG_SECT 0x53656374 /* "Sect" */
-
-/* A Sect chunk: 16 by 16 cells of the ground, 17 by 17 points. */
-typedef struct UnkStruct_800639D4 {
-    /* these three are made from unk8 (the numbers of unk8's and unk0's
-       entries, a half each) by func_800639D4 */
-    UnkStruct_80016C88 *unk0;
-    UnkStruct_80016C88 *unk4;
-    union {
-        s32 unk0;
-        UnkStruct_80016C88 *unk1; /* texture coordinates, after unk5D0's entries */
-    } unk8;
-    s8 unkC[17][17][3]; /* three heights a point */
-    s8 unk36F;          /* its entry of D_800A6F38, or -1 */
-    u8 unk370[0x58];
-    s8 unk3C8; /* (550BC's func_80065744) */
-    s8 unk3C9;
-    s16 unk3CA; /* how many of unk5D0 */
-    u16 unk3CC[16][16]; /* a cell's polygons: how many in the low four bits, where in the rest */
-    u8 unk5CC[4];
-    u32 unk5D0[1];
-} UnkStruct_800639D4;
-SIZE_CHECK(UnkStruct_800639D4, 0x5D4); /* (the part known: unk5D0 goes on) */
-
-/* The data of a GRDB chunk: the grid of sectors. */
-typedef struct UnkStruct_80063DC8 {
-    u8 unk0[4];
-    s32 unk4; /* how many sectors in z */
-    s32 unk8; /* and in x */
-    UnkStruct_80044610 unkC;
-    s32 unk18; /* how many at each edge are not played in */
-    u8 unk1C[8];
-    s32 unk24[1]; /* unk8 rows of unk4: bits 2 to 15 the entry of D_8009F808 */
-} UnkStruct_80063DC8;
-SIZE_CHECK(UnkStruct_80063DC8, 0x28); /* (the part known: unk24 goes on) */
 
 /* A set of animated texture coordinates (an entry of a ScTA chunk;
    func_80063568 steps it). */
@@ -143,10 +111,12 @@ extern UnkStruct_800A2950 D_800A2950;
 extern UnkStruct_800A3190 D_800A3190[2]; /* one per player */
 extern UnkStruct_800A6F38 D_800A6F38;
 extern UnkStruct_800A8DC0 D_800A8DC0[2]; /* one per player */
-extern u32 D_800A8E80[10]; /* the ground's textures: CLUT << 16 | texture page (func_80063C5C) */
+/* The ground's textures by number, CLUT << 16 | page (func_80063C5C;
+   libpad's .bss as the objects are cut; 4214's D_800A8EA4 is the last). */
+extern u32 D_800A8E80[10];
 /* Per player, the 5 by 5 sectors around where it looks: a mask of their 4
    by 4 parts that show each. */
-extern UnkStruct_8004A924 D_800AB3B8[2][5 * 5];
+extern UnkStruct_80064460 D_800AB3B8[2][5 * 5];
 
 void func_800617D8(void);
 void func_80061860(void);
@@ -183,6 +153,8 @@ void func_8006445C_eu(UnkStruct_80019C38 *entry);
 void func_80064098_de(UnkStruct_80019C38 *entry);
 #endif
 void func_80063DC8(UnkStruct_80019C38 *entry);
+/* Whether a ball at v (in the view, 16ths), radius around, may show on the
+   screen. */
 s32 func_80063FF8(SVECTOR *v, s32 radius);
 
 #endif /* OBJ_51FD8_H */

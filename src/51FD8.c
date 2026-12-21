@@ -43,17 +43,15 @@ extern UnkStruct_800A2970 D_800A2970;
 extern UnkStruct_800A2990 D_800A2990[0x100];
 extern UnkStruct_800A31A0 D_800A31A0[0x18];
 
-/* 5491C and 550BC reach D_8009F808, D_8009F80C and D_8009F834 too, the
-   first two $gp-relative: they were one file with this one in the original,
-   its handwritten functions (548D8, 54EBC) in between.  Until they are
-   again, .globl shows them these statics. */
+/* 5491C and 550BC reach these two too, $gp-relative, and 550BC
+   D_8009F834: they were one file with this one in the original, its
+   handwritten functions (548D8, 54EBC) in between.  Until they are again,
+   commons do for the two, and .globl shows 550BC the static. */
+UnkStruct_8006429C **D_8009F808; /* the sectors, by their chunks' third word */
+UnkStruct_8009F80C *D_8009F80C;  /* the grid of them */
 #ifndef PERMUTER
-__asm__(".globl D_8009F808");
-__asm__(".globl D_8009F80C");
 __asm__(".globl D_8009F834");
 #endif
-static UnkStruct_800639D4 **D_8009F808; /* the sectors, by their chunks' third word */
-static UnkStruct_80063DC8 *D_8009F80C;  /* the grid of them */
 static UnkStruct_80019C38 *D_8009F810;  /* the entry D_8009F80C is in */
 static s32 D_8009F814;                  /* how many of D_800A2990 are used, and one */
 static UnkStruct_8002AD58 **D_8009F818[2]; /* the actors near each player, 0x100 at most */
@@ -566,8 +564,8 @@ void func_80062874(void) {
     UnkStruct_8002AD58 **slot;
     UnkStruct_8002AD58 *actor;
     UnkStruct_800A2990 *entry;
-    UnkStruct_8004A924 *cells;
-    UnkStruct_8004A924 *cells1;
+    UnkStruct_80064460 *cells;
+    UnkStruct_80064460 *cells1;
     u8 *cell;
     u8 below;
     s32 used;
@@ -709,7 +707,7 @@ void func_80062C3C(void) {
     UnkStruct_8002AD58 **slot;
     UnkStruct_8002AD58 *actor;
     UnkStruct_800A2990 *entry;
-    UnkStruct_8004A924 *cells;
+    UnkStruct_80064460 *cells;
     u8 *cell;
     u8 below;
     s32 used;
@@ -993,7 +991,7 @@ s32 *func_80063428(void) {
     func_80063134();
     D_8009F80C = NULL;
     D_8009F810 = NULL;
-    D_8009F808 = func_80017EBC(0x68 * sizeof(UnkStruct_800639D4 *), 2);
+    D_8009F808 = func_80017EBC(0x68 * sizeof(UnkStruct_8006429C *), 2);
     memset(D_8009F808, 0, func_80018460((s32 *) D_8009F808));
     D_8009FA08 = func_80017EBC(0x1B18, 2);
     memset(D_8009FA08, 0, func_80018460(D_8009FA08));
@@ -1182,7 +1180,7 @@ void func_80063568(s32 elapsed) {
 void func_800639D4(UnkStruct_80019CA0 *chunks, s32 size, s32 index) {
     UnkStruct_80019CA0 *end;
     UnkStruct_80019CA0 *chunk;
-    UnkStruct_800639D4 *sector;
+    UnkStruct_8006429C *sector;
     UnkStruct_8009FA04 *anims;
     UnkStruct_80063568 *anim;
     UnkStruct_80016C88 *frames;
@@ -1198,7 +1196,7 @@ void func_800639D4(UnkStruct_80019CA0 *chunks, s32 size, s32 index) {
         chunks = (UnkStruct_80019CA0 *) ((u8 *) chunks + chunks->unk4);
         switch (chunk->unk0) {
             case TAG_SECT:
-                sector = (UnkStruct_800639D4 *) chunk;
+                sector = (UnkStruct_8006429C *) chunk;
                 counts = sector->unk8.unk0;
                 other = counts & 0xFFFF;
                 counts >>= 16;
@@ -1334,7 +1332,7 @@ void func_80063DC8(UnkStruct_80019C38 *entry) {
     do {
         data = (s32 *) (chunk + 1);
         if (chunk->unk0 == TAG_GRDB) {
-            D_8009F80C = (UnkStruct_80063DC8 *) data;
+            D_8009F80C = (UnkStruct_8009F80C *) data;
         }
         chunk = (UnkStruct_80019CA0 *) ((u8 *) chunk + chunk->unk4);
     } while ((u32) ((u8 *) chunk - (u8 *) entry->unk0) < entry->unk20);
