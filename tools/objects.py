@@ -536,6 +536,14 @@ GP_CUTS = [
     (0x800776B8, "small data: $gp-relative on one side of it and absolute on the other"),
 ]
 
+# Where an object's data starts when only its data points at it: (us's
+# first function, section) -> address.
+DATA_STARTS = {
+    # _ramsize and _stacksize, main's for Psy-Q's snmain, then the two
+    # directories D_8009B298 points at
+    (0x800768C4, "sdata"): 0x8009F390,
+}
+
 
 def cut_text(ev, lo, hi, located, explain, game=True, hand=()):
     """Cut functions lo..hi-1 into objects: [(function index, evidence)].
@@ -942,6 +950,8 @@ def find_objects(im, explain=None):
             first, loose = cut_section(ev, sec, lo_a, hi_a, obj_of, min_items, lo_a == s_lo)
             for o, t in first.items():
                 objs[o].starts[sec] = t
+                if im.v == "us" and (objs[o].text, sec) in DATA_STARTS:
+                    objs[o].starts[sec] = DATA_STARTS[objs[o].text, sec]
             for t in loose:
                 o = Obj(f"{im.off(t):X}", None, f"{sec} with no code: strings after a jump table "
                         "that the next object's jump tables say aren't its")

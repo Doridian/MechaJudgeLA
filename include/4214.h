@@ -188,7 +188,8 @@ typedef struct UnkStruct_8009FA94 {
     u8 unk0[8];
     s32 unk8; /* (48F14's func_80059BFC: the demo's unk1) */
     s32 unkC; /* 2: 3D084's func_8004CAE4 allows 300 actors */
-    u8 unk10[8];
+    s32 unk10; /* how the mission ended, or so: 670C4's main plays on by it, 0 or 3 */
+    u8 unk14[4];
     s32 unk18[4]; /* 0 to 999, at random (5A31C's func_80069B58) */
     s32 unk28[6]; /* (48F14's func_80059BFC: the demo's unk2 to unk7) */
     s32 unk40; /* (48F14's func_80060A0C sets it, from unk44) */
@@ -202,7 +203,9 @@ typedef struct UnkStruct_8009FA94 {
     s32 unk6C[2][2]; /* two per player ("%02ld/%02ld") */
     s32 unk7C[2]; /* one per player (48F14's func_80059E9C) */
     s32 unk84[2]; /* one per player: their sum below 4, the first number blinks */
-    u8 unk8C[0xC];
+    s32 unk8C;
+    s32 unk90;
+    s32 unk94;
     s32 unk98; /* (48F14's func_80059BFC: the demo's unk1) */
     s32 unk9C; /* the opponent's unk134's unk1A (228E4) */
     s32 unkA0[4]; /* whose each of four places is: an actor's unk18, 0 nobody's (228E4's func_800336DC) */
