@@ -2103,8 +2103,6 @@ u8 func_8005D690(UnkStruct_8002AD58 *actor, UnkStruct_800607B8 *def, UnkStruct_8
     return ret;
 }
 
-#ifdef NON_MATCHING
-/* 12 differing words (us 12, eu 12, de 12): the distance and the reach in $v0 and $v1, swapped */
 u8 func_8005D8F4(UnkStruct_8005D3FC *shield, s32 dt) {
     UnkStruct_80044610 d;
     UnkStruct_8003C9FC hit;
@@ -2122,9 +2120,7 @@ u8 func_8005D8F4(UnkStruct_8005D3FC *shield, s32 dt) {
     s8 strong;
     s32 limit;
     s32 r;
-    s32 x;
-    s32 y;
-    s32 z;
+    s32 reach;
     u8 still;
 
     if (shield->unk4 != NULL && shield->unk4->unk8 != shield->unk8) {
@@ -2211,10 +2207,13 @@ u8 func_8005D8F4(UnkStruct_8005D3FC *shield, s32 dt) {
                     (((d.unk4 >> 31) + d.unk4) ^ (d.unk4 >> 31)) < limit &&
                     (((d.unk8 >> 31) + d.unk8) ^ (d.unk8 >> 31)) < limit &&
                     (!(shield->unk0->unk18 & 4) || func_8001AB00(&d, &shield->unk18.unk0.unk0[2]) >= 0)) {
+                    dist = ((d.unk0 >> 4) * (d.unk0 >> 4)) >> 12;
+                    dist += ((d.unk4 >> 4) * (d.unk4 >> 4)) >> 12;
+                    dist += ((d.unk8 >> 4) * (d.unk8 >> 4)) >> 12;
                     r = (s16) actor->unk28.unk46;
-                    if ((((d.unk0 >> 4) * (d.unk0 >> 4)) >> 12) + (((d.unk4 >> 4) * (d.unk4 >> 4)) >> 12) +
-                            (((d.unk8 >> 4) * (d.unk8 >> 4)) >> 12) <
-                        square + (((r + twice) * r) >> 12)) {
+                    reach = r + twice;
+                    reach = (reach * r) >> 12;
+                    if (dist < square + reach) {
                         shield->unk1AE = 4;
                         if (shield->unk52 & 4) {
                             shield->unk4A = -0x50;
@@ -2257,9 +2256,6 @@ u8 func_8005D8F4(UnkStruct_8005D3FC *shield, s32 dt) {
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/48F14", func_8005D8F4);
-#endif
 
 void func_8005DFF0(UnkStruct_8005D3FC *shield) {
     u8 r;
