@@ -331,23 +331,614 @@ INCLUDE_ASM("asm/nonmatchings/1ADB4", func_8002C3B0);
 
 INCLUDE_ASM("asm/nonmatchings/1ADB4", func_8002C3F0);
 
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_8002C584);
+void func_8002C584(UnkStruct_8002D664 *obj, UnkStruct_8004D444 *def, s32 arg2) {
+    UnkStruct_8004D444 base;
+    struct {
+        u32 unk0;
+        UnkStruct_80060FAC unk4[2];
+    } list;
+    UnkStruct_80060FAC saved[2];
+    UnkStruct_8002C584 *rec;
+    UnkStruct_8004D444 *d;
+    s32 i;
+    s32 j;
+    s32 k;
+    u8 bar;
+    u8 unk21;
+    u8 kind;
+    s32 angle;
 
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_8002CB20);
+    rec = (UnkStruct_8002C584 *) def->unk8;
+    d = def;
+    bar = rec->unk0.unk20;
+    if (rec->unk40 & 0x80) {
+        rec->unk0.unk20 = 0;
+    }
+    func_8002AD58(2, &obj->unk0, (uintptr_t) def, arg2);
+    if (rec->unk0.unk4 == 8 || rec->unk0.unk4 == 0x21 || rec->unk0.unk4 == 0x24) {
+        UnkStruct_80060F34 *models = d->unk4;
+        UnkStruct_80060F34 *own;
 
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_8002CC30);
+        base.unk0 = (s32 (*)(s32, UnkStruct_8002AD58 *, uintptr_t, s32)) func_8002DEA8;
+        base.unk4 = (UnkStruct_80060F34 *) &list;
+        base.unkC = NULL;
+        base.unk8 = &rec->unk0;
+        unk21 = rec->unk0.unk21;
+        rec->unk0.unk20 = rec->unk40 & 0x40 ? 0 : bar;
+        rec->unk0.unk21 = 0;
+        list.unk4[0] = models->unk4[2];
+        list.unk4[1] = models->unk4[3];
+        obj->unk104 = (UnkStruct_8002DEA8 *) func_8004D444(&base);
+        obj->unk104->unkB4 = obj;
+        obj->unk104->unk0.unk24 |= 0x200000;
+        obj->unk104->unk0.unk24 |= 0x800000;
+        obj->unk0.unk24 |= 0x800000;
+        kind = rec->unk0.unk4;
+        if (kind == 0x21) {
+            angle = rec->unk38;
+            rec->unk38 = rec->unk42;
+            own = d->unk4;
+            saved[0] = own->unk4[0];
+            saved[1] = own->unk4[1];
+            own->unk4[0] = own->unk4[4];
+            own->unk4[1] = own->unk4[5];
+            rec->unk0.unk4 = 6;
+            obj->unk100 = (UnkStruct_8002D664 *) func_8004D444(d);
+            rec->unk38 = angle;
+            rec->unk0.unk4 = kind;
+            obj->unk100->unk100 = obj;
+            obj->unk100->unk104 = obj->unk104;
+            obj->unk100->unk0.unk24 |= 0x800000;
+            func_80017668(&obj->unk104->unk0.unk28, 1, &obj->unk100->unk0.unk28.unk4.unk24);
+            func_80010750(&obj->unk100->unk0.unk28.unk4);
+            func_80010234(&obj->unk100->unk0.unk28.unk0->unk34->unk8[obj->unk100->unk0.unk28.unk48].unk0, &obj->unk100->unk0.unk28.unk34, 1);
+        } else {
+            obj->unk100 = NULL;
+        }
+        rec->unk0.unk21 = unk21;
+        if (rec->unk0.unk4 == 0x24) {
+            obj->unkF6 = rec->unk48;
+            obj->unkF7 = rec->unk49;
+            obj->unkF8 = rec->unk4A;
+            obj->unkF9 = rec->unk4B;
+            obj->unkFA = rec->unk4C;
+            obj->unkFB = rec->unk4D;
+            obj->unkFC = rec->unk4E;
+            obj->unkFE = 0;
+            obj->unk0.unk24 |= 1;
+        }
+    } else {
+        obj->unk104 = NULL;
+        obj->unk100 = NULL;
+        if (rec->unk0.unk4 == 0x1E) {
+            UnkStruct_8002C584_108 *models = (UnkStruct_8002C584_108 *) def->unk4;
 
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_8002D1A0);
+            obj->unk108[0] = models->unk4.unk4.unk1 != NULL ? (UnkStruct_8003CDAC *) models->unk4.unk4.unk1->unk0 : NULL;
+            for (i = 1; i < 4; i++) {
+                obj->unk108[i] = models->unk14[i - 1].unk4.unk1 != NULL ? (UnkStruct_8003CDAC *) models->unk14[i - 1].unk4.unk1->unk0 : NULL;
+            }
+        }
+    }
+    rec->unk0.unk20 = bar;
+    obj->unkDF = 0;
+    if (rec->unk40 & 1) {
+        obj->unkDF = 0x10;
+    }
+    if (rec->unk40 & 2) {
+        obj->unkDF |= 8;
+    }
+    func_800188D0(rec->unk38, 0, 0, &obj->unk0.unk28.unk4.unk0);
+    obj->unkF2 = obj->unkEC = rec->unk38;
+    obj->unkF4 = 0;
+    if (rec->unk40 & 4 || rec->unk40 & 1) {
+        obj->unkE8 = ((rec->unk3C << 4) / 218) >> 4;
+        obj->unkEA = rec->unk3E;
+        obj->unkDF |= 1;
+        obj->unkF0 = 0;
+        obj->unkE0 = NULL;
+        obj->unkDE = rec->unk35;
+        obj->unkDC = rec->unk36;
+    }
+    if (rec->unk40 & 8) {
+        obj->unkE8 = ((rec->unk3C << 4) / 300) >> 4;
+        obj->unkF0 = rec->unk38;
+        obj->unkDF |= 2;
+    }
+    if (obj->unk104 != NULL) {
+        func_80017668(&obj->unk104->unk0.unk28, 0, &obj->unk0.unk28.unk4.unk24);
+    } else {
+        k = GROUND_KIND(rec->unk34);
+        obj->unk0.unk28.unk4.unk24.unk4 = func_80067684(&obj->unk0.unk28.unk4.unk24, k) + (rec->unk3A << 4);
+    }
+    func_80060668(&rec->unk24, &obj->unkA0);
+    if (obj->unk0.unk28.unk0->unk10 != NULL) {
+        func_80044988(obj->unk0.unk28.unk0->unk10, &obj->unkC8, 1, 0);
+    }
+    func_80010750(&obj->unk0.unk28.unk4);
+    func_80010234(&obj->unk0.unk28.unk0->unk34->unk8[obj->unk0.unk28.unk48].unk0, &obj->unk0.unk28.unk34, 1);
+    if (rec->unk40 & 0x10) {
+        func_8006314C(&obj->unk0, 0);
+        obj->unkDF |= 0x20;
+    }
+    if (rec->unk40 & 0x20) {
+        obj->unkDF |= 0x40;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_8002D664);
+/* Its commands: 0x29 to 0x2C, what it looks for; 0x2D, whether it turns;
+   0x2E, a kind 0x1E's model. */
+void func_8002CB20(UnkStruct_8002D664 *obj) {
+    s32 i;
+    s32 what;
+    s32 arg;
 
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_8002DAA4);
+    i = 0;
+    while (i < 4) {
+        what = obj->unk0.unkC[i].unk0;
+        if (what == 0) {
+            break;
+        }
+        arg = obj->unk0.unkC[i].unk1;
+        switch (what) {
+            case 0x29:
+            case 0x2A:
+            case 0x2B:
+            case 0x2C:
+                obj->unkDE = what - 0x28;
+                obj->unkDC = arg;
+                break;
+            case 0x2D:
+                if (arg != 0) {
+                    obj->unkDF &= ~4;
+                } else {
+                    obj->unkDF |= 4;
+                }
+                break;
+            case 0x2E:
+                if (obj->unk0.unk16 == 0x1E && (u32) arg < 4) {
+                    func_80013AF0(&obj->unk0.unk28, obj->unk108[arg], obj->unk0.unk24);
+                }
+                break;
+            default:
+                i++;
+                continue;
+        }
+        func_8002A5B4(&obj->unk0, i);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_8002DB9C);
+s32 func_8002CC30(UnkStruct_8002D664 *obj, s32 dt) {
+    UnkStruct_80044610 d;
+    UnkStruct_8002AD58 *at;
+    s32 to;
+    s32 up;
+    s32 diff;
+    s32 step;
+    s32 most;
 
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_8002DC94);
+    if (obj->unk0.unkC[0].unk0 != 0) {
+        func_8002CB20(obj);
+    }
+    if (obj->unk0.unk28.unk0 == NULL) {
+        return 0;
+    }
+    if (obj->unkA0.unk0 != NULL) {
+        func_80060238(&obj->unkA0, dt, &obj->unk0, NULL, 1);
+    }
+    if (!(obj->unkDF & 4)) {
+        if (obj->unkDF & 2) {
+            obj->unkF2 = (obj->unkF2 + dt * obj->unkE8) & 0xFFF;
+            func_800188D0(obj->unkF0, 0, obj->unkF2, &obj->unk0.unk28.unk4.unk0);
+            func_80010750(&obj->unk0.unk28.unk4);
+            func_80010234(&obj->unk0.unk28.unk0->unk34->unk8[obj->unk0.unk28.unk48].unk0, &obj->unk0.unk28.unk34, 1);
+        } else if (obj->unkDF & 1) {
+            if (obj->unkDF & 0x10) {
+                if (obj->unkA0.unk18 != NULL && obj->unkA0.unk1C == obj->unkA0.unk18->unk8) {
+                    d.unk0 = obj->unkA0.unk18->unk28.unk34.unk0 - obj->unk0.unk28.unk34.unk0;
+                    d.unk4 = obj->unkA0.unk18->unk28.unk34.unk4 - obj->unk0.unk28.unk34.unk4;
+                    d.unk8 = obj->unkA0.unk18->unk28.unk34.unk8 - obj->unk0.unk28.unk34.unk8;
+                    goto aim;
+                }
+                goto rest;
+            } else if (obj->unkDE == 0) {
+                to = (obj->unkF2 + 0x800) & 0xFFF;
+                up = 0;
+            } else {
+                obj->unkF0 -= dt;
+                if (obj->unkF0 <= 0) {
+                    obj->unkE0 = func_8004E80C(&obj->unk0, obj->unkDE, obj->unkDC, 1, obj->unkEA << 4, -0x10000, 0);
+                    obj->unkF0 = 1500;
+                    if (obj->unkE0 != NULL) {
+                        obj->unkE4 = obj->unkE0->unk8;
+                    }
+                }
+                at = obj->unkE0;
+                if (at != NULL && at->unk8 == obj->unkE4) {
+                    d.unk0 = at->unk28.unk34.unk0 - obj->unk0.unk28.unk34.unk0;
+                    d.unk4 = at->unk28.unk34.unk4 - obj->unk0.unk28.unk34.unk4;
+                    d.unk8 = at->unk28.unk34.unk8 - obj->unk0.unk28.unk34.unk8;
+                    if (func_8001A100(&d) - (at->unk28.unk40 + obj->unk0.unk28.unk40) < obj->unkEA << 4) {
+                    aim:
+                        to = ratan2(d.unk0, d.unk8) & 0xFFF;
+                        if (obj->unkDF & 8) {
+                            up = ratan2(d.unk4, LENGTH2(d.unk0, d.unk8)) * -0x1000 >> 12;
+                            up = up < -0x200 ? -0x200 : up > 0x200 ? 0x200 : up;
+                        } else {
+                            up = 0;
+                        }
+                        goto turn;
+                    }
+                }
+            rest:
+                to = obj->unkEC;
+                up = 0;
+            }
+        turn:
+            if (obj->unkF2 != to && obj->unkDF & 0x40) {
+                diff = (to - obj->unkEC) & 0xFFF;
+                if (diff > 0x800) {
+                    diff -= 0x1000;
+                }
+                if (diff < -0x300) {
+                    to = (obj->unkEC - 0x300) & 0xFFF;
+                } else if (diff > 0x300) {
+                    to = (obj->unkEC + 0x300) & 0xFFF;
+                }
+            }
+            if (obj->unkF2 != to || obj->unkF4 != up) {
+                if (obj->unkF2 != to) {
+                    diff = (to - obj->unkF2) & 0xFFF;
+                    if (diff > 0x800) {
+                        diff -= 0x1000;
+                    }
+                    step = dt * obj->unkE8;
+                    most = ABS_SHIFT(diff);
+                    if (step > most) {
+                        step = most;
+                    }
+                    if (diff < 0) {
+                        step = -step;
+                    }
+                    obj->unkF2 = (obj->unkF2 + step) & 0xFFF;
+                }
+                if (obj->unkF4 != up) {
+                    diff = (up - obj->unkF4) & 0xFFF;
+                    if (diff > 0x800) {
+                        diff -= 0x1000;
+                    }
+                    step = dt * obj->unkE8;
+                    most = ABS_SHIFT(diff);
+                    if (step > most) {
+                        step = most;
+                    }
+                    if (diff < 0) {
+                        step = -step;
+                    }
+                    obj->unkF4 = (obj->unkF4 + step) & 0xFFF;
+                }
+                    func_800188D0(obj->unkF2, obj->unkF4, 0, &obj->unk0.unk28.unk4.unk0);
+                func_80010750(&obj->unk0.unk28.unk4);
+                func_80010234(&obj->unk0.unk28.unk0->unk34->unk8[obj->unk0.unk28.unk48].unk0, &obj->unk0.unk28.unk34, 1);
+                obj->unk0.unk78 = obj->unk0.unk28.unk4.unk0.unk0[2];
+            }
+        }
+    }
+    if (obj->unk0.unk28.unk0->unk10 != NULL) {
+        func_80044B34(&obj->unk0, &obj->unkC8, dt, 0);
+        func_800175F8(&obj->unk0.unk28, obj->unkC8.unkC);
+    }
+    return 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_8002DEA8);
+/* A kind 0x24: the first of its two players (or a kind 5 or 0x25 of
+   theirs) to come near enough takes it. */
+void func_8002D1A0(UnkStruct_8002D664 *obj, UnkStruct_8002AD58 *other) {
+    UnkStruct_8003CF6C *mine;
+    UnkStruct_8003CF6C *its;
+    s32 dz;
+    s32 dx;
+    s32 dy;
+    s32 d;
+    s32 dist;
+    s32 near;
+    s32 i;
+    s32 who;
+    s32 side;
+
+    if (obj->unkFE != 0) {
+        return;
+    }
+    if (other->unk18 != obj->unkF6 && other->unk18 != obj->unkF7) {
+        return;
+    }
+    if (other->unk16 == 1 || other->unk16 == 0x12) {
+        if (other->unk16 == 0x12) {
+            other = &((UnkStruct_80052D7C *) other)->unkB4->unk0;
+            if (other == NULL) {
+                return;
+            }
+        }
+        for (i = 0; i < 2; i++) {
+            if (D_8009FA58[i] != NULL && other->unk14 == D_8009FA58[i]->unk0.unk14 && D_8009FA58[i]->unkAC->unk3C.unk4 == 0) {
+                goto near;
+            }
+        }
+        return;
+    } else if (other->unk16 != 5 && other->unk16 != 0x25) {
+        return;
+    }
+near:
+    mine = &obj->unk0.unk28;
+    its = &other->unk28;
+    dz = mine->unk34.unk8 - its->unk34.unk8;
+    dx = mine->unk34.unk0 - its->unk34.unk0;
+    d = LENGTH2(dz, dx);
+    near = (obj->unkFC << 4) + its->unk40 + 0x4000;
+    if (d - near >= 0) {
+        return;
+    }
+    if (other->unk16 == 0x25) {
+        dist = d;
+    } else {
+        dy = mine->unk34.unk4 - its->unk34.unk4;
+        dist = LENGTH2(d, dy);
+    }
+    if (dist - near >= 0) {
+        return;
+    }
+    side = other->unk18;
+    who = 2;
+    if (side == obj->unkF6) {
+        who = 1;
+    }
+    obj->unkFE = who;
+    obj->unk0.unk18 = side;
+    obj->unk104->unk0.unk18 = side;
+    obj->unkDE = obj->unkA0.unk6 = 4;
+    obj->unkDC = obj->unkA0.unk8 = who == 1 ? obj->unkF7 : obj->unkF6;
+    obj->unk0.unk23 = who == 1 ? obj->unkF8 : obj->unkF9;
+    obj->unk104->unk0.unk92 = obj->unk0.unk92 += obj->unkFA * who;
+    obj->unk104->unk0.unk93 = obj->unk0.unk93 += obj->unkFB * who;
+    obj->unk0.unk24 &= ~1;
+    if (D_8009FA0C == 1 && D_8009F9EC != NULL && D_8009F9EC->unk18 == side) {
+        D_8009FA94->unk64[1]++;
+        D_8009FA94->unk7C[1]++;
+        D_8009F9EC->unk134->unk28[9]++;
+        D_8009F9EC->unk134->unk18 = 0;
+        if (other != NULL && (other->unk14 & 0x3FFF) == D_8009F9EC->unk14) {
+            D_8009FA94->unkE0 = 6;
+        }
+    } else {
+        for (i = 0; i < 2; i++) {
+            if (D_8009FA58[i] != NULL && side == D_8009FA58[i]->unk0.unk18) {
+                D_8009FA94->unk64[D_8009FA58[i]->unkAC->unkC1]++;
+                D_8009FA94->unk7C[D_8009FA58[i]->unkAC->unkC1]++;
+                D_8009FA58[i]->unkAC->unk0[9]++;
+            }
+        }
+    }
+    if (obj->unk0.unk9C != NULL && *obj->unk0.unk9C != 0 && obj->unk0.unk24 & 0x100000) {
+        func_80069D68(obj->unk0.unk9C, 0, other->unk14 & 0x7FFF, &obj->unk0);
+    }
+}
+
+s32 func_8002D664(s32 msg, UnkStruct_8002D664 *obj, uintptr_t arg2, s32 arg3) {
+    UnkStruct_8002AD58 *by;
+    s32 i;
+    s32 side;
+
+    switch (msg) {
+        case 1:
+            return sizeof(UnkStruct_8002D664);
+        case 2:
+            func_8002C584(obj, (UnkStruct_8004D444 *) arg2, arg3);
+            return 0;
+        case 6:
+            return func_8002CC30(obj, arg2);
+        case 0xA:
+            if (obj->unk0.unk16 == 0x24) {
+                func_8002D1A0(obj, (UnkStruct_8002AD58 *) arg2);
+            }
+            return &obj->unk104->unk0 != (UnkStruct_8002AD58 *) arg2 && &obj->unk100->unk0 != (UnkStruct_8002AD58 *) arg2;
+        case 9:
+        case 0xB:
+        case 0xE:
+            func_8002AD58(msg, &obj->unk0, arg2, arg3);
+            if (obj->unk104 != NULL) {
+                if (obj->unk0.unk24 & 0x2000000) {
+                    obj->unk104->unk0.unk24 |= 0x2000000;
+                } else {
+                    obj->unk104->unk0.unk24 &= ~0x2000000;
+                }
+                obj->unk104->unk0.unk1C = obj->unk0.unk1C;
+            }
+            if (obj->unk100 != NULL) {
+                if (obj->unk0.unk24 & 0x2000000) {
+                    obj->unk100->unk0.unk24 |= 0x2000000;
+                } else {
+                    obj->unk100->unk0.unk24 &= ~0x2000000;
+                }
+                obj->unk100->unk0.unk1C = obj->unk0.unk1C;
+            }
+            return 0;
+        case 4:
+            if (obj->unk104 != NULL) {
+                obj->unk104->unk0.unk24 |= 8;
+            }
+            if (obj->unk100 != NULL) {
+                obj->unk100->unk0.unk24 |= 8;
+            }
+            break;
+        case 5:
+            if (obj->unkDF & 0x20) {
+                func_80063194(&obj->unk0);
+            }
+            if (obj->unk0.unk16 == 0x24 && obj->unkFE != 0 && !(obj->unk0.unk24 & 0x4000000)) {
+                side = obj->unkFE == 1 ? obj->unkF7 : obj->unkF6;
+                if (D_8009FA0C == 1 && D_8009F9EC != NULL && D_8009F9EC->unk18 == side) {
+                    D_8009FA94->unk64[1]++;
+                    D_8009FA94->unk7C[1]++;
+                    D_8009FA58[0]->unkAC->unk0[8]++;
+                    D_8009F9EC->unk134->unk18 = 0;
+                    by = func_8004D664(obj->unk0.unk8C & 0x3FFFFFFF);
+                    if (by != NULL && (by->unk14 & 0x3FFF) == D_8009F9EC->unk14) {
+                        D_8009FA94->unkE0 = 7;
+                    }
+                } else {
+                    for (i = 0; i < 2; i++) {
+                        if (D_8009FA58[i] != NULL && D_8009FA58[i]->unkAC != NULL && D_8009FA58[i]->unk0.unk18 == side) {
+                            D_8009FA94->unk64[D_8009FA58[i]->unkAC->unkC1]++;
+                            D_8009FA94->unk7C[D_8009FA58[i]->unkAC->unkC1]++;
+                            if (D_8009F9EC != NULL) {
+                                D_8009F9EC->unk134->unk28[8]++;
+                                D_8009FA94->unkE0 = 8;
+                            } else {
+                                D_8009FA58[i ^ 1]->unkAC->unk0[8]++;
+                            }
+                        }
+                    }
+                }
+            }
+            break;
+    }
+    return func_8002AD58(msg, &obj->unk0, arg2, arg3);
+}
+
+s32 func_8002DAA4(UnkStruct_8002DB9C *obj, UnkStruct_8004D444 *def, s32 arg2) {
+    UnkStruct_8002DAA4 *rec;
+    s32 k;
+
+    func_8002AD58(2, &obj->unk0, (uintptr_t) def, arg2);
+    if (obj->unk0.unk28.unk0->unk10 != NULL) {
+        func_80044988(obj->unk0.unk28.unk0->unk10, &obj->unkA0, 1, 0);
+    }
+    rec = (UnkStruct_8002DAA4 *) def->unk8;
+    func_800188D0(rec->unk28, 0, 0, &obj->unk0.unk28.unk4.unk0);
+    k = GROUND_KIND(rec->unk2A);
+    obj->unk0.unk28.unk4.unk24.unk4 = func_80067684(&obj->unk0.unk28.unk4.unk24, k) + rec->unk24;
+    obj->unk0.unk24 |= 0xA00000;
+    func_80010750(&obj->unk0.unk28.unk4);
+    func_80010234(&obj->unk0.unk28.unk0->unk34->unk8[obj->unk0.unk28.unk48].unk0, &obj->unk0.unk28.unk34, 1);
+    return 0;
+}
+
+s32 func_8002DB9C(s32 msg, UnkStruct_8002DB9C *obj, uintptr_t arg2, s32 arg3) {
+    switch (msg) {
+        case 1:
+            return sizeof(UnkStruct_8002DB9C);
+        case 2:
+            return func_8002DAA4(obj, (UnkStruct_8004D444 *) arg2, arg3);
+        case 9:
+        case 0xE:
+            return 0;
+        case 0xA:
+            return ((UnkStruct_8002AD58 *) arg2)->unk16 == 1;
+        case 6:
+            if (obj->unk0.unk28.unk0->unk10 != NULL) {
+                func_80044B34(&obj->unk0, &obj->unkA0, arg2, 0);
+                func_800175F8(&obj->unk0.unk28, obj->unkA0.unkC);
+            }
+            break;
+    }
+    return func_8002AD58(msg, &obj->unk0, arg2, arg3);
+}
+
+s32 func_8002DC94(UnkStruct_8002DEA8 *obj, UnkStruct_8004D444 *def, s32 arg2) {
+    UnkStruct_80044610 z;
+    UnkStruct_80044610 normal;
+    s32 sin;
+    s32 cos;
+    UnkStruct_8002C584 *rec;
+    UnkStruct_8002DC94 *own;
+    s32 ground;
+    s32 flags;
+    s32 angle;
+    s32 up;
+    s32 k;
+
+    rec = (UnkStruct_8002C584 *) def->unk8;
+    if (rec->unk0.unk4 == 0x18) {
+        rec->unk0.unk4 = 0xB;
+    }
+    if (rec->unk0.unk4 == 8 || rec->unk0.unk4 == 0x21 || rec->unk0.unk4 == 0x24) {
+        func_8002AD58(2, &obj->unk0, (uintptr_t) def, arg2);
+        obj->unk0.unk24 = (obj->unk0.unk24 | 0x11) & ~0x102108;
+        ground = rec->unk34;
+        flags = rec->unk44;
+        angle = rec->unk46;
+        up = rec->unk3A << 4;
+    } else {
+        func_8002AD58(2, &obj->unk0, (uintptr_t) def, arg2);
+        own = (UnkStruct_8002DC94 *) rec;
+        ground = own->unk24;
+        up = own->unk28;
+        flags = own->unk25;
+        angle = own->unk26;
+    }
+    k = GROUND_KIND(ground);
+    obj->unk0.unk28.unk4.unk24.unk4 = func_80067684(&obj->unk0.unk28.unk4.unk24, k) + up;
+    if (flags & 1) {
+        obj->unk0.unk28.unk4.unk24.unk4 = func_80066F78(&obj->unk0.unk28.unk4.unk24, &normal, NULL, NULL) + up;
+        func_8001846C(angle, &sin, &cos);
+        z.unk0 = cos;
+        z.unk4 = 0;
+        z.unk8 = sin;
+        func_800192AC(&normal, &z, &obj->unk0.unk28.unk4.unk0);
+    } else {
+        s32 sin2;
+        s32 cos2;
+
+        func_8001846C(angle, &sin2, &cos2);
+        obj->unk0.unk28.unk4.unk0.unk0[0].unk4 = obj->unk0.unk28.unk4.unk0.unk0[1].unk0 = obj->unk0.unk28.unk4.unk0.unk0[1].unk8 = obj->unk0.unk28.unk4.unk0.unk0[2].unk4 = 0;
+        obj->unk0.unk28.unk4.unk0.unk0[1].unk4 = 0x10000;
+        obj->unk0.unk28.unk4.unk0.unk0[0].unk0 = obj->unk0.unk28.unk4.unk0.unk0[2].unk8 = cos2;
+        obj->unk0.unk28.unk4.unk0.unk0[2].unk0 = sin2;
+        obj->unk0.unk28.unk4.unk0.unk0[0].unk8 = -sin2;
+    }
+    if (obj->unk0.unk28.unk0->unk10 != NULL) {
+        func_80044988(obj->unk0.unk28.unk0->unk10, &obj->unkA0, 1, 0);
+    }
+    func_80010750(&obj->unk0.unk28.unk4);
+    func_80010234(&obj->unk0.unk28.unk0->unk34->unk8[obj->unk0.unk28.unk48].unk0, &obj->unk0.unk28.unk34, 1);
+    obj->unkB4 = NULL;
+    return 0;
+}
+
+s32 func_8002DEA8(s32 msg, UnkStruct_8002DEA8 *obj, uintptr_t arg2, s32 arg3) {
+    u8 yes;
+
+    switch (msg) {
+        case 1:
+            return sizeof(UnkStruct_8002DEA8);
+        case 2:
+            return func_8002DC94(obj, (UnkStruct_8004D444 *) arg2, arg3);
+        case 0xA:
+            yes = (uintptr_t) obj->unkB4 != arg2;
+            if (obj->unkB4 != NULL && &obj->unkB4->unk100->unk0 == (UnkStruct_8002AD58 *) arg2) {
+                yes = 0;
+            }
+            return yes;
+        case 9:
+            if (obj->unkB4 != NULL) {
+                return 0;
+            }
+            break;
+        case 0xB:
+        case 0xE:
+            if (obj->unkB4 != NULL) {
+                func_8002D664(msg, obj->unkB4, arg2, arg3);
+                return 0;
+            }
+            break;
+        case 6:
+            if (obj->unk0.unk28.unk0->unk10 != NULL) {
+                func_80044B34(&obj->unk0, &obj->unkA0, arg2, 0);
+                func_800175F8(&obj->unk0.unk28, obj->unkA0.unkC);
+            }
+            return 0;
+    }
+    return func_8002AD58(msg, &obj->unk0, arg2, arg3);
+}
 
 INCLUDE_ASM("asm/nonmatchings/1ADB4", func_8002DFC4);
 

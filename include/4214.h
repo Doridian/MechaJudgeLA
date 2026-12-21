@@ -237,7 +237,10 @@ typedef struct UnkStruct_8009FA94 {
     s32 unk84[2]; /* one per player: their sum below 4, the first number blinks */
     u8 unk8C[0xC];
     s32 unk98; /* (48F14's func_80059BFC: the demo's unk1) */
-    u8 unk9C[0x48];
+    u8 unk9C[0x44];
+    s32 unkE0; /* what the player did last: 6 and 7, it took and destroyed an
+                  actor of kind 0x24's; 8, another did (1ADB4's func_8002D1A0,
+                  func_8002D664) */
     s32 *unkE4[4]; /* counts elsewhere (5A31C's func_80069B1C) */
 } UnkStruct_8009FA94;
 SIZE_CHECK(UnkStruct_8009FA94, 0xF4); /* (the part known) */
