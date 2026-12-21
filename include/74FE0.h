@@ -200,7 +200,7 @@ void func_80086134(void);
 void func_80086164(void);
 /* A picture, decoded and loaded at (x, y); `deep` in 15-bit colour,
    dithered. */
-void func_800861E4(UnkStruct_800861E4 *picture, u8 dither, s32 x, s32 y);
+s32 func_800861E4(UnkStruct_800861E4 *picture, u8 dither, s32 x, s32 y);
 
 s32 func_800867B0(u32 pos);
 void func_8008684C(u8 *blocks, s32 pos, s32 channel);
@@ -256,7 +256,7 @@ char *func_80089914(u16 id);
 void func_800899A4(UnkStruct_80019C38 *entry);
 void func_80089A40(u16 *values);
 s32 func_80089A88(UnkStruct_8009F51C *codes, UnkStruct_8009F520 *codes2, u16 *values);
-s32 func_80089BBC(u32 *data, u32 *codes);
+s32 func_80089BBC(u16 *in, u16 *out);
 /* Plays a movie at (x, y); the size isn't used (670C4 gives it). */
 void func_80089D44(char *name, s32 flags, s32 x, s32 y, s32 w, s32 h);
 

@@ -94,10 +94,8 @@ u16 func_80083764(s32 z, s32 x, s32 z0, s32 z1, s32 x0, s32 x1);
 void func_80083834(s32 before, u8 one);
 s32 func_80083A10(UnkStruct_80083A10 *record, UnkStruct_8003CDAC *mesh, s32 time, UnkStruct_8009AA38 *m);
 void func_80084110(UnkStruct_80019C38 *entry);
-void func_800841C4(s32 id, s32 what, s32 arg);
-void func_80084398(s32 z, s32 x, UnkStruct_8004A924 *masks);
-
-/* (5A31C's func_80069D68, 0x3E: message `msg` to what `key` names.) */
+/* Message `msg` to each model `key` names (5A31C's func_80069D68, 0x3E). */
 void func_800841C4(s32 key, s32 msg, s32 arg);
+void func_80084398(s32 z, s32 x, UnkStruct_8004A924 *masks);
 
 #endif /* OBJ_73BA8_H */

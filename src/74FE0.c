@@ -8,6 +8,7 @@
 #include "psyq/libsnd.h"
 #include "74FE0.h"
 #include "356F8.h"
+#include "3803C.h"
 #include "4214.h"
 #include "A16C.h"
 #include "A874.h"
@@ -20,6 +21,17 @@
 /* Big-endian numbers. */
 #define SWAP16(x) (((x) >> 8) | (((x) & 0xFF) << 8))
 #define SWAP32(x) (((x) >> 24) | (((x) >> 8) & 0xFF00) | (((x) & 0xFF00) << 8) | ((x) << 24))
+
+/* The screen's lines, and the first shown on a PAL television. */
+#if VERSION_US
+#define VIDEO_MODE 0 /* MODE_NTSC */
+#define SCREEN_H 240
+#define SCREEN_TOP 0
+#else
+#define VIDEO_MODE 1 /* MODE_PAL */
+#define SCREEN_H 256
+#define SCREEN_TOP 22
+#endif
 
 #define TAG_MDEC       0x4D444543 /* "MDEC" */
 #define TAG_MDC2       0x4D444332 /* "MDC2" */
@@ -84,7 +96,7 @@ extern u16 D_8009C360[256];
 extern u16 D_8009C560[224];
 
 extern UnkStruct_8009F970 *D_8009FA48; /* the small movies' reader (670C4's) */
-s32 D_8009F9C4; /* 1: func_800861E4 allocates its buffers itself */
+extern s32 D_8009F9C4; /* 1: func_800861E4 allocates its buffers itself */
 u8 *D_8009F9D8; /* 15-bit colours' components by the 8-bit ones: D_800A3A58 in the scratchpad */
 u8 *D_8009FABC; /* the dither's thresholds, 16 by 16: D_800A3958 there */
 
@@ -267,7 +279,7 @@ void func_80085228(UnkStruct_800879DC *chunk, s32 x, s32 y) {
         D_8009F4BC->unk10 = 0;
         D_8009F4BC->unk0[1].w = D_8009F4BC->unk0[0].w = w * D_8009F4C8 >> 1;
         if (tag == TAG_MDEC) {
-            func_80089BBC(data, D_8009F4BC->unk28[D_8009F4BC->unk30]);
+            func_80089BBC((u16 *) data, (u16 *) D_8009F4BC->unk28[D_8009F4BC->unk30]);
         }
         D_8009F4BC->unk11C = 0;
     } else {
@@ -275,7 +287,7 @@ void func_80085228(UnkStruct_800879DC *chunk, s32 x, s32 y) {
         DecDCTin(D_8009F4BC->unk28[1 - D_8009F4BC->unk30], D_8009F4C0);
         DecDCTout(D_8009F4BC->unk24, D_8009F4BC->unk1C.w * D_8009F4BC->unk1C.h / 2);
         if (tag == TAG_MDEC) {
-            func_80089BBC(data, D_8009F4BC->unk28[D_8009F4BC->unk30]);
+            func_80089BBC((u16 *) data, (u16 *) D_8009F4BC->unk28[D_8009F4BC->unk30]);
         }
         DecDCToutSync(0);
         for (i = 0; D_8009F4BC->unk11C == 0 && i <= 200000; i++) {
@@ -320,7 +332,7 @@ void func_80085630(UnkStruct_800879DC *chunk, s32 x, s32 y) {
     }
     if (D_8009F4BC->unk118 == 0) {
         if (tag == TAG_MDEC) {
-            func_80089BBC(data, D_8009F4BC->unk28[D_8009F4BC->unk30]);
+            func_80089BBC((u16 *) data, (u16 *) D_8009F4BC->unk28[D_8009F4BC->unk30]);
         }
         D_8009F4BC->unk11C = 0;
     } else {
@@ -328,7 +340,7 @@ void func_80085630(UnkStruct_800879DC *chunk, s32 x, s32 y) {
         DecDCTin(D_8009F4BC->unk28[1 - D_8009F4BC->unk30], D_8009F4C0);
         DecDCTout(pixels, (h * (D_8009F4C8 << 3) >> 1) * (w >> 4));
         if (tag == TAG_MDEC) {
-            func_80089BBC(data, D_8009F4BC->unk28[D_8009F4BC->unk30]);
+            func_80089BBC((u16 *) data, (u16 *) D_8009F4BC->unk28[D_8009F4BC->unk30]);
         }
         DecDCToutSync(0);
         for (i = 0; i < w; i += 16) {
@@ -433,13 +445,13 @@ void func_80085AC4(u8 clear, u8 show) {
         rect.x = 0;
         rect.y = 0;
         rect.w = (u32) (D_8009F4C8 * 320) >> 1;
-        rect.h = 240;
+        rect.h = SCREEN_H;
         ClearImage(&rect, 0, 0, 0);
         DrawSync(0);
         rect.x = 0;
         rect.y = 0x100;
         rect.w = (u32) (D_8009F4C8 * 320) >> 1;
-        rect.h = 240;
+        rect.h = SCREEN_H;
         ClearImage(&rect, 0, 0, 0);
         DrawSync(0);
     }
@@ -452,15 +464,37 @@ void func_80085AC4(u8 clear, u8 show) {
     DecDCTReset(0);
 }
 
+#if !VERSION_US
+/* SetDefDispEnv for PAL. */
+#define SET_DISPENV(env, top) \
+    (env)->disp.x = 0; \
+    (env)->disp.y = (top); \
+    (env)->disp.w = 320; \
+    (env)->disp.h = SCREEN_H; \
+    (env)->screen.x = 0; \
+    (env)->screen.y = SCREEN_TOP; \
+    (env)->screen.w = 0; \
+    (env)->screen.h = SCREEN_H; \
+    (env)->pad0 = 0; \
+    (env)->pad1 = 0
+#endif
+
 s32 func_80085C4C(UnkStruct_8009F4BC *movie, u32 *codes0, u32 *codes1, u32 *pixels, s32 slices, s32 clear, s32 show) {
     if (movie != NULL && codes0 != NULL && codes1 != NULL && pixels != NULL) {
         func_8001E4C0(movie, 0, sizeof(UnkStruct_8009F4BC));
         D_8009F4BC = movie;
         func_80085AC4(clear, 0);
+#if VERSION_US
         SetDefDrawEnv(&D_8009F4BC->unk34[0], 0, 0, 320, 240);
         SetDefDispEnv(&D_8009F4BC->unkEC[0], 0, 0, 320, 240);
         SetDefDrawEnv(&D_8009F4BC->unk34[1], 0, 0x100, 320, 240);
         SetDefDispEnv(&D_8009F4BC->unkEC[1], 0, 0x100, 320, 240);
+#else
+        SetDefDrawEnv(&D_8009F4BC->unk34[0], 0, 0, 320, SCREEN_H);
+        SetDefDrawEnv(&D_8009F4BC->unk34[1], 0, 0x100, 320, SCREEN_H);
+        SET_DISPENV(&D_8009F4BC->unkEC[0], 0);
+        SET_DISPENV(&D_8009F4BC->unkEC[1], 0x100);
+#endif
         if (D_8009F4C0 == 1 && D_8009F4C4 == 0) {
             D_8009F4BC->unkEC[0].isrgb24 = 1;
             D_8009F4BC->unkEC[1].isrgb24 = 1;
@@ -471,8 +505,8 @@ s32 func_80085C4C(UnkStruct_8009F4BC *movie, u32 *codes0, u32 *codes1, u32 *pixe
         D_8009F4BC->unkEC[0].isinter = 0;
         D_8009F4BC->unkEC[1].isinter = 0;
         D_8009F4BC->unk114 = 0;
-        D_8009F4BC->unkEC[0].screen.y = 0;
-        D_8009F4BC->unkEC[1].screen.y = 0;
+        D_8009F4BC->unkEC[0].screen.y = SCREEN_TOP;
+        D_8009F4BC->unkEC[1].screen.y = SCREEN_TOP;
         if (show != 0) {
             VSync(0);
             PutDrawEnv(&D_8009F4BC->unk34[1 - D_8009F4BC->unk114]);
@@ -578,7 +612,128 @@ void func_80086164(void) {
     D_8009F954 = NULL;
 }
 
+#ifdef NON_MATCHING
+/* 53 differing words (us 53, eu 53, de 53): the registers of codes and codes2, done and y, the slice's size, the wait's */
+/* Decodes a picture and loads it at (x, y); 0 if it can't. */
+s32 func_800861E4(UnkStruct_800861E4 *picture, u8 dither, s32 x, s32 y) {
+    UnkStruct_8009F51C *codes;
+    UnkStruct_8009F520 *codes2 = NULL;
+    s32 done = 0;
+    u32 i;
+    u32 left;
+    u32 w;
+    u32 h;
+
+    DecDCTinSync(0);
+    DecDCToutSync(0);
+    DecDCTReset(0);
+    if (dither) {
+        func_800859D8(1);
+    } else {
+        func_800859D8(0);
+    }
+    if (D_8009F9C4 != 0) {
+        codes = func_80017EBC(sizeof(UnkStruct_8009F51C), 2);
+        if (codes == NULL) {
+            goto end;
+        }
+        codes2 = func_80017EBC(sizeof(UnkStruct_8009F520), 2);
+        if (codes2 == NULL) {
+            goto end;
+        }
+        func_80089A88(codes, codes2, NULL);
+    } else {
+        codes = D_8009F948;
+        codes2 = D_8009F94C;
+    }
+    D_8009F4BC = func_80017EBC(sizeof(UnkStruct_8009F4BC), D_8009F9C4 != 0 ? 2 : 3);
+    if (D_8009F4BC == NULL) {
+        goto end;
+    }
+    func_8001E4C0(D_8009F4BC, 0, sizeof(UnkStruct_8009F4BC));
+    SwEnterCriticalSection();
+    D_8009F4BC->unk12C = 1;
+    D_8009F4BC->unk120 = DecDCToutCallback(func_80085074);
+    D_8009F4BC->unk124 = DecDCTinCallback(NULL);
+    D_8009F4BC->unk128 = DrawSyncCallback(NULL);
+    if (D_8009F4C0 == 1) {
+        D_8009F250 = 1;
+    }
+    SwExitCriticalSection();
+    if (D_8009F9C4 != 0) {
+        D_8009F4BC->unk28[0] = func_80017EBC(0x10000, 2);
+        if (D_8009F4BC->unk28[0] == NULL) {
+            goto end;
+        }
+        D_8009F4BC->unk24 = func_80017EBC(0x3000, 2);
+        if (D_8009F4BC->unk24 == NULL) {
+            goto end;
+        }
+        if (dither) {
+            func_80085F1C();
+            *(UnkStruct_800A3958 *) SCRATCHPAD = D_800A3958;
+            D_8009FABC = (u8 *) SCRATCHPAD;
+            *(UnkStruct_800A3A58 *) ((u8 *) SCRATCHPAD + sizeof(UnkStruct_800A3958)) = D_800A3A58;
+            D_8009F9D8 = (u8 *) SCRATCHPAD + sizeof(UnkStruct_800A3958);
+        }
+    } else {
+        D_8009F4BC->unk28[0] = D_8009F954;
+        D_8009F4BC->unk24 = D_8009F950;
+    }
+left = x * D_8009F4C8; w = picture->unk0 * D_8009F4C8;D_8009F4BC->unk0[0].h = h = picture->unk2;D_8009F4BC->unk0[0].y = y;D_8009F4BC->unk0[0].w = w >> 1; left >>= 1;D_8009F4BC->unk1C.x = D_8009F4BC->unk0[0].x = left;D_8009F4BC->unk1C.y = y;D_8009F4BC->unk1C.w = D_8009F4C8 * 8;D_8009F4BC->unk1C.h = h;    D_8009F4BC->unk10 = 0;
+    D_8009F4BC->unk11C = 0;
+    func_80089BBC((u16 *) picture->unk4, (u16 *) D_8009F4BC->unk28[D_8009F4BC->unk30]);
+    DecDCTin(D_8009F4BC->unk28[D_8009F4BC->unk30], D_8009F4C0);
+    DecDCTout(D_8009F4BC->unk24, D_8009F4BC->unk1C.w * D_8009F4BC->unk1C.h / 2);
+    DecDCToutSync(0);
+    i = 0;
+    while (D_8009F4BC->unk11C == 0 && i <= 200000) {
+        i++;
+    }
+    if (i != 200000) {
+        done = 1;
+    }
+
+end:
+    DecDCTinSync(0);
+    DecDCToutSync(0);
+    SwEnterCriticalSection();
+    if (D_8009F4C0 == 1) {
+        D_8009F250 = 0;
+    }
+    if (D_8009F4BC != NULL) {
+        DecDCToutCallback(D_8009F4BC->unk120);
+        DecDCTinCallback(D_8009F4BC->unk124);
+        DrawSyncCallback(D_8009F4BC->unk128);
+    }
+    SwExitCriticalSection();
+    DecDCTReset(1);
+    if (D_8009F9C4 != 0) {
+        if (codes != NULL) {
+            func_800181D4(codes);
+        }
+        if (codes2 != NULL) {
+            func_800181D4(codes2);
+        }
+        if (D_8009F4BC != NULL) {
+            if (D_8009F4BC->unk28[0] != NULL) {
+                func_800181D4(D_8009F4BC->unk28[0]);
+            }
+            if (D_8009F4BC->unk24 != NULL) {
+                func_800181D4(D_8009F4BC->unk24);
+            }
+            func_800181D4(D_8009F4BC);
+            D_8009F4BC = NULL;
+        }
+    } else if (D_8009F4BC != NULL) {
+        func_800181D4(D_8009F4BC);
+        D_8009F4BC = NULL;
+    }
+    return done;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/74FE0", func_800861E4);
+#endif
 
 /* A position in the sound as a time, 256 to a vertical blank. */
 s32 func_800867B0(u32 pos) {
@@ -1183,7 +1338,7 @@ u8 func_80087EA0(s32 flags) {
     D_8009F968 = !(flags & 1) ? 200 : 39;
     if (clear) {
         SetDispMask(0);
-        SetVideoMode(0);
+        SetVideoMode(VIDEO_MODE);
     }
     CD_initvol();
     if (flags & 1) {
@@ -1352,7 +1507,7 @@ u8 func_80088120(char *name, s32 x, s32 y) {
     func_80085AC4(0, 1);
     if (func_80089700(D_8009F4EC, func_80086F30, &file, 1, 0x800) != 0) {
         if (func_80087824(D_8009F4F0, 0x400000, D_8009F4F4, 0x800000, D_8009F4F8, D_8009F964, 1) != 0) {
-            func_80086F08(0);
+            func_80086F08(VIDEO_MODE);
             finished = func_800879DC(x, y, D_8009F968 * D_8009F960);
             for (i = 3; func_80086FA8() != 0 && i > 0; i--) {
                 VSync(0);
@@ -1949,9 +2104,22 @@ char *func_80089914(u16 id) {
 /* The loader of the chunks tagged 0x43747273 ("Ctrs"): the texts. */
 void func_800899A4(UnkStruct_80019C38 *entry) {
     s32 failed;
+#if VERSION_EU
+    s32 language; /* 1 English, 3 French (de's is 2) */
+#endif
 
     failed = 0;
+#if VERSION_EU
+    language = 3;
+    if (D_800A0188_eu == 4) {
+        language = 1;
+    }
+    if (entry->unk1C != language) {
+#elif VERSION_DE
+    if (entry->unk1C != 2) {
+#else
     if (entry->unk1C != 1) {
+#endif
         func_800181D4(entry);
         return;
     }
@@ -2030,7 +2198,86 @@ s32 func_80089A88(UnkStruct_8009F51C *codes, UnkStruct_8009F520 *codes2, u16 *va
     return 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/74FE0", func_80089BBC);
+/* Drops n bits: `count` of a halfword's have been used. */
+#define SKIP_BITS(n, next) \
+    bits <<= (n); \
+    count += (n); \
+    if (count & 16) { \
+        count &= 15; \
+        next = *in++; \
+        next <<= count; \
+        bits |= next; \
+    } else { \
+        count &= 15; \
+    }
+
+/* A picture's coded data to the MDEC's run-level codes. */
+s32 func_80089BBC(u16 *in, u16 *out) {
+    s32 count = 0;
+    u8 *lengths = D_8009F51C->unk0;
+    u8 *lengths2 = D_8009F520->unk0;
+    u16 *runs = D_8009F51C->unk2000;
+    u16 *runs2 = D_8009F520->unk200;
+    u32 scale;
+    u32 bits;
+    u32 value;
+    u32 run;
+    u8 *length;
+
+    *out++ = in[0];
+    *out++ = in[1];
+    scale = in[2] << 10;
+    bits = in[4] << 16 | in[5];
+    in += 6;
+
+block:
+    value = bits >> 22;
+    if (value == 0x1FF) {
+        goto end;
+    }
+    SKIP_BITS(10, run)
+    value |= scale;
+    *out++ = value;
+
+next:
+    value = bits >> 19;
+    if (value < 0x20) {
+        SKIP_BITS(8, value)
+        value = bits >> 23;
+        length = &lengths2[value];
+        /* fake: the entry's address in `run`, which the original's register has */
+        run = (u32) &runs2[value];
+        run = *(u16 *) run;
+    } else {
+        length = &lengths[value];
+        run = (u32) &runs[value];
+        run = *(u16 *) run;
+    }
+    SKIP_BITS(*length, value)
+    if (run == 0x7C1F) {
+        goto escape;
+    }
+    *out++ = run;
+    if (run != 0xFE00) {
+        goto next;
+    }
+    goto block;
+
+escape:
+    value = bits >> 16;
+    *out++ = value;
+    value = *in++;
+    bits <<= 16;
+    value <<= count;
+    bits |= value;
+    goto next;
+
+end:
+    for (bits = 64; bits != 0; bits--) {
+        *out++ = 0xFE00;
+    }
+    return 0;
+}
 
 void func_80089D44(char *name, s32 flags, s32 x, s32 y, s32 w, s32 h) {
     u8 opened;
@@ -2042,6 +2289,11 @@ void func_80089D44(char *name, s32 flags, s32 x, s32 y, s32 w, s32 h) {
         }
         opened = 1;
     }
+#if !VERSION_US
+    if (!(flags & 0x20)) {
+        y += 8;
+    }
+#endif
     func_80088120(name, x, y);
     if (opened) {
         func_80087D48();
