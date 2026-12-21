@@ -240,7 +240,7 @@ typedef struct UnkStruct_8005D3FC {
     s16 unk4E;
     u16 unk50;
     u16 unk52; /* flags: 1, it is on; 4 */
-    s32 unk54; /* which of the player's (UnkStruct_800471C4's unk84, unk8A) */
+    s32 unk54; /* which of the player's (UnkStruct_800471C4's unk84) */
     UnkStruct_8005CEA8 unk58[12];
     u8 unk1A8[3]; /* its colour */
     u8 unk1AB[3]; /* its colour while unk1AE counts down */
@@ -278,7 +278,7 @@ typedef struct UnkStruct_80060838 {
     u8 unk4[2];
     s16 unk6;
     s16 unk8; /* x 0x1000 / 218 */
-    s16 unkA; /* x 0x1000 / 218; a shield's unk10 (func_8005D690) */
+    s16 unkA; /* x 0x1000 / 218 */
     UnkStruct_800607B8 unkC;
 } UnkStruct_80060838;
 SIZE_CHECK(UnkStruct_80060838, 0x20);
@@ -432,7 +432,10 @@ void func_8005CEA8(UnkStruct_8005CEA8 *spark);
 u8 func_8005CED4(UnkStruct_8005D3FC *shield, UnkStruct_80044610 *out, UnkStruct_8002AD58 *actor);
 void func_8005D060(UnkStruct_8005D3FC *shield, UnkStruct_8005CEA8 *spark);
 UnkStruct_8005D3FC *func_8005D3FC(UnkStruct_8002AD58 *actor, s32 which);
-u8 func_8005D690(UnkStruct_8002AD58 *actor, UnkStruct_800607B8 *def, UnkStruct_80060838 *arg2);
+struct UnkStruct_8006A898;
+/* A shield for actor; weapon: a player's (5A31C.h; its func_8006ACB0's), or
+   NULL. */
+u8 func_8005D690(UnkStruct_8002AD58 *actor, UnkStruct_800607B8 *def, struct UnkStruct_8006A898 *weapon);
 /* 1 while the shield stays */
 u8 func_8005D8F4(UnkStruct_8005D3FC *shield, s32 dt);
 void func_8005DFF0(UnkStruct_8005D3FC *shield);
@@ -447,7 +450,7 @@ void func_8005E624(s32 speed, UnkStruct_80044610 *out, UnkStruct_80044610 *from,
 UnkStruct_8002AD58 *func_8005E47C(UnkStruct_800607B8 *def, UnkStruct_80019CA0 *chunks, UnkStruct_80044610 *pos,
                    UnkStruct_80044610 *dir, UnkStruct_8002AD58 *owner, UnkStruct_8002AD58 *target, s32 flags,
                    u8 arg7, u8 arg8, s16 arg9, u8 arg10, s32 arg11);
-UnkStruct_8002AD58 *func_8005E9E4(u8 arg0, UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
+UnkStruct_8002AD58 *func_8005E9E4(s32 kind, UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
                    UnkStruct_8002AD58 *owner, UnkStruct_8002AD58 *target, UnkStruct_80044610 *to, s32 flags, s32 arg8);
 UnkStruct_8002AD58 *func_8005EB74(UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
                    UnkStruct_8002AD58 *owner, UnkStruct_8002AD58 *target, UnkStruct_80044610 *to, s32 flags);

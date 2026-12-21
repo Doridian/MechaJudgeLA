@@ -50,12 +50,20 @@ typedef struct UnkStruct_800471C4 {
        given) */
     UnkStruct_8005A0C4 unk54[1];
     s32 unk68; /* unk6C's unk8: another, it has gone (5A31C's func_8006C3E0) */
-    UnkStruct_8002AD58 *unk6C; /* an actor: the player's target, or NULL */
-    u8 unk70[8];
-    s32 unk78[3]; /* (func_8006C3E0 counts them down) */
-    s16 unk84[3]; /* (48F14's func_8005D8F4 counts them down) */
-    s16 unk8A[3]; /* above 0: 48F14's shield is the stronger kind (func_8005D3FC) */
-    u8 unk90[0x14];
+    UnkStruct_8002AD58 *unk6C; /* an actor it aims at (5A31C's func_8006C34C) */
+    UnkStruct_8002AD58 *unk70; /* one func_8006C34C passes over */
+    u8 unk74[4];
+    s32 unk78[3]; /* the weapons': time until each fires again (5A31C's func_8006BA50, func_8006C3E0) */
+    /* what each has left, then of the stronger kind (48F14's
+       func_8005D8F4 counts them down; above 0, 48F14's shield is the
+       stronger kind: func_8005D3FC) */
+    s16 unk84[6];
+    u8 unk90[3]; /* the weapons: entries of 5A31C's D_800A3340, by their unk0 */
+    u8 unk93[3]; /* how many shots until each waits longer (func_8006BA50) */
+    u8 unk96[2];
+    UnkStruct_8002AD58 *unk98; /* what the third weapon fired last, to set off (func_8006BA50) */
+    s32 unk9C; /* its unk8 */
+    u8 unkA0[4];
     u8 unkA4; /* the index of the name func_80047F30 shows (3803C's D_8009F348) */
     u8 unkA5;
     u8 unkA6[2];
@@ -75,7 +83,8 @@ typedef struct UnkStruct_800471C4 {
     u8 unkD4[0xA];
     u8 unkDE; /* not 0: 48F14's func_80058D78 does less, and clears it */
     u8 unkDF; /* func_800579D4 clears it */
-    u8 unkE0[0x98];
+    u8 unkE0[0x94];
+    s16 unk174[2]; /* 0x84 when the second weapon fires (5A31C's func_8006ACB0) */
     /* two models of its own: their points (41EA0's func_80052D7C) */
     UnkStruct_8003CF6C unk178[2];
     UnkStruct_8003CF6C unk210; /* another, drawn with them (48F14's func_800597C0) */
@@ -85,7 +94,7 @@ typedef struct UnkStruct_800471C4 {
     u8 unk2A8[0x34];
     struct UnkStruct_80013F08 *unk2DC; /* a point and a size per frame (func_800518A8) */
     u8 unk2E0[0x1C];
-    s8 unk2FC; /* which of unk178 fires (48F14's func_800596C4), or negative */
+    s8 unk2FC; /* which of unk178 fires (0 or 1: 48F14's func_800596C4, 5A31C's func_8006B23C), or negative */
     u8 unk2FD; /* as unkAD */
     s16 unk2FE; /* counted down, from 3000 (41EA0's func_80056994) */
     /* an actor of 30BD0's (UnkStruct_800426A8): func_800423F0 sets it,
@@ -127,7 +136,7 @@ typedef struct UnkStruct_80047088 {
        func_80041B6C) in each player's; func_800579D4 clears it */
     UnkStruct_8002AD58 *unkC4;
     u8 unkC8[0x14];
-    struct UnkStruct_80052D7C *unkDC; /* its other actor (41EA0.h; handler 48F14's func_80059ABC) */
+    struct UnkStruct_80052D7C *unkDC; /* its other actor, which its shots are from (41EA0.h; handler 48F14's func_80059ABC; 5A31C's func_8006ACB0) */
     UnkStruct_8003CDAC *unkE0; /* its model (func_8005920C) */
     u8 unkE4[8];
     struct UnkStruct_80019CA0 *unkEC; /* what is left of it (48F14's func_80058C3C: a kind 7 definition's unk24) */

@@ -133,7 +133,7 @@ void func_80058714(UnkStruct_80047088 *obj) {
     func_8006BE90(obj, 1, -1, 0);
     func_8006BE90(obj, 2, -1, 0);
     for (i = 2; i >= 0; i--) {
-        data->unk8A[i] = 0;
+        data->unk84[3 + i] = 0;
     }
     func_80051AF8(obj);
     if (obj->unk0.unk98 != NULL) {
@@ -1992,8 +1992,7 @@ UnkStruct_8005D3FC *func_8005D3FC(UnkStruct_8002AD58 *actor, s32 which) {
         if (D_800A22F0[j] == NULL) {
             D_800A22F0[j] = func_80017EBC(sizeof(UnkStruct_8005D3FC), 2);
             if (actor->unk16 == 1) {
-                s16 *count = ((UnkStruct_80047088 *) actor)->unkAC->unk8A;
-            if (count[which] > 0) {
+                if (((UnkStruct_80047088 *) actor)->unkAC->unk84[3 + which] > 0) {
                     D_800A22F0[j]->unk0 = func_8006C84C(0x100, 9);
                     D_800A22F0[j]->unk1AB[0] = 0x7F;
                     D_800A22F0[j]->unk1AB[1] = 0x60;
@@ -2039,7 +2038,7 @@ UnkStruct_8005D3FC *func_8005D3FC(UnkStruct_8002AD58 *actor, s32 which) {
     return NULL;
 }
 
-u8 func_8005D690(UnkStruct_8002AD58 *actor, UnkStruct_800607B8 *def, UnkStruct_80060838 *arg2) {
+u8 func_8005D690(UnkStruct_8002AD58 *actor, UnkStruct_800607B8 *def, UnkStruct_8006A898 *weapon) {
     u8 ret;
     UnkStruct_8005D3FC *shield;
     s32 i;
@@ -2064,9 +2063,8 @@ u8 func_8005D690(UnkStruct_8002AD58 *actor, UnkStruct_800607B8 *def, UnkStruct_8
         }
         shield->unk50 = def->unk0;
     }
-    if (actor->unk16 == 1 && arg2 != NULL) {
+    if (actor->unk16 == 1 && weapon != NULL) {
         UnkStruct_80047088 *player = (UnkStruct_80047088 *) actor;
-        s16 *counts;
 
         if (D_8009FAA4 > shield->unkC) {
             if (shield->unk52 & 1) {
@@ -2077,22 +2075,21 @@ u8 func_8005D690(UnkStruct_8002AD58 *actor, UnkStruct_800607B8 *def, UnkStruct_8
         }
         shield->unkC = D_8009FAA4 + 60;
         if (shield->unk52 & 1) {
-            shield->unk10 = arg2->unkA;
-            counts = player->unkAC->unk8A;
-            if (counts[shield->unk54] > 0) {
+            shield->unk10 = weapon->unkA;
+            if (player->unkAC->unk84[3 + shield->unk54] > 0) {
                 shield->unk52 |= 4;
                 shield->unk0->unk18 &= ~4;
             } else {
                 shield->unk52 &= ~4;
                 shield->unk0->unk18 |= 4;
             }
-            shield->unk4C = arg2->unkC.unk2;
-            shield->unk4E = arg2->unkC.unk4;
+            shield->unk4C = weapon->unkC.unk2;
+            shield->unk4E = weapon->unkC.unk4;
             if (shield->unk4E < shield->unk4C) {
                 shield->unk4E = shield->unk4C * 8 / 5;
             }
             ret = 1;
-            shield->unk50 = arg2->unkC.unk0;
+            shield->unk50 = weapon->unkC.unk0;
         } else {
             ret = 0;
         }
@@ -2113,7 +2110,6 @@ u8 func_8005D8F4(UnkStruct_8005D3FC *shield, s32 dt) {
     s32 twice;
     s32 square;
     s32 dist;
-    s16 *counts;
     s32 i;
     s32 count;
     u8 side;
@@ -2168,10 +2164,9 @@ u8 func_8005D8F4(UnkStruct_8005D3FC *shield, s32 dt) {
         if (shield->unk4->unk16 == 1) {
             if (D_8009FAA4 > shield->unkC && D_8009FAA4 > shield->unk14) {
                 player = (UnkStruct_80047088 *) shield->unk4;
-                counts = player->unkAC->unk8A;
-                count = counts[shield->unk54];
+                count = player->unkAC->unk84[3 + shield->unk54];
                 strong = count > 0;
-                func_8006C488(&player->unk0);
+                func_8006C488(player);
                 if (!strong) {
                     count = player->unkAC->unk84[shield->unk54];
                 }
@@ -2185,8 +2180,7 @@ u8 func_8005D8F4(UnkStruct_8005D3FC *shield, s32 dt) {
                     shield->unk52 &= ~1;
                 }
                 if (strong) {
-                    counts = player->unkAC->unk8A;
-                    counts[shield->unk54] = count;
+                    player->unkAC->unk84[3 + shield->unk54] = count;
                 } else {
                     player->unkAC->unk84[shield->unk54] = count;
                 }
@@ -2462,7 +2456,7 @@ void func_8005E624(s32 speed, UnkStruct_80044610 *out, UnkStruct_80044610 *from,
     out->unk8 = dir[1];
 }
 
-UnkStruct_8002AD58 *func_8005E9E4(u8 arg0, UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
+UnkStruct_8002AD58 *func_8005E9E4(s32 kind, UnkStruct_800607B8 *def, UnkStruct_80019C38 **entry, UnkStruct_80044610 *pos,
                    UnkStruct_8002AD58 *owner, UnkStruct_8002AD58 *target, UnkStruct_80044610 *to, s32 flags, s32 arg8) {
     UnkStruct_8004D444 make;
     UnkStruct_8005EB74 rec;
@@ -2472,7 +2466,7 @@ UnkStruct_8002AD58 *func_8005E9E4(u8 arg0, UnkStruct_800607B8 *def, UnkStruct_80
     make.unk4 = 0;
     make.unk8 = &rec.unk0;
     make.unkC = 0;
-    rec.unk49 = arg0;
+    rec.unk49 = kind;
     rec.unk4A = arg8;
     rec.unk0.unk0.unk1 = owner->unk14 | 0x8000;
     if (owner->unk16 == 0x12) {

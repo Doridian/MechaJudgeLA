@@ -5,6 +5,7 @@
 #include "game/player.h"
 #include "4214.h"
 #include "550BC.h"
+#include "5A31C.h"
 #include "5CCC4.h"
 #include "A874.h"
 #include "text0.h"
