@@ -277,6 +277,10 @@ typedef struct UnkStruct_800600E8 {
 } UnkStruct_800600E8;
 SIZE_CHECK(UnkStruct_800600E8, 0x28);
 
+/* A player's handler (game/player.h), and its companion's (41EA0's
+   func_80057914). */
+s32 func_8005908C(s32 msg, UnkStruct_8002AD58 *actor, uintptr_t arg2, s32 arg3);
+s32 func_80059ABC(s32 msg, UnkStruct_8002AD58 *actor, uintptr_t arg2, s32 arg3);
 UnkStruct_80059BFC *func_80059BA0(char *name);
 /* Loads the demo of `players` players for the mission `name` (a ".mis"
    dropped), number D_8009FA84, into D_8009F7D0. */
