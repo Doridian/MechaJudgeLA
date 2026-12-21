@@ -286,9 +286,6 @@ void func_8004B310(UnkStruct_8004C324 *obj, UnkStruct_80044610 *at, UnkStruct_80
 /* Takes an object's model apart: its faces, or as many at random as it may
    have (unk7D; 200 pieces at most, half when two play), pieces of their
    own.  0 when there are none. */
-#ifdef NON_MATCHING
-/* 32 differing words (us 32, eu 32, de 32): count and todo have each
-   other's registers (s1, s0). */
 u8 func_8004B5F8(UnkStruct_8004C324 *obj, UnkStruct_8003D680 *hit) {
     SVECTOR mid;
     UnkStruct_80044610 at;
@@ -312,6 +309,7 @@ u8 func_8004B5F8(UnkStruct_8004C324 *obj, UnkStruct_8003D680 *hit) {
     s32 i;
     s32 j;
     s32 todo;
+    s32 rest;
     u32 bit;
     u8 corners;
     s32 radius;
@@ -385,8 +383,9 @@ u8 func_8004B5F8(UnkStruct_8004C324 *obj, UnkStruct_8003D680 *hit) {
         }
         set = taken;
     } else {
-        todo = count - want;
-        while (todo > 0) {
+        rest = count;
+        rest -= want;
+        while (rest > 0) {
             i = left[n / 32];
             bit = 1 << (~n & 0x1F);
             if (i & bit) {
@@ -395,7 +394,7 @@ u8 func_8004B5F8(UnkStruct_8004C324 *obj, UnkStruct_8003D680 *hit) {
                 while (n >= count) {
                     n /= 2;
                 }
-                todo--;
+                rest--;
             } else {
                 n++;
                 if (n >= count) {
@@ -452,8 +451,8 @@ u8 func_8004B5F8(UnkStruct_8004C324 *obj, UnkStruct_8003D680 *hit) {
             func_8001B148(&obj->unk0.unk34, piece->unk0, piece->unk0, 5);
             x = piece->unk0[0].vx;
             mid.vy = piece->unk0[0].vy;
-            mid.vx = x;
             mid.vz = piece->unk0[0].vz;
+            mid.vx = x;
             for (j = 1; j < 4; j++) {
                 mid.vx += piece->unk0[j].vx;
                 mid.vy += piece->unk0[j].vy;
@@ -509,9 +508,6 @@ u8 func_8004B5F8(UnkStruct_8004C324 *obj, UnkStruct_8003D680 *hit) {
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/3B290", func_8004B5F8);
-#endif
 
 /* Moves an object's pieces, dt 256ths of a second on; an eighth of them
    looks for the ground each frame. */
