@@ -389,7 +389,11 @@ s32 func_80049F4C(SVECTOR *v) {
         offset = 0xA00000;
     }
     v[0].vx = (px + offset) >> 15;
+#if VERSION_US
     v[0].vy = (0x780000 - py) >> 15;
+#else
+    v[0].vy = (0x800000 - py) >> 15;
+#endif
     x = v[1].vx;
     y = v[1].vy;
     x <<= 13;
