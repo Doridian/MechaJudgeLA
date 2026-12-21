@@ -36,7 +36,13 @@ SIZE_CHECK(UnkStruct_80083A10, 0x24);
 
 /* A still model, in the list of a cell of D_8009F938's grid. */
 typedef struct UnkStruct_8008363C {
-    UnkStruct_8003CF6C unk0; /* (its unk4B, signed: its sound's slot of D_8009F930, -1 for none) */
+    union {
+        UnkStruct_8003CF6C unk0; /* (its unk4B, signed: its sound's slot of D_8009F930, -1 for none) */
+        struct {
+            UnkStruct_8003CDAC *unk0;
+            s32 unk4[3][3]; /* its matrix's words (func_80083A10 scales them) */
+        } unk1;
+    } unk0;
     /* flags: 1 and 2 (the model's unk4A's 8 and 4), 4 (its frames there
        and back), 8 (it stands), 0x10 (not drawn), 0x20 (its frame flickers
        between 0 and 1), 0x40 (it has a sound: unk57), 0x80 (it stays) */
