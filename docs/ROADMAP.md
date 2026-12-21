@@ -188,9 +188,10 @@ Future-Cop-MIT readers (docs/RESEARCH.md) are prior art for the formats.
 `port/` is a second build over the same `src/`, selected with
 `TARGET_PC`, while the PlayStation build stays matching. The architecture
 is FutureTankSR's (its docs/PORT.md), and whatever of its `port/` is
-game-agnostic is copied with attribution in NOTICES.md:
+game-agnostic is copied with attribution in NOTICES.md. docs/PORT.md has
+how it is built, the rules for `src/`, and how far it runs:
 
-- [ ] One CMake build: the game's C compiled by the host's compiler,
+- [x] One CMake build: the game's C compiled by the host's compiler,
       64-bit, under ASan and UBSan; no 2 MB RAM array.
 - [ ] Psy-Q's libraries replaced by a platform layer with their APIs:
       libgpu/libgs to a software renderer (the exact reference) and an
