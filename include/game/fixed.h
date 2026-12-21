@@ -84,6 +84,20 @@
     })
 #endif
 
+/* The top bit x has set, 0 for 0 (Lzc: include psyq/libgte.h).  A macro in
+   the original: A874's func_8001A180 matches only with its own variable,
+   0 kept as a block of its own. */
+#define LOG2(x)                                                                     \
+    ({                                                                              \
+        s32 __n = (x);                                                              \
+        if (__n != 0) {                                                             \
+            __n = 31 - Lzc(__n);                                                    \
+        } else {                                                                    \
+            __n = 0;                                                                \
+        }                                                                           \
+        __n;                                                                        \
+    })
+
 /* |x| without a branch. */
 #define ABS_SHIFT(x) ((((x) >> 31) + (x)) ^ ((x) >> 31))
 
