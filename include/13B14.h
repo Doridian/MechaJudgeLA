@@ -74,6 +74,7 @@ u8 func_80024358(UnkStruct_800A7938 *bank, UnkStruct_800AACC8 *voice, s32 arg2, 
 void func_800243C4(UnkStruct_800AACC8 *voice, s32 arg1, s32 arg2, s32 arg3);
 void func_800243F8(UnkStruct_800AACC8 *voice);
 void func_8002441C(void);
+s32 func_8002443C(void);
 struct UnkStruct_80029650 *func_800244A4(void);
 void func_80024630(s32 arg0);
 void func_80024730(s32 volume);

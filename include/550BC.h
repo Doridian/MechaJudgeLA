@@ -4,6 +4,7 @@
 
 #include "common.h"
 #include "game/object.h"
+#include "game/player.h"
 
 /* (3D084's func_8004ED18, for each actor with a model.) */
 void func_80065834(UnkStruct_8002AD58 *actor, s32 arg1, s32 arg2, s32 arg3);
@@ -21,5 +22,10 @@ s32 func_80067684(UnkStruct_80044610 *pos, s32 arg1);
 /* The height of the ground at pos, or of what is there (228E4's
    func_800324E0). */
 s32 func_80069A38(UnkStruct_80044610 *pos);
+
+/* (14FA8's, for each player as it is drawn.) */
+void func_8006680C(UnkStruct_80047088 *actor, UnkStruct_80044610 *pos);
+void func_80066C9C(s32 player, UnkStruct_80047088 *actor);
+void func_80066E98(s32 player, UnkStruct_80047088 *actor);
 
 #endif /* OBJ_550BC_H */

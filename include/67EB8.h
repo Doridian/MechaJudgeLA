@@ -263,8 +263,8 @@ SIZE_CHECK(UnkStruct_8009F92C, 0x948);
 /* What a loading picture is (D_8009B42C). */
 typedef struct UnkStruct_8009B42C {
     char *unk0;                    /* its file */
-    u8 unk4;                       /* 1: in "PA\\", else in "CW\\" */
-    u8 unk5;
+    s8 unk4;                       /* 1: in "PA\\", else in "CW\\" */
+    u8 unk5;                       /* func_800861E4's `dither` */
     u8 unk6[2];
 } UnkStruct_8009B42C;
 SIZE_CHECK(UnkStruct_8009B42C, 8);

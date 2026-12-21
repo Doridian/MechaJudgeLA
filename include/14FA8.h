@@ -3,47 +3,51 @@
 #define OBJ_14FA8_H
 
 #include "common.h"
-#include "12C84.h"
 #include "game/object.h"
+#include "game/player.h"
 
-/* A block of what is read from the disc as it plays (13B14's func_800246A8
-   takes its sound; A874's func_8001B4A8 its pictures): its unk0's unkC is
-   a count func_80029650 takes one from: the part known. */
-typedef struct UnkStruct_80029650 {
-    struct UnkStruct_80029650 *unk0;
-    volatile s32 unk4;
-    u8 unk8[4];
-    s32 unkC;
-    u8 unk10[4];
-    u16 unk14; /* how many blocks (func_8002A398) */
-    u16 unk16; /* which this is, from 0 */
-    u8 unk18[4];
-    u8 unk1C[0x5F80]; /* a sound's: the right channel's half, then the left's */
-} UnkStruct_80029650;
-SIZE_CHECK(UnkStruct_80029650, 0x5F9C); /* (the part known) */
-/* Loads what D_8009F3F0 says, unless D_8009F3E5 is set (670C4's main). */
-void func_80025370(void);
-void func_8002549C(s32 colour);
+extern s32 D_8009F284; /* what func_800197A8 is given as a mission starts */
+
+void func_800247A8(void);
+void func_80024904(char *name);
+void func_800249BC(char *name);
+void func_80024A24(char *name);
+void func_80024D14(char *name);
+u8 func_80024E3C(char *name);
+void func_80024EC8(void);
+void func_80025348(void);
+s32 func_80025370(void);
+void func_8002549C(s32 z);
+void func_80025690(void);
+s32 func_800259D8(void);
+void func_80025B7C(char *name);
 /* The player goes (48F14's func_80058D78): once each, a sound. */
-void func_80025CFC(struct UnkStruct_80047088 *obj);
-/* Plays a mission file's mission (670C4's main; the front end's own, "FE.mis",
-   with frontEnd 1). */
-void func_800287F4(char *name, u8 frontEnd);
-void func_80029650(struct UnkStruct_80029650 *arg0);
-void func_80029720(void);
-s32 func_80029748(s32 *arg0);
-/* (5A31C's func_80069D68: a sound by number.) */
-void func_800298EC(s32 id);
-void func_80029974(s32 id);
-s32 func_80029A60(s32 id, struct UnkStruct_8002AD58 *actor, u8 now);
-u8 func_80029BC0(void);
-void func_8002A16C(u8 arg0);
-void func_8002A23C(UnkStruct_800A0968 *stream);
-void func_8002A26C(void);
-/* Gives back what func_8002A398 returned (13B14's func_800246A8). */
-void func_8002A31C(UnkStruct_80029650 *block, s32 arg1);
-UnkStruct_80029650 *func_8002A398(void);
-void func_8002A544(void);
-u8 func_8002A58C(void);
+void func_80025CFC(UnkStruct_80047088 *actor);
+/* (2B10C's func_8003E984: a flash at `pos`.) */
+void func_80025D6C(UnkStruct_80044610 *pos);
+void func_80025E18(s32 id, s32 volume, s32 player);
+void func_80025F58(void);
+void func_800260B8(UnkStruct_80047088 *actor, s32 player, s32 arg2, s32 w, s32 accept);
+void func_800267C8(UnkStruct_80047088 *actor, s32 player, s32 stopped, s32 arg3);
+void func_80026D1C(void);
+void func_80026D5C(void);
+void func_80026D9C(s32 elapsed);
+void func_80026DDC(UnkStruct_80047088 *actor, s32 player, s32 stopped, s32 arg3);
+void func_80026E1C(s32 player, UnkStruct_80047088 *actor);
+void func_80026E5C(s32 player, UnkStruct_80047088 *actor);
+void func_80026E9C(s32 r, s32 g, s32 b, s32 w);
+void func_80026F68(s32 player, u8 wide);
+void func_8002703C(void);
+void func_800271A4(void);
+void func_80027510(void);
+void func_80027D70(void);
+void func_80027D9C(void);
+void func_80027E68(void);
+void func_80027EBC(void);
+void func_80027EE4(void);
+void func_80027F80(UnkStruct_800471C4 *own, u8 *layout, s32 x, s32 colour);
+void func_80028164(void);
+void func_80028618(char *name);
+s32 func_800287F4(char *name, u8 other);
 
 #endif /* OBJ_14FA8_H */

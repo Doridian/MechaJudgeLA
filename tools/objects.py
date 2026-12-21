@@ -603,10 +603,7 @@ DATA_STARTS = {
 # goes).  --explain lists them.
 HELD = (
     (0x8001B4A8, 0x8001C148),   # A874 | its last two, func_8001C148 and func_8001C214 (or CA7C's first)
-    (0x80027510, 0x8002902C),   # 14FA8, with the next
-    (0x800287F4, 0x80029748),   # 14FA8
 )
-
 
 # Cuts the C shows and nothing above finds: (the last function before, the
 # first after, why), us's addresses.
@@ -614,6 +611,8 @@ CUTS = (
     (0x800210D0, 0x800211FC, "C: func_800210D0, which nothing calls, has its tables in EB18's .data"),
     (0x800223B0, 0x80022484,
      "C: func_80021740 and func_80022B84 are one function twice, a copy each, and .sbss starts again at 8009F630"),
+    (0x8002A58C, 0x8002A598, "C: .sbss starts again at 8009F6F0: 4 bytes unused after 8009F6E8, in every version"),
+    (0x8002A5AC, 0x8002A5B4, "C: .sbss starts again at 8009F6F8: 4 bytes unused after 8009F6F0, in every version"),
 )
 
 

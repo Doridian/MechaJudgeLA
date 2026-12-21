@@ -5,7 +5,7 @@
 #include "EB18.h"
 #include "119FC.h"
 #include "12C84.h"
-#include "14FA8.h"
+#include "190BC.h"
 #include "A16C.h"
 
 s32 D_8009F9BC; /* where func_80023CA4 sends the next */
@@ -15,7 +15,7 @@ static UnkStruct_80019C38 *D_8009F270 = NULL; /* a bank to load: the entry with 
 static UnkStruct_80019C38 *D_8009F274 = NULL; /* and the one with its samples (func_80023930) */
 s32 D_8009F278 = 0;
 s32 D_8009F27C = 0; /* (12C84 uses it too) */
-static UnkStruct_80029650 *D_8009F280 = NULL; /* the stream's data under way (14FA8's func_8002A398) */
+static UnkStruct_80029650 *D_8009F280 = NULL; /* the stream's data under way (190BC's func_8002A398) */
 
 static UnkStruct_80019C38 *D_8009F640[2];
 static s32 D_8009F648;
@@ -650,8 +650,8 @@ UnkStruct_80029650 *func_800246A8(s32 arg0) {
     }
     D_8009F280 = func_8002A398();
     if (D_8009F280 != NULL) {
-        D_8009F280->unk4;
-        data = D_8009F280->unk1C;
+        *(volatile s32 *) &D_8009F280->unk4;
+        data = D_8009F280->unk8.vag.unk14;
     }
     if (data != NULL) {
         func_80022B28(data + 0x2FC0, 0x2FC0, 1, 0);

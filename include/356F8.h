@@ -202,7 +202,7 @@ void func_8004572C(s32 arg0, s32 x, s32 z, s32 arg3, s32 index);
 u8 func_80045768(s32 arg0, s32 index);
 void func_800457B8(s32 arg0, s32 index);
 void func_8004582C(void);
-void func_80045884(s32 *pos, s32 arg1, s32 angle, s32 index);
+void func_80045884(s32 *pos, UnkStruct_80044610 *arg1, s32 angle, s32 index);
 s32 func_800458E8(s32 x, s32 z, UnkStruct_800458E8 *arg2, UnkStruct_80047088 *obj);
 void func_800460D4(UnkStruct_800458E8 *arg0);
 void func_800462D0(void);

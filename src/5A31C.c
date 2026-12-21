@@ -1,7 +1,7 @@
 /* 5A31C (0x80069B1C): the numbers of a mission's texts and what runs them
    (func_80069D68), then the player's three weapons (func_8006A880 on). */
 #include "5A31C.h"
-#include "14FA8.h"
+#include "190BC.h"
 #include "2FD70.h"
 #include "30BD0.h"
 #include "356F8.h"

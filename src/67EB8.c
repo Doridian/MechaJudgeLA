@@ -4,6 +4,7 @@
 #include "13B14.h"
 #include "A16C.h"
 #include "14FA8.h"
+#include "190BC.h"
 #include "356F8.h"
 #include "3803C.h"
 #include "4214.h"
@@ -38,7 +39,7 @@ extern s32 D_8009F9A8; /* 670C4's */
 
 extern char D_800A6FE0[2][9];
 
-s8 D_8009FA98[2];
+u8 D_8009FA98[2];
 
 /* The memory card's file's name: the game's number, and "FCOPLAPD". */
 #if VERSION_US
