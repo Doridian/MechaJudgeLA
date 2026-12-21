@@ -603,9 +603,17 @@ DATA_STARTS = {
 # goes).  --explain lists them.
 HELD = (
     (0x8001B4A8, 0x8001C148),   # A874 | its last two, func_8001C148 and func_8001C214 (or CA7C's first)
-    (0x80022BEC, 0x8002333C),   # 119FC
     (0x80027510, 0x8002902C),   # 14FA8, with the next
     (0x800287F4, 0x80029748),   # 14FA8
+)
+
+
+# Cuts the C shows and nothing above finds: (the last function before, the
+# first after, why), us's addresses.
+CUTS = (
+    (0x800210D0, 0x800211FC, "C: func_800210D0, which nothing calls, has its tables in EB18's .data"),
+    (0x800223B0, 0x80022484,
+     "C: func_80021740 and func_80022B84 are one function twice, a copy each, and .sbss starts again at 8009F630"),
 )
 
 
@@ -650,6 +658,9 @@ def cut_text(ev, lo, hi, located, explain, game=True, hand=()):
                 explain.append(f"  held {f[a]:08X}|..|{f[b]:08X}: {why}")
             continue
         cuts.append((a, b, why))
+    for a, b, why in CUTS if game else ():
+        ks = [k for k in range(lo, hi - 1) if ev.im.v == "us" and (f[k], f[k + 1]) == (a, b)]
+        cuts += [(k, k + 1, why) for k in ks]
     need = [(a - lo, b - lo) for a, b, why in cuts]
     adj = graph(ev, lo, hi, located)
     starts, stats = prune(adj, segment(adj, forbid, need), need)
@@ -675,7 +686,8 @@ def cut_text(ev, lo, hi, located, explain, game=True, hand=()):
             elif any(x == f[k] for x, _ in GP_CUTS):
                 ev_s = why[0]
             elif why:
-                ev_s = f"{'gp' if why[0].startswith('$gp') else 'rdata'}: {why[0]}; {ev_s}"
+                by = "" if why[0].startswith("C: ") else "gp: " if why[0].startswith("$gp") else "rdata: "
+                ev_s = f"{by}{why[0]}; {ev_s}"
         out.append((k, ev_s))
     return out
 

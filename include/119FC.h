@@ -1,12 +1,11 @@
 /* 119FC: what other objects use of it (docs/DECOMPILING.md, "Headers").
    It drives the sound hardware through LIBSPU: banks of instruments
-   uploaded to the SPU (D_800A07A8), a queue of SPU transfers
-   (D_800A8EA8), and a stream (D_800A0968). */
+   uploaded to the SPU (D_800A07A8), and a queue of SPU transfers
+   (D_800A8EA8). */
 #ifndef OBJ_119FC_H
 #define OBJ_119FC_H
 
 #include "common.h"
-#include "356F8.h"
 
 /* A key and its value: the lists func_80021C20 and func_80022484 take as
    their arguments, ended by a key of 0 (func_80021740). */
@@ -104,117 +103,24 @@ typedef struct UnkStruct_800A8EA8 {
 } UnkStruct_800A8EA8;
 SIZE_CHECK(UnkStruct_800A8EA8, 0x18);
 
-/* A channel of the stream, 0x24 bytes (D_800A0968's unk24). */
-typedef struct UnkStruct_800A098C {
-    s32 unk0; /* its voice (func_800220C4), -1 for none */
-    UnkStruct_800AACC8 *unk4; /* 356F8's voice for it */
-    s32 unk8; /* the volume */
-    s32 unkC; /* the side, 0x40 the middle */
-    u8 *unk10; /* the data to send next (func_80022D84), NULL for none */
-    u32 unk14; /* its size */
-    u8 unk18; /* 1: the last (func_80022B28) */
-    u8 unk19[3];
-    u32 unk1C; /* where the last ends in the buffers, -1 at the start */
-    s32 unk20; /* where its buffers are in the SPU's memory */
-} UnkStruct_800A098C;
-SIZE_CHECK(UnkStruct_800A098C, 0x24);
-
-/* D_800A0968: the stream (func_80022484 sets it up), 0x98 bytes. */
-typedef struct UnkStruct_800A0968 {
-    u8 unk0; /* 1 once set up */
-    u8 unk1[3];
-    s32 unk4; /* 1 while it plays */
-    s32 unk8; /* 1 once ready to play (func_80022710) */
-    s32 unkC; /* 1: to stop (func_80022654) */
-    u16 unk10; /* a serial (D_8009F268), 0 when stopped */
-    u8 unk12[2];
-    s32 unk14; /* how many channels (key 10) */
-    s32 unk18; /* the pitch: the rate against 44100 Hz, 0x1000 the same */
-    u32 unk1C; /* the rate (key 1), 44100 by default */
-    u32 unk20; /* the channel to send to next */
-    UnkStruct_800A098C unk24[2];
-    u32 unk6C; /* a buffer's size (key 2), 0x400 by default */
-    u32 unk70; /* how many buffers (key 3), 5 by default */
-    u32 unk74; /* how many buffers are free */
-    u32 unk78; /* where the next is sent, in the buffers */
-    u32 unk7C; /* where the SPU plays, in the buffers (its interrupt's address) */
-    volatile s32 unk80; /* set from the SPU's interrupt */
-    s32 unk84;
-    s32 unk88; /* when it times out (D_8009FA2C), -1 once it has */
-    s32 unk8C; /* how long it waits for, in D_8009FA2C's steps: 3.5 buffers and 10 */
-    s32 unk90;
-    s32 unk94;
-} UnkStruct_800A0968;
-SIZE_CHECK(UnkStruct_800A0968, 0x98);
-
-/* D_800A0A00: 8 of them, 0x10 bytes (func_8002333C). */
-typedef struct UnkStruct_800A0A00 {
-    s8 unk0; /* -1 at the start */
-    s8 unk1; /* -1 at the start */
-    u8 unk2; /* 2: func_80023500 */
-    u8 unk3;
-    s32 unk4;
-    s32 unk8;
-    s32 unkC;
-} UnkStruct_800A0A00;
-SIZE_CHECK(UnkStruct_800A0A00, 0x10);
-
-/* An entry of a UnkStruct_80023528, 6 bytes. */
-typedef struct UnkStruct_80023528_4 {
-    u16 unk0; /* the id func_80023528 looks for */
-    u16 unk2;
-    u16 unk4;
-} UnkStruct_80023528_4;
-SIZE_CHECK(UnkStruct_80023528_4, 0x6);
-
-/* A table of ids (D_8009F640's, two of them). */
-typedef struct UnkStruct_80023528 {
-    u16 unk0;
-    u16 unk2; /* how many entries */
-    UnkStruct_80023528_4 unk4[1]; /* unk2 of them */
-} UnkStruct_80023528;
-SIZE_CHECK(UnkStruct_80023528, 0xA); /* (the part known) */
-
-/* D_800A0A80, 0x20 bytes. */
-typedef struct UnkStruct_800A0A80 {
-    UnkStruct_8004749C unk0; /* its voice (356F8's func_8004749C) */
-    s32 unk8;
-    s32 unkC;
-    s32 unk10; /* a time (D_8009FA2C) */
-    s32 unk14;
-    s32 unk18;
-    s32 unk1C;
-} UnkStruct_800A0A80;
-SIZE_CHECK(UnkStruct_800A0A80, 0x20);
-
+void func_800211FC(void);
+void func_80021250(void);
+void func_8002129C(void);
+void func_800212F8(UnkStruct_800A8EA8 *transfer);
+s32 func_80021740(UnkStruct_80021740 *list, s32 key, s32 *value, s32 *index);
+void func_80021B50(void);
 void func_80021B90(void);
 void func_80021BD0(s32 arg0);
-void func_80023D78(void);
-void func_80023E84(void);
-u8 func_80024170(void);
-UnkStruct_800AACC8 *func_80024188(void);
-u8 func_8002333C(void);
-void func_80023478(void);
-/* A chunk of sounds in memory: eu's main makes the front end's three
-   (func_80077110_eu); its data comes after it. */
-typedef struct UnkStruct_80023930 {
-    void *unk0; /* the data */
-    u8 unk4[0x14];
-    u32 unk18; /* the chunk's tag: "Cshd", "Cvkh", "Cvkb" */
-    s32 unk1C;
-    u32 unk20; /* the data's size */
-    u8 unk24[0xC];
-} UnkStruct_80023930;
-SIZE_CHECK(UnkStruct_80023930, 0x30); /* (the part known) */
-
-u8 func_8002385C(void);
-void func_80023930(UnkStruct_80023930 *chunk);
-void func_80023BF8(void);
-u8 func_80024358(UnkStruct_800A7938 *bank, UnkStruct_800AACC8 *voice, s32 arg2, s32 arg3, s32 arg4);
-void func_800243C4(UnkStruct_800AACC8 *voice, s32 arg1, s32 arg2, s32 arg3);
-void func_800243F8(UnkStruct_800AACC8 *voice);
-void func_8002441C(void);
-void func_80024630(s32 arg0);
-void func_80024730(s32 arg0);
+s32 func_80021C20(s32 first, ...);
+void func_80021C80(void);
+s32 func_80021CB0(UnkStruct_80021CB0 *bank, u8 *data, s32 index, void (*callback)(s32), s32 arg);
+void func_80021DAC(s32 index);
+void func_80021E1C(void);
+s32 func_80021F98(s32 bank, s32 group, s32 inst, s32 arg3, s32 index, UnkStruct_80021F98 *req);
+s32 func_800220C4(s32 arg0, s32 index, UnkStruct_80021F98 *req, u32 addr);
+void func_800221E4(s32 count, s32 *voices);
+void func_80022240(s32 index);
+void func_800222CC(s32 index, UnkStruct_80021F98 *req);
+void func_8002238C(s32 index);
 
 #endif /* OBJ_119FC_H */

@@ -307,14 +307,6 @@ typedef struct UnkStruct_800824CC {
 } UnkStruct_800824CC;
 SIZE_CHECK(UnkStruct_800824CC, 0x32C); /* (the part known) */
 
-/* A part of the memory card's pictures' chunk (func_80082358). */
-typedef struct UnkStruct_80082358_unk0 {
-    u32 unk0;                      /* "PIX4" or "PL16" */
-    s32 unk4;                      /* its size, with this */
-    u8 unk8[1];
-} UnkStruct_80082358_unk0;
-SIZE_CHECK(UnkStruct_80082358_unk0, 0xC); /* (the part known) */
-
 /* A button of a player's (func_800780DC sets their bits). */
 typedef struct UnkStruct_800A3588 {
     s32 unk0;                      /* its bit */
@@ -349,11 +341,11 @@ void func_80083280(s32 x, s32 y, s32 w, s32 h);
 /* The missions in "PA\\": hk, joke, ovmp, slim, conft. */
 extern char *D_8009C1CC[5];
 extern UnkStruct_8009B42C D_8009B42C[23]; /* the loading pictures */
-struct UnkStruct_80023930;
-void func_80082358(struct UnkStruct_80023930 *chunk);
-void func_800824CC(struct UnkStruct_80023930 *chunk);
-void func_800825AC(struct UnkStruct_80023930 *chunk);
-void func_8008263C(struct UnkStruct_80023930 *chunk);
+struct UnkStruct_80019C38;
+void func_80082358(struct UnkStruct_80019C38 *chunk);
+void func_800824CC(struct UnkStruct_80019C38 *chunk);
+void func_800825AC(struct UnkStruct_80019C38 *chunk);
+void func_8008263C(struct UnkStruct_80019C38 *chunk);
 /* The directory a mission's file is in: "PA\", or "CW\" for the five of
    D_8009C1CC. */
 char *func_800833A8(char *name);

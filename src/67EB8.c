@@ -1,7 +1,8 @@
 /* 67EB8 (0x800776B8): the front end's menus, the memory card's screens, and
    the movies between missions. */
 #include "67EB8.h"
-#include "119FC.h"
+#include "13B14.h"
+#include "A16C.h"
 #include "14FA8.h"
 #include "356F8.h"
 #include "3803C.h"
@@ -252,7 +253,7 @@ s8 D_8009F3F0 = 1;
 static s8 D_8009F3F1 = 0;
 static u8 D_8009F3F2 = 0;
 u8 D_8009F3F3 = 1;
-static UnkStruct_80023930 **D_8009F3F4 = NULL;
+static UnkStruct_80019C38 **D_8009F3F4 = NULL;
 static u8 D_8009F3F8[8] = {0, 32, 64, 96, 127, 96, 64, 32}; /* a pulse */
 #if VERSION_EU
 s32 D_800A0204_eu = 0;
@@ -351,7 +352,7 @@ UnkStruct_8009B734 D_8009B734[4] = {
 static s8 D_8009F458[2] = {0, 0};
 static s8 D_8009F45A = 0;
 static UnkStruct_8009F45C *D_8009F45C = NULL;
-static UnkStruct_80023930 *D_8009F460 = NULL;
+static UnkStruct_80019C38 *D_8009F460 = NULL;
 static s32 D_8009F464 = 0;
 static UnkStruct_800A35F8 *D_8009F468 = NULL;
 static u8 D_8009F46C = 1;
@@ -4114,9 +4115,9 @@ void func_800822CC(char *title) {
 }
 
 /* The memory card file's pictures: takes them out of the chunk. */
-void func_80082358(UnkStruct_80023930 *chunk) {
-    UnkStruct_80082358_unk0 *part;
-    UnkStruct_80082358_unk0 *end;
+void func_80082358(UnkStruct_80019C38 *chunk) {
+    UnkStruct_80019CA0 *part;
+    UnkStruct_80019CA0 *end;
     UnkStruct_80082358 *file;
     s32 size;
     s32 pictures;
@@ -4132,12 +4133,12 @@ void func_80082358(UnkStruct_80023930 *chunk) {
         colours = 0;
         pictures = 0;
         part = chunk->unk0;
-        end = (UnkStruct_80082358_unk0 *) ((u8 *) part + chunk->unk20);
+        end = (UnkStruct_80019CA0 *) ((u8 *) part + chunk->unk20);
         while (part < end) {
-            data = part->unk8;
+            data = (u8 *) &part->unk8;
             size = part->unk4 - 8;
             switch (part->unk0) {
-            case 'PIX4':
+            case TAG_PIX4:
                 if (pictures != 3 && size == sizeof(file->unk80[0])) {
                     func_8001E318(file->unk80[pictures], data, sizeof(file->unk80[0]));
                     pictures++;
@@ -4150,7 +4151,7 @@ void func_80082358(UnkStruct_80023930 *chunk) {
                 }
                 break;
             }
-            part = (UnkStruct_80082358_unk0 *) ((u8 *) part + part->unk4);
+            part = (UnkStruct_80019CA0 *) ((u8 *) part + part->unk4);
         }
         if (colours == 1 && pictures == 3) {
             D_8009F92C->unk920 = 1;
@@ -4160,13 +4161,13 @@ void func_80082358(UnkStruct_80023930 *chunk) {
 }
 
 /* The menus' texture pages: puts them in the video memory. */
-void func_800824CC(UnkStruct_80023930 *chunk) {
+void func_800824CC(UnkStruct_80019C38 *chunk) {
     UnkStruct_800824CC *pages;
     u8 *pixels;
     s32 size;
     s32 i;
 
-    pages = chunk->unk0;
+    pages = (UnkStruct_800824CC *) chunk->unk0;
     if (pages->unk0 == 2 && pages->unk4 == 0x35BFBC73) {
         pixels = (u8 *) pages->unk328 - (100 - pages->unk2) * sizeof(RECT);
         for (i = 0; i < pages->unk2; i++) {
@@ -4179,7 +4180,7 @@ void func_800824CC(UnkStruct_80023930 *chunk) {
 }
 
 /* The list of the pictures in them: keeps it. */
-void func_800825AC(UnkStruct_80023930 *chunk) {
+void func_800825AC(UnkStruct_80019C38 *chunk) {
     s32 bad;
 
     bad = 0;
@@ -4187,7 +4188,7 @@ void func_800825AC(UnkStruct_80023930 *chunk) {
         func_800181D4(D_8009F460);
     }
     D_8009F460 = chunk;
-    D_8009F45C = chunk->unk0;
+    D_8009F45C = (UnkStruct_8009F45C *) chunk->unk0;
     if (D_8009F45C->unk0 != 2) {
         bad = 1;
     } else if (D_8009F45C->unk4 != 0x35BFBC73) {
@@ -4201,7 +4202,7 @@ void func_800825AC(UnkStruct_80023930 *chunk) {
 }
 
 /* A background's picture: keeps it by its number. */
-void func_8008263C(UnkStruct_80023930 *chunk) {
+void func_8008263C(UnkStruct_80019C38 *chunk) {
     s32 id;
 
     id = chunk->unk1C;
@@ -4277,7 +4278,7 @@ void func_800826A0(void) {
                     top = 0;
                     for (j = 0; j < 2; j++) {
                         if (layers[i].unk2[j] != -1) {
-                            func_800861E4(D_8009F3F4[D_8009B32C[background].unk4[j]]->unk0, D_8009F876,
+                            func_800861E4((void *) D_8009F3F4[D_8009B32C[background].unk4[j]]->unk0, D_8009F876,
                                           layers[i].unk2[j] + 320, top + layers[i].unk6[j]);
                         }
                         top += 256;

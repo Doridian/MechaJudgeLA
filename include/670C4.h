@@ -17,8 +17,8 @@ extern char D_8009B300[20];
 
 void func_800768C4(void);
 #if VERSION_EU
-struct UnkStruct_80023930;
-struct UnkStruct_80023930 *func_80077110_eu(char *name, u32 tag);
+struct UnkStruct_80019C38;
+struct UnkStruct_80019C38 *func_80077110_eu(char *name, u32 tag);
 #endif
 s32 main(void);
 u8 func_80076EB0(void);

@@ -1,7 +1,8 @@
 /* 670C4 (0x800768C4): main, what it starts and ends, and the screen of
    registers a crash shows. */
 #include "670C4.h"
-#include "119FC.h"
+#include "13B14.h"
+#include "A16C.h"
 #include "14FA8.h"
 #include "4214.h"
 #include "67EB8.h"
@@ -81,23 +82,26 @@ INCLUDE_ASM("asm/nonmatchings/670C4", func_800768C4);
 INCLUDE_ASM("asm/nonmatchings/670C4", D_80076A0C);
 
 #if VERSION_EU
+/* What of a UnkStruct_80019C38 the data follows here. */
+#define HEADER_SIZE ((u32) &((UnkStruct_80019C38 *) 0)->unk30)
+
 /* A file of sounds, as a chunk; NULL if there is none. */
-UnkStruct_80023930 *func_80077110_eu(char *name, u32 tag) {
+UnkStruct_80019C38 *func_80077110_eu(char *name, u32 tag) {
     char path[40];
     void *data = NULL;
     s32 size;
-    UnkStruct_80023930 *chunk;
+    UnkStruct_80019C38 *chunk;
 
     sprintf(path, "%s%s", D_8009F3D8, name);
     func_8001E110(path, D_8009F238, &data, &size, 0);
     chunk = NULL;
     if (data != NULL) {
-        chunk = func_80017EBC(size + sizeof(UnkStruct_80023930), 2);
+        chunk = func_80017EBC(size + HEADER_SIZE, 2);
         if (chunk != NULL) {
-            chunk->unk0 = chunk + 1;
+            chunk->unk0 = (UnkStruct_80019CA0 *) &chunk->unk30;
             chunk->unk18 = tag;
             chunk->unk1C = 1;
-            func_8001E318(chunk + 1, data, size);
+            func_8001E318(&chunk->unk30, data, size);
         }
         func_800181D4(data);
     }
@@ -119,7 +123,7 @@ s32 main(void) {
     s32 end;
     s32 one;
 #if VERSION_EU
-    UnkStruct_80023930 *chunk;
+    UnkStruct_80019C38 *chunk;
     u32 now0;
     u32 now1;
     u32 pressed;

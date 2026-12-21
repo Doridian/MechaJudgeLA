@@ -11,11 +11,12 @@
 
 struct UnkStruct_800A1160;
 
-/* An entry of a bank's unk0 (119FC's func_80024358 reads it). */
+/* An entry of a bank's unk0 (13B14's func_80024358 reads it). */
 typedef struct UnkStruct_80024358 {
-    u8 unk0;
-    s8 unk1; /* -1: nothing to play */
-    u8 unk2[2];
+    u8 unk0; /* its group in 119FC's bank */
+    s8 unk1; /* the bank (119FC's), -1: nothing to play */
+    s8 unk2; /* its id: 13B14's D_800A0A00's unk1 (func_800241D0) */
+    u8 unk3;
 } UnkStruct_80024358;
 SIZE_CHECK(UnkStruct_80024358, 0x4);
 
@@ -139,7 +140,8 @@ SIZE_CHECK(UnkStruct_800A10E0, 0x14);
 /* What func_80047344 makes a bank from. */
 typedef struct UnkStruct_80047344 {
     s16 unk0; /* set: the bank's index */
-    u8 unk2[2];
+    u8 unk2; /* the sound's group in 119FC's bank (func_800235D4) */
+    u8 unk3;
     u8 unk4; /* the bank's unk13: 0 is 1, at most 10 */
     u8 unk5; /* the bank's unk14: at most 4 */
     u8 unk6; /* the bank's unk15 */
@@ -156,7 +158,7 @@ extern s32 D_8009F33C;
 extern u8 D_8009F340;
 extern s32 D_8009F344;
 
-/* In the .bss (only 356F8 uses them, but D_800A7938: 119FC too). */
+/* In the .bss (only 356F8 uses them, but D_800A7938: 13B14 too). */
 extern UnkStruct_8004749C D_800A10C0[4];
 extern UnkStruct_800A10E0 D_800A10E0[2][3];
 extern UnkStruct_800A1160 D_800A1160[30];

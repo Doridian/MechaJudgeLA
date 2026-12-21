@@ -171,9 +171,16 @@ sound from `func_800867B0`, the player from `func_800879DC`) and 78EC8's
 (the texts from `func_800898C8`, the codes from `func_80089A40`) may have
 been files of their own too, but nothing proves it, so they aren't cut.
 
-`$gp` shows four more boundaries that aren't cut yet, because their objects
+119FC was three objects: 119FC (the banks and the voices), 12C84 (the
+stream, `D_800A0968`) and 13B14 (the game's sound over the two). `$gp`
+cuts 13B14 off: `D_8009F27C`, its own, is by `lui` in 12C84's
+`func_80022BEC`. The cut at `func_80022484` is by hand (`CUTS` in
+objects.py): `func_80021740` and `func_80022B84` are the same function,
+one copy each side, and `.sbss` starts again, aligned to 8, at 0x8009F630.
+
+`$gp` shows three more boundaries that aren't cut yet, because their objects
 are being decompiled or are C already (`HELD` in objects.py; `--explain`
-lists them): in A874 (or before CA7C), 119FC and 14FA8 (two).
+lists them): in A874 (or before CA7C) and 14FA8 (two).
 
 It also shows objects that are cut too finely, which objects.py doesn't act
 on yet. An initialized datum in `.sdata` or a static in `.sbss` is

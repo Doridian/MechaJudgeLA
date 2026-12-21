@@ -1196,8 +1196,8 @@ s32 func_8003A844(s32 msg, UnkStruct_8003A844 *obj, uintptr_t arg2, s32 arg3) {
     }
 }
 
-void func_8003A8C0(UnkStruct_8002AD58 *actor, u8 arg1, struct UnkStruct_8004B310 *arg2,
-                   struct UnkStruct_8004B244 *arg3) {
+void func_8003A8C0(UnkStruct_8002AD58 *actor, s8 arg1, struct UnkStruct_8004C324 *arg2,
+                   struct UnkStruct_8003D680 *arg3) {
     UnkStruct_8004D444 def;
     UnkStruct_8003AAC8 what;
 

@@ -248,7 +248,7 @@ original's, relocated fields masked.  The tool is
   (`func_80021998`, `func_80021DAC`), but that was their C's declarations:
   both are 119FC's, which matches whole at `-G8`.  The objects' data
   decides it: 3803C's strings of 5 to 8 bytes (`"%03ld"`, `"L%02d"`),
-  EB18's `"Empty"` and 119FC's 8-byte `D_8009F640` are in the original's
+  EB18's `"Empty"` and 13B14's 8-byte `D_8009F640` are in the original's
   `.sdata`, where GCC puts them only at `-G8`, and every object in C
   matches at `-G8` in all three versions (none needs `-G4`).  The code is
   the same at either except where a global of 5 to 8 bytes is reached.

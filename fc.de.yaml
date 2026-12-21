@@ -50,8 +50,7 @@ segments:
       - { start: 0x800, type: data, name: head, linker_section_order: .rodata }
       - { start: 0x830, type: asm, name: text0, linker_section_order: .rodata }
       - [0x11F8, rodata, 361C]
-      - [0x1214, rodata, 4214]
-      - [0x126C, .rodata, 4214]
+      - [0x1214, .rodata, 4214]
       - [0x128C, .rodata, CA7C]
       - [0x12E8, .rodata, EB18]
       - [0x136C, rodata, 14FA8]
@@ -72,7 +71,7 @@ segments:
       - [0x263C, rodata, 5F2F0]
       - [0x2668, .rodata, 64904]
       - [0x2694, .rodata, 670C4]
-      - [0x26AC, rodata, 67EB8]
+      - [0x26AC, .rodata, 67EB8]
       - [0x2A64, .rodata, 74FE0]
       - [0x2A74, rodata, libpad/padentry]
       - [0x2A94, rodata, libc/sprintf]
@@ -102,6 +101,8 @@ segments:
       - [0xCBC8, c, CA7C]
       - [0xEC64, c, EB18]
       - [0x11B48, c, 119FC]
+      - [0x12DE8, c, 12C84]
+      - [0x13C78, c, 13B14]
       - [0x1510C, asm, 14FA8]
       - [0x1AF70, asm, 1ADB4]
       - [0x22AA0, c, 228E4]
@@ -131,7 +132,7 @@ segments:
       - [0x5F610, c, 5F2F0]
       - [0x64C24, c, 64904]
       - [0x673E4, c, 670C4]
-      - [0x681D8, asm, 67EB8]
+      - [0x681D8, c, 67EB8]
       - [0x73F38, c, 73BA8]
       - [0x752F0, c, 74FE0]
       - [0x79208, c, 78EC8]
@@ -275,7 +276,7 @@ segments:
       - [0x8BD58, .data, 5CCC4]
       - [0x8BD78, data, 4214_8009ADAC_8009ADBC_8009AE24_8009AEA0_8009AFB8_8009B280_8009B32C_8009B578]
       - [0x8BDDC, .data, 670C4]
-      - [0x8BE68, data, 4214_8009ADAC_8009ADBC_8009AE24_8009AEA0_8009AFB8_8009B280_8009B32C_8009B578_8009B668]
+      - [0x8BE68, .data, 67EB8]
       - [0x8CD2C, .data, 78EC8]
       - [0x8D274, data, libapi/pad]
       - [0x8D404, data, libcd/bios]
@@ -292,7 +293,8 @@ segments:
       - [0x8FD64, .sdata, A874]
       - [0x8FD74, .sdata, CA7C]
       - [0x8FDAC, .sdata, EB18]
-      - [0x8FDB4, .sdata, 119FC]
+      - [0x8FDB4, .sdata, 12C84]
+      - [0x8FDB8, .sdata, 13B14]
       - [0x8FDD0, sdata, 14FA8]
       - [0x8FE78, .sdata, 356F8]
       - [0x8FE94, .sdata, 3803C]
@@ -301,7 +303,7 @@ segments:
       - [0x8FECC, .sdata, 5A31C]
       - [0x8FED4, .sdata, 5F2F0]
       - [0x8FEDC, .sdata, 670C4]
-      - [0x8FF0C, sdata, 67EB8]
+      - [0x8FF0C, .sdata, 67EB8]
       - [0x90008, .sdata, 74FE0]
       - [0x90054, .sdata, 78EC8]
       - { type: sbss, vram: 0x8009F870, name: 361C }
@@ -312,24 +314,32 @@ segments:
       - { type: sbss, vram: 0x8009F94C, name: 4214_8009F8F0_8009F900_8009F94C }
       - { type: .sbss, vram: 0x8009F950, name: CA7C }
       - { type: sbss, vram: 0x8009F964, name: 4214_8009F8F0_8009F900_8009F94C_8009F964 }
+      - { type: .sbss, vram: 0x8009F968, name: 119FC }
+      - { type: sbss, vram: 0x8009F96C, name: 4214_8009F8F0_8009F900_8009F94C_8009F964_8009F96C }
+      - { type: .sbss, vram: 0x8009F970, name: 12C84 }
+      - { type: .sbss, vram: 0x8009F980, name: 13B14 }
+      - { type: sbss, vram: 0x8009F994, name: 4214_8009F8F0_8009F900_8009F94C_8009F964_8009F96C_8009F980_8009F994 }
       - { type: .sbss, vram: 0x8009FAA8, name: 39C00 }
       - { type: .sbss, vram: 0x8009FAD0, name: 3B290 }
       - { type: .sbss, vram: 0x8009FAD8, name: 3D084 }
-      - { type: sbss, vram: 0x8009FAEC, name: 4214_8009F8F0_8009F900_8009F94C_8009F964_8009FAD0_8009FAD8_8009FAEC }
+      - { type: sbss, vram: 0x8009FAEC, name: 4214_8009F8F0_8009F900_8009F94C_8009F964_8009F96C_8009F980_8009F994_8009FAD0_8009FAD8_8009FAEC }
       - { type: .sbss, vram: 0x8009FAF0, name: 3F8F0 }
-      - { type: sbss, vram: 0x8009FAF4, name: 4214_8009F8F0_8009F900_8009F94C_8009F964_8009FAD0_8009FAD8_8009FAEC_8009FAF4 }
+      - { type: sbss, vram: 0x8009FAF4, name: 4214_8009F8F0_8009F900_8009F94C_8009F964_8009F96C_8009F980_8009F994_8009FAD0_8009FAD8_8009FAEC_8009FAF4 }
       - { type: .sbss, vram: 0x8009FB00, name: 48F14 }
-      - { type: sbss, vram: 0x8009FB20, name: 4214_8009F8F0_8009F900_8009F94C_8009F964_8009FAD0_8009FAD8_8009FAEC_8009FAF4_8009FB20 }
+      - { type: sbss, vram: 0x8009FB20, name: 4214_8009F8F0_8009F900_8009F94C_8009F964_8009F96C_8009F980_8009F994_8009FAD0_8009FAD8_8009FAEC_8009FAF4_8009FB20 }
       - { type: .sbss, vram: 0x8009FB78, name: 670C4 }
-      - { type: sbss, vram: 0x8009FB94, name: 4214_8009F8F0_8009F900_8009F94C_8009F964_8009FAD0_8009FAD8_8009FAEC_8009FAF4_8009FB20_8009FB94 }
+      - { type: sbss, vram: 0x8009FB94, name: 4214_8009F8F0_8009F900_8009F94C_8009F964_8009F96C_8009F980_8009F994_8009FAD0_8009FAD8_8009FAEC_8009FAF4_8009FB20_8009FB94 }
+      - { type: .sbss, vram: 0x8009FB98, name: 67EB8 }
       - { type: .sbss, vram: 0x8009FC58, name: 73BA8 }
       - { type: .sbss, vram: 0x8009FC70, name: 74FE0 }
-      - { type: sbss, vram: 0x8009FC94, name: 4214_8009F8F0_8009F900_8009F94C_8009F964_8009FAD0_8009FAD8_8009FAEC_8009FAF4_8009FB20_8009FB94_8009FC70_8009FC94 }
+      - { type: sbss, vram: 0x8009FC94, name: 4214_8009F8F0_8009F900_8009F94C_8009F964_8009F96C_8009F980_8009F994_8009FAD0_8009FAD8_8009FAEC_8009FAF4_8009FB20_8009FB94_8009FC58_8009FC70_8009FC94 }
       - { type: .sbss, vram: 0x8009FC98, name: 78EC8 }
-      - { type: sbss, vram: 0x8009FCB4, name: 4214_8009F8F0_8009F900_8009F94C_8009F964_8009FAD0_8009FAD8_8009FAEC_8009FAF4_8009FB20_8009FB94_8009FC70_8009FC94_8009FCB4 }
+      - { type: sbss, vram: 0x8009FCB4, name: 4214_8009F8F0_8009F900_8009F94C_8009F964_8009F96C_8009F980_8009F994_8009FAD0_8009FAD8_8009FAEC_8009FAF4_8009FB20_8009FB94_8009FC58_8009FC70_8009FC94_8009FCB4 }
       - { type: bss, vram: 0x8009FE20, name: 4214 }
       - { type: .bss, vram: 0x800A2550, name: 3F8F0 }
       - { type: bss, vram: 0x800A25D0, name: 4214_800A25D0 }
+      - { type: .bss, vram: 0x800A38B8, name: 67EB8 }
+      - { type: bss, vram: 0x800A3C94, name: 4214_800A25D0_800A3C94 }
       - { type: .bss, vram: 0x800A3C98, name: 74FE0 }
       - { type: bss, vram: 0x800A3EA0, name: libpad/padentry }
   - [0x90070]
