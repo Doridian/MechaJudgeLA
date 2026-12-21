@@ -195,6 +195,20 @@ u8 func_80024170(void);
 UnkStruct_800AACC8 *func_80024188(void);
 u8 func_8002333C(void);
 void func_80023478(void);
+/* A chunk of sounds in memory: eu's main makes the front end's three
+   (func_80077110_eu); its data comes after it. */
+typedef struct UnkStruct_80023930 {
+    void *unk0; /* the data */
+    u8 unk4[0x14];
+    u32 unk18; /* the chunk's tag: "Cshd", "Cvkh", "Cvkb" */
+    s32 unk1C;
+    u8 unk20[0x10];
+} UnkStruct_80023930;
+SIZE_CHECK(UnkStruct_80023930, 0x30); /* (the part known) */
+
+u8 func_8002385C(void);
+void func_80023930(UnkStruct_80023930 *chunk);
+void func_80023BF8(void);
 u8 func_80024358(UnkStruct_800A7938 *bank, UnkStruct_800AACC8 *voice, s32 arg2, s32 arg3, s32 arg4);
 void func_800243C4(UnkStruct_800AACC8 *voice, s32 arg1, s32 arg2, s32 arg3);
 void func_800243F8(UnkStruct_800AACC8 *voice);

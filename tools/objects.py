@@ -1006,6 +1006,22 @@ def address_map(us, other, pairs):
     return {a: c.most_common(1)[0][0] for a, c in votes.items()}
 
 
+def pointed_at(us, other, amap, t):
+    """Where the other version has what only us's data points at: what the
+    same word of the other's data points at, when it begins with the same
+    two words; else None."""
+    keys = sorted(a for a in amap if us.sect(a) in ("data", "sdata"))
+    for i, w in enumerate(us.W):
+        x = us.base + 4 * i
+        k = bisect.bisect_right(keys, x) - 1
+        if w != t or us.sect(x) not in ("data", "sdata") or k < 0 or us.sect(keys[k]) != us.sect(x):
+            continue
+        u = other.w(amap[keys[k]] + x - keys[k])
+        if other.sect(u) == us.sect(t) and u % 4 == 0 and [other.w(u), other.w(u + 4)] == [us.w(t), us.w(t + 4)]:
+            return u
+    return None
+
+
 def map_objects(us, objs, other):
     """The same objects in another version, by us's: each text start at the
     function us's aligns with (or, where us's has no partner, the one after
@@ -1038,6 +1054,8 @@ def map_objects(us, objs, other):
                 m.starts[sec] = ev_other.section_range(sec)[0]
             elif t in amap:
                 m.starts[sec] = amap[t]
+            elif pointed_at(us, other, amap, t) is not None:
+                m.starts[sec] = pointed_at(us, other, amap, t)
             else:
                 near = [a for a in amap if a <= t and us.sect(a) == us.sect(t)]
                 base = max(near) if near else None

@@ -18,6 +18,10 @@ INCLUDE_ASM("asm/nonmatchings/67EB8", func_80077FFC);
 
 INCLUDE_ASM("asm/nonmatchings/67EB8", func_800780C0);
 
+#if VERSION_EU
+INCLUDE_ASM("asm/nonmatchings/67EB8", func_80078C3C_eu);
+
+#endif
 INCLUDE_ASM("asm/nonmatchings/67EB8", func_800780DC);
 
 INCLUDE_ASM("asm/nonmatchings/67EB8", func_80078210);

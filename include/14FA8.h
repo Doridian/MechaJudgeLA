@@ -11,6 +11,7 @@
 struct UnkStruct_80029650;
 /* Loads what D_8009F3F0 says, unless D_8009F3E5 is set (670C4's main). */
 void func_80025370(void);
+void func_8002549C(s32 colour);
 /* The player goes (48F14's func_80058D78): once each, a sound. */
 void func_80025CFC(struct UnkStruct_80047088 *obj);
 /* Plays a mission file's mission (670C4's main; the front end's own, "FE.mis",

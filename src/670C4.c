@@ -9,6 +9,7 @@
 #include "A874.h"
 #include "CA7C.h"
 #include "EB18.h"
+#include "356F8.h"
 #include "psyq/libapi.h"
 #include "psyq/libc.h"
 #include "psyq/libcd.h"
@@ -22,11 +23,14 @@
 extern u32 *D_8009EA04;
 extern u32 D_8009EA08;
 extern u8 D_8009F4E0; /* 74FE0's */
-extern u32 D_80076A0C[8]; /* what the vector was (at func_800768C4's end) */
+extern u32 D_80076A0C[8]; /* in .text, after func_800768C4 */
 
 /* .sdata: what Psy-Q's crt0 reads (libsn's snmain) */
 u32 _ramsize = 0x200000;
 u32 _stacksize = 0x4000;
+#if VERSION_EU
+s8 D_800A0188_eu = 4; /* the language: 4 English, 3 French; an entry of D_8009C09C_eu while it is chosen */
+#endif
 
 /* .data */
 
@@ -42,6 +46,14 @@ UnkStruct_8009AABC D_8009B2DC = {
     1,
 };
 char D_8009B300[20] = "m3A";
+#if VERSION_EU
+/* The languages, chosen from when the game starts: where each one's flag
+   is, for func_80083280, and what D_800A0188_eu is for it. */
+u8 D_8009C09C_eu[2][5] = {
+    { 160, 75, 124, 20, 4 },
+    { 160, 162, 144, 20, 3 },
+};
+#endif
 /* The segments (func_800770A8) of 0 to F. */
 u8 D_8009B314[16] = {
     0x3F, 0x18, 0x76, 0x7C, 0x59, 0x6D, 0x6F, 0x38, 0x7F, 0x7D, 0x7B, 0x4F, 0x27, 0x5E, 0x67, 0x63,
@@ -60,18 +72,59 @@ static s8 D_8009F869;
 /* Commons */
 s32 D_8009F9A8; /* D_8009FA94's unk10 after a mission: 0 or 3 */
 
-/* The exceptions' handler, copied to by the vector (func_80077340), and
-   the vector as it was, 8 words after it: handwritten asm in the
-   original, which saves the registers in D_800A6E38. */
+/* The exceptions' handler, which the vector jumps to (func_80077340), and
+   the vector as it was: handwritten asm in the original.  It saves the
+   registers in D_800A6E38 and D_800A6E58, and any exception but an
+   interrupt, a syscall or a break shows them (func_800773D8). */
 INCLUDE_ASM("asm/nonmatchings/670C4", func_800768C4);
 
+INCLUDE_ASM("asm/nonmatchings/670C4", D_80076A0C);
+
+#if VERSION_EU
+/* A file of sounds, as a chunk; NULL if there is none. */
+UnkStruct_80023930 *func_80077110_eu(char *name, u32 tag) {
+    char path[40];
+    void *data = NULL;
+    s32 size;
+    UnkStruct_80023930 *chunk;
+
+    sprintf(path, "%s%s", D_8009F3D8, name);
+    func_8001E110(path, D_8009F238, &data, &size, 0);
+    chunk = NULL;
+    if (data != NULL) {
+        chunk = func_80017EBC(size + sizeof(UnkStruct_80023930), 2);
+        if (chunk != NULL) {
+            chunk->unk0 = chunk + 1;
+            chunk->unk18 = tag;
+            chunk->unk1C = 1;
+            func_8001E318(chunk + 1, data, size);
+        }
+        func_800181D4(data);
+    }
+    return chunk;
+}
+
+/* The buttons that choose a language: up, down, and two that take it. */
+#define BUTTONS 0x40580000
+#endif
+
 s32 main(void) {
+#if VERSION_EU
+    u32 held[2];
+#endif
     char movie[40];
     char movie2[40];
     char *credits;
     char *name;
     s32 end;
     s32 one;
+#if VERSION_EU
+    UnkStruct_80023930 *chunk;
+    u32 now0;
+    u32 now1;
+    u32 pressed;
+    s32 until;
+#endif
     u8 first = 1;
 
     if (func_80076EB0() != 0) {
@@ -93,6 +146,9 @@ s32 main(void) {
         func_80077050();
         func_8001B2C8(200, 0x200);
         D_8009F3E5 = 0;
+#if VERSION_EU
+        D_800A0188_eu = 1;
+#endif
         D_8009F3F0 = 0x14;
         func_80025370();
         func_8007F9CC();
@@ -106,11 +162,84 @@ s32 main(void) {
         func_8007FACC();
         func_8007FA48();
         func_80089D44("Ea_logo.fsv", 4, 0, 0, 320, 240);
+#if VERSION_EU
+        if (D_800A0188_eu != 3 && D_800A0188_eu != 4) {
+            held[0] = func_8001EF8C(0) & BUTTONS;
+            held[1] = func_8001EF8C(1) & BUTTONS;
+            chunk = func_80077110_eu("xlatbank.spx", 0x43736864);
+            if (chunk != NULL) {
+                func_80023930(chunk);
+            }
+            chunk = func_80077110_eu("xlatbank.vkh", 0x43766B68);
+            if (chunk != NULL) {
+                func_80023930(chunk);
+            }
+            chunk = func_80077110_eu("xlatbank.vkb", 0x43766B62);
+            if (chunk != NULL) {
+                func_80023930(chunk);
+            }
+            D_8009F3F0 = 0x13;
+            func_80025370();
+            while (D_8009FA3C != 0) {
+            }
+            while (func_8002385C() == 0) {
+            }
+            func_80047690(1);
+            D_800A0188_eu = 0;
+            for (;;) {
+                now0 = func_8001EF8C(0) & BUTTONS;
+                now1 = func_8001EF8C(1) & BUTTONS;
+                pressed = (now0 & ~held[0]) | (now1 & ~held[1]);
+                held[0] = now0;
+                held[1] = now1;
+                if (pressed & 0x40080000) {
+                    D_800A0188_eu = D_8009C09C_eu[D_800A0188_eu][4];
+                    func_80046C84(0x48, NULL);
+                    break;
+                }
+                if (pressed & 0x100000) {
+                    if (--D_800A0188_eu < 0) {
+                        D_800A0188_eu = 1;
+                    }
+                    func_80046C84(0x46, NULL);
+                }
+                if (pressed & 0x400000) {
+                    if (++D_800A0188_eu > 1) {
+                        D_800A0188_eu = 0;
+                    }
+                    func_80046C84(0x46, NULL);
+                }
+                func_800462D0();
+                func_8002549C(0xFFFF);
+                func_80083280(D_8009C09C_eu[D_800A0188_eu][0], D_8009C09C_eu[D_800A0188_eu][1],
+                              D_8009C09C_eu[D_800A0188_eu][2], D_8009C09C_eu[D_800A0188_eu][3]);
+                func_8001B4A8(1);
+            }
+            while (D_8009FA3C != 0) {
+            }
+            until = D_8009FA2C + 50;
+            while (D_8009FA2C < until) {
+            }
+            func_80047690(0);
+            func_80023BF8();
+        }
+        if (D_800A0188_eu == 3) {
+            D_8009F3D0 = "MoviesF\\";
+            D_8009F3D8 = "CWF\\";
+            D_8009F3E0 = "PAF\\";
+        }
+#endif
         sprintf(movie, "%s%s", D_8009F3D0, "Intro.wve");
         func_80089D44(movie, 4, 0, 24, 320, 192);
         func_8001B448();
         func_80077088();
+#if VERSION_EU
+        func_80078C3C_eu(D_800A0188_eu);
+#elif VERSION_DE
+        func_800780C0(1);
+#else
         func_800780C0(0);
+#endif
         one = 1; /* fake: a 1 of its own, kept in a register */
         for (;;) {
             if (first) {
@@ -150,8 +279,10 @@ s32 main(void) {
                         break;
                     }
                 case 3:
-                    D_8009F3F0 = one;
-                    first = 1;
+                    do { /* fake: the loop's depth, for eu's registers */
+                        D_8009F3F0 = one;
+                        first = 1;
+                    } while (0);
                     break;
                 }
                 if (D_8009F9A8 == 0) {

@@ -74,8 +74,6 @@ void func_80023204(s32 serial);
 void func_800246A8(void);
 s32 func_80022B74(void);
 void func_80022654(void);
-void func_80023478(void);
-void func_80023BF8(void);
 void func_80021B50(void);
 void func_800211FC(void);
 void func_80021250(void);

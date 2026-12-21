@@ -14,7 +14,12 @@ extern s32 D_800A6E58[32];
 /* The mission's file: its name, then ".mis" (main). */
 extern char D_8009B300[20];
 
+
 void func_800768C4(void);
+#if VERSION_EU
+struct UnkStruct_80023930;
+struct UnkStruct_80023930 *func_80077110_eu(char *name, u32 tag);
+#endif
 s32 main(void);
 u8 func_80076EB0(void);
 void func_80076FE0(void);

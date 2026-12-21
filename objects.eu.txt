@@ -45,7 +45,7 @@ EB18                 8001E750 80010AE8 -        -        -        -         # rd
 5F2F0                8006F1D4 800120EC -        800A0178 -        -         # rdata: jump tables 80011DB8 and 80011DE4 differ mod 8; graph: link 4.42, chance 1.41
 64904                800747E8 80012118 -        -        -        -         # rdata: jump tables 80011DE4 and 80011E10 differ mod 8; graph: link 6.68, chance 1.65
 670C4                80076FA8 80012144 -        800A0180 -        -         # rdata: string 80011E3C after jump table 80011E10; graph: link 0.00, chance 0.67
-67EB8                80078148 8001215C -        800A01C4 -        -         # small data: $gp-relative on one side of it and absolute on the other
+67EB8                80078148 80012198 -        800A01C4 -        -         # small data: $gp-relative on one side of it and absolute on the other
 73BA8                80084040 -        -        -        -        -         # graph: link 0.21, chance 11.64
 74FE0                80085478 80012550 8009CFBC 800A02C4 -        800A4778  # graph: link 0.22, chance 4.11
 libpad/padentry      8008AAC8 80012560 -        800A0328 800A08F8 800A4980  # lib_objects: LIBPAD.LIB PADENTRY.OBJ
