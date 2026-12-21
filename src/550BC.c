@@ -1113,7 +1113,7 @@ void func_8006680C(UnkStruct_80047088 *actor, UnkStruct_80044610 *pos) {
 
 /* Where a player looks at the ground's height, and which tiles show. */
 #ifdef NON_MATCHING
-/* 33 differing words (us 33, eu 33, de 33): the registers of the two sums' intermediates */
+/* 32 differing words (us 32, eu 32, de 32): the registers of the two sums' intermediates */
 void func_80066C9C(s32 player, UnkStruct_80047088 *actor) {
     s32 z;
     s32 v;
