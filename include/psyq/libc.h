@@ -9,6 +9,7 @@
 #ifdef TARGET_PC
 /* the host's C library, but rand() and srand(): the BIOS's (the game's
    random numbers are the PlayStation's), port/psyq/libc.c */
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

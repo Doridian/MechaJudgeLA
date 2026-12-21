@@ -351,6 +351,8 @@ size_t psx_cdaudio_read_hq(PsxCdAudio *a, int16_t *lr, float *hq, size_t n) {
     size_t avail = a->out_len - a->out_pos;
     if (n > avail)
         n = avail;
+    if (n == 0)
+        return 0;
     memcpy(lr, a->out + 2 * a->out_pos, n * 4);
     if (hq) {
         if (a->hq_out)

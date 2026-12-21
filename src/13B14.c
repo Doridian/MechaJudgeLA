@@ -358,6 +358,7 @@ u8 func_80023CA4(u8 *data, u32 size, s32 first) {
         D_8009F650 = 0;
         func_800212F8(&transfer);
         while (D_8009F650 == 0 && timeout-- > 0) {
+            port_idle();
         }
         if (timeout > 0) {
             result = 1;

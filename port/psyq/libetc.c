@@ -6,6 +6,7 @@
 #include "common.h"
 #include "psyq/libetc.h"
 #include "port.h"
+#include "libspu_port.h"
 
 void port_libapi_vblank(void);
 void port_libpad_vblank(void);
@@ -59,8 +60,12 @@ s32 VSync(s32 mode) {
     return 0;
 }
 
-/* a busy wait's turn (include/common.h): the next vertical blank */
+/* a busy wait's turn (include/common.h): the end of the sound transfer that
+   is due, else the next vertical blank */
 void port_idle(void) {
+    if (libspu_port_poll()) {
+        return;
+    }
     vblank();
 }
 
@@ -101,9 +106,11 @@ s32 CheckCallback(void) {
 }
 
 void *InterruptCallback(s32 irq, void (*func)(void)) {
-    (void) irq;
-    (void) func;
-    PORT_STUB();
+    /* (CA7C takes the CD-ROM's away before CdInit() sets libcd's: the port's
+       libcd needs none) */
+    if (func != NULL) {
+        port_log("InterruptCallback(%d): not modelled\n", irq);
+    }
     return NULL;
 }
 

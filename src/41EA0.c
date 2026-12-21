@@ -86,7 +86,7 @@ UnkStruct_8009AEC4 D_8009AEC4[] = {
 /* The buttons per player (in us 48F14 has them in the .sbss as two s32s:
    see its func_80059DB8; in eu and de they are in the .bss). */
 extern s32 D_8009F7C0[2];
-#if VERSION_US
+#if VERSION_US && !defined(TARGET_PC)
 s32 D_8009F7C4; /* the second, $gp-relative */
 #else
 #define D_8009F7C4 D_8009F7C0[1]

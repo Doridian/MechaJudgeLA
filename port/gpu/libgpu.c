@@ -497,6 +497,11 @@ s32 ClearImage(RECT *rect, u8 r, u8 gc, u8 b) {
     return 0;
 }
 
+/* (the same at once, without the queue; the port has no queue) */
+s32 LoadImage2(RECT *rect, u32 *p) {
+    return LoadImage(rect, p);
+}
+
 s32 LoadImage(RECT *rect, u32 *p) {
     timing_point(LIBGPU_T_LOADIMAGE);
     clamp_rect(rect, 1024, 512);
@@ -763,6 +768,18 @@ static u32 env_tw(const RECT *tw) {
         return 0;
     return 0xE2000000 | (u32) ((u8) tw->y >> 3) << 15 | (u32) ((u8) tw->x >> 3) << 10 |
            (u32) (((-tw->h) & 0xFF) >> 3) << 5 | (((-tw->w) & 0xFF) >> 3);
+}
+
+void SetDrawArea(DR_AREA *p, RECT *r) {
+    setlen(p, 2);
+    p->code[0] = env_area(0xE3000000, r->x, r->y);
+    p->code[1] = env_area(0xE4000000, r->x + r->w - 1, r->y + r->h - 1);
+}
+
+void SetDrawOffset(DR_OFFSET *p, u16 *ofs) {
+    setlen(p, 2);
+    p->code[0] = env_ofs(ofs[0], ofs[1]);
+    p->code[1] = 0;
 }
 
 /* a copy inside the frame buffer; nothing when the rectangle is empty */

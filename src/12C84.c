@@ -109,6 +109,7 @@ s32 func_80022710(void) {
     D_800A0968.unk10 = D_8009F268;
     func_80022D84();
     while (D_800A0968.unk80 == 0 && timeout--) {
+        port_idle();
     }
     if (timeout != 0) {
         D_800A0968.unk8 = 1;

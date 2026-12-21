@@ -360,9 +360,56 @@ int libcd_drive_reading(void) {
 
 /* ---- the drive's clock (the host's: port.h) ---- */
 
+/* A command's end, CdSyncCallback's: libcd calls it at the controller's
+   answer (INT3), or for a command with a second one (a seek, a pause: the
+   head is there) at that (INT2).  CdControl() waits for the first, so its
+   callback is called inside it; the others come on the drive's clock, soon
+   (the port's drive is fast), a seek's with --drive-timing when it is
+   done.  The next command waits for the last one's end, as libcd's do. */
+#define ANSWER_SAMPLES 50 /* about a millisecond */
+static int sync_pending;
+static uint64_t sync_at;
+
+static void sync_end(void) {
+    u8 result[8] = { 0 };
+
+    sync_pending = 0;
+    if (sync_cb != NULL) {
+        result[0] = status();
+        sync_cb(CdlComplete, result);
+    }
+}
+
+static int second_answer(u8 com) {
+    return com == CdlStandby || com == CdlStop || com == CdlPause || com == CdlSeekL || com == CdlSeekP;
+}
+
+/* control_now()'s command taken: `waits` 0 CdControlF, 1 CdControl, 2
+   CdControlB */
+static void sync_command(u8 com, int waits) {
+    if (waits == 2 || (waits == 1 && !second_answer(com))) {
+        sync_end();
+        return;
+    }
+    sync_pending = 1;
+    sync_at = now + ANSWER_SAMPLES;
+    if (second_answer(com)) {
+        uint64_t until = busy_until > cmd_until ? busy_until : cmd_until;
+
+        sync_at = until > sync_at ? until : sync_at;
+    }
+}
+
 uint32_t port_cdrom_until(void) {
     /* (the clock runs while the drive is paused too: port_cdrom_advance) */
-    return drive == DRIVE_PAUSED ? UINT32_MAX : (countdown ? countdown : 1);
+    uint32_t n = drive == DRIVE_PAUSED ? UINT32_MAX : (countdown ? countdown : 1);
+
+    if (sync_pending) {
+        uint32_t left = sync_at > now ? (uint32_t) (sync_at - now) : 1;
+
+        n = left < n ? left : n;
+    }
+    return n;
 }
 
 static void xa_sector(const u8 *raw) {
@@ -506,6 +553,9 @@ void port_cdrom_advance(uint32_t samples) {
     /* (the samples' CD audio was taken before they were rendered:
        port_cdrom_feed) */
     now += samples;
+    if (sync_pending && now >= sync_at) {
+        sync_end();
+    }
     if (drive == DRIVE_PAUSED) {
         return;
     }
@@ -582,6 +632,10 @@ s32 CdInit(void) {
     set_speed(0);
     motor_on = 1;
     muted = 0;
+    sync_pending = 0;
+    sync_cb = NULL;
+    ready_cb = NULL;
+    read_cb = NULL;
     return 1;
 }
 
@@ -613,7 +667,12 @@ s32 CdLastCom(void) {
 s32 CdSync(s32 mode, u8 *result) {
     uint32_t v;
 
-    (void) mode;
+    if (sync_pending) {
+        if (mode != 0) {
+            return CdlNoIntr;
+        }
+        sync_end();
+    }
     if (result != NULL) {
         result[0] = status();
     }
@@ -779,12 +838,19 @@ static s32 control_now(u8 com, u8 *param, u8 *result) {
 
 /* the command; with --timing, what the emulator's gave (0: the drive
    didn't take it, and the game sends it again) */
-static s32 control(int hook, u8 com, u8 *param, u8 *result) {
+static s32 control(int hook, int waits, u8 com, u8 *param, u8 *result) {
     uint32_t v;
     s32 r;
 
+    if (sync_pending) {
+        sync_end();
+    }
     if (!port_timing_call(hook, 'R', -1, &v)) {
-        return control_now(com, param, result);
+        r = control_now(com, param, result);
+        if (r != 0) {
+            sync_command(com, waits);
+        }
+        return r;
     }
     if (v == 0) {
         return 0;
@@ -795,15 +861,15 @@ static s32 control(int hook, u8 com, u8 *param, u8 *result) {
 }
 
 s32 CdControl(u8 com, u8 *param, u8 *result) {
-    return control(PORT_T_CDCONTROL, com, param, result);
+    return control(PORT_T_CDCONTROL, 1, com, param, result);
 }
 
 s32 CdControlF(u8 com, u8 *param) {
-    return control(PORT_T_CDCONTROLF, com, param, NULL);
+    return control(PORT_T_CDCONTROLF, 0, com, param, NULL);
 }
 
 s32 CdControlB(u8 com, u8 *param, u8 *result) {
-    return control(PORT_T_CDCONTROLB, com, param, result);
+    return control(PORT_T_CDCONTROLB, 2, com, param, result);
 }
 
 /* the CD controller's volumes into the SPU: CD left to SPU left, left to

@@ -31,8 +31,9 @@ size_t libspu_port_ahead(void);
    end, SpuSetTransferCallback; the SPU's IRQ, SpuSetIRQCallback).  A
    transfer is over at once here, but on the PlayStation the call that starts
    it returns first, and 119FC's queue depends on that: so the callbacks come
-   from here, at VSync, in port_idle() and between the samples rendered. */
-void libspu_port_poll(void);
+   from here, at VSync, in port_idle() and between the samples rendered.
+   1 when there was one. */
+int libspu_port_poll(void);
 
 /* sees every register write, DMA transfer and wait the libraries do, in
    order (the replay tests): kind 0 a register write (reg, value), 1 a DMA

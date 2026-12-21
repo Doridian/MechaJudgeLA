@@ -68,6 +68,7 @@ void func_8002129C(void) {
         D_8009F998 = D_8009FA80;
         D_800A8EA8[D_8009FA80].unkC = NULL;
         while (D_8009FA34 != 0 && timeout--) {
+            port_idle();
         }
     }
 }

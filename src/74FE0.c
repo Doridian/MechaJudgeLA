@@ -423,6 +423,7 @@ void func_80085AC4(u8 clear, u8 show) {
     D_8009F4BC->unk114 = 0;
     D_8009F4BC->unk118 = 0;
     while (D_8009FA3C != 0) {
+        port_idle();
     }
     DrawSync(0);
     DecDCTinSync(0);
@@ -687,6 +688,7 @@ s32 func_800861E4(UnkStruct_800861E4 *picture, u8 dither, s32 x, s32 y) {
     DecDCToutSync(0);
     i = 0;
     while (D_8009F4BC->unk11C == 0 && i <= 200000) {
+        port_idle();
         i++;
     }
     if (i != 200000) {
@@ -916,6 +918,7 @@ void func_80086DB4(void) {
             func_8008684C(left, D_8009F4D8->unk7B3C, 0);
             D_8009F4D8->unk7B3C += 0x300;
             while (D_8009F4D8->unk7B48 != 0) {
+                port_idle();
             }
         }
         D_8009F4D8->unk7B48 = 3;
@@ -996,6 +999,11 @@ void func_80086FE4(UnkStruct_800879DC *chunk) {
         size >>= 1;
         right = left + size;
     }
+#ifdef TARGET_PC
+    while (D_8009F4D8->unk0 - (D_8009F4D8->unk4 - 0x3C00) < size) {
+        port_idle();
+    }
+#endif
     do {
         ahead = D_8009F4D8->unk4 - 0x3C00;
     } while (D_8009F4D8->unk0 - ahead < size);
@@ -1062,6 +1070,11 @@ void func_80087430(UnkStruct_800879DC *chunk) {
     left = (u8 *) (chunk + 2);
     right = left + size;
     blocks = size / 15 * 16;
+#ifdef TARGET_PC
+    while (D_8009F4D8->unk0 - (D_8009F4D8->unk4 - 0x3C00) < blocks) {
+        port_idle();
+    }
+#endif
     do {
         ahead = D_8009F4D8->unk4 - 0x3C00;
     } while (D_8009F4D8->unk0 - ahead < blocks);
@@ -1108,6 +1121,7 @@ void func_80087750(void) {
     SpuSetIRQCallback(D_8009F4D8->unk7B14);
     SwExitCriticalSection();
     while (D_8009F4D8->unk7B48 != 0) {
+        port_idle();
     }
     SwEnterCriticalSection();
     SpuSetTransferCallback(D_8009F4D8->unk7B18);

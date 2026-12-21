@@ -588,12 +588,14 @@ void (*SpuSetIRQCallback(void (*func)(void)))(void) {
 }
 
 /* The interrupts' callbacks that are due (libspu_port.h). */
-void libspu_port_poll(void) {
+int libspu_port_poll(void) {
     static int in_poll;
+    int any = 0;
     if (in_poll)
-        return;
+        return 0;
     in_poll = 1;
     while (callback_due || irq_due) {
+        any = 1;
         if (callback_due) {
             callback_due = 0;
             if (transfer_callback)
@@ -606,6 +608,7 @@ void libspu_port_poll(void) {
         }
     }
     in_poll = 0;
+    return any;
 }
 
 /* ---- s_n2p.c ---- */

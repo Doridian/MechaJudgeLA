@@ -31,7 +31,10 @@
 #include "text0.h"
 
 /* Commons ($gp-relative, in the .sbss after 3D084's). */
-#if VERSION_US
+#ifdef TARGET_PC
+/* one per player (below), and one array, as 41EA0 has them */
+s32 D_8009F7C0[2];
+#elif VERSION_US
 /* one per player: a demo's run's unk2 << 16 (func_80059DB8); in eu and
    de they are elsewhere, and func_80059DB8 reaches them with lui */
 s32 D_8009F7C0;
@@ -235,7 +238,7 @@ void func_80058C3C(UnkStruct_80019CA0 *chunks, UnkStruct_80044610 *pos, UnkStruc
     UnkStruct_8005EB74 rec;
     UnkStruct_80017994 *view;
 
-    make.unk0 = func_80036E6C;
+    make.unk0 = (s32 (*)(s32, UnkStruct_8002AD58 *, uintptr_t, s32)) func_80036E6C;
     make.unk4 = NULL;
     make.unk8 = &rec.unk0;
     make.unkC = NULL;
@@ -645,14 +648,18 @@ void func_80059DB0(char *name) {
 }
 
 /* eu and de: D_8009F7C0 and D_8009F7C4 are not $gp-relative (above) */
-#if VERSION_US
+#if VERSION_US || defined(TARGET_PC)
 s32 func_80059DB8(void) {
     UnkStruct_80059BFC *demo;
     UnkStruct_80059DB8 *run;
     UnkStruct_80059DB8_2 *run2;
     s32 i;
 
+#ifdef TARGET_PC
+    if (D_8009F7C0[0] != 0 || D_8009F7C0[1] != 0) {
+#else
     if (D_8009F7C0 != 0 || D_8009F7C4 != 0) {
+#endif
         return -1;
     }
     demo = D_8009F7D0;
@@ -667,7 +674,7 @@ s32 func_80059DB8(void) {
         }
         run->unk0--;
 #ifdef TARGET_PC
-        *(i == 0 ? &D_8009F7C0 : &D_8009F7C4) = run->unk2 << 16;
+        D_8009F7C0[i] = run->unk2 << 16;
 #else
         /* fake: indexes past D_8009F7C0 into D_8009F7C4, the next word.
            Probably one `s32 D_8009F7C0[2]` in the original, but maspsx
@@ -2466,7 +2473,7 @@ UnkStruct_8002AD58 *func_8005E9E4(s32 kind, UnkStruct_800607B8 *def, UnkStruct_8
     UnkStruct_8005EB74 rec;
     UnkStruct_80019C38 *model;
 
-    make.unk0 = func_80036E6C;
+    make.unk0 = (s32 (*)(s32, UnkStruct_8002AD58 *, uintptr_t, s32)) func_80036E6C;
     make.unk4 = 0;
     make.unk8 = &rec.unk0;
     make.unkC = 0;

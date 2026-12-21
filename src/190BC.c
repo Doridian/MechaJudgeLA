@@ -3,6 +3,7 @@
 #include "190BC.h"
 #include "356F8.h"
 #include "5A31C.h"
+#include "78EC8.h"
 #include "A16C.h"
 #include "A874.h"
 #include "CA7C.h"
@@ -795,6 +796,7 @@ void func_80029EB8(void) {
     }
     if (file != -1) {
         while (D_8009F6A8) {
+            port_idle();
         }
         func_8001D3A8(file);
     }
@@ -833,7 +835,13 @@ void func_80029F50(char *name) {
     }
     step = sizeof(UnkStruct_80028918) + STREAM_SIZE;
     D_800A0B70.unk2C = NULL;
+#ifdef TARGET_PC
+    /* 74FE0's func_80087EA0 has its small movies' reader here too, which fits
+       the original's to 80 bytes: more, for a 64-bit host's pointers in it */
+    buf = func_80017EBC(STREAM_BUFFERS * step + sizeof(UnkStruct_8009F970), 2);
+#else
     buf = func_80017EBC(STREAM_BUFFERS * step, 2);
+#endif
     last = NULL;
     D_8009FA48 = buf;
     for (n = STREAM_BUFFERS; n != 0; n--) {

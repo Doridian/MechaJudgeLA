@@ -37,6 +37,7 @@ typedef double f64;
    has no interrupts: it runs the next vertical blank (port/psyq/libetc.c). */
 void port_idle(void);
 #else
+#define port_idle()
 typedef u32 uintptr_t;
 typedef s32 intptr_t;
 #endif
