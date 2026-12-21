@@ -1,8 +1,10 @@
 #include "common.h"
 #include "psyq/libgte.h"
+#include "psyq/libgpu.h"
 #include "game/fixed.h"
 #include "39C00.h"
 #include "4214.h"
+#include "48F14.h"
 #include "550BC.h"
 #include "5A31C.h"
 #include "73BA8.h"
@@ -399,7 +401,260 @@ s32 func_80049F4C(SVECTOR *v) {
     return 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/39C00", func_8004A048);
+/* Vertices as func_8001047C makes them: x and y as one word. */
+#define SCREEN(v) ((UnkStruct_8001047C *) (v))
+
+/* Draws obj, in the cell (x, z): with flag 4 a square facing the view, turned
+   if flag 8, else the four corners it has, from behind only if flag 1.  Its
+   texture is an entry of the table, or a frame of the strip -1 - unk0 by the
+   time.  Flags 0x30: lit up by its colour, semi-transparent. */
+void func_8004A048(UnkStruct_800498F0 *obj, s32 x, s32 z) {
+    SVECTOR v[5];
+    SVECTOR in[5];
+    SVECTOR ofs;
+    u8 flags[4];
+    s32 sin;
+    s32 cos;
+    UnkStruct_8009F9F0 *p;
+    UnkStruct_8005A2BC *strip;
+    UnkStruct_8005A654_2 *frame;
+    s32 depth;
+    s32 tinted;
+    s32 i;
+    u8 all;
+    s32 tex;
+    s32 u;
+    s32 v0;
+    s32 w;
+    s32 h;
+    s32 abr;
+    s32 du;
+    s32 dv;
+    u32 page;
+    u32 clut;
+    s32 top;
+    u32 uv0;
+    u32 uv1;
+    u32 uv2;
+    u32 uv3;
+
+    tinted = obj->unk8 & 0x30;
+    ofs.vz = ((x << 17) - D_8009F9E4->unk0.unk8) >> 4;
+    ofs.vx = ((z << 17) - D_8009F9E4->unk0.unk0) >> 4;
+    ofs.vy = -D_8009F9E4->unk0.unk4 >> 4;
+    if (obj->unk8 & 4) {
+        in[0].vx = obj->unk18[0].vx + ofs.vx;
+        in[0].vy = obj->unk18[0].vy + ofs.vy;
+        in[0].vz = obj->unk18[0].vz + ofs.vz;
+        func_8001010C(in, v, 1);
+        if (func_80019D90(v, obj->unk14) != 2) {
+            return;
+        }
+        if (obj->unk0 < 0) {
+            strip = &D_8009F77C->unk4[-obj->unk0 - 1];
+            frame = &strip->unk8[(D_8009FAA4 - obj->unkC) / (s16) obj->unk10 % strip->unk0];
+        }
+        SCREEN(v)[1].unk0 = SCREEN(obj->unk18)[1].unk0;
+        func_80049F4C(v);
+        p = &(D_8009F9F0 < D_8009FA28 ? D_8009F9F0++ : D_8009F9F0)[0];
+        depth = v[0].vz - 0x100;
+        if (obj->unk8 & 8) {
+            s32 a;
+            s32 size;
+            s32 b;
+            s32 sn;
+            s32 cs;
+            s32 cx;
+            s32 cy;
+            s32 wc;
+            s32 ws;
+            s32 hc;
+            s32 hs;
+            s32 dx0;
+            s32 dy0;
+            s32 dx1;
+            s32 dy1;
+
+            cx = v[0].vx >> 1;
+            cy = v[0].vy >> 1;
+            func_8001846C(obj->unk18[1].vz, &sin, &cos);
+            sin = sn = sin >> 4;
+            cos = cs = cos >> 4;
+            if (obj->unk0 < 0) {
+                size = v[1].vx;
+                a = ((frame->unk0[4] * size) >> strip->unk1) >> 1;
+                b = ((frame->unk0[5] * size) >> strip->unk1) >> 1;
+                wc = a * cs;
+                ws = a * sn;
+                hc = b * cs;
+                hs = b * sn;
+            } else {
+                wc = v[1].vx * cs;
+                ws = v[1].vx * sn;
+                hc = v[1].vy * cs;
+                hs = v[1].vy * sn;
+            }
+            dx0 = (wc - hs) >> 13;
+            dx1 = (wc + hs) >> 13;
+            dy0 = (ws + hc) >> 13;
+            dy1 = (ws - hc) >> 13;
+            if (tinted) {
+                p->gt4.x0 = cx - dx0;
+                p->gt4.y0 = cy - dy0;
+                p->gt4.x1 = cx + dx1;
+                p->gt4.y1 = cy + dy1;
+                p->gt4.x2 = cx - dx1;
+                p->gt4.y2 = cy - dy1;
+                p->gt4.x3 = cx + dx0;
+                p->gt4.y3 = cy + dy0;
+            } else {
+                p->ft4.x0 = cx - dx0;
+                p->ft4.y0 = cy - dy0;
+                p->ft4.x1 = cx + dx1;
+                p->ft4.y1 = cy + dy1;
+                p->ft4.x2 = cx - dx1;
+                p->ft4.y2 = cy - dy1;
+                p->ft4.x3 = cx + dx0;
+                p->ft4.y3 = cy + dy0;
+            }
+        } else {
+            s32 x0;
+            s32 y0;
+            s32 x1;
+            s32 y1;
+
+            if (obj->unk0 < 0) {
+                w = v[0].vx - (v[1].vx >> 1);
+                w += (frame->unk0[2] * v[1].vx) >> strip->unk1;
+                x0 = w >> 1;
+                x1 = (w + ((frame->unk0[4] * v[1].vx) >> strip->unk1)) >> 1;
+                w = v[0].vy - (v[1].vx >> 1);
+                w += (frame->unk0[3] * v[1].vx) >> strip->unk1;
+                y0 = w >> 1;
+                y1 = (w + ((frame->unk0[5] * v[1].vx) >> strip->unk1)) >> 1;
+            } else {
+                x0 = (v[0].vx - v[1].vx) >> 1;
+                x1 = (v[0].vx + v[1].vx) >> 1;
+                y0 = (v[0].vy - v[1].vy) >> 1;
+                y1 = (v[0].vy + v[1].vy) >> 1;
+            }
+            if (tinted) {
+                p->gt4.x0 = x0;
+                p->gt4.y0 = y0;
+                p->gt4.x1 = x1;
+                p->gt4.y1 = y0;
+                p->gt4.x2 = x0;
+                p->gt4.y2 = y1;
+                p->gt4.x3 = x1;
+                p->gt4.y3 = y1;
+            } else {
+                p->ft4.x0 = x0;
+                p->ft4.y0 = y0;
+                p->ft4.x1 = x1;
+                p->ft4.y1 = y0;
+                p->ft4.x2 = x0;
+                p->ft4.y2 = y1;
+                p->ft4.x3 = x1;
+                p->ft4.y3 = y1;
+            }
+        }
+    } else {
+        for (i = 0; i < 5; i++) {
+            in[i].vx = obj->unk18[i].vx + ofs.vx;
+            in[i].vy = obj->unk18[i].vy + ofs.vy;
+            in[i].vz = obj->unk18[i].vz + ofs.vz;
+        }
+        func_8001010C(in, v, 1);
+        if ((u8) func_80019E70(v, obj->unk14) != 2) {
+            return;
+        }
+        func_8001047C(&in[1], SCREEN(&v[1]), flags, 4);
+        all = flags[3] | (flags[2] | (flags[0] | flags[1]));
+        if ((all & 1) || all != 0xC0) {
+            return;
+        }
+        if (!(obj->unk8 & 1) &&
+            !func_80049EF8(SCREEN(v)[1].unk0, SCREEN(v)[2].unk0, SCREEN(v)[3].unk0)) {
+            return;
+        }
+        if (obj->unk0 < 0) {
+            strip = &D_8009F77C->unk4[-obj->unk0 - 1];
+            frame = &strip->unk8[(D_8009FAA4 - obj->unkC) / (s16) obj->unk10 % strip->unk0];
+        }
+        p = &(D_8009F9F0 < D_8009FA28 ? D_8009F9F0++ : D_8009F9F0)[0];
+        depth = ((v[0].vz + v[1].vz + v[2].vz + v[3].vz) >> 2) - 0x100;
+        if (tinted) {
+            SET_XY(&p->gt4, 0, SCREEN(v)[1].unk0);
+            SET_XY(&p->gt4, 1, SCREEN(v)[2].unk0);
+            SET_XY(&p->gt4, 3, SCREEN(v)[3].unk0);
+            SET_XY(&p->gt4, 2, SCREEN(v)[4].unk0);
+        } else {
+            SET_XY(&p->ft4, 0, SCREEN(v)[1].unk0);
+            SET_XY(&p->ft4, 1, SCREEN(v)[2].unk0);
+            SET_XY(&p->ft4, 3, SCREEN(v)[3].unk0);
+            SET_XY(&p->ft4, 2, SCREEN(v)[4].unk0);
+        }
+    }
+
+    if (obj->unk0 < 0) {
+        tex = frame->unk6;
+        u = frame->unk0[0];
+        v0 = frame->unk0[1];
+        du = frame->unk0[4] - 1;
+        dv = frame->unk0[5] - 1;
+    } else {
+        UnkStruct_8004A048 *cell = &D_8009F778->unk4[obj->unk0];
+
+        tex = cell->unk4;
+        u = cell->unk0;
+        v0 = cell->unk1;
+        du = cell->unk2 - 1;
+        dv = cell->unk3 - 1;
+    }
+    if (obj->unk8 & 0x10) {
+        abr = 1;
+    } else {
+        abr = (obj->unk8 >> 4) & 2;
+    }
+    if (tex < 10) {
+        page = getTPage(1, abr, ((tex >> 1) << 7) + 0x180, (tex & 1) << 8) << 16;
+        clut = getClut(((tex << 6) & 0x100) + 0x180, (tex & 3) + ((tex << 5) | 0xFC)) << 16;
+    } else {
+        page = getTPage(0, abr, 0x140, (tex - 0x80) << 8) << 16;
+        clut = getClut(0x140 + ((frame->unk7 >> 6) << 4), (frame->unk7 & 0x3F) + 0x1E0) << 16;
+    }
+    top = v0 << 8;
+    v0 = (v0 + dv) << 8;
+    uv0 = u | top | clut;
+    uv1 = (u + du) | top | page;
+    uv3 = (u + du) | v0;
+    uv2 = u | v0;
+    if (tinted) {
+        u32 colour;
+
+        SET_TAG_Z(&p->gt4, 12, depth);
+        colour = (*(u32 *) &obj->unk8 >> 8) | 0x3E000000;
+        SET_UV(&p->gt4, 1, uv1);
+        SET_UV(&p->gt4, 0, uv0);
+        p->gt4w.unk30 = uv3;
+        p->gt4w.unk24 = uv2;
+        p->gt4w.unk28 = colour;
+        p->gt4w.unk1C = colour;
+        p->gt4w.unk10 = colour;
+        p->gt4w.unk4 = colour;
+    } else {
+        SET_TAG_Z(&p->ft4, 9, depth);
+        if (obj->unk8 & 2) {
+            SET_COLOUR(&p->ft4, 0x2E808080);
+        } else {
+            SET_COLOUR(&p->ft4, 0x2C808080);
+        }
+        SET_UV(&p->ft4, 0, uv0);
+        SET_UV(&p->ft4, 1, uv1);
+        *(u16 *) &p->ft4.u3 = uv3;
+        *(u16 *) &p->ft4.u2 = uv2;
+    }
+}
 
 /* The objects of the 5 by 5 cells from (x, z) whose unk12 has a bit of
    their cell's mask: func_8004A048 for each.  Every 1200 of D_8009FAA4 the
