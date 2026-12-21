@@ -11,7 +11,7 @@ endif
 
 # asm/ and assets/ hold one version at a time; leftovers from another
 # VERSION would link in silently and only show as a sha1 mismatch.
-ifneq ($(filter-out clean distclean setup toolchain selftest disc-check,$(or $(MAKECMDGOALS),all)),)
+ifneq ($(filter-out clean distclean setup toolchain selftest disc-check assets-check movies-check,$(or $(MAKECMDGOALS),all)),)
 TREE_VERSION := $(shell cat .version 2>/dev/null)
 ifneq ($(TREE_VERSION),)
 ifneq ($(TREE_VERSION),$(VERSION))
@@ -88,11 +88,13 @@ C_OBJS   := $(sort $(filter %.c.o,$(O_FILES)))
 
 # sector framing in C (tools/cdsector.py falls back to Python)
 CDSECTOR_LIB = build/tools/libcdsector.so
+# the sounds' and the pictures' packing in C (tools/vag.py, tools/mdec.py)
+ASSET_LIBS = build/tools/libvag.so build/tools/libmdec.so
 
 .PHONY: all setup toolchain check disc-check extract exe disc clean distclean selftest layout-check \
-	find-abs shift-check shift-build stamp symbols progress nonmatching-check \
+	find-abs shift-check shift-build move-check stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
-	units-check offline-decomp-status
+	units-check offline-decomp-status assets assets-check movies-check views port port-test FORCE
 
 all: disc
 
@@ -100,7 +102,7 @@ setup:
 	git submodule update --init --recursive
 	test -d $(VENV) || python3 -m venv $(VENV)
 	$(VENV)/bin/pip install -q -r requirements.txt
-	$(MAKE) $(CDSECTOR_LIB)
+	$(MAKE) $(CDSECTOR_LIB) $(ASSET_LIBS)
 
 # Psy-Q's GCCs, maspsx, and MIPS binutils if the system has none (sha256-pinned)
 toolchain:
@@ -163,9 +165,19 @@ progress: $(ELF)
 nonmatching-check: $(ELF)
 	$(PYTHON) $(TOOLS_DIR)/nonmatching.py --check $(VERSION)
 
+# The PC port (docs/PORT.md) of the version extracted and built: build/port-<v>/mechajudgela
+PORT_FLAGS ?=
+port: exe
+	cmake -S port -B build/port-$(VERSION) -G Ninja -DPORT_VERSION=$(VERSION) $(PORT_FLAGS)
+	cmake --build build/port-$(VERSION)
+
+port-test: port
+	ctest --test-dir build/port-$(VERSION) --output-on-failure
+
 # what CI checks without a disc
-selftest: $(CDSECTOR_LIB)
+selftest: $(CDSECTOR_LIB) $(ASSET_LIBS)
 	$(PYTHON) $(TOOLS_DIR)/disc.py selftest
+	$(PYTHON) $(TOOLS_DIR)/assets.py selftest
 	$(PYTHON) -m py_compile $(wildcard $(TOOLS_DIR)/*.py)
 	$(PYTHON) -m unittest tests.test_decomp_report tests.test_matching_manifest
 
@@ -229,15 +241,45 @@ endif
 # (build/<v>/fc.<v>.cue is the image).
 disc: $(CUE)
 
-$(TRACK): $(EXE_OUT) $(TOOLS_DIR)/disc.py $(TOOLS_DIR)/cdsector.py assets/disc/layout.yaml
-	$(PYTHON) $(TOOLS_DIR)/disc.py build $(VERSION) $@ $(EXE)=$(EXE_OUT)
+# With make assets, the files made from assets/game/ are what goes on the
+# disc.  CHECK=0 leaves out the disc's sha1, for a disc with changed files.
+CHECK ?= 1
+GAME_FILES = build/$(VERSION)-assets
+GAME_STAMP = $(if $(wildcard assets/game),$(GAME_FILES)/.stamp)
+
+$(TRACK): $(EXE_OUT) $(TOOLS_DIR)/disc.py $(TOOLS_DIR)/cdsector.py assets/disc/layout.yaml $(GAME_STAMP)
+	$(PYTHON) $(TOOLS_DIR)/disc.py build $(VERSION) $@ $(EXE)=$(EXE_OUT) $(if $(GAME_STAMP),--files $(GAME_FILES))
 
 $(CUE): $(TRACK) $(BASENAME).$(VERSION).sha1
-	$(PYTHON) $(TOOLS_DIR)/disc.py image $(VERSION) $(BUILD_DIR) $(if $(filter-out 0,$(SHIFT)),--no-check)
+	$(PYTHON) $(TOOLS_DIR)/disc.py image $(VERSION) $(BUILD_DIR) $(if $(filter-out 0,$(SHIFT))$(filter 0,$(CHECK)),--no-check)
 
-$(CDSECTOR_LIB): $(TOOLS_DIR)/src/cdsector.c
+$(GAME_FILES)/.stamp: $(ASSET_LIBS) FORCE
+	$(PYTHON) $(TOOLS_DIR)/assets.py build $(VERSION) $(GAME_FILES)
+
+FORCE:
+
+# The disc's files as ones to read and change (docs/ASSETS.md): the missions'
+# models, actors, sounds and pictures, the loading screens and the demos in
+# assets/game/, from which make then builds the disc.  make clean and make
+# assets delete what was changed there.
+assets: assets/disc/layout.yaml $(ASSET_LIBS)
+	$(PYTHON) $(TOOLS_DIR)/assets.py extract $(VERSION)
+
+# models and ground as .obj, the menus' pictures (tools/views.py): one way
+views: $(EXE_OUT)
+	$(if $(wildcard assets/game),,$(error make assets first))$(PYTHON) $(TOOLS_DIR)/views.py $(VERSION)
+
+# every such file of the three discs there and back, byte for byte
+assets-check: $(foreach v,$(VERSIONS),.disc.$(v).ok) $(ASSET_LIBS)
+	$(PYTHON) $(TOOLS_DIR)/assets.py test $(VERSIONS)
+
+# every movie of the three discs decodes, its pictures and its sound
+movies-check: $(foreach v,$(VERSIONS),.disc.$(v).ok) $(ASSET_LIBS)
+	$(PYTHON) $(TOOLS_DIR)/movie.py check $(VERSIONS)
+
+build/tools/lib%.so: $(TOOLS_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	$(CC) -O2 -shared -fPIC -o $@ $<
+	$(CC) -O2 -Wall -shared -fPIC -o $@.$$$$ $< && mv $@.$$$$ $@
 
 # The shifted build run against the original, headless, in PCSX-ReARMed
 # (libretro's, built by tools/get_psx_core.sh, pinned), driven by
@@ -259,6 +301,11 @@ shift-check: shift-build $(PSX_RUN)
 shift-build:
 	$(MAKE) VERSION=$(VERSION) SHIFT=0
 	$(MAKE) VERSION=$(VERSION) SHIFT=1
+
+# The disc with its files grown, so that they move: the game finds them
+# (tools/move_check.py, docs/LAYOUT.md "Files that move").
+move-check: $(PSX_RUN) assets/disc/layout.yaml
+	$(PYTHON) $(TOOLS_DIR)/move_check.py $(VERSION)
 
 $(PSX_CORE): $(TOOLS_DIR)/get_psx_core.sh $(TOOLS_DIR)/pcsx_gpulog.patch $(TOOLS_DIR)/pcsx_spulog.patch
 	$(TOOLS_DIR)/get_psx_core.sh

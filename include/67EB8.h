@@ -309,13 +309,6 @@ typedef struct UnkStruct_800824CC {
 } UnkStruct_800824CC;
 SIZE_CHECK(UnkStruct_800824CC, 0x32C); /* (the part known) */
 
-/* A button of a player's (func_800780DC sets their bits). */
-typedef struct UnkStruct_800A3588 {
-    s32 unk0;                      /* its bit */
-    s32 unk4;                      /* 0 when it was just pressed */
-} UnkStruct_800A3588;
-SIZE_CHECK(UnkStruct_800A3588, 8);
-
 extern char *D_8009F3D0; /* the movies' directory, "Movies\" */
 extern char *D_8009F3D8; /* 14FA8's func_80025370's directories: "CW\\" */
 extern char *D_8009F3E0; /* and "PA\\" */
@@ -323,10 +316,13 @@ extern u8 D_8009F3E5; /* not 0: 14FA8's func_80025370 loads nothing */
 extern char *D_8009F3EC; /* the next mission's name, without its ".mis", or NULL */
 extern s8 D_8009F3F0; /* 14FA8's func_80025370's entry of D_8009B42C */
 
-#if VERSION_EU
-#else
+/* (the PlayStation's eu build is compiled without it) */
+#if !VERSION_EU || defined(TARGET_PC)
 void func_800780C0(s32 language);
 #endif
+void func_800780DC(void);
+void func_8007852C(void);
+void func_80078DD0(void);
 void func_8007BFCC(s32 player, s32 arg1);
 void func_8007F8BC(void);
 s32 func_8007F8CC(void);

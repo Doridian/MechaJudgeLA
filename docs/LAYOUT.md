@@ -28,20 +28,47 @@ FutureTankSR's tool, with the three versions' names:
   file whose sectors are all plain Form 1 is stored as its user data. The
   movies and anything else interleaved or in Form 2 are stored as raw
   Mode 2 sectors of 2336 bytes.
-- The sectors that belong to no file (the system area, the volume
-  descriptors, the path tables, the directories) go to
-  `assets/disc/meta/<lba>.bin`.
-- `assets/disc/layout.yaml` records the order and the tails of the files'
-  last sectors.
+- The system area (sectors 0-15, Sony's licence text and logo) goes to
+  `assets/disc/meta/system.bin`, raw.
+- `assets/disc/layout.yaml` records the volume descriptor's fields, and the
+  files and directories in the order they are on the disc with their dates.
+  Paths come without the `;1` every file has.
 
-The sync, headers, EDC and ECC are recomputed (`tools/cdsector.py`, with
-the C version in `tools/src/cdsector.c`). All three discs rebuild with no
-fixups: every sector's framing is what the recomputation gives.
-`make` then writes `build/<v>/fc.<v>.cue` and checks the whole track
-against `fc.<v>.sha1`.
+Everything else is made from `layout.yaml` and the files' sizes: the volume
+descriptors, the four path tables, the directories' records (with CD-ROM
+XA's attributes) and the 150 empty sectors at the end. The sectors' sync,
+headers, EDC and ECC are recomputed (`tools/cdsector.py`, with the C
+version in `tools/src/cdsector.c`). All three discs rebuild with no fixups:
+every sector is what the tool makes. `make` then writes
+`build/<v>/fc.<v>.cue` and checks the whole track against `fc.<v>.sha1`.
 
-**Not yet:** a file can change size only within its own sectors, and
-nothing moves on the disc (docs/ROADMAP.md, phase 5).
+### Files that move
+
+A file can be of any size, and the ones after it move: `disc.py build`
+places the files one after the other in `layout.yaml`'s order and writes
+the directories to match. A file can also be added or taken out there. (The
+executable's code holds no position on the disc: it looks every file up by
+name, with `CdSearchFile`.)
+
+`make VERSION=<v> move-check` (`tools/move_check.py`) shows that the game
+follows. It builds the disc with every file but the executable,
+`SYSTEM.CNF` and the demo recordings grown, the missions by a whole buffer
+of `FILL`, the others by a sector, so all but the first three files are somewhere
+else, by up to 227 sectors in us and 456 in eu. Both discs then run the
+attract loop (movies, two Crime War missions, two Precinct Assault matches,
+the credits) for 30,000 frames in the shift check's emulator. The drive
+takes longer to get to a file further away, so loading screens stay up a
+frame more or less; what is compared is that every picture the original
+shows turns up within 120 frames of then:
+
+| | pictures | frames whose picture isn't found |
+| --- | ---: | ---: |
+| us | 6,420 | 1 of 30,000 |
+| eu | 7,597 | 0 |
+| de | 7,378 | 0 |
+
+`make selftest` builds, reads back and grows a made-up disc with more
+directories than a sector of records holds, without any of the game's data.
 
 ## The executable
 

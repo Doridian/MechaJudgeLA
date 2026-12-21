@@ -75,6 +75,9 @@ typedef void (*CdlCB)(u8 intr, u8 *result);
 #define CdlStatError     0x01
 
 s32 CdInit(void);
+/* (BIOS.OBJ's: the SPU's and the CD controller's volumes, as CdInit leaves
+   them) */
+s32 CD_initvol(void);
 s32 CdReset(s32 mode);
 void CdFlush(void);
 s32 CdSetDebug(s32 level);

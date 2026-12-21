@@ -191,7 +191,7 @@ void func_80037EB4(UnkStruct_800382B4 *obj) {
             obj->unk0.unk28.unk4.unk24.unk4 = func_80066F78(&obj->unk0.unk28.unk4.unk24, 0, 0, 0);
             upright(obj, obj->unkDC.unk64.unk8, obj->unkDC.unk64.unk0);
         } else {
-            func_80066F78(&obj->unk0.unk28.unk4.unk24, (s32) &up, 0, 0);
+            func_80066F78(&obj->unk0.unk28.unk4.unk24, &up, 0, 0);
             up.unk0 = (up.unk0 + obj->unk0.unk28.unk4.unk0.unk0[1].unk0 * 3) >> 2;
             up.unk4 = (up.unk4 + obj->unk0.unk28.unk4.unk0.unk0[1].unk4 * 3) >> 2;
             up.unk8 = (up.unk8 + obj->unk0.unk28.unk4.unk0.unk0[1].unk8 * 3) >> 2;

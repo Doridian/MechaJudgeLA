@@ -498,7 +498,7 @@ void func_800754B8(UnkStruct_800762B0 *obj, UnkStruct_800754B8 *p, UnkStruct_800
     if (obj->unk8E & 0x8000) {
         dir = (SVECTOR *) obj->unk9A;
         if (obj->unk0.unk1C != NULL && obj->unk0.unk1C->unk48 != NULL) {
-            dir = (SVECTOR *) obj->unk0.unk1C->unk48->unk4(4, &obj->unk0, (s32) pos, 1);
+            dir = (SVECTOR *) obj->unk0.unk1C->unk48->unk4(4, &obj->unk0, (uintptr_t) pos, 1);
             if (dir == NULL) {
                 dir = (SVECTOR *) obj->unk9A;
             }
@@ -520,7 +520,7 @@ void func_800754B8(UnkStruct_800762B0 *obj, UnkStruct_800754B8 *p, UnkStruct_800
 }
 
 /* This kind's handler (func_800762B0). */
-s32 func_80075698(s32 msg, UnkStruct_8003C14C *arg1, s32 arg2, s32 arg3) {
+intptr_t func_80075698(s32 msg, UnkStruct_8003C14C *arg1, uintptr_t arg2, s32 arg3) {
     UnkStruct_8009AA38 local;
     UnkStruct_80044610 pos;
     UnkStruct_8009AA38 *m;

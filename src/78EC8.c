@@ -8,6 +8,7 @@
 #include "3803C.h"
 #include "A16C.h"
 #include "CA7C.h"
+#include "EB18.h"
 
 s32 D_8009F508 = 0; /* 1: wait for the frames' DMA before reading a sector (func_80088A1C) */
 volatile u32 *D_8009F50C = &DMA1_CHCR;
@@ -121,13 +122,14 @@ s32 func_800886E4(void) {
 s32 func_80088770(u8 com, u8 *param, u8 *result) {
     SwEnterCriticalSection();
     D_8009F970->unk8[D_8009F970->unk40C++] = com;
-    D_8009F970->unk8[D_8009F970->unk40C++] = (s32) param;
-    D_8009F970->unk8[D_8009F970->unk40C++] = (s32) result;
+    D_8009F970->unk8[D_8009F970->unk40C++] = (intptr_t) param;
+    D_8009F970->unk8[D_8009F970->unk40C++] = (intptr_t) result;
     D_8009F970->unk40C %= 48;
     D_8009F970->unk410++;
     if (D_8009F970->unk410 == 1) {
         SwExitCriticalSection();
         while (CdControl(com, param, result) == 0) {
+            port_idle();
         }
     } else {
         SwExitCriticalSection();
@@ -138,12 +140,13 @@ s32 func_80088770(u8 com, u8 *param, u8 *result) {
 /* The same from a callback. */
 s32 func_8008888C(u8 com, u8 *param, u8 *result) {
     D_8009F970->unk8[D_8009F970->unk40C++] = com;
-    D_8009F970->unk8[D_8009F970->unk40C++] = (s32) param;
-    D_8009F970->unk8[D_8009F970->unk40C++] = (s32) result;
+    D_8009F970->unk8[D_8009F970->unk40C++] = (intptr_t) param;
+    D_8009F970->unk8[D_8009F970->unk40C++] = (intptr_t) result;
     D_8009F970->unk40C %= 48;
     D_8009F970->unk410++;
     if (D_8009F970->unk410 == 1) {
         while (CdControlF(com, param) == 0) {
+            port_idle();
         }
     }
     return 1;
@@ -196,7 +199,7 @@ void func_80088A1C(u8 intr, u8 *result) {
             }
         }
     }
-    if (!((s32) D_8009F970->unk4 & 3)) {
+    if (!((intptr_t) D_8009F970->unk4 & 3)) {
         CdGetSector(header, 3);
         CdDataSync(0);
         sector = CdPosToInt(header);
@@ -278,6 +281,7 @@ void func_80088D74(u8 intr, u8 *unused) {
         param = (u8 *) D_8009F970->unk8[D_8009F970->unk408 + 1];
         result = (u8 *) D_8009F970->unk8[D_8009F970->unk408 + 2];
         while (CdControlF(com, param) == 0) {
+            port_idle();
         }
     }
 }
@@ -339,6 +343,7 @@ void func_80089018(void) {
         SwExitCriticalSection();
         CdControl(CdlStop, NULL, NULL);
         while (func_800886E4() != 0) {
+            port_idle();
         }
         mode = CdlModeSpeed | CdlModeSize1;
         CdControlB(CdlSetmode, &mode, NULL);
@@ -439,6 +444,7 @@ void *func_80089404(s32 *size) {
         if (D_8009F970->unk43C != 0) {
             return NULL;
         }
+        port_idle();
         waits++;
         if (waits > 4000000) {
             D_8009F970->unk424 += 2;
@@ -743,12 +749,20 @@ next:
         value = bits >> 23;
         length = &lengths2[value];
         /* fake: the entry's address in `run`, which the original's register has */
+#ifdef TARGET_PC
+        run = runs2[value];
+#else
         run = (u32) &runs2[value];
         run = *(u16 *) run;
+#endif
     } else {
         length = &lengths[value];
+#ifdef TARGET_PC
+        run = runs[value];
+#else
         run = (u32) &runs[value];
         run = *(u16 *) run;
+#endif
     }
     SKIP_BITS(*length, value)
     if (run == 0x7C1F) {

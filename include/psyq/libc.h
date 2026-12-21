@@ -9,6 +9,7 @@
 #ifdef TARGET_PC
 /* the host's C library, but rand() and srand(): the BIOS's (the game's
    random numbers are the PlayStation's), port/psyq/libc.c */
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,6 +22,10 @@
 #define srand port_bios_srand
 s32 rand(void);
 void srand(u32 seed);
+/* (sprintf's formats say %ld for an s32, a long on the PlayStation) */
+#undef sprintf
+#define sprintf port_sprintf
+s32 sprintf(char *buf, const char *fmt, ...);
 #else
 void *memcpy(void *dst, void *src, s32 n);
 void *memset(void *dst, s32 c, s32 n);

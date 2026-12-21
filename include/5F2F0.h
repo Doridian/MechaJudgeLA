@@ -264,7 +264,7 @@ void func_8006F310(UnkStruct_8006EEF8 *beam, UnkStruct_80044610 *pos);
 void func_8006F844(UnkStruct_80044610 *pos);
 void func_8006F898(UnkStruct_8007043C *obj);
 void func_8006FB7C(UnkStruct_8007043C *obj, s32 dt);
-s32 func_8006FF44(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3);
+intptr_t func_8006FF44(s32 msg, UnkStruct_8003C14C *obj, uintptr_t arg2, s32 arg3);
 void func_80070048(UnkStruct_8003C14C *list, s32 arg1);
 void func_80070158(UnkStruct_8003C14C *list, UnkStruct_80044610 *pos);
 void func_800703A8(UnkStruct_800703A8 *record);
@@ -288,7 +288,7 @@ void func_80073700(UnkStruct_80044610 *pos);
 UnkStruct_8007377C *func_8007377C(UnkStruct_80073590 *a, UnkStruct_80073590 *b, s32 segments, s32 count, u8 r, u8 g,
                                   u8 b2, s16 fade, s16 arg8, s16 arg9, s16 arg10, u8 arg11, s16 arg12, u16 flags);
 void func_80073BA8(UnkStruct_8007377C *arc);
-s32 func_80073BBC(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3);
+intptr_t func_80073BBC(s32 msg, UnkStruct_8003C14C *obj, uintptr_t arg2, s32 arg3);
 void func_80073F88(UnkStruct_80073F88 *record);
 UnkStruct_80074024 *func_80074024(UnkStruct_80073F88 *record);
 void func_800740B8(UnkStruct_80019C38 *arg0);

@@ -6,6 +6,7 @@
 #include "2FD70.h"
 #include "30BD0.h"
 #include "34DB0.h"
+#include "356F8.h"
 #include "39C00.h"
 #include "3B290.h"
 #include "3D084.h"
@@ -864,7 +865,7 @@ void func_8003C590(s32 table) {
 /* What every kind's handler calls first: nonzero when the kind has
    nothing more to do with the message (docs/DECOMPILING.md, "The objects
    of the game"). */
-s32 func_8003C7B8(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3) {
+s32 func_8003C7B8(s32 msg, UnkStruct_8003C14C *obj, uintptr_t arg2, s32 arg3) {
     switch ((u32) msg) {
         case 0:
             /* the slots left in 4214's buffers, counted twice over */
@@ -896,7 +897,7 @@ s32 func_8003C7B8(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3) {
 }
 
 /* The default handler: what every kind's handler passes on. */
-s32 func_8003C980(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3) {
+s32 func_8003C980(s32 msg, UnkStruct_8003C14C *obj, uintptr_t arg2, s32 arg3) {
     UnkStruct_8002AD58 *p;
     UnkStruct_8003C9FC ev;
 

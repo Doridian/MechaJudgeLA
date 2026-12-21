@@ -15,6 +15,7 @@
 #include "39C00.h"
 #include "3D084.h"
 #include "4214.h"
+#include "A104.h"
 #include "48ED4.h"
 #include "48F14.h"
 #include "51FD8.h"
@@ -31,7 +32,10 @@
 #include "text0.h"
 
 /* Commons ($gp-relative, in the .sbss after 3D084's). */
-#if VERSION_US
+#ifdef TARGET_PC
+/* one per player (below), and one array, as 41EA0 has them */
+s32 D_8009F7C0[2];
+#elif VERSION_US
 /* one per player: a demo's run's unk2 << 16 (func_80059DB8).  In eu and
    de another object's array (below) */
 s32 D_8009F7C0;
@@ -237,7 +241,7 @@ void func_80058C3C(UnkStruct_80019CA0 *chunks, UnkStruct_80044610 *pos, UnkStruc
     UnkStruct_8005EB74 rec;
     UnkStruct_80017994 *view;
 
-    make.unk0 = func_80036E6C;
+    make.unk0 = (s32 (*)(s32, UnkStruct_8002AD58 *, uintptr_t, s32)) func_80036E6C;
     make.unk4 = NULL;
     make.unk8 = &rec.unk0;
     make.unkC = NULL;
@@ -652,7 +656,7 @@ s32 func_80059DB8(void) {
     UnkStruct_80059DB8_2 *run2;
     s32 i;
 
-#if VERSION_US
+#if VERSION_US && !defined(TARGET_PC)
     if (D_8009F7C0 != 0 || D_8009F7C4 != 0) {
 #else
     if (D_8009F7C0[0] != 0 || D_8009F7C0[1] != 0) {
@@ -670,10 +674,8 @@ s32 func_80059DB8(void) {
             demo->unk14[i] = run;
         }
         run->unk0--;
-#if !VERSION_US
+#if !VERSION_US || defined(TARGET_PC)
         D_8009F7C0[i] = run->unk2 << 16;
-#elif defined(TARGET_PC)
-        *(i == 0 ? &D_8009F7C0 : &D_8009F7C4) = run->unk2 << 16;
 #else
         /* fake: indexes past D_8009F7C0 into D_8009F7C4, the next word.
            Probably one `s32 D_8009F7C0[2]` in the original, but maspsx
@@ -1340,7 +1342,7 @@ void func_8005B6A8(UnkStruct_800762B0 *obj, UnkStruct_8005B934 *elem) {
     }
 }
 
-s32 func_8005B934(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3) {
+intptr_t func_8005B934(s32 msg, UnkStruct_8003C14C *obj, uintptr_t arg2, s32 arg3) {
     UnkStruct_8005B934 *elem;
     UnkStruct_8003CF6C *model;
     UnkStruct_80044610 *from;
@@ -1414,7 +1416,7 @@ s32 func_8005B934(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3) {
                 D_8009F7F0.vy = 0;
                 D_8009F7F0.vz = elem->unk28;
             }
-            return (s32) &D_8009F7F0;
+            return (intptr_t) &D_8009F7F0;
         }
         break;
     }
@@ -1591,7 +1593,7 @@ void func_8005C184(UnkStruct_80044610 *pos, s32 arg1, UnkStruct_8005CA04 *node) 
     node->unk29 = 5;
 }
 
-u8 func_8005C2C8(UnkStruct_8005CA04 *node, s32 value) {
+u8 func_8005C2C8(UnkStruct_8005CA04 *node, UnkStruct_8002AD58 *value) {
     s32 i;
 
     if (node->unk2A >= 10) {
@@ -1708,7 +1710,7 @@ void func_8005C344(UnkStruct_8003C14C *made, UnkStruct_8005CA04 *node) {
                     if (along >= 0) {
                         def.unk10 = last->unk4;
                         near:
-                        if (func_80019FCC((VECTOR *) &to) < r && !func_8005C2C8(node, (s32) actor)) {
+                        if (func_80019FCC((VECTOR *) &to) < r && !func_8005C2C8(node, actor)) {
                             UnkStruct_8003C9FC hit;
                             UnkStruct_8003C14C *burst;
                             UnkStruct_8002AD58 *owner;
@@ -1769,7 +1771,7 @@ void func_8005C344(UnkStruct_8003C14C *made, UnkStruct_8005CA04 *node) {
     }
 }
 
-s32 func_8005CA04(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3) {
+intptr_t func_8005CA04(s32 msg, UnkStruct_8003C14C *obj, uintptr_t arg2, s32 arg3) {
     UnkStruct_8005CA04 *node;
 
     switch ((u32) msg) {
@@ -2469,7 +2471,7 @@ UnkStruct_8002AD58 *func_8005E9E4(s32 kind, UnkStruct_800607B8 *def, UnkStruct_8
     UnkStruct_8005EB74 rec;
     UnkStruct_80019C38 *model;
 
-    make.unk0 = func_80036E6C;
+    make.unk0 = (s32 (*)(s32, UnkStruct_8002AD58 *, uintptr_t, s32)) func_80036E6C;
     make.unk4 = 0;
     make.unk8 = &rec.unk0;
     make.unkC = 0;
@@ -3218,6 +3220,24 @@ void func_800607B8(UnkStruct_800607B8 *arg0) {
     arg0->unkC = (arg0->unkC << 12) / 218;
 }
 
+#ifdef TARGET_PC
+UnkStruct_80060F34 *port_entry_list(UnkStruct_80019C38 *entry) {
+    UnkStruct_80019CA0 *chunk = func_80019CA0(entry->unk0, entry->unk20, 0x6152534C, entry->unk1C);
+    s32 *pairs = (s32 *) (chunk + 1);
+    u32 n = (chunk->unk4 - sizeof(UnkStruct_80019CA0)) / (2 * sizeof(s32));
+    UnkStruct_80060F34 *list;
+    u32 i;
+
+    list = port_entry_block(entry, sizeof(UnkStruct_80060F34) + n * sizeof(UnkStruct_80060FAC));
+    list->unk0 = n;
+    for (i = 0; i < n; i++) {
+        list->unk4[i].unk0 = pairs[2 * i];
+        list->unk4[i].unk4.unk0 = pairs[2 * i + 1];
+    }
+    return list;
+}
+#endif
+
 void func_80060838(UnkStruct_80019C38 *entry) {
     UnkStruct_800A2300 *def;
     UnkStruct_80060F34 *list;
@@ -3232,7 +3252,11 @@ void func_80060838(UnkStruct_80019C38 *entry) {
     func_800607B8(&def->unk0.unkC);
     def->unk0.unk8 = (def->unk0.unk8 << 12) / 218;
     def->unk0.unkA = (def->unk0.unkA << 12) / 218;
+#ifdef TARGET_PC
+    list = port_entry_list(entry);
+#else
     list = (UnkStruct_80060F34 *) &func_80019CA0(entry->unk0, entry->unk20, 0x6152534C, entry->unk1C)->unk8;
+#endif
     for (i = 0; i < 4; i++) {
         if (list->unk4[i].unk4.unk0 != 0) {
             def->unk20[i] = func_80019BF0(list->unk4[i].unk0, list->unk4[i].unk4.unk0);
@@ -3240,7 +3264,7 @@ void func_80060838(UnkStruct_80019C38 *entry) {
             def->unk20[i] = NULL;
         }
     }
-    func_800181D4(entry);
+    FREE_ENTRY(entry);
 }
 
 void func_800609F4(void) {
@@ -3357,7 +3381,14 @@ void func_80060E74(UnkStruct_80019C38 *entry) {
 
     func_80019A74(entry);
     D_8009F800->unk4[D_8009F800->unk0++] = entry;
+#ifdef TARGET_PC
+    /* (its pointers don't fit in the chunk) */
+    sac = port_entry_block(entry, sizeof(UnkStruct_80060E74));
+    func_8001E318(sac, func_80019CA0(entry->unk0, entry->unk20, 0x74534143, entry->unk1C),
+                  __builtin_offsetof(UnkStruct_80060E74, unk18));
+#else
     sac = (UnkStruct_80060E74 *) func_80019CA0(entry->unk0, entry->unk20, 0x74534143, entry->unk1C);
+#endif
     entry->unk4.unk1 = sac;
     entry->unk8 = NULL;
     sac->unk16 = 0;
@@ -3369,11 +3400,18 @@ void func_80060E74(UnkStruct_80019C38 *entry) {
     }
     sac->unk18 = entry->unk38;
     sac->unk1C = sac->unk18 + entry->unk30;
+#ifndef TARGET_PC
     chunk = func_80019CA0(entry->unk0, entry->unk20, 0x6152534C, entry->unk1C);
+#endif
     sac->unk20.unk8 = (UnkStruct_8002A5F4 *) (func_80019C38(entry->unk0, entry->unk20, 0x74414354, entry->unk1C) - 4);
+#ifdef TARGET_PC
+    sac->unk20.unk4 = port_entry_list(entry);
+    list = sac->unk20.unk4;
+#else
     sac->unk20.unk4 = (UnkStruct_80060F34 *) &chunk->unk8;
     list = sac->unk20.unk4;
     list->unk0 = (u32) (chunk->unk4 - sizeof(UnkStruct_80019CA0)) / sizeof(UnkStruct_80060FAC);
+#endif
     for (i = 0; i < list->unk0; i++) {
         if (list->unk4[i].unk4.unk0 != 0) {
             list->unk4[i].unk4.unk1 = func_80019BF0(list->unk4[i].unk0, list->unk4[i].unk4.unk0);

@@ -14,10 +14,12 @@
 #include "4214.h"
 #include "41EA0.h"
 #include "48F14.h"
+#include "51FD8.h"
 #include "550BC.h"
 #include "5A31C.h"
 #include "5F2F0.h"
 #include "64904.h"
+#include "73BA8.h"
 #include "74FE0.h"
 #include "A16C.h"
 
@@ -65,7 +67,7 @@ UnkStruct_8003C14C *func_8004C920(UnkStruct_8004C920 *record) {
     obj->unk76 = record->unk44;
     obj->unk78 = record->unk46;
     obj->unk7C = record->unk48;
-    obj->unk0.unk24 = (s32 (*)(s32, UnkStruct_8003C14C *, s32, s32)) func_8004C324;
+    obj->unk0.unk24 = (intptr_t (*)(s32, UnkStruct_8003C14C *, uintptr_t, s32)) func_8004C324;
     obj->unk64 = record->unk34;
     obj->unk65 = record->unk35;
     obj->unk7A = record->unk36;
@@ -560,9 +562,13 @@ void func_8004D6D4(UnkStruct_80019C38 *entry) {
             func_80076878(entry);
             break;
         default:
+#ifdef TARGET_PC
+            def->unk4 = port_entry_list(entry);
+#else
             chunk = func_80019CA0(entry->unk0, entry->unk20, 0x6152534C, entry->unk1C);
             def->unk4 = (UnkStruct_80060F34 *) &chunk->unk8;
             chunk->unk8 = (u32) (chunk->unk4 - sizeof(UnkStruct_80019CA0)) / sizeof(UnkStruct_80060FAC);
+#endif
             for (i = 0; i < def->unk4->unk0; i++) {
                 if (def->unk4->unk4[i].unk4.unk0 != 0) {
                     def->unk4->unk4[i].unk4.unk1 =
@@ -576,7 +582,7 @@ void func_8004D6D4(UnkStruct_80019C38 *entry) {
             entry->unk8 = NULL;
             entry->unk0 = (UnkStruct_80019CA0 *) list;
             entry->unk4.unk2 = func_8004D4D4(def);
-            func_800181D4(entry);
+            FREE_ENTRY(entry);
             break;
     }
 }
@@ -1198,12 +1204,12 @@ void func_8004EC74(void) {
     }
 }
 
-void func_8004ED18(s32 arg1, s32 arg2, s32 arg3) {
+void func_8004ED18(UnkStruct_800A3190 *from, UnkStruct_800A3190 *to, s32 player) {
     UnkStruct_8002AD58 *actor;
 
     for (actor = D_8009FA40; actor != NULL; actor = actor->unk0) {
         if (actor->unk8 > 0 && actor->unk23 != 0 && !(actor->unk24 & 0x30) && actor->unk28.unk0 != NULL) {
-            func_80065834(actor, arg1, arg2, arg3);
+            func_80065834(actor, from, to, player);
         }
     }
 }

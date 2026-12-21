@@ -17,7 +17,7 @@ void func_800445B0(UnkStruct_8003C14C *list, UnkStruct_80044610 *pos) {
 }
 
 /* This kind's handler (func_800447F0). */
-s32 func_80044610(s32 msg, UnkStruct_8003C14C *arg1, s32 arg2, s32 arg3) {
+intptr_t func_80044610(s32 msg, UnkStruct_8003C14C *arg1, uintptr_t arg2, s32 arg3) {
     if (func_8003C7B8(msg, arg1, arg2, arg3) != 0) {
         return 0;
     }

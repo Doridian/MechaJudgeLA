@@ -167,19 +167,20 @@ Rules for the C, from the start, so it ports cleanly (CLAUDE.md):
 
 ## Phase 5: assets
 
-docs/ASSETS.md will have the inventory and the formats. Ghoster738's
+docs/ASSETS.md has the inventory and the formats. Ghoster738's
 Future-Cop-MIT readers (docs/RESEARCH.md) are prior art for the formats.
 
-- [ ] **The disc's directories generated**, so files can grow and move;
-      the shift check proves the game finds files by name.
-- [ ] **Missions** (`.MIS`, chunked IFF: `CTRL`, `SHOC`, `SWVR`, `MISC`,
-      `VAGM`, `VAGB`, ...) and their loading screens (`.LSC`): typed
-      records with a byte-exact rebuild; what isn't understood stays hex.
-      Models, maps and textures in a viewable form.
-- [ ] **Movies** (`.WVE`, `EA_LOGO.FSV`): decoded for checking, kept as
+- [x] **The disc's directories generated**, so files can grow and move;
+      `make move-check` shows that the game finds them.
+- [ ] **Missions** (`.MIS`, chunked IFF: `CTRL`, `SHOC`, `SWVR`, `VAGM`,
+      `VAGB`, ...) and their loading screens (`.LSC`): typed records with a
+      byte-exact rebuild; what isn't understood stays hex. Models, maps and
+      textures in a viewable form. (All done but the tiles, which wait
+      for their struct in include/.)
+- [x] **Movies** (`.WVE`, `EA_LOGO.FSV`): decoded for checking, kept as
       they are on the disc. eu's French copies, de's German ones.
-- [ ] **Sound**: VAG banks as ADPCM samples (WAV), eu's `XLATBANK`.
-- [ ] Demo recordings (`.DEM`) readable, and usable as pad scripts.
+- [x] **Sound**: VAG banks as ADPCM samples (WAV), eu's `XLATBANK`.
+- [ ] Demo recordings (`.DEM`) readable (done), and usable as pad scripts.
 - [ ] Data referenced from the executable typed in C (phase 4) and, where
       it is content (text, menus), extractable per language.
 
@@ -188,9 +189,10 @@ Future-Cop-MIT readers (docs/RESEARCH.md) are prior art for the formats.
 `port/` is a second build over the same `src/`, selected with
 `TARGET_PC`, while the PlayStation build stays matching. The architecture
 is FutureTankSR's (its docs/PORT.md), and whatever of its `port/` is
-game-agnostic is copied with attribution in NOTICES.md:
+game-agnostic is copied with attribution in NOTICES.md. docs/PORT.md has
+how it is built, the rules for `src/`, and how far it runs:
 
-- [ ] One CMake build: the game's C compiled by the host's compiler,
+- [x] One CMake build: the game's C compiled by the host's compiler,
       64-bit, under ASan and UBSan; no 2 MB RAM array.
 - [ ] Psy-Q's libraries replaced by a platform layer with their APIs:
       libgpu/libgs to a software renderer (the exact reference) and an
