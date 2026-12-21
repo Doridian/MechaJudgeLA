@@ -434,7 +434,7 @@ void func_8005CEA8(UnkStruct_8005CEA8 *spark);
 s32 func_8005CED4(UnkStruct_8005D3FC *shield, UnkStruct_80044610 *out, UnkStruct_8002AD58 *actor);
 void func_8005D060(UnkStruct_8005D3FC *shield, UnkStruct_8005CEA8 *spark);
 UnkStruct_8005D3FC *func_8005D3FC(UnkStruct_8002AD58 *actor, s32 which);
-s32 func_8005D690(UnkStruct_8002AD58 *actor, UnkStruct_800607B8 *def, UnkStruct_80060838 *arg2);
+u8 func_8005D690(UnkStruct_8002AD58 *actor, UnkStruct_800607B8 *def, UnkStruct_80060838 *arg2);
 /* 1 while the shield stays */
 u8 func_8005D8F4(UnkStruct_8005D3FC *shield, s32 dt);
 void func_8005DFF0(UnkStruct_8005D3FC *shield);

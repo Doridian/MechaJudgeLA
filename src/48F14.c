@@ -596,60 +596,68 @@ s32 func_80059DB8(void) {
 INCLUDE_ASM("asm/nonmatchings/48F14", func_80059DB8);
 #endif
 
-#ifdef NON_MATCHING
-/* 82 differing words (us 82, eu 82, de 82): the original indexes D_8009FA94 as words from its start ((player + 0x21) * 4), and lays the 15 to 18 branches out otherwise */
+/* The original counts D_8009FA94's words from its start, with the player's
+   number added first (addiu 0x21; sll 2; addu): not &unk84[player]. */
+#define WORDS ((s32 *) D_8009FA94)
+#define WORD_AT(field) ((uintptr_t) ((UnkStruct_8009FA94 *) 0)->field / sizeof(s32))
+
 s32 func_80059E9C(UnkStruct_800471C4 *counts, s32 which) {
     s32 *p;
+    s32 n;
 
     if (which < 15) {
         switch (which) {
         case 12:
             if (counts != NULL) {
-                p = &D_8009FA94->unk84[counts->unkC1];
+                n = counts->unkC1 + WORD_AT(unk84);
+                p = &WORDS[n];
             } else {
                 p = &D_8009FA94->unk84[1];
             }
-            break;
+            return *p;
         case 13:
             if (counts != NULL) {
-                p = &D_8009FA94->unk64[counts->unkC1];
+                n = counts->unkC1 + WORD_AT(unk64);
+                p = &WORDS[n];
             } else {
                 p = &D_8009FA94->unk64[1];
             }
-            break;
+            return *p;
         case 14:
             if (counts != NULL) {
-                p = &D_8009FA94->unk7C[counts->unkC1];
+                n = counts->unkC1 + WORD_AT(unk7C);
+                p = &WORDS[n];
             } else {
                 p = &D_8009FA94->unk7C[1];
             }
-            break;
+            return *p;
         default:
             if (counts != NULL) {
                 return counts->unk0[which];
             }
             return D_8009F9EC->unk134->unk28[which];
         }
-        return *p;
     }
     if (which < 19) {
         if (which >= 17) {
-            if (counts == NULL) {
-                return 0;
+            if (counts != NULL) {
+                return counts->unk20[which - 15];
             }
-        } else if (counts == NULL) {
-            return D_8009F9EC->unk134->unk48[which - 15];
+            return 0;
         }
-        return counts->unk20[which - 15];
+        if (counts != NULL) {
+            return counts->unk20[which - 15];
+        }
+        return D_8009F9EC->unk134->unk48[which - 15];
     }
     if (counts == NULL) {
         counts = D_8009FA58[0]->unkAC;
     }
     return counts->unk20[2] + counts->unk20[3];
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/48F14", func_80059E9C);
-#endif
+
+#undef WORDS
+#undef WORD_AT
 
 void func_8005A044(void) {
     s32 i;
@@ -1822,15 +1830,11 @@ s32 func_8005CED4(UnkStruct_8005D3FC *shield, UnkStruct_80044610 *out, UnkStruct
     return 0;
 }
 
-#ifdef NON_MATCHING
-/* 130 differing words (us 130, eu 130, de 130): the angles' folding branches */
 void func_8005D060(UnkStruct_8005D3FC *shield, UnkStruct_8005CEA8 *spark) {
     UnkStruct_80044610 p;
     UnkStruct_800188D0 m;
     UnkStruct_80073590 *from;
     s8 other;
-    s16 a;
-    s16 t;
     s32 wait;
 
     if (D_8009FAA4 > spark->unk14) {
@@ -1849,27 +1853,29 @@ void func_8005D060(UnkStruct_8005D3FC *shield, UnkStruct_8005CEA8 *spark) {
         spark->unkC[spark->unk18] = spark->unkC[other] + (func_80019668() >> 22);
         spark->unk10[spark->unk18] = spark->unk10[other] + (func_80019668() >> 22);
         if (shield->unk0->unk18 & 4) {
-            a = spark->unkC[spark->unk18];
-            t = 0x400 - a;
-            if (t >= 0) {
-                t = a + 0x400;
-                if (t < 0) {
-                    spark->unkC[spark->unk18] = -0x400 - t;
-                }
+            s16 over = 0x400 - spark->unkC[spark->unk18];
+            s16 under;
+
+            if (over < 0) {
+                spark->unkC[spark->unk18] = over + 0x400;
             } else {
-                spark->unkC[spark->unk18] = t + 0x400;
+                under = spark->unkC[spark->unk18] + 0x400;
+                if (under < 0) {
+                    spark->unkC[spark->unk18] = -0x400 - under;
+                }
             }
         }
         if (shield->unk0->unk18 & 1) {
-            a = spark->unk10[spark->unk18];
-            t = 0x200 - a;
-            if (t >= 0) {
-                t = a + 0x200;
-                if (t < 0) {
-                    spark->unk10[spark->unk18] = -0x200 - t;
-                }
+            s16 over = 0x200 - spark->unk10[spark->unk18];
+            s16 under;
+
+            if (over < 0) {
+                spark->unk10[spark->unk18] = over + 0x200;
             } else {
-                spark->unk10[spark->unk18] = t + 0x200;
+                under = spark->unk10[spark->unk18] + 0x200;
+                if (under < 0) {
+                    spark->unk10[spark->unk18] = -0x200 - under;
+                }
             }
         }
         func_800188D0(spark->unkC[spark->unk18], spark->unk10[spark->unk18], 0, &m);
@@ -1889,12 +1895,7 @@ void func_8005D060(UnkStruct_8005D3FC *shield, UnkStruct_8005CEA8 *spark) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/48F14", func_8005D060);
-#endif
 
-#ifdef NON_MATCHING
-/* 2 differing words (us 2, eu 2, de 2): the order of an addu */
 UnkStruct_8005D3FC *func_8005D3FC(UnkStruct_8002AD58 *actor, s32 which) {
     s32 j;
     s32 i;
@@ -1903,7 +1904,8 @@ UnkStruct_8005D3FC *func_8005D3FC(UnkStruct_8002AD58 *actor, s32 which) {
         if (D_800A22F0[j] == NULL) {
             D_800A22F0[j] = func_80017EBC(sizeof(UnkStruct_8005D3FC), 2);
             if (actor->unk16 == 1) {
-                if (((UnkStruct_80047088 *) actor)->unkAC[0].unk8A[which] > 0) {
+                s16 *count = ((UnkStruct_80047088 *) actor)->unkAC->unk8A;
+            if (count[which] > 0) {
                     D_800A22F0[j]->unk0 = func_8006C84C(0x100, 9);
                     D_800A22F0[j]->unk1AB[0] = 0x7F;
                     D_800A22F0[j]->unk1AB[1] = 0x60;
@@ -1948,14 +1950,9 @@ UnkStruct_8005D3FC *func_8005D3FC(UnkStruct_8002AD58 *actor, s32 which) {
     }
     return NULL;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/48F14", func_8005D3FC);
-#endif
 
-#ifdef NON_MATCHING
-/* 18 differing words (us 18, eu 18, de 18): which saved register holds actor and def */
-s32 func_8005D690(UnkStruct_8002AD58 *actor, UnkStruct_800607B8 *def, UnkStruct_80060838 *arg2) {
-    s32 ret;
+u8 func_8005D690(UnkStruct_8002AD58 *actor, UnkStruct_800607B8 *def, UnkStruct_80060838 *arg2) {
+    u8 ret;
     UnkStruct_8005D3FC *shield;
     s32 i;
 
@@ -1980,20 +1977,21 @@ s32 func_8005D690(UnkStruct_8002AD58 *actor, UnkStruct_800607B8 *def, UnkStruct_
         shield->unk50 = def->unk0;
     }
     if (actor->unk16 == 1 && arg2 != NULL) {
-        UnkStruct_80047088 *player;
+        UnkStruct_80047088 *player = (UnkStruct_80047088 *) actor;
+        s16 *counts;
 
-        if (shield->unkC < D_8009FAA4) {
+        if (D_8009FAA4 > shield->unkC) {
             if (shield->unk52 & 1) {
                 shield->unk52 &= ~1;
             } else {
                 shield->unk52 |= 1;
             }
         }
-        player = (UnkStruct_80047088 *) actor;
         shield->unkC = D_8009FAA4 + 60;
         if (shield->unk52 & 1) {
             shield->unk10 = arg2->unkA;
-            if (player->unkAC->unk8A[shield->unk54] > 0) {
+            counts = player->unkAC->unk8A;
+            if (counts[shield->unk54] > 0) {
                 shield->unk52 |= 4;
                 shield->unk0->unk18 &= ~4;
             } else {
@@ -2016,9 +2014,6 @@ s32 func_8005D690(UnkStruct_8002AD58 *actor, UnkStruct_800607B8 *def, UnkStruct_
     }
     return ret;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/48F14", func_8005D690);
-#endif
 
 INCLUDE_ASM("asm/nonmatchings/48F14", func_8005D8F4);
 
@@ -2095,8 +2090,6 @@ void func_8005E22C(void) {
     }
 }
 
-#ifdef NON_MATCHING
-/* 71 differing words (us 71, eu 71, de 71): the loop's registers and its counter's increment */
 void func_8005E2A0(UnkStruct_80044610 *from, UnkStruct_80044610 *out, s32 speed, s32 range, UnkStruct_80044610 *pos,
                    UnkStruct_80044610 *vel, s32 t) {
     UnkStruct_80044610 step;
@@ -2111,30 +2104,25 @@ void func_8005E2A0(UnkStruct_80044610 *from, UnkStruct_80044610 *out, s32 speed,
     step.unk8 = (step.unk8 * t) >> 10;
     i = ((t << 4) < speed) * 8;
     p = *pos;
-    for (i++;; i++) {
+    do {
+        i++;
         d += speed << 6;
         p.unk0 += step.unk0;
         p.unk4 += step.unk4;
         p.unk8 += step.unk8;
-        if (d >= func_8001A4E8(&p, from) || d >= range || i >= 9) {
-            break;
-        }
-    }
+    } while (d < func_8001A4E8(&p, from) && d < range && i < 9);
     p.unk0 -= from->unk0;
     p.unk4 -= from->unk4;
+    p.unk8 -= from->unk8;
     step.unk0 >>= 1;
     step.unk4 >>= 1;
     step.unk8 >>= 1;
-    p.unk4 -= step.unk4;
     p.unk0 -= step.unk0;
-    p.unk8 -= from->unk8;
+    p.unk4 -= step.unk4;
     p.unk8 -= step.unk8;
     func_8001A180(&p);
     *out = p;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/48F14", func_8005E2A0);
-#endif
 
 void func_8005E47C(UnkStruct_800607B8 *def, UnkStruct_80019CA0 *chunks, UnkStruct_80044610 *pos,
                    UnkStruct_80044610 *dir, UnkStruct_8002AD58 *owner, UnkStruct_8002AD58 *target, s32 flags,
@@ -2802,8 +2790,6 @@ void func_80060E74(UnkStruct_80019C38 *entry) {
     sac->unk20.unkC = entry;
 }
 
-#ifdef NON_MATCHING
-/* 38 differing words (us 38, eu 38, de 38): a1/a2 and v1/a0 swapped (D_8009F9EC and the record, the counts and the kind) */
 void func_80061020(UnkStruct_8002AD58 *actor) {
     UnkStruct_80019C38 **p;
     UnkStruct_80060E74 *sac;
@@ -2811,6 +2797,7 @@ void func_80061020(UnkStruct_8002AD58 *actor) {
     UnkStruct_800471C4 *counts;
     s32 n;
     s32 id;
+    s32 kind;
 
     id = actor->unk14;
     p = D_8009F800->unk4;
@@ -2825,62 +2812,61 @@ void func_80061020(UnkStruct_8002AD58 *actor) {
         }
         rec = sac->unk20.unk8;
         if (D_8009F9EC != NULL) {
-            counts = NULL;
-            if (D_8009F9EC->unk18 != rec->unk1C) {
+            if (D_8009F9EC->unk18 != sac->unk20.unk8->unk1C) {
                 counts = D_8009FA58[0]->unkAC;
+            } else {
+                counts = NULL;
             }
-        } else if (rec->unk1C == D_8009FA58[0]->unk0.unk18) {
+        } else if (sac->unk20.unk8->unk1C == D_8009FA58[0]->unk0.unk18) {
             counts = D_8009FA58[0]->unkAC;
         } else {
             counts = D_8009FA58[1]->unkAC;
         }
-        switch (rec->unk1D) {
+        kind = rec->unk1D;
+        switch (kind) {
         case 1:
             if (counts != NULL) {
                 counts->unk0[0]++;
-                goto clear;
-            }
-            if (D_8009F9EC != NULL) {
+                if (D_8009F9EC != NULL) {
+                    D_8009F9EC->unk134->unk18 = 0;
+                }
+            } else if (D_8009F9EC != NULL) {
                 D_8009F9EC->unk134->unk28[0]++;
             }
             break;
         case 2:
             if (counts != NULL) {
                 counts->unk0[2]++;
-                goto clear;
-            }
-            if (D_8009F9EC != NULL) {
+                if (D_8009F9EC != NULL) {
+                    D_8009F9EC->unk134->unk18 = 0;
+                }
+            } else if (D_8009F9EC != NULL) {
                 D_8009F9EC->unk134->unk28[2]++;
             }
             break;
         case 3:
             if (counts != NULL) {
                 counts->unk0[4]++;
-                goto clear;
-            }
-            if (D_8009F9EC != NULL) {
+                if (D_8009F9EC != NULL) {
+                    D_8009F9EC->unk134->unk18 = 0;
+                }
+            } else if (D_8009F9EC != NULL) {
                 D_8009F9EC->unk134->unk28[4]++;
             }
             break;
         case 4:
             if (counts != NULL) {
                 counts->unk0[6]++;
-            clear:
                 if (D_8009F9EC != NULL) {
                     D_8009F9EC->unk134->unk18 = 0;
                 }
-                break;
-            }
-            if (D_8009F9EC != NULL) {
+            } else if (D_8009F9EC != NULL) {
                 D_8009F9EC->unk134->unk28[6]++;
             }
             break;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/48F14", func_80061020);
-#endif
 
 void func_8006125C(UnkStruct_80019C38 *entry, s32 arg1) {
     UnkStruct_80060E74 *sac;
@@ -2946,11 +2932,8 @@ done:
     func_80069D68(sac->unk1C, 0, -1, NULL);
 }
 
-#ifdef NON_MATCHING
-/* 8 differing words (us 8, eu 8, de 8): the registers of the two counts' updates */
 void func_800614BC(UnkStruct_80019C38 *entry, s32 msg, s32 arg) {
     UnkStruct_80060E74 *sac = entry->unk4.unk1;
-    u16 flags;
 
     switch (msg) {
     case 0x46:
@@ -2959,29 +2942,25 @@ void func_800614BC(UnkStruct_80019C38 *entry, s32 msg, s32 arg) {
                 sac->unk10 &= ~1;
                 sac->unk14 = 0;
             }
-            return;
+        } else {
+            sac->unk10 |= 1;
         }
-        flags = sac->unk10 | 1;
         break;
     case 0x47:
-        if (sac->unk16 >= sac->unkE || sac->unk12 == 0) {
-            return;
+        if (sac->unk16 < sac->unkE && sac->unk12 != 0) {
+            if (arg != 0) {
+                u16 n = ((sac->unk10 >> 8) & 0xF) + 1;
+
+                sac->unk10 = (sac->unk10 & 0xF0FF) | (n << 8);
+            } else {
+                u16 n = (sac->unk10 >> 12) + 1;
+
+                sac->unk10 = (sac->unk10 & 0xFFF) | (n << 12);
+            }
         }
-        if (arg != 0) {
-            flags = sac->unk10;
-            sac->unk10 = (flags & 0xF0FF) | ((((flags >> 8) & 0xF) + 1) << 8);
-            return;
-        }
-        flags = (sac->unk10 & 0xFFF) | ((sac->unk10 + 0x1000) & 0xF000);
         break;
-    default:
-        return;
     }
-    sac->unk10 = flags;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/48F14", func_800614BC);
-#endif
 
 void func_8006158C(s32 key, s32 msg, s32 arg) {
     UnkStruct_80019C38 **p;
