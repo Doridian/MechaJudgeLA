@@ -55,7 +55,7 @@ segments:
       - [0x128C, .rodata, CA7C]
       - [0x12E8, .rodata, EB18]
       - [0x136C, rodata, 14FA8]
-      - [0x165C, rodata, 1ADB4]
+      - [0x165C, .rodata, 1ADB4]
       - [0x1AC8, rodata, 228E4]
       - [0x1C34, .rodata, 280BC]
       - [0x1D68, .rodata, 2B10C]
@@ -102,7 +102,7 @@ segments:
       - [0xEC64, c, EB18]
       - [0x11B48, c, 119FC]
       - [0x1510C, asm, 14FA8]
-      - [0x1AF70, asm, 1ADB4]
+      - [0x1AF70, c, 1ADB4]
       - [0x22AA0, asm, 228E4]
       - [0x28278, c, 280BC]
       - [0x2B2C8, c, 2B10C]
@@ -307,16 +307,18 @@ segments:
       - { type: sbss, vram: 0x8009F94C, name: 4214_8009F8F0_8009F900_8009F94C }
       - { type: .sbss, vram: 0x8009F950, name: CA7C }
       - { type: sbss, vram: 0x8009F964, name: 4214_8009F8F0_8009F900_8009F94C_8009F964 }
+      - { type: .sbss, vram: 0x8009FA30, name: 1ADB4 }
+      - { type: sbss, vram: 0x8009FA34, name: 4214_8009F8F0_8009F900_8009F94C_8009F964_8009FA34 }
       - { type: .sbss, vram: 0x8009FAA8, name: 39C00 }
       - { type: .sbss, vram: 0x8009FAD0, name: 3B290 }
       - { type: .sbss, vram: 0x8009FAD8, name: 3D084 }
-      - { type: sbss, vram: 0x8009FAEC, name: 4214_8009F8F0_8009F900_8009F94C_8009F964_8009FAD0_8009FAD8_8009FAEC }
+      - { type: sbss, vram: 0x8009FAEC, name: 4214_8009F8F0_8009F900_8009F94C_8009F964_8009FA34_8009FAD0_8009FAD8_8009FAEC }
       - { type: .sbss, vram: 0x8009FAF0, name: 3F8F0 }
-      - { type: sbss, vram: 0x8009FAF4, name: 4214_8009F8F0_8009F900_8009F94C_8009F964_8009FAD0_8009FAD8_8009FAEC_8009FAF4 }
+      - { type: sbss, vram: 0x8009FAF4, name: 4214_8009F8F0_8009F900_8009F94C_8009F964_8009FA34_8009FAD0_8009FAD8_8009FAEC_8009FAF4 }
       - { type: .sbss, vram: 0x8009FB00, name: 48F14 }
-      - { type: sbss, vram: 0x8009FB20, name: 4214_8009F8F0_8009F900_8009F94C_8009F964_8009FAD0_8009FAD8_8009FAEC_8009FAF4_8009FB20 }
+      - { type: sbss, vram: 0x8009FB20, name: 4214_8009F8F0_8009F900_8009F94C_8009F964_8009FA34_8009FAD0_8009FAD8_8009FAEC_8009FAF4_8009FB20 }
       - { type: .sbss, vram: 0x8009FC58, name: 73BA8 }
-      - { type: sbss, vram: 0x8009FC70, name: 4214_8009F8F0_8009F900_8009F94C_8009F964_8009FAD0_8009FAD8_8009FAEC_8009FAF4_8009FB20_8009FC70 }
+      - { type: sbss, vram: 0x8009FC70, name: 4214_8009F8F0_8009F900_8009F94C_8009F964_8009FA34_8009FAD0_8009FAD8_8009FAEC_8009FAF4_8009FB20_8009FC70 }
       - { type: sbss, vram: 0x8009FE18, name: libpad/padentry }
       - { type: bss, vram: 0x8009FE20, name: 4214 }
       - { type: .bss, vram: 0x800A2550, name: 3F8F0 }

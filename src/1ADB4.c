@@ -124,13 +124,14 @@ s32 func_8002A810(UnkStruct_8002AD58 *obj, u8 arg1, u8 arg2) {
     if (obj->unk20 != 0) {
         p = NULL;
         if (by != NULL && by->unk16 == 2) {
-            desc.unk49 = 2;
-            x = by->unk78.unk0;
-            desc.unk4.unk4 = by->unk78.unk4;
-            desc.unk4.unk8 = by->unk78.unk8;
-            desc.unk40 = by->unk1A;
-            desc.unk4.unk0 = x;
-            p = &desc;
+x = by->unk78.unk0;
+desc.unk4.unk4 = by->unk78.unk4;
+desc.unk49 = 2;
+desc.unk4.unk8 = by->unk78.unk8;
+desc.unk40 = by->unk1A;
+desc.unk4.unk0 = x;
+p = &desc;
+
         }
         if (arg2) {
             func_8003B898(obj->unk20, obj, p, (obj->unk19 >> 3) & 0x1E, 2);
@@ -461,7 +462,10 @@ u8 func_8002B1DC(UnkStruct_8002C3F0 *obj, s32 state, UnkStruct_8002AD58 *other) 
             obj->unkDC.unk3C.unk0 &= 0xF0FFFFFF;
             break;
         case 1:
-            if (other == NULL) return 0; if (obj->unk15F == 2) {
+            if (other == NULL) {
+                return 0;
+            }
+            if (obj->unk15F == 2) {
                 return 0;
             }
             if (obj->unk0.unk1C < 5) {
@@ -473,7 +477,7 @@ u8 func_8002B1DC(UnkStruct_8002C3F0 *obj, s32 state, UnkStruct_8002AD58 *other) 
                 switch (obj->unkDC.unk3C.unk1[3] & 0xF) {
                     case 1:
                     case 2:
-                        break;
+                        break; /* (two groups: with one there is no table) */
                     case 3:
                     case 4:
                     case 5:
@@ -571,10 +575,10 @@ void func_8002B4B4(UnkStruct_8002C3F0 *obj) {
 
 /* Turns it towards an angle, further than 0x40. */
 void func_8002B588(UnkStruct_8002C3F0 *obj, s32 angle, s32 dt) {
-    s32 now;
+    s32 now; s16 n16;
     s32 diff;
     s32 step;
-    s32 size;
+    s32 size, dt2;
 
     now = obj->unk15C;
     angle -= now;
@@ -589,10 +593,8 @@ void func_8002B588(UnkStruct_8002C3F0 *obj, s32 angle, s32 dt) {
         if (size < step) {
             step = size;
         }
-        if (diff < 0) {
-            step = -step;
-        }
-        obj->unk15C = (now + step) & 0xFFF;
+if (diff < 0) step = -step; now = (now + step) & 0xFFF; obj->unk15C = now;
+
         func_800188D0(obj->unk15C, 0, 0, &obj->unk0.unk28.unk4.unk0);
         func_80010750(&obj->unk0.unk28.unk4);
         func_80010234(&obj->unk0.unk28.unk0->unk34->unk8[obj->unk0.unk28.unk48].unk0, &obj->unk0.unk28.unk34, 1);
@@ -858,6 +860,7 @@ void func_8002C174(UnkStruct_8002C3F0 *obj) {
     UnkStruct_8003D680 desc;
     UnkStruct_8002AD58 *by;
     s32 how;
+    s32 dz;
     u8 index;
     s32 fall;
 
@@ -868,9 +871,11 @@ void func_8002C174(UnkStruct_8002C3F0 *obj) {
     }
     if (by != NULL && (by->unk16 == 1 || by->unk16 == 0x12) && !(obj->unk0.unk8C & 0x40000000)) {
         desc.unk49 = 2;
-        desc.unk4.unk0 = obj->unk0.unk28.unk34.unk0 - by->unk28.unk34.unk0;
+        dz = obj->unk0.unk28.unk34.unk0 - by->unk28.unk34.unk0;
         desc.unk4.unk4 = obj->unk0.unk28.unk34.unk4 - by->unk28.unk34.unk4;
         desc.unk4.unk8 = obj->unk0.unk28.unk34.unk8 - by->unk28.unk34.unk8;
+        desc.unk4.unk0 = dz;
+
         func_8001A180(&desc.unk4);
         desc.unk40 = 50;
         index = func_8003B7D8(&obj->unk0);
@@ -1160,6 +1165,7 @@ s32 func_8002CC30(UnkStruct_8002D664 *obj, s32 dt) {
     s32 diff;
     s32 step;
     s32 most;
+    s32 dist;
 
     if (obj->unk0.unkC[0].unk0 != 0) {
         func_8002CB20(obj);
@@ -1202,11 +1208,13 @@ s32 func_8002CC30(UnkStruct_8002D664 *obj, s32 dt) {
                     d.unk0 = at->unk28.unk34.unk0 - obj->unk0.unk28.unk34.unk0;
                     d.unk4 = at->unk28.unk34.unk4 - obj->unk0.unk28.unk34.unk4;
                     d.unk8 = at->unk28.unk34.unk8 - obj->unk0.unk28.unk34.unk8;
-                    if (func_8001A100(&d) - (at->unk28.unk40 + obj->unk0.unk28.unk40) < obj->unkEA << 4) {
+                    dist = func_8001A100(&d) - (at->unk28.unk40 + obj->unk0.unk28.unk40);
+                    if (dist < obj->unkEA << 4) {
                     aim:
                         to = ratan2(d.unk0, d.unk8) & 0xFFF;
                         if (obj->unkDF & 8) {
-                            up = ratan2(d.unk4, LENGTH2(d.unk0, d.unk8)) * -0x1000 >> 12;
+                            dist = LENGTH2(d.unk0, d.unk8);
+                            up = ratan2(d.unk4, dist) * -0x1000 >> 12;
                             up = up < -0x200 ? -0x200 : up > 0x200 ? 0x200 : up;
                         } else {
                             up = 0;
@@ -1261,7 +1269,7 @@ s32 func_8002CC30(UnkStruct_8002D664 *obj, s32 dt) {
                     }
                     obj->unkF4 = (obj->unkF4 + step) & 0xFFF;
                 }
-                    func_800188D0(obj->unkF2, obj->unkF4, 0, &obj->unk0.unk28.unk4.unk0);
+                func_800188D0(obj->unkF2, obj->unkF4, 0, &obj->unk0.unk28.unk4.unk0);
                 func_80010750(&obj->unk0.unk28.unk4);
                 func_80010234(&obj->unk0.unk28.unk0->unk34->unk8[obj->unk0.unk28.unk48].unk0, &obj->unk0.unk28.unk34, 1);
                 obj->unk0.unk78 = obj->unk0.unk28.unk4.unk0.unk0[2];
