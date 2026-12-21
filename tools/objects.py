@@ -146,9 +146,12 @@ class Image:
         return bisect.bisect_right(self.funcs, x) - 1
 
     def _scan(self, k):
-        """[(where, address, how)] for function k: `call` (jal), `hilo` (a
-        lui and the offset that pairs with it), `gp` ($gp-relative)."""
+        """[(where, address, how)] for function k: `call` (jal), `gp`
+        ($gp-relative), `abs` (a load or store at the address itself, by a
+        lui and its offset), `hilo` (a lui and its offset otherwise: the
+        address taken, or an index added to it)."""
         out, hi = [], {}
+        indexed = set()   # registers of hi with an index added
         for x in range(self.funcs[k], self.fend(k), 4):
             if x in self.data_in_text:
                 continue
@@ -157,18 +160,21 @@ class Image:
             rs, rt, rd = (i >> 21) & 31, (i >> 16) & 31, (i >> 11) & 31
             if op == 0x0F:
                 hi[rt] = (i & 0xFFFF) << 16
+                indexed.discard(rt)
             elif op == 3:
                 out.append((x, (x & 0xF0000000) | ((i & 0x3FFFFFF) << 2), "call"))
             elif op in LO_OPS:
                 if rs == 28:
                     out.append((x, (self.gp + s16(i & 0xFFFF)) & 0xFFFFFFFF, "gp"))
                 elif rs in hi:
-                    out.append((x, (hi[rs] + s16(i & 0xFFFF)) & 0xFFFFFFFF, "hilo"))
+                    out.append((x, (hi[rs] + s16(i & 0xFFFF)) & 0xFFFFFFFF,
+                                "hilo" if op in (0x08, 0x09) or rs in indexed else "abs"))
                 if op in (0x08, 0x09) or op in LOADS:
                     hi.pop(rt, None)
             elif op == 0:
                 if (i & 63) in (0x20, 0x21) and (rs in hi) != (rt in hi):
                     hi[rd] = hi[rs] if rs in hi else hi[rt]   # lui at; addu at,at,v0 (jump tables)
+                    indexed.add(rd)
                 elif rd:
                     hi.pop(rd, None)
             elif op in (0x0A, 0x0B, 0x0C, 0x0D, 0x0E):
@@ -204,6 +210,7 @@ class Evidence:
     def __init__(self, im):
         self.im = im
         self.users = collections.defaultdict(set)    # address -> function indices
+        self.gp_users = collections.defaultdict(set)  # those of them that make it from $gp
         self.callers = collections.defaultdict(set)  # function index -> callers
         self.ptr_from_data = collections.defaultdict(set)  # address -> data words pointing at it
         gp_max, hilo = 0, set()
@@ -221,6 +228,8 @@ class Evidence:
                             self.users[t].add(k)   # a function's address taken
                     continue
                 self.users[t].add(k)
+                if how == "gp":
+                    self.gp_users[t].add(k)
                 if s == "bss":
                     if how == "gp":
                         gp_max = max(gp_max, t)
@@ -334,6 +343,38 @@ class Evidence:
                 hi_so_far, hi_item = u[-1], t
         return glue, cuts
 
+    def gp_cuts(self, lo, hi):
+        """What $gp says about functions lo..hi-1: cuts, as
+        rdata_constraints'.  The assembler reaches a small datum
+        $gp-relative in the file that defines it (or has it as a common),
+        and by lui in one that has it as an extern, the same in all of the
+        file: so where one function loads or stores a datum $gp-relative
+        and another the same datum by lui, an object starts between them.
+        Only a load or a store of the datum itself counts (`abs`): the
+        address taken, or indexed, is a lui in the datum's own file too
+        (48F14's D_8009F7E0, CA7C's D_8009F611)."""
+        im = self.im
+        how_of = collections.defaultdict(lambda: collections.defaultdict(set))
+        for k in range(lo, hi):
+            for x, t, how in im.refs(k):
+                if how in ("gp", "abs") and im.sect(t) in ("sdata", "bss"):
+                    how_of[t][k].add(how)
+        cuts = {}
+        for t, users in sorted(how_of.items()):
+            if any(len(h) > 1 for h in users.values()):
+                continue
+            u = sorted(users)
+            for a, b in zip(u, u[1:]):
+                if users[a] != users[b]:
+                    cuts.setdefault((a, b), []).append(t)
+        # the narrowest say it all: one that holds another adds nothing
+        out = []
+        for (a, b), ts in sorted(cuts.items()):
+            if any((c, d) != (a, b) and a <= c and d <= b for c, d in cuts):
+                continue
+            out.append((a, b, "$gp and lui both reach " + ", ".join(f"{t:08X}" for t in ts)))
+        return out
+
     def order_glue(self, sec, lo, hi, span=0x4000):
         """Glue from the order of .sbss's and .bss's statics, which come in
         text order as .rdata's do: a datum that only functions within `span`
@@ -402,6 +443,10 @@ def lib_data_start(ev, sec, L):
             best, at = lib_below + game_from, i
         lib_below += lib
         game_from -= not lib
+    # past the last of them all: what is only crt0's lies among the game's
+    # (Future Cop's .sdata, whose last datum is the game's D_8009F520)
+    if lib_below < best:
+        return None
     return items[at][0]
 
 
@@ -528,6 +573,19 @@ def prune(adj, starts, need):
 BSS_IN_LINK_ORDER = False
 
 
+# Cuts gp_cuts gives that aren't made yet, by the functions they lie between
+# (us's addresses): their objects are being decompiled, or already are C, as
+# one, and the cut is made when their C is split along it (then its line
+# goes).  --explain lists them.
+HELD = (
+    (0x8001B4A8, 0x8001C148),   # A874 | its last two, func_8001C148 and func_8001C214 (or CA7C's first)
+    (0x80022BEC, 0x8002333C),   # 119FC
+    (0x80027510, 0x8002902C),   # 14FA8, with the next
+    (0x800287F4, 0x80029748),   # 14FA8
+    (0x80076A2C, 0x800780DC),   # 670C4
+)
+
+
 def cut_text(ev, lo, hi, located, explain, game=True, hand=()):
     """Cut functions lo..hi-1 into objects: [(function index, evidence)].
     For the libraries (game False), .sbss's and .bss's order doesn't count
@@ -561,6 +619,12 @@ def cut_text(ev, lo, hi, located, explain, game=True, hand=()):
         cuts.append((a - 1, a, f"handwritten from {f[a]:08X}"))
         if b < hi:
             cuts.append((b - 1, b, f"handwritten to {f[b - 1]:08X}"))
+    for a, b, why in ev.gp_cuts(lo, hi) if game else ():
+        if ev.im.v == "us" and (f[a], f[b]) in HELD:
+            if explain is not None:
+                explain.append(f"  held {f[a]:08X}|..|{f[b]:08X}: {why}")
+            continue
+        cuts.append((a, b, why))
     need = [(a - lo, b - lo) for a, b, why in cuts]
     adj = graph(ev, lo, hi, located)
     starts, stats = prune(adj, segment(adj, forbid, need), need)
@@ -584,7 +648,7 @@ def cut_text(ev, lo, hi, located, explain, game=True, hand=()):
             elif any(b == k for a, b, w in hand):
                 ev_s = f"after handwritten code; {ev_s}"
             elif why:
-                ev_s = f"rdata: {why[0]}; {ev_s}"
+                ev_s = f"{'gp' if why[0].startswith('$gp') else 'rdata'}: {why[0]}; {ev_s}"
         out.append((k, ev_s))
     return out
 
@@ -628,6 +692,10 @@ def cut_section(ev, sec, lo_addr, hi_addr, obj_of, min_items, jtbls_last):
         if not lo_addr <= t < hi_addr or ev.section(t) != sec or t in code_stub:
             continue
         objs = {obj_of[k] for k in ev.users[t]}
+        if len(objs) > 1 and sec == "sdata":
+            # the object that reaches it $gp-relative defines it (gp_cuts)
+            gp = {obj_of[k] for k in ev.gp_users[t]}
+            objs = gp if len(gp) == 1 else objs
         # crt0's few words are the libraries' (it sets them up for them)
         if len(objs) == 1 and crt0 not in objs:
             seq.append((t, objs.pop()))
