@@ -195,6 +195,66 @@ typedef struct UnkStruct_8002C584 {
 } UnkStruct_8002C584;
 SIZE_CHECK(UnkStruct_8002C584, 0x50);
 
+/* What comes out when it finds something, shoots and goes back in (kind
+   0x1B; its handler is func_8002ED7C, func_8002DFC4 sets it up from an
+   UnkStruct_8002DFC4). */
+typedef struct UnkStruct_8002ED7C {
+    UnkStruct_8002AD58 unk0;
+    UnkStruct_800600E8 unkA0; /* what it shoots with */
+    UnkStruct_800448D8 unkC8; /* its animation */
+    u8 unkDC; /* 0 in, 1 coming out, 2 out, 3 going in, 4 its end, 5 gone (func_8002E2BC) */
+    /* flags: 1, it does nothing until unkE2; 2, nothing hits it while in;
+       4, it turns towards what it found; 8, its place is where it is out;
+       0x10, it turns round and round; 0x20, unkDE and unkE0 are exact;
+       0x40, unk113; 0x80, it waits for the end of its animation */
+    u8 unkDD;
+    s16 unkDE; /* how long it is in, */
+    s16 unkE0; /* and out */
+    s16 unkE2; /* how long until the next */
+    s16 unkE4; /* its angle */
+    u8 unkE6; /* how fast its animation runs (x 16), or 0 (command 0x56) */
+    u8 unkE7;
+    s32 unkE8; /* how fast it moves */
+    s32 unkEC; /* how far it is, from 0 to unkF0 */
+    s32 unkF0;
+    UnkStruct_80044610 unkF4; /* where it is in, */
+    UnkStruct_80044610 unk100; /* and how far from there out */
+    u8 unk10C; /* its animations: in, */
+    u8 unk10D; /* coming out, */
+    u8 unk10E; /* going in, */
+    u8 unk10F; /* out, */
+    u8 unk110; /* after its shot, */
+    u8 unk111; /* what it is drawn with (func_8002ACB4) */
+    u8 unk112; /* and its end's, 0xFF: none */
+    u8 unk113; /* its unk21, which is 0 while it stands still */
+} UnkStruct_8002ED7C;
+SIZE_CHECK(UnkStruct_8002ED7C, 0x114);
+
+/* What an UnkStruct_8002ED7C is made from. */
+typedef struct UnkStruct_8002DFC4 {
+    UnkStruct_8002A5F4 unk0;
+    UnkStruct_80060668 unk24; /* its unkA0's */
+    u8 unk34; /* its unkDD */
+    s8 unk35; /* the ground it is on (GROUND_KIND) */
+    s16 unk36; /* how high above the ground (x 16) */
+    s16 unk38; /* its angle */
+    s16 unk3A; /* its unk100 (x 16): z, */
+    s16 unk3C; /* x */
+    s16 unk3E; /* and y */
+    s16 unk40; /* its unkE8 */
+    s16 unk42; /* its unkDE */
+    s16 unk44; /* its unkE0 */
+    u8 unk46; /* its unk10C to unk112 */
+    u8 unk47;
+    u8 unk48;
+    u8 unk49;
+    u8 unk4A;
+    u8 unk4B;
+    u8 unk4C;
+    u8 unk4D[3];
+} UnkStruct_8002DFC4;
+SIZE_CHECK(UnkStruct_8002DFC4, 0x50);
+
 /* The models of a kind 0x1E, as its UnkStruct_80060F34 lists them. */
 typedef struct UnkStruct_8002C584_108 {
     u32 unk0;
@@ -232,6 +292,11 @@ s32 func_8002DAA4(UnkStruct_8002DB9C *obj, UnkStruct_8004D444 *def, s32 arg2);
 s32 func_8002DB9C(s32 msg, UnkStruct_8002DB9C *obj, uintptr_t arg2, s32 arg3);
 s32 func_8002DC94(UnkStruct_8002DEA8 *obj, UnkStruct_8004D444 *def, s32 arg2);
 s32 func_8002DEA8(s32 msg, UnkStruct_8002DEA8 *obj, uintptr_t arg2, s32 arg3);
+s32 func_8002DFC4(UnkStruct_8002ED7C *obj, UnkStruct_8004D444 *def);
+void func_8002E2BC(UnkStruct_8002ED7C *obj, s32 state);
+void func_8002E528(UnkStruct_8002ED7C *obj);
+s32 func_8002E630(UnkStruct_8002ED7C *obj, s32 dt);
+s32 func_8002ED7C(s32 msg, UnkStruct_8002ED7C *obj, uintptr_t arg2, s32 arg3);
 u8 func_8002F8B8(u8 how, s16 what, UnkStruct_8002AD58 *other, u8 pressed);
 void func_8002FA20(UnkStruct_8003015C *obj, UnkStruct_8004D444 *def, s32 arg2);
 void func_8002FC90(UnkStruct_8002AD58 *actor, s32 flags, s32 amount, s32 *left, s32 *period);
