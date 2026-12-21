@@ -87,6 +87,7 @@ typedef union UnkStruct_8009F9F0 {
     UnkStruct_8006F21C g4w;
     UnkStruct_8006CB58 gt4w;
     LINE_F2 f2; /* 5F2F0's func_80072F7C */
+    POLY_GT4 gt4; /* 5F2F0's func_80071FA4 */
     u8 unk0[0x34];
 } UnkStruct_8009F9F0;
 SIZE_CHECK(UnkStruct_8009F9F0, 0x34);

@@ -813,17 +813,14 @@ s32 func_8001F968(void) {
     return 0;
 }
 
-#ifdef NON_MATCHING
-/* 6 differing words (us 6, eu 6, de 6): the constant 1 and unk8F4 swap registers */
 s32 func_8001FAB8(void) {
     s32 sum;
-    u32 i;
-    s32 state;
+    u32 i; /* the state first (one local for both: its register) */
 
     D_8009AB08->unk1BB0 = 0;
     D_8009AB08->unk9A8 = 1;
-    if ((state = D_8009AB08->unk8F4) == 1) {
-        D_8009AB08->unk904 = state;
+    if ((i = D_8009AB08->unk8F4) == 1) {
+        D_8009AB08->unk904 = i;
         if (D_8009AB08->unk8F8 != 0) {
             D_8009AB08->unk900 = -3;
             D_8009AB08->unk8F8 = 0;
@@ -839,7 +836,7 @@ s32 func_8001FAB8(void) {
         D_8009AB08->unk9A4 = 0;
         D_8009AB08->unk9A0 = 3;
         D_8009AB08->unk8F4 = 2;
-        D_8009AB08->unk8F8 = state;
+        D_8009AB08->unk8F8 = i;
         D_8009AB08->unk910 = D_8009AB08->unk9B0[0].unk0;
         _card_read(D_8009AB08->unk8FC, D_8009AB08->unk998, (u8 *) D_8009AB08->unk914);
         return 0;
@@ -885,9 +882,7 @@ s32 func_8001FAB8(void) {
     _card_info(D_8009AB08->unk8FC);
     return 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/EB18", func_8001FAB8);
-#endif
+
 
 /* SwCARD's EvSpNEW: a new card (or none). */
 s32 func_8001FD28(void) {
