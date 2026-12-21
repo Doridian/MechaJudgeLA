@@ -97,7 +97,7 @@ void func_800485AC(s32 arg0);
 void func_800486FC(u8 arg0);
 u8 func_80048790(void);
 void func_800487CC(u8 arg0);
-void func_800488A4(s32 index, s32 blue, s32 green, s32 red);
+void func_800488A4(s32 index, u8 blue, u8 green, u8 red);
 void func_80048978(u8 blue, u8 green, u8 red);
 UnkStruct_800489C8 *func_800489C8(UnkStruct_800A19A0 *font, s32 c);
 s32 func_800489EC(UnkStruct_80048BF8 *image);

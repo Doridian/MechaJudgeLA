@@ -168,8 +168,6 @@ void func_80047BE8(s32 x, s32 y, s32 len, s32 r, s32 g, s32 b, s32 blink) {
     func_8001C214(0x7FFF, x * 2, y * 2 - 0x18, 4, 2, 0);
 }
 
-#ifdef NON_MATCHING
-/* 19 differing words (us 19, eu 23, de 23): blink and left in each other's registers */
 void func_80047F30(UnkStruct_80047088 *obj) {
     char buf[0x20];
     UnkStruct_800471C4 *player;
@@ -221,8 +219,8 @@ void func_80047F30(UnkStruct_80047088 *obj) {
             n = D_8009FA94->unk64[obj->unkAC->unkC1];
             sprintf(buf, "%03ld", n);
             blink = 0;
-            if (n >= 30 && (D_8009FAA4 & 0x80)) {
-                blink = D_8009FA94->unk84[0] + D_8009FA94->unk84[1] < 4;
+            if (n >= 30 && (D_8009FAA4 & 0x80) && D_8009FA94->unk84[0] + D_8009FA94->unk84[1] < 4) {
+                blink = 1;
             }
             wide = 0;
             if (n >= 1000) {
@@ -242,8 +240,8 @@ void func_80047F30(UnkStruct_80047088 *obj) {
                     n = D_8009FA94->unk64[1];
                     sprintf(buf, "%03ld", n);
                     blink = 0;
-                    if (n >= 30 && (D_8009FAA4 & 0x80)) {
-                        blink = D_8009FA94->unk84[0] + D_8009FA94->unk84[1] < 4;
+                    if (n >= 30 && (D_8009FAA4 & 0x80) && D_8009FA94->unk84[0] + D_8009FA94->unk84[1] < 4) {
+                        blink = 1;
                     }
                     wide = 0;
                     if (n >= 1000) {
@@ -276,9 +274,6 @@ void func_80047F30(UnkStruct_80047088 *obj) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/3803C", func_80047F30);
-#endif
 
 #ifndef NON_MATCHING
 /* func_80047F30's strings, in .sdata ("%03ld", "L%02d") and .rodata */
@@ -379,14 +374,15 @@ void func_800487CC(u8 arg0) {
     }
 }
 
-#ifdef NON_MATCHING
-/* 27 differing words (us 27, eu 27, de 27): the registers of the loop */
-void func_800488A4(s32 index, s32 blue, s32 green, s32 red) {
+void func_800488A4(s32 index, u8 blue, u8 green, u8 red) {
     s32 i;
     s32 bshift;
     s32 gshift;
     s32 top;
     s32 hi;
+    s32 b;
+    s32 g;
+    s32 r;
 
     if (index < 0 || D_8009F360 < index) {
         return;
@@ -396,20 +392,17 @@ void func_800488A4(s32 index, s32 blue, s32 green, s32 red) {
     D_800A1E10[index][0] = 0;
     i = 2;
     hi = 0x8000;
-    red &= 0xFF;
-    green &= 0xFF;
-    blue &= 0xFF;
     for (; i < 0x11; i++) {
         top = 0;
         if (i < 8) {
             top = hi;
         }
-        D_800A1E10[index][i - 1] = top | (((red * i) / 16) | (((green * i) / 16) << gshift) | (((blue * i) / 16) << bshift));
+        b = (blue * i / 16) << bshift;
+        g = (green * i / 16) << gshift;
+        r = red * i / 16;
+        D_800A1E10[index][i - 1] = top | (r | (b | g));
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/3803C", func_800488A4);
-#endif
 
 void func_80048978(u8 blue, u8 green, u8 red) {
     if (D_8009F360 < 0x14) {
