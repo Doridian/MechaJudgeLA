@@ -1500,6 +1500,7 @@ again:
     D_8009FAA4 = now = D_8009FA60;
     elapsed = now - D_8009FA30;
     if (elapsed < 5) {
+        port_idle();
         goto again;
     }
     D_8009F9FC = elapsed;

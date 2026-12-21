@@ -3175,8 +3175,18 @@ void func_8007E1A4(s32 what, s32 x, s32 y, s32 arg3, s32 item) {
         row = cursor - 5;
         itemRow = item - 5;
     }
-    chosen = D_8009C0A8[row].unk4;
-    choice = &D_8009C0A8[row];
+#ifdef TARGET_PC
+    /* (the original reads outside the table while the cursor is on another
+       item, and doesn't use what it reads) */
+    if ((u32) row >= ARRAY_COUNT(D_8009C0A8)) {
+        chosen = NULL;
+        choice = NULL;
+    } else
+#endif
+    {
+        chosen = D_8009C0A8[row].unk4;
+        choice = &D_8009C0A8[row];
+    }
     switch (what) {
     case 2:
         func_80046C84(0x46, NULL);
