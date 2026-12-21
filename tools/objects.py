@@ -575,12 +575,33 @@ def prune(adj, starts, need):
 BSS_IN_LINK_ORDER = False
 
 
+# Cuts placed closer than the rules above find them, by their evidence: (us's first function, why).
+GP_CUTS = [
+    # func_800768C4 reaches D_8009F3D0, D_8009F3EC and D_8009F3F0 with
+    # lui/lw and D_8009F9A8 $gp-relative, the functions from 800776B8 on the
+    # other way round; and both sides have an "%s%s" of their own in .sdata.
+    (0x800776B8, "small data: $gp-relative on one side of it and absolute on the other"),
+    # func_800833A8 reaches D_8009F3D8 and D_8009F3E0, 67EB8's directories,
+    # $gp-relative; from here on 73BA8's own .sbss.
+    (0x80083428, "$gp: func_800833A8 before it reaches 67EB8's .sdata"),
+]
+
+# Objects that keep the name they had in C before a cut moved their start.
+NAMES = {0x80083428: "73BA8"}
+
+# Where an object's data starts when only its data points at it: (us's
+# first function, section) -> address.
+DATA_STARTS = {
+    # _ramsize and _stacksize, main's for Psy-Q's snmain, then the two
+    # directories D_8009B298 points at
+    (0x800768C4, "sdata"): 0x8009F390,
+}
+
 # Cuts gp_cuts gives that aren't made yet, by the functions they lie between
 # (us's addresses): their objects are being decompiled, or already are C, as
 # one, and the cut is made when their C is split along it (then its line
 # goes).  --explain lists them.
 HELD = (
-    (0x80076A2C, 0x800780DC),   # 670C4
 )
 
 # Cuts the C shows and nothing above finds: (the last function before, the
@@ -631,6 +652,8 @@ def cut_text(ev, lo, hi, located, explain, game=True, hand=()):
         cuts.append((a - 1, a, f"handwritten from {f[a]:08X}"))
         if b < hi:
             cuts.append((b - 1, b, f"handwritten to {f[b - 1]:08X}"))
+    if im.v == "us":
+        cuts += [(f.index(x) - 1, f.index(x), why) for x, why in GP_CUTS if f[lo] < x < f[hi - 1]]
     for a, b, why in ev.gp_cuts(lo, hi) if game else ():
         if ev.im.v == "us" and (f[a], f[b]) in HELD:
             if explain is not None:
@@ -662,6 +685,8 @@ def cut_text(ev, lo, hi, located, explain, game=True, hand=()):
                 ev_s = f"handwritten: {h[0]}"
             elif any(b == k for a, b, w in hand):
                 ev_s = f"after handwritten code; {ev_s}"
+            elif any(x == f[k] for x, _ in GP_CUTS):
+                ev_s = why[0]
             elif why:
                 by = "" if why[0].startswith("C: ") else "gp: " if why[0].startswith("$gp") else "rdata: "
                 ev_s = f"{by}{why[0]}; {ev_s}"
@@ -998,7 +1023,7 @@ def find_objects(im, explain=None):
         lib_cuts[0] = (f[L], "the libraries' first function: nothing from here on calls back", None)
         cuts += lib_cuts
     cuts.sort()
-    objs = [Obj(name or f"{im.off(x):X}", x, why) for x, why, name in cuts]
+    objs = [Obj(name or NAMES.get(x) or f"{im.off(x):X}", x, why) for x, why, name in cuts]
     starts = [o.text for o in objs]
     obj_of = [bisect.bisect_right(starts, f[k]) - 1 for k in range(n)]
     first_lib = obj_of[L]
@@ -1013,6 +1038,8 @@ def find_objects(im, explain=None):
             first, loose = cut_section(ev, sec, lo_a, hi_a, obj_of, min_items, lo_a == s_lo)
             for o, t in first.items():
                 objs[o].starts[sec] = t
+                if im.v == "us" and (objs[o].text, sec) in DATA_STARTS:
+                    objs[o].starts[sec] = DATA_STARTS[objs[o].text, sec]
             for t in loose:
                 o = Obj(f"{im.off(t):X}", None, f"{sec} with no code: strings after a jump table "
                         "that the next object's jump tables say aren't its")
@@ -1067,6 +1094,22 @@ def address_map(us, other, pairs):
     return {a: c.most_common(1)[0][0] for a, c in votes.items()}
 
 
+def pointed_at(us, other, amap, t):
+    """Where the other version has what only us's data points at: what the
+    same word of the other's data points at, when it begins with the same
+    two words; else None."""
+    keys = sorted(a for a in amap if us.sect(a) in ("data", "sdata"))
+    for i, w in enumerate(us.W):
+        x = us.base + 4 * i
+        k = bisect.bisect_right(keys, x) - 1
+        if w != t or us.sect(x) not in ("data", "sdata") or k < 0 or us.sect(keys[k]) != us.sect(x):
+            continue
+        u = other.w(amap[keys[k]] + x - keys[k])
+        if other.sect(u) == us.sect(t) and u % 4 == 0 and [other.w(u), other.w(u + 4)] == [us.w(t), us.w(t + 4)]:
+            return u
+    return None
+
+
 def map_objects(us, objs, other):
     """The same objects in another version, by us's: each text start at the
     function us's aligns with (or, where us's has no partner, the one after
@@ -1099,6 +1142,8 @@ def map_objects(us, objs, other):
                 m.starts[sec] = ev_other.section_range(sec)[0]
             elif t in amap:
                 m.starts[sec] = amap[t]
+            elif pointed_at(us, other, amap, t) is not None:
+                m.starts[sec] = pointed_at(us, other, amap, t)
             else:
                 near = [a for a in amap if a <= t and us.sect(a) == us.sect(t)]
                 base = max(near) if near else None

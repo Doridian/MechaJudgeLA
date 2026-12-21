@@ -32,6 +32,8 @@ s32 strncmp(char *a, char *b, s32 n);
    literal (the game's "bu00:", 3370 and 4B16C) with loads and stores */
 char *strcpy(char *dst, const char *src);
 s32 strlen(char *s);
+char *strchr(char *s, s32 c);
+s32 tolower(s32 c);
 s32 rand(void);
 void srand(u32 seed);
 s32 printf(char *fmt, ...);

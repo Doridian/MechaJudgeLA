@@ -1362,12 +1362,12 @@ near:
     obj->unk104->unk0.unk92 = obj->unk0.unk92 += obj->unkFA * who;
     obj->unk104->unk0.unk93 = obj->unk0.unk93 += obj->unkFB * who;
     obj->unk0.unk24 &= ~1;
-    if (D_8009FA0C == 1 && D_8009F9EC != NULL && D_8009F9EC->unk18 == side) {
+    if (D_8009FA0C == 1 && D_8009F9EC != NULL && D_8009F9EC->unk0.unk0.unk18 == side) {
         D_8009FA94->unk64[1]++;
         D_8009FA94->unk7C[1]++;
         D_8009F9EC->unk134->unk28[9]++;
         D_8009F9EC->unk134->unk18 = 0;
-        if (other != NULL && (other->unk14 & 0x3FFF) == D_8009F9EC->unk14) {
+        if (other != NULL && (other->unk14 & 0x3FFF) == D_8009F9EC->unk0.unk0.unk14) {
             D_8009FA94->unkE0 = 6;
         }
     } else {
@@ -1437,13 +1437,13 @@ s32 func_8002D664(s32 msg, UnkStruct_8002D664 *obj, uintptr_t arg2, s32 arg3) {
             }
             if (obj->unk0.unk16 == 0x24 && obj->unkFE != 0 && !(obj->unk0.unk24 & 0x4000000)) {
                 side = obj->unkFE == 1 ? obj->unkF7 : obj->unkF6;
-                if (D_8009FA0C == 1 && D_8009F9EC != NULL && D_8009F9EC->unk18 == side) {
+                if (D_8009FA0C == 1 && D_8009F9EC != NULL && D_8009F9EC->unk0.unk0.unk18 == side) {
                     D_8009FA94->unk64[1]++;
                     D_8009FA94->unk7C[1]++;
                     D_8009FA58[0]->unkAC->unk0[8]++;
                     D_8009F9EC->unk134->unk18 = 0;
                     by = func_8004D664(obj->unk0.unk8C & 0x3FFFFFFF);
-                    if (by != NULL && (by->unk14 & 0x3FFF) == D_8009F9EC->unk14) {
+                    if (by != NULL && (by->unk14 & 0x3FFF) == D_8009F9EC->unk0.unk0.unk14) {
                         D_8009FA94->unkE0 = 7;
                     }
                 } else {
@@ -2490,7 +2490,7 @@ void func_80030060(UnkStruct_8003015C *obj, UnkStruct_8002AD58 *other) {
     dx = obj->unk0.unk28.unk34.unk0 - other->unk28.unk34.unk0;
     if (LENGTH2(dz, dx) < 0x3000) {
         if (obj->unkC8 & 0x20000) {
-            func_8003526C(other);
+            func_8003526C((UnkStruct_800357C0 *) other);
         }
         if (obj->unkC8 & 0x2000000) {
             func_8004D958(&obj->unk0);

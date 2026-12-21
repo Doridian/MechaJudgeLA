@@ -1,5 +1,7 @@
 #include "common.h"
 #include "3803C.h"
+#include "14FA8.h"
+#include "228E4.h"
 #include "190BC.h"
 #include "356F8.h"
 #include "3D084.h"
@@ -320,12 +322,12 @@ void func_80047F30(UnkStruct_80047088 *obj) {
                     if (D_8009F9EC != NULL) {
                         sprintf(buf, "L%02d", D_8009FA94->unk4C + 1);
                         func_80049100(buf, 0x112, Y(0xD8, 0xEC), 8);
-                        if (D_8009F9EC->unk1C > 0) {
-                            s32 ratio = (D_8009F9EC->unk1C << 16) / D_8009F9EC->unk1E;
+                        if (D_8009F9EC->unk0.unk0.unk1C > 0) {
+                            s32 ratio = (D_8009F9EC->unk0.unk0.unk1C << 16) / D_8009F9EC->unk0.unk0.unk1E;
                             func_80047BE8(0x127, Y(0xCE, 0xE2),
-                                          (s8) ((D_8009F9EC->unk134->unkA4 * D_8009F9EC->unk134->unkA8 + 0x8000) >> 16),
+                                          (s8) ((D_8009F9EC->unk134->unkA0.unk4 * D_8009F9EC->unk134->unkA0.unk8 + 0x8000) >> 16),
                                           ((ratio * -0x3F) >> 16) + 0x7F, ((ratio * 0x60) >> 16) + 0x1F, (ratio << 6) >> 16,
-                                          D_8009F9EC->unk1C * 3 < D_8009F9EC->unk1E);
+                                          D_8009F9EC->unk0.unk0.unk1C * 3 < D_8009F9EC->unk0.unk0.unk1E);
                         }
                     }
                 }

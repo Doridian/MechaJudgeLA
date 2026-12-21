@@ -1009,6 +1009,6 @@ void func_8002A544(void) {
     }
 }
 
-s32 func_8002A58C(void) {
+u8 func_8002A58C(void) {
     return D_8009F6DC != 0;
 }

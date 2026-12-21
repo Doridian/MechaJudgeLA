@@ -7,6 +7,9 @@ __SN_ENTRY_POINT = 0x80096864; // type:func
 // 2B10C's func_8003D9F8 returns its address and fills its place, +0x24 (us 0x800A10B4): a matrix and place, UnkStruct_8009AA38 (us 0x800A1090; D_800A10B4 - 0x24 in vermap.de.txt)
 D_800A1090 = 0x800A13D0; // size:0x30
 
+// the exceptions' vector as it was, 0x148 into func_800768C4 (670C4, handwritten asm)
+D_80076A0C = 0x80076D2C; // type:func size:0x20
+
 // us's D_8009FA30, 4 past D_8009FA2C in each: func_800259D8, func_80027E68 and the others use it where us's do (de's func_800247A8 has two stores less, D_8009F660 and D_8009F664, which de doesn't have)
 D_8009FA30 = 0x8009FD74; // size:0x4
 

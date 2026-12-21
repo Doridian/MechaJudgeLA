@@ -129,7 +129,7 @@ turns that into splat's subsegments, one per object and section. With
 the cut, all three executables still rebuild byte for byte, `find-abs`
 reports 0, and the shift check passes.
 
-us has 167 objects: 44 for the game's code (7 of them short runs of
+us has 168 objects: 45 for the game's code (7 of them short runs of
 handwritten code), and the libraries' 119 from `lib_objects.us.txt`
 (docs/LIBRARIES.md) with the 4 holes in it. The game's cuts come from:
 
@@ -187,11 +187,7 @@ cuts 13B14 off: `D_8009F27C`, its own, is by `lui` in 12C84's
 objects.py): `func_80021740` and `func_80022B84` are the same function,
 one copy each side, and `.sbss` starts again, aligned to 8, at 0x8009F630.
 
-`$gp` shows one more boundary that isn't cut yet, because its object
-is being decompiled (`HELD` in objects.py; `--explain` lists it): in
-670C4.
-
-It also shows objects that are cut too finely, which objects.py doesn't act
+`$gp` also shows objects that are cut too finely, which objects.py doesn't act
 on yet. An initialized datum in `.sdata` or a static in `.sbss` is
 `$gp`-relative in its own object only, so functions that share one so, and
 those whose data lies between theirs, are one object:
@@ -199,9 +195,12 @@ those whose data lies between theirs, are one object:
 - 2B10C, 2FD30, 2FD70 and 30BD0: `D_8009F30C`, `D_8009F310`, `D_8009F314`
   and `D_8009F31C` are 2B10C's and 2FD70's, 30BD0's `D_8009F318` between
   them.
-- 670C4 and 73BA8's `func_800833A8`, whose `D_8009F3D8` and `D_8009F3E0` lie
-  among 670C4's. 73BA8 then starts at `func_80083428`.
 - 51FD8, 548D8, 5491C, 54EBC and 550BC: `D_8009F808`, `D_8009F80C`.
+
+670C4 (main and the crash screen) and 67EB8 (the menus) are cut at
+`func_800776B8` by the same evidence, and 73BA8 starts at `func_80083428`:
+`func_800833A8` before it reaches 67EB8's `D_8009F3D8` and `D_8009F3E0`
+(`GP_CUTS` and `NAMES` in objects.py).
 
 (41EA0 and 48F14 share `D_8009F7C4` so in us only, and `.rdata` has a
 boundary between them.)

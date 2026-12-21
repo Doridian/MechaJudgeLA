@@ -99,6 +99,7 @@ void DisablePAD(void);
 void FlushCache(void);
 void SetMem(s32 size);
 void InitHeap(u32 *head, u32 size);
+void InitHeap3(u32 *head, u32 size);
 void *malloc3(u32 size);
 void free3(void *block);
 /* the critical section, without the BIOS's call */

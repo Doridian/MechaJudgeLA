@@ -49,9 +49,10 @@ EB18                 8001E464 80010AE8 -        -        -        -         # rd
 5CCC4                8006C7E4 80011E10 -        -        -        -         # rdata: jump tables 80011D64 and 80011DB8 differ mod 8; graph: link 0.13, chance 1.09
 5F2F0                8006EE10 80011E3C -        8009F6D4 -        -         # rdata: jump tables 80011DB8 and 80011DE4 differ mod 8; graph: link 4.42, chance 1.40
 64904                80074424 80011E68 -        -        -        -         # rdata: jump tables 80011DE4 and 80011E10 differ mod 8; graph: link 6.68, chance 1.64
-670C4                80076BE4 80011E94 -        8009F6EC -        -         # rdata: string 80011E3C after jump table 80011E10; graph: link 0.58, chance 10.80
-73BA8                800836B8 -        -        -        -        -         # graph: link 0.21, chance 12.39
-74FE0                80084AF0 80012264 -        8009F808 -        800A3C98  # graph: link 0.17, chance 3.03
+670C4                80076BE4 80011E94 -        8009F6DC -        -         # rdata: string 80011E3C after jump table 80011E10; graph: link 0.00, chance 0.67
+67EB8                800779D8 80011EAC -        8009F70C -        -         # small data: $gp-relative on one side of it and absolute on the other
+73BA8                80083738 -        -        -        -        -         # $gp: func_800833A8 before it reaches 67EB8's .sdata
+74FE0                80084AF0 80012264 -        8009F808 -        800A3C98  # graph: link 0.17, chance 2.92
 78EC8                80088A08 -        8009C52C 8009F854 -        -         # gp: $gp and lui both reach 8009F508; graph: link 13.97, chance 3.69
 libpad/padentry      8008A124 80012274 -        -        -        800A3EA0  # lib_objects: LIBPAD.LIB PADENTRY.OBJ
 7AA90                8008A5D4 -        -        -        -        -         # lib_objects: code no signature explains
