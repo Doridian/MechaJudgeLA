@@ -596,14 +596,14 @@ void func_80084398(s32 z, s32 x, UnkStruct_8004A924 *masks) {
                             }
                         }
                     } else if (model->unk4C & 4) {
-                        frames = (u16) model->unk0.unk0->unkC;
+                        frames = model->unk0.unk0->unkC.unk1.unk0;
                         frame = D_8009FAA4 % ((model->unk4D << 1) * (frames - 1)) / model->unk4D;
                         if (frame >= frames) {
                             n = frames - 2;
                             frame = n - (frame - frames);
                         }
                     } else {
-                        frame = (u32) D_8009FAA4 % (u32) (model->unk4D * (u16) model->unk0.unk0->unkC) / model->unk4D;
+                        frame = (u32) D_8009FAA4 % (u32) (model->unk4D * model->unk0.unk0->unkC.unk1.unk0) / model->unk4D;
                     }
                     if (frame != model->unk0.unk48) {
                         func_800175F8(&model->unk0, frame);
