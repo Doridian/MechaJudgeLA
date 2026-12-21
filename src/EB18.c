@@ -1087,7 +1087,7 @@ void func_8002036C(void) {
 void func_80020530(void) {
     if (D_8009AB08->unk8C4 == 0) {
         SwEnterCriticalSection();
-        D_8009AB08->unk8CC = (void (*)(void)) VSyncCallback(func_80020024);
+        D_8009AB08->unk8CC = VSyncCallback(func_80020024);
         SwExitCriticalSection();
     }
     D_8009AB08->unk8C4++;

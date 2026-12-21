@@ -77,13 +77,14 @@ SIZE_CHECK(UnkStruct_8003BE2C, 0xC);
    rest are set. */
 typedef struct UnkStruct_8003D680 {
     s32 unk0; /* with unk49 & 1 */
-    u8 unk4[0xC];
+    UnkStruct_80044610 unk4; /* a push, with unk49 & 2 (3B290's func_8004B244) ... */
     UnkStruct_80044610 unk10; /* where: with unk49 & 4 */
     s32 unk1C[9]; /* with unk49 & 8: a matrix, copied word by word */
-    u8 unk40[4];
+    u16 unk40; /* and how hard */
+    u8 unk42[2];
     UnkStruct_8003CF6C *unk44; /* with unk49 & 0x40 */
     u8 unk48;
-    u8 unk49; /* flags: 1, 4, 8, 0x40 */
+    u8 unk49; /* flags: 1, 2, 4, 8, 0x40 */
     u8 unk4A[2];
 } UnkStruct_8003D680;
 SIZE_CHECK(UnkStruct_8003D680, 0x4C);
@@ -138,8 +139,8 @@ UnkStruct_8003A90C *func_8003A90C(UnkStruct_8003A90C *entry, s32 key);
    2 brings a pointer to it at +8): the part known. */
 typedef struct UnkStruct_8003AAC8 {
     UnkStruct_8002AD58 *unk0; /* the actor it copies */
-    struct UnkStruct_8004B310 *unk4; /* NULL: its pieces fly at random */
-    struct UnkStruct_8004B244 *unk8; /* a push (3B290's func_8004B244) */
+    struct UnkStruct_8004C324 *unk4; /* NULL: its pieces fly at random */
+    struct UnkStruct_8003D680 *unk8; /* a push (3B290's func_8004B244) */
     u8 unkC; /* its unkA0 */
 } UnkStruct_8003AAC8;
 SIZE_CHECK(UnkStruct_8003AAC8, 0x10); /* (the part known) */

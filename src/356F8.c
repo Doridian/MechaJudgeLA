@@ -1,7 +1,8 @@
 #include "common.h"
 #include "356F8.h"
 #include "119FC.h"
-#include "14FA8.h"
+#include "13B14.h"
+#include "190BC.h"
 #include "4214.h"
 #include "A874.h"
 
@@ -439,7 +440,7 @@ void func_8004582C(void) {
     D_8009F72C = NULL;
 }
 
-void func_80045884(s32 *pos, s32 arg1, s32 angle, s32 index) {
+void func_80045884(s32 *pos, UnkStruct_80044610 *arg1, s32 angle, s32 index) {
     s32 i;
     s32 *dst;
 

@@ -56,13 +56,16 @@ typedef struct UnkStruct_80019C38 {
     void (*unk8)(struct UnkStruct_80019C38 *);
     struct UnkStruct_80019C38 *unkC;  /* the next */
     struct UnkStruct_80019C38 *unk10; /* the previous */
-    u8 unk14[4];
+    s32 unk14; /* what func_80017EBC is given for its block (190BC's func_80028BCC) */
     s32 unk18;
     s32 unk1C; /* the chunks' third word (func_80019C38) */
     u32 unk20; /* the chunks' size */
-    u8 unk24[0xC];
-    s32 unk30; /* (48F14's func_80060E74: where unk38's second text starts) */
-    u8 unk34[4];
+    u8 *unk24; /* three texts of the actor its record makes (1ADB4's
+                  func_8002A5F4: the actor's unk94, unk98, unk9C), or NULL */
+    u8 *unk28;
+    u8 *unk2C;
+    s32 unk30; /* its first text's length: where unk38's second starts */
+    s32 unk34; /* the second's (190BC's func_80028BCC) */
     u8 unk38[4]; /* (48F14's func_80060E74: two texts) */
 } UnkStruct_80019C38;
 SIZE_CHECK(UnkStruct_80019C38, 0x3C); /* (the part known) */

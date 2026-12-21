@@ -302,7 +302,7 @@ typedef struct UnkStruct_80060838 {
     u8 unk0; /* what func_8005FF70 finds it by */
     u8 unk1; /* its kind, 1 to 0x15 (func_8005F6E8) */
     u16 unk2;
-    u8 unk4[2];
+    u16 unk4; /* how many shots (1ADB4's func_8002B784) */
     s16 unk6;
     s16 unk8; /* x 0x1000 / 218 */
     s16 unkA; /* x 0x1000 / 218 */
@@ -394,7 +394,7 @@ UnkStruct_80059BFC *func_80059BA0(char *name);
 /* Loads the demo of `players` players for the mission `name` (a ".mis"
    dropped), number D_8009FA84, into D_8009F7D0. */
 void func_80059BFC(s32 players, s32 seed, char *name);
-void func_80059DB0(void);
+void func_80059DB0(char *name); /* (it doesn't use it) */
 /* The demo's next: -1 at its end, or if D_8009F7C0 or D_8009F7C4 is
    not 0 yet; else each player's run into them, and the other run's
    unk1. */

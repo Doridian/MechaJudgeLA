@@ -85,13 +85,14 @@ def build(v, us=None, other=None):
     amap = objects.address_map(us, other, pairs)
     ev = objects.Evidence(us)
     given_us, _ = given_names("us")
-    _, given_other = given_names(v)
+    addrs_other, given_other = given_names(v)
     out = {}
     taken = {}
 
     def add(ua, oa, why):
         name = us_name(us, ev, given_us, ua)
-        if name in given_other or oa in taken or name in out:
+        # (an address symbol_addrs.<v>.txt names: this pair is a wrong one)
+        if name in given_other or oa in addrs_other or oa in taken or name in out:
             return
         taken[oa] = name
         out[name] = (oa, ua, why)

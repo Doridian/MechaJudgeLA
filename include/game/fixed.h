@@ -89,6 +89,30 @@
 
 /* The length of (x, y), roughly (as A874's func_8001A074; 3F8F0, 280BC's
    func_80038A00). */
+#if defined(PERMUTER) /* (its parser has no statement expressions) */
+static inline s32 LENGTH2(s32 x, s32 y) {
+    s32 s;
+
+    if (x < 0) {
+        x = -x;
+    }
+    if (y < 0) {
+        y = -y;
+    }
+    if (x < y) {
+        x ^= y;
+        y ^= x;
+        x ^= y;
+    }
+    if ((x >> 1) < y) {
+        s = x + y;
+        s = (s << 6) + (s << 3) + (s << 1) + x + (y << 5);
+        y = x - y;
+        x = s >> 7;
+    }
+    return x + (y >> 2) - (y >> 6);
+}
+#else
 #define LENGTH2(x, y)                                                               \
     ({                                                                              \
         s32 __x, __y, __s;                                                          \
@@ -113,5 +137,26 @@
         }                                                                           \
         __x + (__y >> 2) - (__y >> 6);                                              \
     })
+#endif
+
+/* MULU_FIXED16 the same way (1ADB4's func_8002FA20). */
+#if defined(TARGET_PC) || defined(M2CTX) || defined(PERMUTER)
+#define MULU_FIXED16_K(a, b) MULU_FIXED16(a, b)
+#else
+#define MULU_FIXED16_K(a, b)                                                         \
+    ({                                                                              \
+        u32 __r;                                                                    \
+        __asm__("multu\t%1, %2\n\t"                                                 \
+                "mflo\t$8\n\t"                                                      \
+                "mfhi\t$9\n\t"                                                      \
+                "sll\t$9, $9, 16\n\t"                                               \
+                "srl\t$8, $8, 16\n\t"                                               \
+                "or\t%0, $9, $8"                                                    \
+                : "=r"(__r)                                                         \
+                : "r"((u32) (a)), "r"((u32) (b))                                    \
+                : "$8", "$9");                                                      \
+        __r;                                                                        \
+    })
+#endif
 
 #endif /* GAME_FIXED_H */

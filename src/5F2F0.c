@@ -1073,6 +1073,12 @@ void func_80071B40(UnkStruct_8007377C *arc, s32 dt) {
 #ifdef NON_MATCHING
 /* 25 differing words (us 25, eu 25, de 25): the first quad's last words before its
    tag are stored in another order, and its slot's register */
+#if VERSION_US
+#define SCREEN_H 240
+#else
+#define SCREEN_H 256
+#endif
+
 void func_80071FA4(UnkStruct_8007377C *arc, UnkStruct_80044610 *pos) {
     UnkStruct_8009AA38 m;
     UnkStruct_80044610 d;
@@ -1247,8 +1253,8 @@ void func_80071FA4(UnkStruct_8007377C *arc, UnkStruct_80044610 *pos) {
                 p->gt4.y3 = D_800A6418.in[i + 1].vy - D_800A7898[i + 1];
                 p->gt4.x2 = D_800A6418.in[i + 1].vx;
                 p->gt4.y2 = D_800A6418.in[i + 1].vy;
-                if ((p->gt4.x0 >= 320 || p->gt4.y0 >= 240) && (p->gt4.x1 >= 320 || p->gt4.y1 >= 240)
-                    && (p->gt4.x2 >= 320 || p->gt4.y2 >= 240) && (p->gt4.x3 >= 320 || p->gt4.y3 >= 240)) {
+                if ((p->gt4.x0 >= 320 || p->gt4.y0 >= SCREEN_H) && (p->gt4.x1 >= 320 || p->gt4.y1 >= SCREEN_H)
+                    && (p->gt4.x2 >= 320 || p->gt4.y2 >= SCREEN_H) && (p->gt4.x3 >= 320 || p->gt4.y3 >= SCREEN_H)) {
                     D_8009F9F0--;
                     continue;
                 }
@@ -1280,8 +1286,8 @@ void func_80071FA4(UnkStruct_8007377C *arc, UnkStruct_80044610 *pos) {
                 p->gt4.y3 = D_800A6418.in[i + 1].vy + D_800A7898[i + 1];
                 p->gt4.x2 = a->vx + D_800A7840[i];
                 p->gt4.y2 = a->vy + D_800A7898[i];
-                if ((p->gt4.x0 >= 320 || p->gt4.y0 >= 240) && (p->gt4.x1 >= 320 || p->gt4.y1 >= 240)
-                    && (p->gt4.x2 >= 320 || p->gt4.y2 >= 240) && (p->gt4.x3 >= 320 || p->gt4.y3 >= 240)) {
+                if ((p->gt4.x0 >= 320 || p->gt4.y0 >= SCREEN_H) && (p->gt4.x1 >= 320 || p->gt4.y1 >= SCREEN_H)
+                    && (p->gt4.x2 >= 320 || p->gt4.y2 >= SCREEN_H) && (p->gt4.x3 >= 320 || p->gt4.y3 >= SCREEN_H)) {
                     D_8009F9F0--;
                     continue;
                 }
