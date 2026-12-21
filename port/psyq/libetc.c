@@ -10,6 +10,7 @@
 
 void port_libapi_vblank(void);
 void port_libpad_vblank(void);
+void port_card_vblank(void);
 
 static void (*vsync_cb)(void);
 static u32 vsync_last;
@@ -24,6 +25,7 @@ static void vblank(void) {
     if (vsync_cb != NULL && port_timing_vsync_callback(port_vblanks) != 0) {
         vsync_cb();
     }
+    port_card_vblank();
     port_vsync_hooks(); /* the sound and the CD drive (port/host/audio.c) */
 }
 

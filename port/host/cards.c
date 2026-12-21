@@ -7,8 +7,8 @@
 
    A card file that doesn't exist is created, formatted as PCSX-ReARMed
    formats a new card (the header frame, 15 free directory frames, 20
-   broken-sector frames, the rest zeros).  port/psyq's libcard and the
-   BIOS's "bu" files change the image in memory and call port_card_flush()
+   broken-sector frames, the rest zeros).  port/psyq's libcard
+   changes the image in memory and calls port_card_flush()
    at the end of each operation that changed it: the whole image is
    written to a temporary file beside it, which then replaces the card file
    (rename), so a card file is never left half written.
@@ -26,11 +26,10 @@
    --card-event FRAME,SLOT,SPEC puts a card in or takes it out at a frame,
    for tests (SLOT 1 or 2, SPEC out, in, none, blank or a file; or
    FRAME,swap).  A change is made at the start of a frame, between the
-   game's card operations, which each finish within a frame (libcard.c),
+   game's card operations, which each end at a vertical blank (libcard.c),
    and a card put in has its new-card flag set, as the hardware sets it on
    insertion, so the game sees a new card.  A card taken out keeps its
-   image for when it is put back; a file's is read again then.
-   --card-timing: the card's own time (libcard.c). */
+   image for when it is put back; a file's is read again then. */
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -81,10 +80,6 @@ int host_cards_option(int argc, char **argv, int *i) {
 
     if ((strcmp(a, "--card1") == 0 || strcmp(a, "--card2") == 0) && *i + 1 < argc) {
         cards[a[6] - '1'].spec = argv[++*i];
-        return 1;
-    }
-    if (strcmp(a, "--card-timing") == 0) {
-        port_card_timing = 1;
         return 1;
     }
     if (strcmp(a, "--card-event") == 0 && *i + 1 < argc) {

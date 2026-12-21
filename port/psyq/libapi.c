@@ -148,34 +148,33 @@ s32 ResetRCnt(u32 spec) {
     return 1;
 }
 
-/* ---- events: the memory card's (3370's func_80016ED0, 4B16C): an
-   event is its descriptor (SwCARD, HwCARD) and spec (EvSpIOE: done,
-   EvSpERROR, EvSpTIMOUT: no card, EvSpNEW: a new card).  The cards
-   (port/psyq/libcard.c, bu.c) deliver them, before the call that ends
-   in one returns, or with --card-timing once due: TestEvent waits for
-   them (port_card_wait) ---- */
+/* ---- events: the memory card's (EB18): an event is its descriptor
+   (SwCARD, HwCARD) and spec (EvSpIOE: done, EvSpERROR, EvSpTIMOUT: no
+   card, EvSpNEW: a new card).  The cards (port/psyq/libcard.c) deliver
+   them; one opened with EvMdINTR calls its handler then, the others wait
+   for TestEvent ---- */
 #define MAX_EVENTS 32
 
 static struct {
     u32 desc;
     s32 spec;
     s32 open;
+    s32 enabled;
     s32 pending;
+    s32 (*func)(void); /* EvMdINTR's */
 } events[MAX_EVENTS];
 
 s32 OpenEvent(u32 desc, s32 spec, s32 mode, s32 (*func)(void)) {
     s32 i;
 
-    (void) mode;
-    if (func != NULL) {
-        PORT_STUB();
-    }
     for (i = 0; i < MAX_EVENTS; i++) {
         if (!events[i].open) {
             events[i].desc = desc;
             events[i].spec = spec;
             events[i].open = 1;
+            events[i].enabled = 0;
             events[i].pending = 0;
+            events[i].func = mode == EvMdINTR ? func : NULL;
             return (s32) (0xF1000000u | (u32) i);
         }
     }
@@ -195,9 +194,6 @@ s32 TestEvent(s32 event) {
         events[i].pending = 0;
         return (s32) v;
     }
-    if (!events[i].pending) {
-        port_card_wait(); /* (--card-timing: the card's event, once due) */
-    }
     if (events[i].pending) {
         events[i].pending = 0;
         return 1;
@@ -215,12 +211,12 @@ s32 WaitEvent(s32 event) {
 }
 
 s32 EnableEvent(s32 event) {
-    (void) event;
+    events[event & (MAX_EVENTS - 1)].enabled = 1;
     return 1;
 }
 
 s32 DisableEvent(s32 event) {
-    (void) event;
+    events[event & (MAX_EVENTS - 1)].enabled = 0;
     return 1;
 }
 
@@ -228,8 +224,12 @@ void DeliverEvent(u32 ev1, u32 ev2) {
     s32 i;
 
     for (i = 0; i < MAX_EVENTS; i++) {
-        if (events[i].open && events[i].desc == ev1 && events[i].spec == (s32) ev2) {
-            events[i].pending = 1;
+        if (events[i].open && events[i].enabled && events[i].desc == ev1 && events[i].spec == (s32) ev2) {
+            if (events[i].func != NULL) {
+                events[i].func();
+            } else {
+                events[i].pending = 1;
+            }
         }
     }
 }
@@ -243,8 +243,6 @@ void UnDeliverEvent(u32 ev1, u32 ev2) {
         }
     }
 }
-
-/* (the BIOS's files, the memory cards' "bu00:": port/psyq/bu.c) */
 
 /* ---- the controllers: InitPAD's two buffers, which the BIOS fills at each
    vertical blank (port_libapi_vblank) as the pad answers: a status byte (0:

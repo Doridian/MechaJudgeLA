@@ -165,6 +165,7 @@ s32 main(void) {
         end = D_8009FA2C + 1500;
         while (D_8009FA2C < end || func_8007F8CC() == 0) {
             func_80080B08();
+            port_idle();
         }
         func_8007FACC();
         func_8007FA48();

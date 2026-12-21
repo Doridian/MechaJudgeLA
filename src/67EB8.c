@@ -4554,6 +4554,13 @@ void func_8008125C(s32 what, s32 x, s32 y, s32 colour, s32 item) {
 }
 
 void func_80082020(void) {
+#ifdef TARGET_PC
+    /* (no menu open: the original reads address 0, and func_800787D8 does
+       nothing with it) */
+    if (D_8009F468 == NULL) {
+        return;
+    }
+#endif
     func_800787D8(D_8009F468->unk0[0], 1, 0);
 }
 

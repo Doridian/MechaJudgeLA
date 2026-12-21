@@ -77,7 +77,7 @@ port_library(psx_gpu gpu/gpu.c gpu/gpu_soft.c gpu/libgpu.c)
 port_library(psx_spu spu/spu.c spu/resample.c spu/libspu.c)
 port_library(psx_mdec mdec/mdec.c mdec/vlc.c mdec/str.c mdec/libpress.c)
 port_library(psx_xa xa/xa.c)
-port_library(psyq psyq/libapi.c psyq/libetc.c psyq/libcd.c psyq/libcd_stream.c psyq/libcard.c psyq/bu.c
+port_library(psyq psyq/libapi.c psyq/libetc.c psyq/libcd.c psyq/libcd_stream.c psyq/libcard.c
     psyq/libc.c psyq/libpad.c)
 target_link_libraries(psyq PUBLIC psx_mdec psx_spu psx_xa)
 set(PSYQ_LIBS psyq psx_gte psx_gpu psx_spu psx_mdec psx_xa)
@@ -169,7 +169,7 @@ add_custom_command(
 # functionally the same as their asm), errors for what a 64-bit host must
 # not get wrong (pointers as integers, a missing prototype)
 set(GAME_FLAGS -std=gnu89 ${PORT_C_FLAGS} -include ${GEN}/port_aliases.h
-    -Wall -Wno-unused -Wno-missing-braces -Wno-uninitialized -Wno-maybe-uninitialized
+    -Wall -Wno-unused -Wno-missing-braces -Wno-uninitialized
     -Wno-parentheses -Wno-pointer-sign -Wno-tautological-compare -Wno-array-bounds -Wno-return-type
     -Werror=incompatible-pointer-types -Werror=int-conversion -Werror=implicit-function-declaration
     -Werror=pointer-to-int-cast -Werror=int-to-pointer-cast)
@@ -177,7 +177,7 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang")
     list(APPEND GAME_FLAGS -Wno-sometimes-uninitialized -Wno-incompatible-pointer-types-discards-qualifiers
         -Wno-deprecated-non-prototype -Wno-visibility)
 else()
-    list(APPEND GAME_FLAGS -Wno-discarded-qualifiers -Wno-discarded-array-qualifiers -Wno-stringop-overflow
+    list(APPEND GAME_FLAGS -Wno-maybe-uninitialized -Wno-discarded-qualifiers -Wno-discarded-array-qualifiers -Wno-stringop-overflow
         -Wno-stringop-overread -Wno-builtin-declaration-mismatch -Wno-address -Wno-misleading-indentation
         -Wno-unknown-warning-option)
 endif()

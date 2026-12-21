@@ -47,8 +47,7 @@
    sector, or a CdlSeekL's, is refused (DuckStation's hardware tests: the
    drive goes on); and
    a sector for the CPU replaces one the game hasn't read (the drive keeps
-   the newest), CdGetSector reading on from where the last call left off in
-   the same sector.
+   the newest).
 
    What the drive doesn't model: CdlModeRept's reports. */
 #include <math.h>
@@ -507,8 +506,8 @@ static void read_sector(void) {
             port_log("libcd: a sector for the CPU came before the last was read: the last replaced\n");
         }
         cpu_unread = 1;
-        cpu_pos = 0;
     }
+    cpu_pos = 0;
     memcpy(sector, raw, sizeof(sector));
     /* (with --timing, the emulator's callbacks instead) */
     if (ready_cb != NULL && !port_timing_following()) {
@@ -899,7 +898,9 @@ s32 CD_initvol(void) {
 
 /* the last sector the drive gave the CPU, `size` words of it: its 2048
    data bytes (2340 from the header on with CdlModeSize1, 2328 from the
-   data on with CdlModeSize0) */
+   data on with CdlModeSize0), on from where the last call left off in the
+   same sector, as the data FIFO reads (CA7C and 78EC8 take the header, the
+   data and the rest by three calls) */
 s32 CdGetSector(void *madr, s32 size) {
     uint32_t v, nw;
     const uint32_t *w;
@@ -915,16 +916,10 @@ s32 CdGetSector(void *madr, s32 size) {
         }
         return (s32) v;
     }
-    if (mechanics()) {
-        /* (on from where the last call left off in this sector, as the
-           data FIFO reads) */
-        max = max > cpu_pos ? max - cpu_pos : 0;
-        memcpy(madr, sector + off + cpu_pos, n < max ? n : max);
-        cpu_pos += n < max ? n : max;
-        cpu_unread = 0;
-        return 1;
-    }
-    memcpy(madr, sector + off, n < max ? n : max);
+    max = max > cpu_pos ? max - cpu_pos : 0;
+    memcpy(madr, sector + off + cpu_pos, n < max ? n : max);
+    cpu_pos += n < max ? n : max;
+    cpu_unread = 0;
     return 1;
 }
 

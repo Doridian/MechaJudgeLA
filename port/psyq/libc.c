@@ -4,6 +4,8 @@
    32-bit linear congruential one, x = x * 0x41C64E6D + 0x3039, the result
    bits 16-30 of the new x.  The rest of LIBC (memcpy, strcmp, printf, ...)
    is the host's. */
+#include <stdarg.h>
+
 #include "common.h"
 #include "psyq/libc.h"
 #include "port.h"
@@ -22,4 +24,30 @@ s32 rand(void) {
 
 void srand(u32 seed) {
     bios_seed = seed;
+}
+
+/* The host's sprintf, but for a conversion's `l`: the game's long is the
+   PlayStation's, 32 bits, so it is left out of the format. */
+s32 port_sprintf(char *buf, const char *fmt, ...) {
+    char host[256];
+    size_t n = 0;
+    int in = 0, c;
+    va_list ap;
+    s32 r;
+
+    for (; (c = *fmt) != 0 && n < sizeof(host) - 1; fmt++) {
+        if (!in) {
+            in = c == '%';
+        } else if (c == 'l') {
+            continue;
+        } else if (strchr("-+ #0123456789.*h", c) == NULL) {
+            in = 0;
+        }
+        host[n++] = (char) c;
+    }
+    host[n] = 0;
+    va_start(ap, fmt);
+    r = vsprintf(buf, host, ap);
+    va_end(ap);
+    return r;
 }

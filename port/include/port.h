@@ -99,12 +99,8 @@ void port_vsync_hooks(void);
 uint8_t *port_card_image(int slot);
 void port_card_flush(int slot);
 /* port/psyq/libcard.c: a card put in or taken out (the new card's flag
-   set, as the hardware sets it on insertion); --card-timing's switch; the
-   card events on their way delivered once due (TestEvent waits for them,
-   the frames between run) */
+   set, as the hardware sets it on insertion) */
 void port_card_changed(int slot);
-extern int port_card_timing;
-void port_card_wait(void);
 
 /* ---- the controllers (port/host/input.c) ---- */
 /* the pad in port `port` (0, 1) as the PlayStation's digital pad sends

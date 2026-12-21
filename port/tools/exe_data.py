@@ -613,7 +613,7 @@ def main():
         for name, qt, sc, used, init in var_decls(tu):
             all_c.add(name)
             file_names[f].add(name)
-            if sc != 'extern' or not qt.endswith('[]'):
+            if sc != 'extern' or '[]' not in qt:
                 if sc != 'extern':
                     decl_any[name] = (f, qt)
                 else:
@@ -649,7 +649,7 @@ def main():
     for f in srcs:
         names = sorted(by_file.get(f, []), key=lambda n: syms[n][0])
         elems = {}
-        unsized = [n for n in names if want[n][1].endswith('[]')]
+        unsized = [n for n in names if '[]' in want[n][1]]
         if unsized:
             probe = os.path.join(args.gen, 'tu', f[:-2] + '.elem.c')
             with open(probe, 'w') as o:
@@ -671,7 +671,7 @@ def main():
                 addr, size, _ = syms[n]
                 if n in elems:
                     count = HOST_COUNT.get(n, (extent(n) + elems[n] - 1) // elems[n])
-                    want[n] = (want[n][0], want[n][1][:-2] + '[%d]' % count)
+                    want[n] = (want[n][0], want[n][1].replace('[]', '[%d]' % count, 1))
                     o.write('__typeof__(%s[0]) %s[%d]; /* %08X, 0x%X bytes */\n' % (n, n, count, addr, extent(n)))
                 else:
                     o.write('__typeof__(%s) %s; /* %08X, 0x%X bytes */\n' % (n, n, addr, size))
