@@ -705,9 +705,9 @@ void func_80024EC8(void) {
                         D_8009F66C->unkC = NULL;
                     }
                 }
-                entry->unk24 += (uintptr_t) D_8009F9F4;
-                entry->unk28 += (uintptr_t) D_8009F9F4;
-                entry->unk2C += (uintptr_t) D_8009F9F4;
+                entry->unk24 = (u8 *) ((uintptr_t) entry->unk24 + (uintptr_t) D_8009F9F4);
+                entry->unk28 = (u8 *) ((uintptr_t) entry->unk28 + (uintptr_t) D_8009F9F4);
+                entry->unk2C = (u8 *) ((uintptr_t) entry->unk2C + (uintptr_t) D_8009F9F4);
                 switch ((u32) entry->unk18) {
                 case FILE_CTRS:
                     func_800899A4(entry);

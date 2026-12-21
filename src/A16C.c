@@ -2,6 +2,7 @@
 #include "psyq/libgte.h"
 #include "A16C.h"
 #include "4214.h"
+#include "EB18.h"
 #include "text0.h"
 
 /* func_80019A74's list: its first and last entry. */
@@ -116,6 +117,34 @@ u8 func_80019AA8(UnkStruct_80019C38 *entry) {
     return node != NULL;
 }
 
+#ifdef TARGET_PC
+typedef struct EntryBlock {
+    struct EntryBlock *next;
+    u64 data[1];
+} EntryBlock;
+
+void *port_entry_block(UnkStruct_80019C38 *entry, u32 size) {
+    EntryBlock *block;
+
+    size += sizeof(EntryBlock);
+    block = func_80017EBC(size, 2);
+    func_8001E4C0(block, 0, size);
+    block->next = entry->host;
+    entry->host = block;
+    return block->data;
+}
+
+void port_free_entry(UnkStruct_80019C38 *entry) {
+    EntryBlock *block;
+
+    while ((block = entry->host) != NULL) {
+        entry->host = block->next;
+        func_800181D4(block);
+    }
+    func_800181D4(entry);
+}
+#endif
+
 void func_80019AF8(UnkStruct_80019C38 *entry) {
     if (entry->unk8 != NULL) {
         entry->unk8(entry);
@@ -136,7 +165,7 @@ void func_80019AF8(UnkStruct_80019C38 *entry) {
             D_8009F5BC->unkC = NULL;
         }
     }
-    func_800181D4(entry);
+    FREE_ENTRY(entry);
 }
 
 void func_80019BA4(void) {

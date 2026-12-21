@@ -5,6 +5,7 @@
 #include "5F2F0.h"
 #include "2B10C.h"
 #include "4214.h"
+#include "550BC.h"
 #include "5CCC4.h"
 #include "A16C.h"
 #include "A874.h"
@@ -439,7 +440,7 @@ void func_8006FB7C(UnkStruct_8007043C *obj, s32 dt) {
     FUNC_8006FB7C_STEP(unk7C.unk1[3], unk86[2], unk72[2], unk75[2], end6);
 }
 
-s32 func_8006FF44(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3) {
+intptr_t func_8006FF44(s32 msg, UnkStruct_8003C14C *obj, uintptr_t arg2, s32 arg3) {
     UnkStruct_8009AA38 *m;
 
     if (func_8003C7B8(msg, obj, arg2, arg3) == 0) {
@@ -1585,7 +1586,7 @@ void func_80073BA8(UnkStruct_8007377C *arc) {
     arc->unkE |= 0x1000;
 }
 
-s32 func_80073BBC(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3) {
+intptr_t func_80073BBC(s32 msg, UnkStruct_8003C14C *obj, uintptr_t arg2, s32 arg3) {
     UnkStruct_80073F88 *record;
     UnkStruct_8003CF6C *model;
     UnkStruct_8002AD58 *actor;
@@ -1665,7 +1666,7 @@ s32 func_80073BBC(s32 msg, UnkStruct_8003C14C *obj, s32 arg2, s32 arg3) {
                 return 0;
             }
             *copy = *(UnkStruct_80074024 *) obj;
-            return (s32) copy;
+            return (intptr_t) copy;
         case 10:
             if (((UnkStruct_80074024 *) obj)->unk64 != NULL) {
                 func_80073BA8(((UnkStruct_80074024 *) obj)->unk64);

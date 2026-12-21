@@ -183,7 +183,7 @@ else()
 endif()
 # Objects not yet clean for a 64-bit host (docs/PORT.md, "Objects still to
 # do"): the errors above only warnings.
-set(PORT_NOT_CLEAN 3D084 5F2F0)
+set(PORT_NOT_CLEAN)
 set(NOT_CLEAN_FLAGS -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-error=int-to-pointer-cast
     -Wno-error=pointer-to-int-cast -Wno-error=return-mismatch -Wno-error=implicit-function-declaration)
 foreach(name ${PORT_NOT_CLEAN})

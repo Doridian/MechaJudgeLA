@@ -287,7 +287,11 @@ s32 func_80028BCC(UnkStruct_80028BCC *file, ShdrChunk *header) {
         entry->unk18 = header->unk18;
         entry->unk1C = header->unk1C;
         entry->unk20 = header->unk20;
-        entry->unk24 = entry->unk28 = entry->unk2C = NULL;
+        /* (offsets, until 14FA8's func_80024EC8 makes them pointers) */
+        entry->unk24 = (u8 *) (uintptr_t) (u32) header->unk24[0];
+        entry->unk28 = (u8 *) (uintptr_t) (u32) header->unk24[1];
+        entry->unk2C = (u8 *) (uintptr_t) (u32) header->unk24[2];
+        entry->host = NULL;
         if (size != 0) {
             entry->unk30 = header->unk30;
             entry->unk34 = header->unk34;
@@ -419,7 +423,7 @@ void func_8002902C(void) {
         stream->unk3E++;
         copy = *buf;
         while (buf->unk8 < stream->unk1C) {
-            chunk = (UnkStruct_80029650 *) (buf->unk10.unk0 + buf->unk8);
+            chunk = (UnkStruct_80029650 *) ((u8 *) &buf->unk10 + buf->unk8);
             size = chunk->unk4;
             switch (chunk->unk0.unk0) {
             case TAG_SHOC:

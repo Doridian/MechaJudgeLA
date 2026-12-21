@@ -158,6 +158,11 @@ typedef struct UnkStruct_80060F34 {
     UnkStruct_80060FAC unk4[1]; /* (unk0 of them) */
 } UnkStruct_80060F34;
 SIZE_CHECK(UnkStruct_80060F34, 0xC);
+#ifdef TARGET_PC
+/* The port: the entry's list, its pairs of 32-bit words copied to where
+   they have room for a pointer (port_entry_block). */
+UnkStruct_80060F34 *port_entry_list(UnkStruct_80019C38 *entry);
+#endif
 
 /* The data of a tSAC chunk (0x74534143), an entry's (func_80060E74): it
    makes actors from the entry's tACT record, now and then

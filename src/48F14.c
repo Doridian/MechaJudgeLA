@@ -3223,6 +3223,24 @@ void func_800607B8(UnkStruct_800607B8 *arg0) {
     arg0->unkC = (arg0->unkC << 12) / 218;
 }
 
+#ifdef TARGET_PC
+UnkStruct_80060F34 *port_entry_list(UnkStruct_80019C38 *entry) {
+    UnkStruct_80019CA0 *chunk = func_80019CA0(entry->unk0, entry->unk20, 0x6152534C, entry->unk1C);
+    s32 *pairs = (s32 *) (chunk + 1);
+    u32 n = (chunk->unk4 - sizeof(UnkStruct_80019CA0)) / (2 * sizeof(s32));
+    UnkStruct_80060F34 *list;
+    u32 i;
+
+    list = port_entry_block(entry, sizeof(UnkStruct_80060F34) + n * sizeof(UnkStruct_80060FAC));
+    list->unk0 = n;
+    for (i = 0; i < n; i++) {
+        list->unk4[i].unk0 = pairs[2 * i];
+        list->unk4[i].unk4.unk0 = pairs[2 * i + 1];
+    }
+    return list;
+}
+#endif
+
 void func_80060838(UnkStruct_80019C38 *entry) {
     UnkStruct_800A2300 *def;
     UnkStruct_80060F34 *list;
@@ -3237,7 +3255,11 @@ void func_80060838(UnkStruct_80019C38 *entry) {
     func_800607B8(&def->unk0.unkC);
     def->unk0.unk8 = (def->unk0.unk8 << 12) / 218;
     def->unk0.unkA = (def->unk0.unkA << 12) / 218;
+#ifdef TARGET_PC
+    list = port_entry_list(entry);
+#else
     list = (UnkStruct_80060F34 *) &func_80019CA0(entry->unk0, entry->unk20, 0x6152534C, entry->unk1C)->unk8;
+#endif
     for (i = 0; i < 4; i++) {
         if (list->unk4[i].unk4.unk0 != 0) {
             def->unk20[i] = func_80019BF0(list->unk4[i].unk0, list->unk4[i].unk4.unk0);
@@ -3245,7 +3267,7 @@ void func_80060838(UnkStruct_80019C38 *entry) {
             def->unk20[i] = NULL;
         }
     }
-    func_800181D4(entry);
+    FREE_ENTRY(entry);
 }
 
 void func_800609F4(void) {
@@ -3362,7 +3384,14 @@ void func_80060E74(UnkStruct_80019C38 *entry) {
 
     func_80019A74(entry);
     D_8009F800->unk4[D_8009F800->unk0++] = entry;
+#ifdef TARGET_PC
+    /* (its pointers don't fit in the chunk) */
+    sac = port_entry_block(entry, sizeof(UnkStruct_80060E74));
+    func_8001E318(sac, func_80019CA0(entry->unk0, entry->unk20, 0x74534143, entry->unk1C),
+                  __builtin_offsetof(UnkStruct_80060E74, unk18));
+#else
     sac = (UnkStruct_80060E74 *) func_80019CA0(entry->unk0, entry->unk20, 0x74534143, entry->unk1C);
+#endif
     entry->unk4.unk1 = sac;
     entry->unk8 = NULL;
     sac->unk16 = 0;
@@ -3374,11 +3403,18 @@ void func_80060E74(UnkStruct_80019C38 *entry) {
     }
     sac->unk18 = entry->unk38;
     sac->unk1C = sac->unk18 + entry->unk30;
+#ifndef TARGET_PC
     chunk = func_80019CA0(entry->unk0, entry->unk20, 0x6152534C, entry->unk1C);
+#endif
     sac->unk20.unk8 = (UnkStruct_8002A5F4 *) (func_80019C38(entry->unk0, entry->unk20, 0x74414354, entry->unk1C) - 4);
+#ifdef TARGET_PC
+    sac->unk20.unk4 = port_entry_list(entry);
+    list = sac->unk20.unk4;
+#else
     sac->unk20.unk4 = (UnkStruct_80060F34 *) &chunk->unk8;
     list = sac->unk20.unk4;
     list->unk0 = (u32) (chunk->unk4 - sizeof(UnkStruct_80019CA0)) / sizeof(UnkStruct_80060FAC);
+#endif
     for (i = 0; i < list->unk0; i++) {
         if (list->unk4[i].unk4.unk0 != 0) {
             list->unk4[i].unk4.unk1 = func_80019BF0(list->unk4[i].unk0, list->unk4[i].unk4.unk0);
