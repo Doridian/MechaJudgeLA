@@ -526,9 +526,9 @@ void func_800597C0(UnkStruct_80052D7C *obj) {
     func_80017508(&data->unk210, &obj->unk0.unk24, 1);
     func_800592D0(player);
     step = 0;
-    frames = data->unk210.unk0->unk8->unkC;
+    frames = data->unk210.unk0->unk8->unkC[0].unk0;
     for (i = 0; i < 2; i++) {
-        D_8009F36C.unk1[1] = (data->unk210.unk0->unk8->unkD + step) % frames * 0xFF / frames;
+        D_8009F36C.unk1[1] = (data->unk210.unk0->unk8->unkC[0].unk1 + step) % frames * 0xFF / frames;
         D_8009F36C.unk1[2] = 0;
         D_8009F36C.unk1[3] = 0;
         func_80017668(&data->unk210, D_8009AF3C.unk0[i], &pos);

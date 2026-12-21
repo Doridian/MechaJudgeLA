@@ -239,32 +239,26 @@ s32 func_8001E7B8(s32 *x, s32 *y, s32 port, s32 stick) {
     return 1;
 }
 
-#ifdef NON_MATCHING
-/* 26 differing words (us 26, eu 26, de 26): the loops over unk2 index it
-   where the original steps a pointer (func_8001EC94's the same) */
 void func_8001E87C(void) {
     s32 i;
     s32 j;
-    UnkStruct_800A6FF8 *act;
 
-    for (i = 0, act = D_800A6FF8; i < 2; i++, act++) {
-        act->unk0 = i << 4;
-        act->unk1 = 0;
-        act->unk16 = 0;
-        act->unk17 = 1;
-        for (j = 1; j >= 0; j--) {
-            act->unk2[j] = 0;
+    for (i = 0; i < 2; i++) {
+        D_800A6FF8[i].unk0 = i << 4;
+        D_800A6FF8[i].unk1 = 0;
+        D_800A6FF8[i].unk16 = 0;
+        D_800A6FF8[i].unk17 = 1;
+        for (j = 0; j < 2; j++) {
+            D_800A6FF8[i].unk2[j] = 0;
         }
-        for (j = 1; j >= 0; j--) {
-            act->unk8[j] = 0;
+        for (j = 0; j < 2; j++) {
+            D_800A6FF8[i].unk8[j] = 0;
         }
     }
     PadInitDirect((u8 *) &D_800A78F0[0], (u8 *) &D_800A78F0[1]);
     func_80089E00();
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/EB18", func_8001E87C);
-#endif
+
 
 void func_8001E910(void) {
     func_80089E20();
@@ -391,10 +385,6 @@ void func_8001EC04(s32 port, s32 on) {
     }
 }
 
-#ifdef NON_MATCHING
-/* 121 differing words (us 121, eu 121, de 121): the loops over the byte
-   arrays (unk2, unk4, unk10) index them where the original steps a pointer,
-   and what follows moves */
 void func_8001EC94(u32 port) {
     UnkStruct_800A6FF8 *act;
     s32 pad;
@@ -402,6 +392,7 @@ void func_8001EC94(u32 port) {
     s32 state;
     s32 count;
     s32 n;
+    u8 motor;
     s32 kind;
 
     if (port >= 2) {
@@ -411,8 +402,9 @@ void func_8001EC94(u32 port) {
     pad = act->unk0;
     for (i = 0; i < 2; i++) {
         if (act->unk8[i] != 0 && act->unk8[i] < D_8009FA2C) {
-            if (act->unk4[i] != 0xFF) {
-                act->unk2[act->unk4[i]] = 0;
+            motor = act->unk4[i];
+            if (motor != 0xFF) {
+                act->unk2[motor] = 0;
             }
             act->unk8[i] = 0;
         }
@@ -424,10 +416,10 @@ void func_8001EC94(u32 port) {
     if (state == PadStateFindPad) {
         act->unk1 = 0;
         act->unk16 = 0;
-        for (i = 1; i >= 0; i--) {
+        for (i = 0; i < 2; i++) {
             act->unk2[i] = 0;
         }
-        for (i = 1; i >= 0; i--) {
+        for (i = 0; i < 2; i++) {
             act->unk8[i] = 0;
         }
     }
@@ -437,10 +429,10 @@ void func_8001EC94(u32 port) {
             act->unk1 = 1;
         } else if (state == PadStateStable) {
             n = 0;
-            for (i = 5; i >= 0; i--) {
+            for (i = 0; i < 6; i++) {
                 act->unk10[i] = 0xFF;
             }
-            for (i = 1; i >= 0; i--) {
+            for (i = 0; i < 2; i++) {
                 act->unk4[i] = 0xFF;
             }
             count = PadInfoAct(pad, -1, 0);
@@ -477,9 +469,7 @@ void func_8001EC94(u32 port) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/EB18", func_8001EC94);
-#endif
+
 
 /* The controller's kind (4: digital, 7: analog), 0 if none answers. */
 u32 func_8001EF34(s32 port) {
@@ -600,32 +590,26 @@ void func_8001F24C(s32 frame, s32 count, u8 *buf, s32 summed) {
     }
 }
 
-#ifdef NON_MATCHING
-/* 10 differing words (us 10, eu 10, de 10): its four arguments get other saved registers */
 void func_8001F2E0(u32 frame, s32 count, u8 *buf, s32 summed) {
     if (func_8001F180() == 0) {
         D_8009AB08->unk998 = frame;
         D_8009AB08->unk99C = count;
+        D_8009AB08->unk910 = buf;
         D_8009AB08->unk90C = summed;
         D_8009AB08->unk994 = 0;
         D_8009AB08->unk9A4 = 0;
         D_8009AB08->unk1BB4 = frame >> 6;
-        D_8009AB08->unk910 = buf;
         D_8009AB08->unk8F8 = 6;
     } else {
         D_8009AB08->unk9A4 = 1;
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/EB18", func_8001F2E0);
-#endif
+
 
 s32 func_8001F37C(void) {
     return D_8009AB08->unk9A4;
 }
 
-#ifdef NON_MATCHING
-/* 179 differing words (us 179, eu 179, de 179): the retry's _card_read isn't shared with the next frame's, as in the original, and what follows moves */
 s32 func_8001F394(void) {
     s32 sum;
     s32 sum2;
@@ -650,7 +634,7 @@ s32 func_8001F394(void) {
                 if (D_8009AB08->unk9A0 > 0) {
                     D_8009AB08->unk9A0--;
                     _card_read(D_8009AB08->unk8FC, D_8009AB08->unk998, (u8 *) D_8009AB08->unk914);
-                    return 0;
+                    goto out;
                 }
                 D_8009AB08->unk9A4 = 1;
                 D_8009AB08->unk8F4 = 0;
@@ -672,9 +656,11 @@ s32 func_8001F394(void) {
                     D_8009AB08->unk8F8 = 0;
                 }
                 D_8009AB08->unk900 = D_8009AB08->unk8FC;
-                break;
+                D_8009AB08->unk8F4 = 0;
+                _card_info(D_8009AB08->unk8FC);
+            } else {
+                _card_read(D_8009AB08->unk8FC, D_8009AB08->unk998, (u8 *) D_8009AB08->unk914);
             }
-            _card_read(D_8009AB08->unk8FC, D_8009AB08->unk998, (u8 *) D_8009AB08->unk914);
             return 0;
         case 3:
         case 6:
@@ -717,11 +703,10 @@ s32 func_8001F394(void) {
     }
     D_8009AB08->unk8F4 = 0;
     _card_info(D_8009AB08->unk8FC);
+out:
     return 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/EB18", func_8001F394);
-#endif
+
 
 /* HwCARD's EvSpNEW. */
 s32 func_8001F784(void) {
@@ -828,17 +813,14 @@ s32 func_8001F968(void) {
     return 0;
 }
 
-#ifdef NON_MATCHING
-/* 6 differing words (us 6, eu 6, de 6): the constant 1 and unk8F4 swap registers */
 s32 func_8001FAB8(void) {
     s32 sum;
-    u32 i;
-    s32 state;
+    u32 i; /* the state first (one local for both: its register) */
 
     D_8009AB08->unk1BB0 = 0;
     D_8009AB08->unk9A8 = 1;
-    if ((state = D_8009AB08->unk8F4) == 1) {
-        D_8009AB08->unk904 = state;
+    if ((i = D_8009AB08->unk8F4) == 1) {
+        D_8009AB08->unk904 = i;
         if (D_8009AB08->unk8F8 != 0) {
             D_8009AB08->unk900 = -3;
             D_8009AB08->unk8F8 = 0;
@@ -854,7 +836,7 @@ s32 func_8001FAB8(void) {
         D_8009AB08->unk9A4 = 0;
         D_8009AB08->unk9A0 = 3;
         D_8009AB08->unk8F4 = 2;
-        D_8009AB08->unk8F8 = state;
+        D_8009AB08->unk8F8 = i;
         D_8009AB08->unk910 = D_8009AB08->unk9B0[0].unk0;
         _card_read(D_8009AB08->unk8FC, D_8009AB08->unk998, (u8 *) D_8009AB08->unk914);
         return 0;
@@ -900,9 +882,7 @@ s32 func_8001FAB8(void) {
     _card_info(D_8009AB08->unk8FC);
     return 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/EB18", func_8001FAB8);
-#endif
+
 
 /* SwCARD's EvSpNEW: a new card (or none). */
 s32 func_8001FD28(void) {
@@ -1130,8 +1110,6 @@ s32 func_80020610(void) {
     return sizeof(UnkStruct_8009AB08);
 }
 
-#ifdef NON_MATCHING
-/* 29 differing words (us 29, eu 29, de 29): the original steps the two names' offsets apart from the card (two adds per entry) */
 UnkStruct_8009AB08 *func_80020618(u32 port, UnkStruct_8009AB08 *buf) {
     u32 i;
 
@@ -1140,8 +1118,8 @@ UnkStruct_8009AB08 *func_80020618(u32 port, UnkStruct_8009AB08 *buf) {
             D_8009AB08 = buf;
             func_8001E4C0(D_8009AB08, 0, func_80020610());
             for (i = 0; i < 16; i++) {
-                D_8009AB08->unk44[i] = D_8009AB08->unkC4[i].unk0;
-                D_8009AB08->unk84[i] = D_8009AB08->unkC4[i].unk40;
+                D_8009AB08->unk44[i] = ((char (*)[0x40]) D_8009AB08->unkC4)[i * 2];
+                D_8009AB08->unk84[i] = ((char (*)[0x40]) D_8009AB08->unkC4)[i * 2 + 1];
             }
             D_8009AB08->unk0 = port << 4;
             return D_8009AB08;
@@ -1150,9 +1128,7 @@ UnkStruct_8009AB08 *func_80020618(u32 port, UnkStruct_8009AB08 *buf) {
     }
     return NULL;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/EB18", func_80020618);
-#endif
+
 
 void func_800206D0(void) {
     D_8009AB08->unk8F4 = 0;
@@ -1232,8 +1208,6 @@ void func_800207CC(void) {
 
 /* 1 unless the card's outcome is a channel (func_800207B4 >= 0), asking
    twice while it is -3. */
-#ifdef NON_MATCHING
-/* 11 differing words (us 11, eu 11, de 11): the outcome is in v1, the original's in a0, and the last test's branch turns */
 u32 func_80020A9C(s32 arg0) {
     s32 r;
 
@@ -1249,16 +1223,17 @@ u32 func_80020A9C(s32 arg0) {
         if (r == -1) {
             return 1;
         }
-        return r >= 0;
+        if (r < 0) {
+            return 0;
+        }
+        return 1;
     }
     if (r == -1) {
         return 1;
     }
     return r >= 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/EB18", func_80020A9C);
-#endif
+
 
 void func_80020B28(UnkStruct_80020B28 *frames) {
     u32 i;
@@ -1428,43 +1403,40 @@ s32 func_80020FDC(char *name, u8 *buf, u32 size, s32 arg3) {
 
 /* The Shift-JIS character of an ASCII one (D_8009AB0C's ranges, else
    D_8009AB18), its bytes swapped; 0 if there is none. */
-#ifdef NON_MATCHING
-/* 75 differing words (us 75, eu 75, de 75): the original has an 8-byte frame and keeps the character twice; the registers differ */
 u16 func_800210D0(u8 c) {
     union {
         u16 unk0;
         u8 unk1[2];
     } code;
+    u32 value;
     u8 range;
     u8 base;
-    u32 value;
+    u8 unused[2]; /* fake: only for the frame */
 
-    range = 0;
-    base = 0;
-    if ((u8) (c - 0x20) < 0x10) {
+    base = range = 0;
+    if (c >= 0x20 && c <= 0x2F) {
         base = 1;
-    } else if ((u8) (c - 0x30) < 10) {
-    } else if ((u8) (c - 0x3A) < 7) {
+    } else if (c >= 0x30 && c <= 0x39) {
+    } else if (c >= 0x3A && c <= 0x40) {
         base = 0xB;
-    } else if ((u8) (c - 0x41) < 26) {
+    } else if (c >= 0x41 && c <= 0x5A) {
         range = 1;
-    } else if ((u8) (c - 0x5B) < 6) {
+    } else if (c >= 0x5B && c <= 0x60) {
         base = 0x25;
-    } else if ((u8) (c - 0x61) < 26) {
+    } else if (c >= 0x61 && c <= 0x7A) {
         range = 2;
-    } else if ((u8) (c - 0x7B) < 4) {
+    } else if (c >= 0x7B && c <= 0x7E) {
         base = 0x3F;
     } else {
         return 0;
     }
     if (base != 0) {
-        value = D_8009AB18[(u8) c - (base + 0x1F)];
+        value = D_8009AB18[c - 0x20 - (base - 1)];
     } else {
-        value = D_8009AB0C[range].unk0 + (u8) c - D_8009AB0C[range].unk2;
+        value = D_8009AB0C[range].unk0 + c - D_8009AB0C[range].unk2;
     }
     code.unk0 = value;
-    return (code.unk1[0] << 8) | code.unk1[1];
+    code.unk0 = code.unk1[1] | (code.unk1[0] << 8);
+    return code.unk0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/EB18", func_800210D0);
-#endif
+
