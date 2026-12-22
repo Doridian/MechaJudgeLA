@@ -230,7 +230,13 @@ $(BUILD_DIR)/$(BASENAME).$(VERSION).ld: $(LD_SCRIPT) $(TOOLS_DIR)/ld_shift.py
 # over the C's definition, and stay where it is in a shifted build).
 UNDEF_SYMS = $(OBJ_DIR)/undefined_syms.$(VERSION).txt
 
-$(UNDEF_SYMS): $(C_OBJS) undefined_syms_auto.$(VERSION).txt data_split.txt $(TOOLS_DIR)/data_split.py
+# What the last build's CHECK was: after one with CHECK=0 the next checks again.
+CHECK_STAMP = $(BUILD_DIR)/.check
+$(CHECK_STAMP): always
+	@mkdir -p $(dir $@)
+	@echo '$(CHECK)' | cmp -s - $@ || echo '$(CHECK)' > $@
+
+$(UNDEF_SYMS): $(C_OBJS) undefined_syms_auto.$(VERSION).txt data_split.txt $(TOOLS_DIR)/data_split.py $(CHECK_STAMP)
 	@mkdir -p $(dir $@)
 	$(PYTHON) $(TOOLS_DIR)/data_split.py $(VERSION) --prelink $(if $(filter 0,$(CHECK)),--resized) $@ $(C_OBJS)
 
@@ -239,7 +245,7 @@ $(ELF): $(O_FILES) $(LINK_LD) $(UNDEF_SYMS) undefined_funcs_auto.$(VERSION).txt
 	$(LD) -EL -T $(UNDEF_SYMS) -T undefined_funcs_auto.$(VERSION).txt \
 		-T $(LINK_LD) -Map $(BUILD_DIR)/$(BASENAME).$(VERSION).map --no-check-sections --emit-relocs -o $@
 
-$(EXE_OUT): $(ELF) $(TOOLS_DIR)/psxexe.py $(CONFIG)
+$(EXE_OUT): $(ELF) $(TOOLS_DIR)/psxexe.py $(CONFIG) $(CHECK_STAMP)
 	$(PYTHON) $(TOOLS_DIR)/psxexe.py $(VERSION) $< $@ $(EXE_FLAGS)
 ifeq ($(SHIFT)$(filter 0,$(CHECK)),0)
 	@echo "$$(grep '^sha1:' $(CONFIG) | cut -d' ' -f2)  $@" | sha1sum -c --quiet && echo "$@: OK"
@@ -258,7 +264,7 @@ GAME_STAMP = $(if $(wildcard assets/game),$(GAME_FILES)/.stamp)
 $(TRACK): $(EXE_OUT) $(TOOLS_DIR)/disc.py $(TOOLS_DIR)/cdsector.py assets/disc/layout.yaml $(GAME_STAMP)
 	$(PYTHON) $(TOOLS_DIR)/disc.py build $(VERSION) $@ $(EXE)=$(EXE_OUT) $(if $(GAME_STAMP),--files $(GAME_FILES))
 
-$(CUE): $(TRACK) $(BASENAME).$(VERSION).sha1
+$(CUE): $(TRACK) $(BASENAME).$(VERSION).sha1 $(CHECK_STAMP)
 	$(PYTHON) $(TOOLS_DIR)/disc.py image $(VERSION) $(BUILD_DIR) $(if $(filter-out 0,$(SHIFT))$(filter 0,$(CHECK)),--no-check)
 
 $(GAME_FILES)/.stamp: $(ASSET_LIBS) always
