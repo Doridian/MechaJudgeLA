@@ -96,6 +96,7 @@ int host_gl_view(void);
 void host_gl_wide_own(void);
 extern int host_view_check; /* --view-check (wide.c) */
 extern int host_gl_check;         /* --gl-check: each frame compared with the software one's */
+extern long host_shot_every; /* --shot-every (main.c) */
 extern const char *host_gl_shots; /* --gl-shots: its pictures as BMPs */
 struct PsxSoft;
 /* the window (SDL_Window *, NULL: none could be made) with the renderer

@@ -293,12 +293,8 @@ static const char *FS_FILLF =
 static const char *FS_COPY =
     "uniform highp sampler2D u_src;\n"
     "uniform ivec2 u_off;\n"
-    "uniform ivec2 u_size;\n"
     "layout(location = 0) out vec4 o_col;\n"
-    "void main() {\n"
-    "    ivec2 p = ivec2(gl_FragCoord.xy) - u_off;\n"
-    "    o_col = texelFetch(u_src, ivec2(p.x & (u_size.x - 1), p.y & (u_size.y - 1)), 0);\n"
-    "}\n";
+    "void main() { o_col = texelFetch(u_src, ivec2(gl_FragCoord.xy) - u_off, 0); }\n";
 
 /* the display: out's pixel (x, y), y from the top, is VRAM's display area
    at (org + (x, y) / S) */
@@ -1689,7 +1685,6 @@ static void gl_vram_copy(void *ctx, int sx, int sy, int dx, int dy, int w, int h
     glUseProgram(gl->prog_copy);
     psxgl__set_vsize(gl->prog_copy, VW, VH);
     glUniform2i(gl->u_copy_off, dx * s, dy * s);
-    glUniform2i(gl->u_copy_size, gl->hw, gl->hh);
     glActiveTexture(GL_TEXTURE2);
     glBindTexture(GL_TEXTURE_2D, gl->thi_tex);
     static Quads q;
@@ -1823,7 +1818,6 @@ PsxGl *psxgl_create(const PsxGlOptions *o) {
     glUseProgram(gl->prog_copy);
     glUniform1i(glGetUniformLocation(gl->prog_copy, "u_src"), 2);
     gl->u_copy_off = glGetUniformLocation(gl->prog_copy, "u_off");
-    gl->u_copy_size = glGetUniformLocation(gl->prog_copy, "u_size");
 
     glGenVertexArrays(1, &gl->vao);
     glGenBuffers(1, &gl->vbo);
