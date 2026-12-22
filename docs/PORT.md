@@ -112,7 +112,8 @@ The game makes 59.94 frames a second in us, 50 in eu and de, on any
 display (`port/host/pace.c`). A display within 1% of that is the clock
 itself, so that no picture is shown twice; on any other a timer is, and
 pictures the display or the machine is too slow for are left out, never
-frames of the game. The sound follows by at most half a percent
+frames of the game. A frame that took too long (the game loading) is caught
+up the same way. The sound follows by at most half a percent
 (`port/host/drift.c`), about 40 ms behind. `--pace-stats` says what
 happened.
 
@@ -127,23 +128,32 @@ off by default: `--scale N`, `--msaa N`, `--no-dither`, and above scale 1
 `--perspective`, `--no-wobble` and `--bilinear`. Those three need each
 polygon's vertices as the GTE projected them (`port/host/precise.c`).
 
-**Widescreen** isn't done; it needs a mission to look at. The renderer's
-side is there (`port/gpu/gl_wide.c`: a second picture with columns added
-at the sides, the 4:3 one untouched) but nothing turns it on. The game's
-side, all of it `TARGET_PC`:
+**Widescreen** isn't done: the game's culling reaches its simulation, so
+it can't just be widened. The renderer's side is there
+(`port/gpu/gl_wide.c`: a second picture with columns added at the sides,
+the 4:3 one untouched), but nothing turns it on. What the game's side
+needs, all of it `TARGET_PC`:
 
-- what is behind the sides: 51FD8's `func_80063FF8` (whether a ball may
-  show: only the terrain's 5491C calls it), and the terrain's 5 by 5 tiles;
-- the vertices' "on the screen" flags: `func_8001047C` and
-  `func_800646BC` compare x with 320 or 160, and particles, 4214, 5F2F0
-  test 320 themselves;
-- more primitives than the buffer holds (`NEW_PRIM` drops them): larger on
-  the port;
-- the HUD to the edges, by which function made the primitive;
-- the split screen stays 4:3.
+- **The ground.** 5491C's `func_80064460` lists which 16ths of the 5 by 5
+  tiles around a player show (by 51FD8's `func_80063FF8`), and 51FD8 then
+  takes into its grid only the actors that stand on a listed one. So that
+  list stays as it is, and a second one, made with a wider test, is for
+  550BC's drawing (`func_8006531C`) only. Whether 5 by 5 tiles reach the
+  sides at 16:9 has to be looked at.
+- **The primitives.** 2B10C's `func_8003C7B8` refuses a new effect when few
+  slots are left in 4214's buffers, so whatever is drawn at the sides
+  counts there. It must go to slots of its own, or the game must be told
+  what the 4:3 picture would have left.
+- **Models.** A16C's `func_80019E70` says whether a ball shows. 4214's
+  `func_80013F08` returns it as "shown", which `func_80017508` hands to its
+  callers: they have to be read before it may say yes at the sides.
+- **Corners.** `func_8001047C` and `func_800646BC` flag x against 320 (160
+  in split screen); 4214, 5F2F0 and 64904 compare with 320 themselves.
+- **The HUD** to the edges, by which function made the primitive. The split
+  screen stays 4:3.
 
-These have to be seen not to reach the simulation: the check is a digest
-of the game's state with and without, not only the picture's hash.
+The check is a digest of the game's state with and without, in the attract
+loop's four demos, not only the picture's hash.
 
 ### Input
 
