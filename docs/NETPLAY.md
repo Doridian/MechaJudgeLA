@@ -179,5 +179,9 @@ and a guest for each of these. None needs a network.
 | `leave`, `lost` | the guest stops, or is killed |
 | `refuse` | another build |
 
+Not tested: two machines, a real network, the link at a real
+connection's worst at the game's own pace, big stretches of a match as people
+play it, other missions than each mode's first and the demos'.
+
 The test `net` (`make port-test`, CI) does the session and the link without
 the game.

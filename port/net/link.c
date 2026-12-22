@@ -109,7 +109,7 @@ NetLink *nl_loopback(int is_host, int port, const NetSim *sim, char *err, size_t
     if (sim) {
         l->sim = *sim;
     }
-    l->random = l->sim.seed ? l->sim.seed : (uint32_t) (now_s() * 1e6) * 2 + 1;
+    l->random = l->sim.seed ? l->sim.seed : (uint32_t) (uint64_t) (now_s() * 1e6) * 2 + 1;
     l->fd = socket(AF_INET, SOCK_DGRAM, 0);
     memset(&at, 0, sizeof(at));
     at.sin_family = AF_INET;
