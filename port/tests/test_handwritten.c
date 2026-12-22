@@ -32,6 +32,11 @@
 
 /* what the C under test reads of the game */
 s32 port_wide; /* (0: the original's own view) */
+/* (0: no pictures between the frames here) */
+s32 port_interp;
+void port_interp_points(const void *in, s32 n, s32 still) { (void) in, (void) n, (void) still; }
+void port_interp_object(const void *object, s32 calls) { (void) object, (void) calls; }
+void port_interp_flat(void) {}
 s32 port_full; /* (0, too) */
 s32 D_8009FA0C;
 u16 *D_8009F5B0;

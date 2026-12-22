@@ -371,6 +371,7 @@ s32 func_80013F08(UnkStruct_8003CF6C *inst) {
     UnkStruct_8003CE88 *verts;
     s32 i;
 
+    port_object(inst);
     model = inst->unk0;
     frame = 0;
     if (!((model->unkC.unk0 >> 25) & 1)) {
@@ -448,6 +449,7 @@ void func_8001428C(UnkStruct_8003CF6C *inst, UnkStruct_8003B144 *where) {
     u8 *clip;
     s32 i;
 
+    port_object(inst);
     model = inst->unk0;
     func_800178DC(&inst->unk4, &view);
     clip = D_8009F57C;
@@ -1323,6 +1325,7 @@ void func_800164F4(UnkStruct_8003CF6C *inst) {
         w++;
     }
     func_80010820(&D_8009F9E4->unk28.unk0);
+    port_object_once(&inst->unk4); /* (its shadow: not the model itself) */
     if (func_8001047C(pts, (UnkStruct_8001047C *) pts, clip, 5) & 0x01C66000) {
         return;
     }
@@ -1665,12 +1668,16 @@ u8 func_80017508(UnkStruct_8003CF6C *inst, u32 *flags, s32 arg2) {
     if (shown) {
         func_80016A64(inst, (*flags >> 25) & 1, arg2);
     }
+    port_object(NULL);
+    port_flat();
     return shown;
 }
 
 s32 func_800175A0(UnkStruct_8003CF6C *inst, s32 groups, UnkStruct_8003B144 *where, u32 *mask) {
     func_8001428C(inst, where);
     func_80017058(inst, mask, groups);
+    port_object(NULL);
+    port_flat();
     return 1;
 }
 

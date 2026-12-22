@@ -32,12 +32,13 @@ typedef struct {
     uint16_t tex[4];              /* tpage_x | depth << 12, tpage_y, clut_x, clut_y */
     uint8_t tw[4];                /* texture window: mask x, y, offset x, y (units of 8) */
     float pu[3], pv[3], pw[3];    /* perspective (EF_PERSP): u w, v w and w at the core, d/dx, d/dy */
-    uint8_t uvb[4];               /* the triangle's u min, u max, v min, v max (EF_PERSP, EF_FILTER) */
+    uint8_t uvb[4];               /* the triangle's u min, u max, v min, v max (EF_PERSP, EF_FILTER, EF_MOVED) */
 } GlVtx;
 
 /* GlVtx.c1[2]: the precise path's flags (gl_precise.c) */
 enum {
     EF_PERSP = 1 << 0,            /* texture coordinates from pu, pv / pw */
+    EF_MOVED = 1 << 2,            /* the plane in floating point at scale 1 too, within the triangle's range */
     EF_FILTER = 1 << 1,           /* bilinear, after the CLUT */
 };
 
@@ -129,6 +130,8 @@ struct PsxGl {
     GlWide *wide;                 /* the wide picture (gl_wide.c), NULL when off */
     int wide_own;                 /* the list being drawn has a wide view of its own, drawn already: not mirrored */
     int narrow;                   /* the display is asked for without the wide picture */
+    int between;                  /* ... is psxgl_between()'s picture */
+    int tape;                     /* psxgl_tape's */
     double aspect;                /* psxgl_set_aspect's (0: off) */
     PsxGlEnhance enh;             /* psxgl_set_enhance's */
     GLint u_draw_true, u_disp_true;
@@ -152,6 +155,8 @@ void psxgl__quads_draw(PsxGl *gl, Quads *q);
 void psxgl__set_vsize(GLuint prog, float w, float h);
 void psxgl__flush_batch(PsxGl *gl, GlBatch *b, const GlDest *d);
 /* a batch's arrays (0: no memory), and freed */
+uint32_t psxgl__own_z(PsxGl *gl, GLuint fbo);
+void psxgl__own_z_end(PsxGl *gl, uint32_t was);
 int psxgl__batch_init(GlBatch *b);
 void psxgl__batch_free(GlBatch *b);
 /* a framebuffer primitives are drawn into deleted (its depth buffer with it) */
@@ -175,7 +180,7 @@ const PsxGlPrecise *psxgl__precise(const PsxGl *gl, const PsxPrim *p);
    t->cx, t->cy), from its polygon's hint pr: x, y its vertices' positions,
    u, v their texture coordinates, w their 1 / depth */
 void psxgl__precise_tri(const PsxGl *gl, GlVtx *t, const PsxGlPrecise *pr, const float x[3], const float y[3],
-                        const int u[3], const int v[3], const float w[3]);
+                        const int u[3], const int v[3], const float w[3], int textured);
 /* the true colour's uniform (u_true) for the programs that have it */
 int psxgl__true_color(const PsxGl *gl);
 
@@ -190,4 +195,5 @@ void psxgl__wide_flip(PsxGl *gl); /* the display moved to another place in VRAM 
 /* the display, wide: 1 if done (out as render_display leaves it) */
 int psxgl__wide_display(PsxGl *gl, int *wp, int *hp);
 int psxgl__wide_display_size(const PsxGl *gl, int *w, int *h);
+int psxgl__between_display(PsxGl *gl, int *wp, int *hp);
 #endif /* PORT_GPU_GL_INT_H */

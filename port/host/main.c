@@ -42,6 +42,7 @@ static const char *wav_path;    /* --wav */
 static int more_memory_asked;   /* --more-memory on the command line itself */
 static int test_run;            /* a test or a recording: exact unless that asks */
 static long test_stall;         /* --test-stall: ms */
+static int gl_hash;             /* --gl-hash */
 static int view_asked;          /* --view given */
 static int check_disc = -1;     /* --check-disc, --any-disc; -1: with a window */
 
@@ -115,6 +116,29 @@ static void stall(void) {
     }
 }
 
+/* headless, --fps: the pictures between this frame and the next that a
+   display of so many a second would show, by the vertical blanks' clock */
+static void between_headless(void) {
+    uint64_t n = (uint64_t) (host_fps + 0.5), at = (uint64_t) port_vblanks * n, j;
+    char path[1024];
+    int i = 0;
+
+    if ((n <= PORT_VBLANK_HZ && !host_interp_stats) || !host_interp_ready()) {
+        return;
+    }
+    for (j = at / PORT_VBLANK_HZ + 1; j * PORT_VBLANK_HZ < at + n; j++) {
+        host_interp_draw((double) (j * PORT_VBLANK_HZ - at) / (double) n);
+        i++;
+        if (hash_frames) {
+            printf("%u.%d %08x\n", port_vblanks, i, host_gl_between_hash());
+        }
+        if (host_gl_shots && port_vblanks % (uint32_t) host_shot_every == 0) {
+            snprintf(path, sizeof(path), "%s/%06u_%d.bmp", host_gl_shots, port_vblanks, i);
+            host_gl_between_shot(path);
+        }
+    }
+}
+
 void port_host_vblank(void) {
     port_vblanks++;
     if (test_stall) {
@@ -126,14 +150,21 @@ void port_host_vblank(void) {
     if (hash_frames) {
         printf("%u %08x\n", port_vblanks, host_frame_hash());
     }
+    if (gl_hash) {
+        printf("%u gl %08x\n", port_vblanks, host_gl_hash());
+    }
     if (shot_dir && port_vblanks % (uint32_t) host_shot_every == 0) {
         char path[1024];
 
         snprintf(path, sizeof(path), "%s/%06u.bmp", shot_dir, port_vblanks);
         host_frame_shot(path);
     }
+    host_interp_checked();
+    if (host_headless) {
+        between_headless();
+    }
     if (!host_no_pace) {
-        host_pace(host_video_sync_hz());
+        host_pace(host_video_sync_hz(), host_video_between_hz());
     }
     /* (the pads after the wait: as late as can be) */
     host_video_events();
@@ -157,7 +188,8 @@ static void usage(int code) {
           "usage: mechajudgela [options] [DISC]\n"
           "DISC: the zip, .cue or .bin; without one, the disc played last, or it asks\n"
           "  --enhanced           every enhancement: --scale 0 --aspect window --msaa 4\n"
-          "                       --perspective --no-wobble --bilinear --no-dither --more-memory\n"
+          "                       --perspective --no-wobble --bilinear --no-dither --interpolate\n"
+          "                       --more-memory\n"
           "  --original           none of them (the default); options after either change it\n"
           "Game:\n"
           "  --more-memory        without the PlayStation's memory limits: nothing left out for\n"
@@ -177,7 +209,10 @@ static void usage(int code) {
           "  --no-wobble          corners not cut to whole pixels (above scale 1)\n"
           "  --bilinear           textures smoothed (above scale 1)\n"
           "  --no-dither          smooth shades in place of the dither pattern\n"
-          "                       (--no-perspective, --wobble, --no-bilinear, --dither: off again)\n"
+          "                       (--no-perspective, --wobble, --no-bilinear, --dither, --no-interpolate: off)\n"
+          "  --interpolate        pictures between the game's frames, as many as the display shows:\n"
+          "                       smoother above the game's 60 a second (eu, de: 50); later by nothing\n"
+          "  --fps N              N pictures a second at most (0: the display's)\n"
           "  --no-vsync           pictures shown without waiting for the display\n"
           "Sound: --volume 0-100, --no-sound, --sound-buffer SAMPLES (512; more if it crackles)\n"
           "Controls (docs/PORT.md, \"Controls\"):\n"
@@ -204,7 +239,14 @@ static void usage(int code) {
           "  --gl-check           the OpenGL picture compared with the software one's (scale 1)\n"
           "  --view-check         that a view built for the picture alone leaves nothing changed\n"
           "                       (port/tools/view_check.py)\n"
+          "  --gl-hash            a hash of it each frame, on stdout\n"
           "  --gl-shots DIR       a BMP of it, as often\n"
+          "  --fps N              headless with --interpolate: the pictures a display of N a second\n"
+          "                       would show between the frames too, in --hash and --gl-shots\n"
+          "  --interp-check       --interpolate's way of drawing a frame again gives the frame,\n"
+          "                       and half way nothing is in neither (port/tools/interp_check.py)\n"
+          "  --interp-stats       what it knew of the frames, at the end (--interp-each: and what may streak)\n"
+          "  --interp-break N     it goes wrong: 1 across cuts, 2 wrong pairs, 3 nothing moves\n"
           "  --input FILE         the pads' buttons by frame (docs/PORT.md, \"Input\")\n"
           "  --record-input FILE  the pads' buttons written so, to play them again\n"
           "  --wav FILE           the sound to a .wav\n"
@@ -219,6 +261,7 @@ static void usage(int code) {
           "  --net-log FILE       an online match's pads and digests by frame\n"
           "  --net-report FILE    where to say what differed when the two games do\n"
           "  --test-stall MS      the program held up at random, up to so long\n"
+          "  --test-hz N          the display taken to be one of N Hz\n"
           "  --test-nudge N,WHAT  the state changed at frame N: rand or player\n"
           "  --unset FILE         values for what the game reads and never set (port_demos.py)\n"
           "  --game-log FILE      a line for each frame of a match (port_demos.py)\n"
@@ -259,7 +302,11 @@ static const struct {
     { "--no-rumble", &host_no_rumble, 1, 0 },   { "--any-disc", &check_disc, 0, 0 },
     { "--check-disc", &check_disc, 1, 0 },      { "--no-dialogs", &host_no_dialogs, 1, 0 },
     { "--pace", &host_no_pace, 0, 0 },          { "--fast", &host_no_pace, 1, 0 },          { "--hash", &hash_frames, 1, 0 },
+    { "--gl-hash", &gl_hash, 1, 1 },
     { "--gl-check", &host_gl_check, 1, 1 },     { "--pace-stats", &host_pace_stats, 1, 0 },
+    { "--interpolate", &host_interpolate, 1, 1 }, { "--no-interpolate", &host_interpolate, 0, 0 },
+    { "--interp-check", &host_interp_check, 1, 1 },  { "--interp-stats", &host_interp_stats, 1, 1 },
+    { "--interp-each", &host_interp_stats, 2, 1 },
     { "--view-check", &host_view_check, 1, 0 }, { "-q", &host_quiet, 1, 0 },
 };
 
@@ -271,6 +318,7 @@ static void enhancements(int on) {
     host_gl_scale = on ? 0 : 1;
     host_gl_msaa = on ? 4 : 0;
     host_gl_perspective = host_gl_no_wobble = host_gl_bilinear = host_gl_no_dither = on;
+    host_interpolate = on;
     port_more_memory = on;
 }
 
@@ -356,6 +404,12 @@ static void options(int argc, char **argv, const char *from) {
         } else if (strcmp(a, "--msaa") == 0) {
             host_gl_msaa = (int) number(a, v, 0, 16);
             host_renderer = HOST_GL;
+        } else if (strcmp(a, "--fps") == 0) {
+            host_fps = number(a, v, 0, 1000);
+        } else if (strcmp(a, "--test-hz") == 0 && !from) {
+            host_test_hz = number(a, v, 0, 1000);
+        } else if (strcmp(a, "--interp-break") == 0 && !from) {
+            host_interp_break = (int) number(a, v, 1, 3);
         } else if (strcmp(a, "--gl-shots") == 0) {
             host_gl_shots = v;
             host_renderer = HOST_GL;
@@ -476,6 +530,9 @@ int main(int argc, char **argv) {
     /* (tests and recordings are exact, whatever the settings or --enhanced) */
     if ((test_run || hash_frames || host_headless) && !more_memory_asked) {
         port_more_memory = 0;
+    }
+    if (host_headless && host_fps <= 0 && !host_interp_check && !host_interp_stats) {
+        host_interpolate = 0; /* (nobody sees them) */
     }
     if (net_on() && !view_asked && !host_headless) {
         host_view = net_player() + 1; /* (each player's own view alone) */

@@ -182,6 +182,7 @@ void func_80074104(UnkStruct_800762B0 *list, UnkStruct_80044610 *pos) {
         } else {
             func_80010820(&m.unk0);
         }
+        port_object_once(obj);
         func_8001047C(D_800A6418.in, D_800A6418.out, D_800AB388, n);
 
         if (!(obj->unk8E & 0x2000)) {

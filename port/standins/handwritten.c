@@ -29,6 +29,7 @@
 #include "A874.h"
 #include "text0.h"
 #include "gte_macros.h"
+#include "interp.h"
 #include "standin.h"
 
 /* the commands, as the original has them */
@@ -137,6 +138,9 @@ STANDIN s32 func_8001047C(SVECTOR *in, UnkStruct_8001047C *out, u8 *flags, s32 n
     u32 flag;
     u32 xy;
 
+    if (port_interp) {
+        port_interp_points(in, n, 0);
+    }
     for (; n > 0; n--, in++, out++, flags++) {
         vector(halves(in->vx, in->vy), in->vz);
         port_gte_rtps();
@@ -159,6 +163,9 @@ STANDIN s32 func_8001047C(SVECTOR *in, UnkStruct_8001047C *out, u8 *flags, s32 n
 STANDIN s32 func_80010704(SVECTOR *in, SVECTOR *out) {
     u32 xy;
 
+    if (port_interp) {
+        port_interp_points(in, 1, 0);
+    }
     vector(halves(in->vx, in->vy), in->vz);
     port_gte_rtps();
     xy = data(14);
@@ -334,6 +341,10 @@ STANDIN void func_80044260(UnkStruct_8003C14C *obj, UnkStruct_80044610 *pos) {
             page = NEW_PRIM();
         }
         p = NEW_PRIM();
+        if (port_interp) {
+            port_interp_object(part, 1);
+            port_interp_points(part, 1, 0);
+        }
         vector(halves(part->unk4.vx, part->unk4.vy), part->unk4.vz);
         port_gte_rtps();
         p->rect.r0 = part->unk15;
@@ -365,6 +376,7 @@ STANDIN void func_80044260(UnkStruct_8003C14C *obj, UnkStruct_80044610 *pos) {
            buffer is full, as the original does) */
         D_8009FA90 -= mode != 0 ? 2 : 1;
     }
+    port_flat();
 }
 
 /* ---- 548D8 ---- */
@@ -394,6 +406,9 @@ STANDIN void func_800646BC(UnkStruct_8006429C *tile, UnkStruct_8009FA08 *verts, 
     s32 skip;
     s32 side;
 
+    if (port_interp) {
+        port_interp_points(tile, 17 * 17 * 3, 1);
+    }
     for (row = 0; row <= 0x10; row++, x += 0x200) {
         bits = mask << (row & ~3) & 0xF0000000;
         /* (a row on a block's edge is the one before's too) */

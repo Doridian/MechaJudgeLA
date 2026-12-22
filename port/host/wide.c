@@ -19,6 +19,7 @@
 #include "A874.h"
 #include "host.h"
 #include "libgpu_port.h"
+#include "interp.h"
 #include "wide.h"
 
 s32 port_wide;
@@ -55,6 +56,13 @@ static struct {
     unsigned long views, most34, most1C, pages;
     size_t bytes;
 } st;
+
+void port_wide_prims(const char *from[2], const char *to[2]) {
+    from[0] = (const char *) prims34;
+    to[0] = (const char *) (prims34 + (prims34 ? N34 : 0));
+    from[1] = (const char *) prims1C;
+    to[1] = (const char *) (prims1C + (prims1C ? N1C : 0));
+}
 
 /* the HUD's primitives, in the buffers they were made in */
 typedef struct Range {

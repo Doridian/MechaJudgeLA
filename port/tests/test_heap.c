@@ -16,6 +16,9 @@ int port_more_memory;
 s32 D_80010028, D_8001002C; /* (CA7C's) */
 s32 port_wide, port_full; /* (0: no view beside the game's here) */
 void port_wide_keep(void *page) { (void) page; }
+/* (0: no pictures between the frames here) */
+s32 port_interp;
+void port_interp_born(const void *block, s32 size) { (void) block, (void) size; }
 
 void port_fatal(const char *fmt, ...) {
     va_list ap;

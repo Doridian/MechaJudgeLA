@@ -139,7 +139,7 @@ static const char *FS_DRAW =
     "    bool tc = false;\n"     /* the true colour: fc, cf */
     "    vec3 fc = vec3(0.0);\n" /* the colour unrounded (0..255) */
     "    vec2 uvf = vec2(0.0);\n" /* filtering: the sample's texture coordinates */
-    "    if (u_scale == 1 || (fl & 32u) != 0u) {\n"
+    "    if ((u_scale == 1 && (ef & 4u) == 0u) || (fl & 32u) != 0u) {\n"
     /* the software renderer's arithmetic: 12 fraction bits, 12 of padding */
     "        ivec2 cp = ivec2(v_core);\n"
     "        uint px = uint(nd.x - cp.x), py = uint(nd.y - cp.y);\n"
@@ -158,6 +158,12 @@ static const char *FS_DRAW =
     "        float qb = float(v_c1.x) + 0.5 + float(v_db.x) * (1.0 / 4096.0) * p.x + float(v_db.y) * (1.0 / 4096.0) * p.y;\n"
     "        uvec4 iq = uvec4(ivec4(floor(q))) & 255u;\n"
     "        u = iq.x; v = iq.y; r = iq.z; g = iq.w; b = uint(int(floor(qb))) & 255u;\n"
+    /* (a moved triangle, gpu_gl.h's psxgl_between: within its own range) */
+    "        if ((ef & 4u) != 0u) {\n"
+    "            uvec2 iu = uvec2(clamp(q.xy, vec2(v_uvb.xz), vec2(v_uvb.yw) + 0.999));\n"
+    "            uvec3 ic = uvec3(clamp(vec3(q.zw, qb), 0.0, 255.999));\n"
+    "            u = iu.x; v = iu.y; r = ic.x; g = ic.y; b = ic.z;\n"
+    "        }\n"
     "        tc = u_true != 0;\n"
     "        fc = clamp(vec3(q.z, q.w, qb) - 0.5, 0.0, 255.0);\n"
     /* the precise path's texture coordinates (gl_precise.c): perspective-
@@ -711,6 +717,22 @@ static void next_z(PsxGl *gl) {
     gl->zcur = (float)gl->zcount * (1.0f / (float)Z_WRAP);
 }
 
+/* what is drawn into fbo from here on has places of its own from the first,
+   and psxgl__own_z_end(what this gave) goes on with the others' (a wrap
+   ends a batch: the frames' come where they would without) */
+uint32_t psxgl__own_z(PsxGl *gl, GLuint fbo) {
+    uint32_t was = gl->zcount;
+    for (int i = 0; i < nzbufs; i++)
+        if (zbufs[i].fbo == fbo) {
+            glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+            zclear();
+        }
+    gl->zcount = 0;
+    return was;
+}
+
+void psxgl__own_z_end(PsxGl *gl, uint32_t was) { gl->zcount = was; }
+
 int psxgl__batch_init(GlBatch *b) {
     memset(b, 0, sizeof *b);
     b->v = malloc(sizeof(GlVtx) * MAX_VERTS);
@@ -1181,10 +1203,10 @@ static void tri(PsxGl *gl, GlBatch *b, const PsxPrim *p, TV a, TV bb, TV c, int 
 #undef FDY
         t->cx = core->x, t->cy = core->y;
     }
-    if (pr && (flags & VF_TEXTURED)) {
+    if (pr && ((flags & VF_TEXTURED) || pr->moved)) {
         float px[3] = {A->x, B->x, C->x}, py[3] = {A->y, B->y, C->y}, pw[3] = {A->w, B->w, C->w};
         int pu[3] = {A->u, B->u, C->u}, pv[3] = {A->v, B->v, C->v};
-        psxgl__precise_tri(gl, t, pr, px, py, pu, pv, pw);
+        psxgl__precise_tri(gl, t, pr, px, py, pu, pv, pw, flags & VF_TEXTURED);
     }
     out[1] = out[2] = *t;
     for (int i = 0; i < 3; i++) {
@@ -1201,7 +1223,7 @@ static void tri(PsxGl *gl, GlBatch *b, const PsxPrim *p, TV a, TV bb, TV c, int 
 static void poly_into(PsxGl *gl, GlBatch *b, const PsxPrim *p) {
     next_z(gl);
     const PsxGlPrecise *pr = psxgl__precise(gl, p);
-    int precise = pr && gl->enh.subpixel;
+    int precise = pr && (pr->moved || gl->enh.subpixel);
     TV v[4];
     int n = p->nverts;
     int umin = 255, umax = 0, vmin = 255, vmax = 0;
@@ -1247,7 +1269,9 @@ static void polygon(PsxGl *gl, const PsxPrim *p, void (*into)(PsxGl *gl, const P
            two passes of one primitive (batch_room) don't: a primitive each */
         PsxPrim t = *p;
         const PsxGlPrecise *pr = psxhint_find(p->hint, PSXGL_PRECISE_MAGIC);
+        const PsxGlTag *tag = psxhint_find(p->hint, PSXGL_TAG_MAGIC);
         PsxGlPrecise h;
+        PsxGlTag g;
         t.nverts = 3;
         into(gl, &t);
         for (int i = 0; i < 3; i++) {
@@ -1261,6 +1285,12 @@ static void polygon(PsxGl *gl, const PsxPrim *p, void (*into)(PsxGl *gl, const P
                 h.dx[i] = pr->dx[i + 1], h.dy[i] = pr->dy[i + 1], h.w[i] = pr->w[0] > 0 ? pr->w[i + 1] : 0;
             h.h.next = p->hint;
             t.hint = &h;
+        }
+        if (tag) {
+            g = *tag;
+            g.first++;
+            g.h.next = t.hint;
+            t.hint = &g.h;
         }
         into(gl, &t);
     } else {
@@ -1996,6 +2026,8 @@ int psxgl__display_into(PsxGl *gl, int pad, int *wp, int *hp) {
 
 /* the display into out (sized *wp x *hp), top row at out's top */
 static int render_display(PsxGl *gl, int *wp, int *hp) {
+    if (gl->between)
+        return psxgl__between_display(gl, wp, hp);
     if (gl->wide && !gl->narrow)
         return psxgl__wide_display(gl, wp, hp);
     return psxgl__display_into(gl, 0, wp, hp);
@@ -2044,5 +2076,18 @@ const uint32_t *psxgl_display_rgba_narrow(PsxGl *gl, int *wp, int *hp) {
     gl->narrow = 1;
     const uint32_t *px = psxgl_display_rgba(gl, wp, hp);
     gl->narrow = 0;
+    return px;
+}
+
+void psxgl_between_present(PsxGl *gl, unsigned fb, int x, int y, int w, int h) {
+    gl->between = 1;
+    psxgl_present(gl, fb, x, y, w, h);
+    gl->between = 0;
+}
+
+const uint32_t *psxgl_between_rgba(PsxGl *gl, int *wp, int *hp) {
+    gl->between = 1;
+    const uint32_t *px = psxgl_display_rgba(gl, wp, hp);
+    gl->between = 0;
     return px;
 }

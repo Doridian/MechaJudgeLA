@@ -11,6 +11,10 @@ Needs Xvfb and xdotool (in the PATH, or $XVFB and $XDOTOOL).  Checks:
 
   pace      the frames a second, and that the sound doesn't run dry (once
             at the start may be: the machine's first frames)
+  between   a mission with pictures between its frames (--interpolate), on
+            displays taken to be faster: the pace and the sound as above, how
+            many there were, and the frame hashes a headless run's (only when
+            asked for: OpenGL on the CPU may not keep the pace without them)
   same      a run in the window gives the frame hashes a headless one does,
             with either renderer and every picture option
   aspect    the attract loop into its first demo with a wide picture: the
@@ -96,6 +100,7 @@ def main():
     ap.add_argument('--disc', required=True)
     ap.add_argument('--zip', help='the zip the disc came in')
     ap.add_argument('--attract', help='tools/inputs/attract.<v>.txt')
+    ap.add_argument('--mission', help='port/tests/inputs/mission1.<v>.txt')
     ap.add_argument('--work', default=os.path.join(ROOT, 'build', 'window-check'))
     ap.add_argument('--frames', type=int, default=600)
     ap.add_argument('--rate', type=float, default=59.94, help='the game\'s frames a second')
@@ -139,6 +144,25 @@ def main():
                 if ok:
                     break
             check('pace', ok, ' '.join(o) + ': ' + (m.group(0) + '\n      ' + s.group(0) if m and s else r.stderr))
+
+    if 'between' in a.only and a.mission:
+        # (the display taken to be faster than the game: nothing here waits for a refresh)
+        frames = 3600
+        base = ['--input', os.path.abspath(a.mission), '--card1', 'blank', '--card2', 'blank', '--hash', '--frames', str(frames)]
+        with Display(xvfb, work) as d:
+            want = run(d, '--headless', *base).stdout
+        for hz in (2 * round(a.rate), 60 if a.rate < 55 else 90, 144):
+            for _ in range(3): # (as above)
+                with Display(xvfb, work) as d:
+                    r = run(d, '--interpolate', '--test-hz', '%g' % hz, '--pace-stats', '--sound-buffer', '441', *base, timeout=300)
+                m = re.search(r'pace: (\d+) frames, ([\d.]+) a second.*longest ([\d.]+), frame (\d+)\).* (\d+) between', r.stderr)
+                s = re.search(r'sound: .*run dry (\d+) times, (\d+)', r.stderr)
+                ok = r.returncode == 0 and m and s and r.stdout == want
+                if not ok or (abs(float(m.group(2)) - a.rate) < a.rate * 0.012 and int(s.group(1)) <= 1 and int(m.group(5)) > 0):
+                    break
+                ok = False
+            check('between', ok, '%g Hz (OpenGL on the CPU leaves out what it has no time for; how many come is the test pace\'s): ' % hz + (m.group(0) + '\n      ' + s.group(0) if m and s else r.stderr)
+                  + ('' if r.stdout == want else '\n      the hashes differ'))
 
     if 'same' in a.only:
         with Display(xvfb, work) as d:

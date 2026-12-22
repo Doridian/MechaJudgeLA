@@ -35,6 +35,11 @@
 #include <string.h>
 
 #define MAX_SCREENS 4
+/* and two images like theirs that are no screens of the display's: what
+   psxgl_between() draws, and what was in the screen when its frame began */
+#define BETWEEN MAX_SCREENS
+#define BASE (MAX_SCREENS + 1)
+#define SCREENS (MAX_SCREENS + 2)
 
 typedef struct {
     int used;
@@ -52,8 +57,28 @@ typedef struct {
     unsigned used_at;
 } Screen;
 
+/* the frame being drawn, as its screen's image has it (psxgl_tape) */
+typedef struct {
+    int kind;                     /* psxgl__wide_prim's, 3: a fill of x0, y0, x1, y1 with c, 4: the base */
+    PsxPrim p;                    /* in the image's coordinates; hint: not kept */
+    int id, first;                /* its PsxGlTag's, id -1: none */
+    int has_pr;
+    PsxGlPrecise pr;
+    float c[4], x0, y0, x1, y1;
+} TapeOp;
+
+typedef struct {
+    TapeOp *op;
+    int n, cap, prims;
+    int whole;                    /* it begins with the whole image (a fill, or what was there: the base), and all
+                                     since is on it */
+    const Screen *s;              /* whose image */
+    unsigned flip;                /* the flip it was begun after */
+} Tape;
+
 struct GlWide {
-    Screen s[MAX_SCREENS];
+    Screen s[SCREENS];
+    Tape tape;
     int world;                    /* in a draw call of the 3D view */
     unsigned tick, flips;
     GLuint prog_copy, prog_disp, prog_fill;
@@ -112,7 +137,9 @@ static void screen_free(Screen *s) {
 
 static void screens_free(PsxGl *gl) {
     GlWide *w = gl->wide;
-    for (int i = 0; i < MAX_SCREENS; i++)
+    w->tape.n = w->tape.whole = 0;
+    w->tape.s = NULL;
+    for (int i = 0; i < SCREENS; i++)
         if (w->s[i].used)
             screen_free(&w->s[i]);
     w->last = NULL;
@@ -127,6 +154,7 @@ void psxgl__wide_free(PsxGl *gl) {
     glDeleteProgram(w->prog_copy);
     glDeleteProgram(w->prog_disp);
     glDeleteProgram(w->prog_fill);
+    free(w->tape.op);
     free(w);
     gl->wide = NULL;
 }
@@ -202,7 +230,8 @@ static int screen_make(PsxGl *gl, Screen *s, int x, int y, int w, int h) {
         glClearBufferfv(GL_COLOR, 0, black);
     }
     /* what the target has there already */
-    psxgl__wide_mirror(gl, x, y, w, h, 0);
+    if (s < &gl->wide->s[MAX_SCREENS])
+        psxgl__wide_mirror(gl, x, y, w, h, 0);
     return 1;
 }
 
@@ -290,6 +319,102 @@ void psxgl__wide_flip(PsxGl *gl) { gl->wide->flips++; }
 static void image_fill(PsxGl *gl, Screen *s, float r, float g, float b, float a, float x0, float y0, float x1,
                        float y1);
 
+/* ---- the tape ---- */
+
+static TapeOp *tape_op(GlWide *w, int kind) {
+    Tape *t = &w->tape;
+    if (t->n == t->cap) {
+        int cap = t->cap ? t->cap * 2 : 4096;
+        TapeOp *op = realloc(t->op, sizeof *op * (size_t)cap);
+        if (!op) {
+            t->whole = 0;
+            return NULL;
+        }
+        t->op = op;
+        t->cap = cap;
+    }
+    TapeOp *o = &t->op[t->n++];
+    o->kind = kind;
+    return o;
+}
+
+static void tape_fill(PsxGl *gl, const Screen *s, float r, float g, float b, float a, float x0, float y0, float x1,
+                      float y1) {
+    GlWide *w = gl->wide;
+    int all = x0 <= 0 && y0 <= 0 && x1 >= s->iw && y1 >= s->h;
+    if (!(gl->tape & PSXGL_TAPE_ON) || (w->tape.s != s && !all))
+        return;
+    if (all) {
+        w->tape.s = s;
+        w->tape.n = w->tape.prims = 0;
+        w->tape.whole = 1;
+        w->tape.flip = w->flips;
+    }
+    TapeOp *o = tape_op(w, 3);
+    if (!o)
+        return;
+    o->c[0] = r, o->c[1] = g, o->c[2] = b, o->c[3] = a;
+    o->x0 = x0, o->y0 = y0, o->x1 = x1, o->y1 = y1;
+}
+
+static Screen *image_like(PsxGl *gl, int which, const Screen *of);
+static void image_copy(PsxGl *gl, Screen *s, GLuint tex, int dx, int dy);
+
+/* a frame that doesn't clear the screen first (the game's 4:3 one: the
+   ground covers it, nearly always): it begins with what is there */
+static void tape_base(PsxGl *gl, const Screen *s) {
+    GlWide *w = gl->wide;
+    w->tape.s = s;
+    w->tape.flip = w->flips;
+    w->tape.n = w->tape.prims = w->tape.whole = 0;
+    if (!tape_op(w, 4))
+        return;
+    w->tape.whole = 1;
+    if (gl->tape & PSXGL_TAPE_BASE) {
+        psxgl_flush(gl);
+        Screen *b = image_like(gl, BASE, s);
+        if (!b)
+            return;
+        psxgl__resolve(gl);
+        image_copy(gl, b, gl->hi_tex, (s->x - s->off) * gl->scale, s->y * gl->scale);
+    }
+}
+
+static void tape_prim(PsxGl *gl, const Screen *s, const PsxPrim *q, int kind) {
+    GlWide *w = gl->wide;
+    if (!(gl->tape & PSXGL_TAPE_ON))
+        return;
+    if (w->tape.s != s || w->tape.flip != w->flips)
+        tape_base(gl, s);
+    if (!w->tape.whole)
+        return;
+    TapeOp *o = tape_op(w, kind);
+    if (!o)
+        return;
+    const PsxGlTag *tag = psxhint_find(q->hint, PSXGL_TAG_MAGIC);
+    const PsxGlPrecise *pr = psxhint_find(q->hint, PSXGL_PRECISE_MAGIC);
+    o->p = *q;
+    o->p.hint = NULL;
+    o->id = tag ? tag->id : -1;
+    o->first = tag ? tag->first : 0;
+    o->has_pr = pr != NULL;
+    if (pr)
+        o->pr = *pr;
+    w->tape.prims++;
+}
+
+void psxgl_tape(PsxGl *gl, int flags) {
+    gl->tape = flags;
+    if (gl->wide) {
+        gl->wide->tape.n = gl->wide->tape.whole = 0;
+        gl->wide->tape.s = NULL;
+    }
+}
+
+int psxgl_tape_whole(const PsxGl *gl) {
+    return (gl->tape & PSXGL_TAPE_ON) && gl->wide && gl->wide->tape.whole && gl->wide->tape.prims > 0;
+}
+
 /* a polygon of the 2D that spans the screen from edge to edge (its corners
    on two columns at or past the screen's sides, and two rows): a fade, a
    background */
@@ -347,6 +472,9 @@ void psxgl__wide_prim(PsxGl *gl, const PsxPrim *p, int kind) {
     }
     q.st.clip_y0 = (int16_t)(st->clip_y0 + dy);
     q.st.clip_y1 = (int16_t)(st->clip_y1 + dy);
+    tape_prim(gl, s, &q, kind);
+    if (gl->tape & PSXGL_TAPE_IDLE)
+        return;
     if (kind == 0)
         psxgl__poly_into(gl, &s->b, &q);
     else if (kind == 1)
@@ -358,7 +486,7 @@ void psxgl__wide_prim(PsxGl *gl, const PsxPrim *p, int kind) {
 void psxgl__wide_flush(PsxGl *gl) {
     GlWide *w = gl->wide;
     int S = gl->scale;
-    for (int i = 0; i < MAX_SCREENS; i++) {
+    for (int i = 0; i < SCREENS; i++) {
         Screen *s = &w->s[i];
         if (!s->used || !s->b.nv) {
             s->b.open = 0;
@@ -398,9 +526,36 @@ static void image_quad(PsxGl *gl, Screen *s, GLuint prog, float x0, float y0, fl
 static void image_fill(PsxGl *gl, Screen *s, float r, float g, float b, float a, float x0, float y0, float x1,
                        float y1) {
     GlWide *w = gl->wide;
+    if (s < &w->s[MAX_SCREENS]) {
+        tape_fill(gl, s, r, g, b, a, x0, y0, x1, y1);
+        if (gl->tape & PSXGL_TAPE_IDLE)
+            return;
+    }
     glUseProgram(w->prog_fill);
     glUniform4f(w->u_fill_c, r, g, b, a);
     image_quad(gl, s, w->prog_fill, x0, y0, x1, y1);
+}
+
+/* the image from tex's pixels moved by dx, dy (the sides: black) */
+static void image_copy(PsxGl *gl, Screen *s, GLuint tex, int dx, int dy) {
+    GlWide *w = gl->wide;
+    if (s->off)
+        image_fill(gl, s, 0, 0, 0, 0, 0, 0, (float)s->iw, (float)s->h);
+    glUseProgram(w->prog_copy);
+    glUniform2i(w->u_copy_delta, dx, dy);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, tex);
+    image_quad(gl, s, w->prog_copy, (float)s->off, 0, (float)(s->iw - s->off), (float)s->h);
+}
+
+static Screen *image_like(PsxGl *gl, int which, const Screen *of) {
+    Screen *s = &gl->wide->s[which];
+    if (s->used && (s->w != of->w || s->h != of->h || s->off != of->off))
+        screen_free(s);
+    if (!s->used && !screen_make(gl, s, of->x, of->y, of->w, of->h))
+        return NULL;
+    s->x = of->x, s->y = of->y; /* (the dithering's pattern is the screen's) */
+    return s;
 }
 
 void psxgl__wide_fill(PsxGl *gl, int x, int y, int w, int h, uint16_t color) {
@@ -428,6 +583,13 @@ void psxgl__wide_mirror(PsxGl *gl, int x, int y, int w, int h, int upload) {
         Box b;
         if (!s->used || !in_screen(s, x, y, w, h, &b))
             continue;
+        if (wd->tape.s == s) /* (what is on the tape is no longer all there is) */
+            wd->tape.whole = 0;
+        if (gl->tape & PSXGL_TAPE_IDLE) {
+            if (b.x0 == s->x && b.x1 == s->x + s->w - 1)
+                s->live = 0;
+            continue;
+        }
         if (!resolved) {
             psxgl__resolve(gl);
             resolved = 1;
@@ -490,12 +652,8 @@ int psxgl__wide_display_size(const PsxGl *gl, int *w, int *h) {
     return 1;
 }
 
-int psxgl__wide_display(PsxGl *gl, int *wp, int *hp) {
+static void image_out(PsxGl *gl, Screen *s, int *wp, int *hp) {
     GlWide *wd = gl->wide;
-    Screen *s;
-    int pad = display_pad(gl, &s);
-    if (!s)
-        return psxgl__display_into(gl, pad, wp, hp);
     int S = gl->scale;
     psxgl_flush(gl);
     screen_resolve(s, S);
@@ -512,5 +670,112 @@ int psxgl__wide_display(PsxGl *gl, int *wp, int *hp) {
     psxgl__quad_add(&q, 0, 0, (float)w, (float)h);
     psxgl__quads_draw(gl, &q);
     *wp = w, *hp = h;
+}
+
+int psxgl__wide_display(PsxGl *gl, int *wp, int *hp) {
+    Screen *s;
+    int pad = display_pad(gl, &s);
+    if (!s)
+        return psxgl__display_into(gl, pad, wp, hp);
+    image_out(gl, s, wp, hp);
+    return 1;
+}
+
+/* ------------------------------------------------------------------ */
+/* the pictures between the game's frames */
+
+/* what a moved picture begins with: the one that is shown.  The game leaves
+   out what is off the screen in its frame, so at the edges the camera turns
+   from there is nothing for the picture before it: there the last frame's
+   is right but for a frame's way */
+static void between_base(PsxGl *gl, Screen *s) {
+    Screen *shown;
+    int pad = display_pad(gl, &shown);
+    (void)pad;
+    if (shown && shown->iw == s->iw && shown->h == s->h && !(gl->tape & PSXGL_TAPE_IDLE)) {
+        screen_resolve(shown, gl->scale);
+        image_copy(gl, s, shown->tex, 0, 0);
+    } else {
+        psxgl__resolve(gl);
+        image_copy(gl, s, gl->hi_tex, (gl->disp.x - s->off) * gl->scale, gl->disp.y * gl->scale);
+    }
+}
+
+int psxgl_between(PsxGl *gl, PsxGlMove move, void *ctx) {
+    if (!psxgl_tape_whole(gl))
+        return 0;
+    GlWide *w = gl->wide;
+    const Screen *of = w->tape.s;
+    psxgl_flush(gl);
+    Screen *s = image_like(gl, BETWEEN, of);
+    if (!s)
+        return 0;
+    uint32_t z = psxgl__own_z(gl, s->ms_fbo ? s->ms_fbo : s->fbo);
+    for (int i = 0; i < w->tape.n; i++) {
+        TapeOp *o = &w->tape.op[i];
+        if (i == 0 && (move || (o->kind == 4 && !w->s[BASE].used))) {
+            between_base(gl, s);
+            continue;
+        }
+        if (o->kind == 3) {
+            psxgl__wide_flush(gl);
+            image_fill(gl, s, o->c[0], o->c[1], o->c[2], o->c[3], o->x0, o->y0, o->x1, o->y1);
+            continue;
+        }
+        if (o->kind == 4) {
+            Screen *b = &w->s[BASE];
+            screen_resolve(b, gl->scale);
+            image_copy(gl, s, b->tex, 0, 0);
+            continue;
+        }
+        PsxPrim q = o->p;
+        PsxGlPrecise pr = o->pr;
+        float dx[4], dy[4], iw[4];
+        if (o->has_pr)
+            pr.h.next = NULL, q.hint = &pr.h;
+        if (o->id >= 0 && move && move(ctx, o->id, o->first, q.nverts, o->has_pr ? &o->pr : NULL, dx, dy, iw)) {
+            if (o->kind == 0) {
+                if (!o->has_pr) {
+                    memset(&pr, 0, sizeof pr);
+                    pr.h.magic = PSXGL_PRECISE_MAGIC;
+                    pr.flat = 1;
+                }
+                pr.moved = 1;
+                for (int k = 0; k < q.nverts; k++) {
+                    pr.dx[k] = dx[k], pr.dy[k] = dy[k];
+                    if (o->has_pr && pr.w[0] > 0 && iw[k] > 0)
+                        pr.w[k] = iw[k];
+                }
+                q.hint = &pr.h;
+            } else { /* (lines and rectangles are of whole native pixels) */
+                for (int k = 0; k < q.nverts; k++) {
+                    q.v[k].x += (int)__builtin_floorf(dx[k] + 0.5f);
+                    q.v[k].y += (int)__builtin_floorf(dy[k] + 0.5f);
+                }
+            }
+        }
+        if (o->kind == 0)
+            psxgl__poly_into(gl, &s->b, &q);
+        else if (o->kind == 1)
+            psxgl__line_into(gl, &s->b, &q);
+        else
+            psxgl__rect_into(gl, &s->b, &q);
+    }
+    psxgl__wide_flush(gl);
+    psxgl__own_z_end(gl, z);
+    /* (a picture that isn't the wide view's has the 4:3 one's black sides) */
+    if (!of->live && s->off) {
+        psxgl__wide_flush(gl);
+        image_fill(gl, s, 0, 0, 0, 0, 0, 0, (float)s->off, (float)s->h);
+        image_fill(gl, s, 0, 0, 0, 0, (float)(s->iw - s->off), 0, (float)s->iw, (float)s->h);
+    }
+    return 1;
+}
+
+int psxgl__between_display(PsxGl *gl, int *wp, int *hp) {
+    Screen *s = &gl->wide->s[BETWEEN];
+    if (!gl->wide || !s->used)
+        return 0;
+    image_out(gl, s, wp, hp);
     return 1;
 }

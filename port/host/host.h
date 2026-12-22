@@ -77,6 +77,7 @@ extern int host_renderer;         /* --renderer: HOST_SOFT, HOST_GL */
 enum { HOST_SOFT, HOST_GL };
 extern int host_fullscreen;       /* --fullscreen */
 extern int host_vsync;            /* --no-vsync: 0 */
+extern double host_test_hz;       /* --test-hz: the display's rate taken to be that; 0: as it says */
 void host_video_init(void);
 /* the picture shown (present 0: only the renderer's work done) */
 void host_video_frame(int present);
@@ -86,6 +87,12 @@ int host_quit_requested(void);
 /* the window's display's refresh rate when the pictures shown wait for it,
    else 0 */
 double host_video_sync_hz(void);
+/* its refresh rate when there can be pictures between the frames
+   (--interpolate), else 0; the one at t (0 to 1) of the way from the frame
+   shown to the next, shown (0: there is none); the frame itself once more */
+double host_video_between_hz(void);
+int host_video_between(double t);
+void host_video_again(void);
 /* FNV-1a of the displayed picture, and the picture as a BMP */
 uint32_t host_frame_hash(void);
 /* the software renderer's VRAM, which the game reads back */
@@ -121,6 +128,14 @@ struct PsxSoft;
    attached beside `soft` */
 void *host_gl_init(struct PsxSoft *soft);
 void host_gl_present(void);
+/* the picture host_interp_draw() made: shown; as a BMP; its hash */
+void host_gl_between_present(void);
+void host_gl_between_shot(const char *path);
+uint32_t host_gl_between_hash(void);
+/* that one (1), or the frame's own (0): RGBA bytes */
+const uint32_t *host_gl_picture(int between, int *w, int *h);
+/* the frame's own picture's hash */
+uint32_t host_gl_hash(void);
 /* after each frame, for --gl-check and --gl-shots */
 void host_gl_frame(const struct PsxSoft *soft);
 /* --gl-check's counts so far, on stderr (at the exit too, but in the page) */
@@ -128,10 +143,42 @@ void host_gl_check_report(void);
 /* the precise GTE path (precise.c), for --perspective and --no-wobble */
 struct PsxGl;
 void host_precise_attach(struct PsxGl *gl);
+/* its hooks into libgpu, for interp.c's to call (NULL: none) */
+extern const void *(*host_precise_hint)(const void *prim);
+extern void (*host_precise_drawn)(void);
+
+/* ---- the pictures between the game's frames (interp.c) ---- */
+extern int host_interpolate;      /* --interpolate */
+extern int host_interp_stats;     /* --interp-stats */
+extern int host_interp_break;     /* --interp-break: wrong on purpose, for the check */
+extern int host_interp_check;     /* --interp-check (interp_check.c) */
+extern int host_interp_limit;     /* its pictures' pixels that may be in neither frame */
+void host_interp_checked(void);   /* in each vertical blank */
+extern double host_fps;           /* --fps: the pictures a second at most, headless exactly; 0: the display's */
+/* idle: the renderer's wide picture is there for this alone */
+void host_interp_attach(struct PsxGl *gl, int idle);
+/* whether there will be pictures between, for now: nothing is kept else */
+void host_interp_on(int on);
+/* the display has moved to the frame drawn last */
+void host_interp_flip(void);
+/* whether the frame drawn last is about to be shown and there are pictures
+   between the one that is and it */
+int host_interp_ready(void);
+/* the one at t (0 to 1) drawn, for host_gl_between_*() */
+void host_interp_draw(double t);
+/* the frame drawn last as it is, the same way (the check's) */
+void host_interp_same(void);
 
 /* ---- the frame's pace (pace.c) ---- */
-/* waits until the next frame is due; hz: host_video_sync_hz()'s */
-void host_pace(double hz);
+/* waits until the next frame is due; hz: host_video_sync_hz()'s, and
+   host_video_between_hz()'s */
+void host_pace(double hz, double between_hz);
+/* before a frame's picture is shown: 0, or how far on the way to the next
+   the picture is to be that takes its place (--interpolate); < 0: none
+   yet (--fps) */
+double host_pace_first(double between_hz);
+/* the pictures between shown so far */
+unsigned long host_pace_between(void);
 /* whether the next picture is so late that it is better not shown */
 int host_pace_skip(void);
 /* --pace-stats: what the pace did, on stderr at the end */

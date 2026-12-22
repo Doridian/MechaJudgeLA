@@ -25,6 +25,7 @@ static int hidden; /* the window is minimized */
 int host_renderer = HOST_SOFT;
 int host_fullscreen;
 int host_vsync = 1;
+double host_test_hz;
 
 static PsxSoft *soft;
 static int quit;
@@ -219,23 +220,57 @@ void host_video_events(void) {
 #endif
 }
 
-double host_video_sync_hz(void) {
 #ifdef PORT_HAVE_SDL
+static double display_hz(void) {
     static uint32_t looked;
     static double hz;
     SDL_DisplayMode m;
 
-    if (host_headless || !host_vsync || hidden) {
-        return 0;
+    if (host_test_hz > 0) {
+        return host_test_hz;
     }
     if (looked == 0 || port_vblanks - looked >= 60) { /* (the window may be on another display now) */
         looked = port_vblanks ? port_vblanks : 1;
         hz = SDL_GetCurrentDisplayMode(SDL_GetWindowDisplayIndex(win), &m) == 0 ? m.refresh_rate : 0;
     }
     return hz;
+}
+#endif
+
+double host_video_sync_hz(void) {
+#ifdef PORT_HAVE_SDL
+    return host_headless || !host_vsync || hidden ? 0 : display_hz();
 #else
     return 0;
 #endif
+}
+
+double host_video_between_hz(void) {
+#ifdef PORT_HAVE_SDL
+    if (host_headless || hidden || host_no_pace || !host_interpolate || host_renderer != HOST_GL) {
+        return 0;
+    }
+#ifdef PORT_WEB
+    return host_web_display_hz();
+#else
+    return display_hz();
+#endif
+#else
+    return 0;
+#endif
+}
+
+int host_video_between(double t) {
+    if (!host_interp_ready()) {
+        return 0;
+    }
+    host_interp_draw(t);
+    host_gl_between_present();
+    return 1;
+}
+
+void host_video_again(void) {
+    host_gl_present();
 }
 
 void host_video_frame(int present) {
@@ -247,7 +282,11 @@ void host_video_frame(int present) {
         return;
     }
     if (host_renderer == HOST_GL) {
-        host_gl_present();
+        double t = host_pace_first(host_video_between_hz());
+
+        if (t == 0 || (t > 0 && !host_video_between(t))) {
+            host_gl_present();
+        }
         return;
     }
     make_picture();

@@ -340,6 +340,7 @@ void func_8006CB58(UnkStruct_8006C84C *sphere, UnkStruct_8009AA38 *m, s32 size, 
         func_8006CAAC(sphere->unk10, sphere->unk0, sphere->unkA, &ways[i], i);
     }
     func_80010750(&mat);
+    port_object_once(sphere);
     func_8001047C(&sphere->unk10->in, &sphere->unk10->out, sphere->unk14, sphere->unkA * n);
     left = 0;
     if (sphere->unk18 & 1) {
@@ -692,6 +693,7 @@ void func_8006DC24(UnkStruct_8006EB80 *obj, UnkStruct_80044610 *pos) {
             }
         }
         for (part = 0; part < parts; part++) {
+            port_object_once(obj);
             func_8001047C(verts[part], screen, flags.unk0, count);
             if (flags.unk2[0] & 0x01010101) {
                 continue;

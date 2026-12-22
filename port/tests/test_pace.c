@@ -33,6 +33,7 @@ static int fake_sleep(const struct timespec *ts, struct timespec *rest) {
 #undef nanosleep
 
 int host_no_pace;
+double host_fps;
 uint32_t port_vblanks;
 static int failed;
 
@@ -41,6 +42,107 @@ static double noise(void) {
 
     s = s * 1664525u + 1013904223u;
     return (s >> 8) / 16777216.0;
+}
+
+/* the display: a picture given to it is shown at the next refresh, which
+   the call waits for (or not); what each shows: the frame and how far on
+   the way to the next, against the time it is shown at */
+static double refresh_hz;
+static int refresh_waits, cuts;
+static double began;
+static double frame_shown; /* the game's frames so far */
+static struct {
+    double last_at, longest, x, y, xx, xy, yy; /* (the sums of the straight line through them) */
+    long n;
+    int on;
+} seen;
+
+static void picture(double what) {
+    double at = ceil(now * refresh_hz) / refresh_hz, x = at - began;
+
+    now += 0.0005;
+    if (refresh_waits) {
+        now = at + 1e-5;
+    }
+    if (!seen.on) {
+        return;
+    }
+    if (seen.n++ == 0) {
+        seen.last_at = at;
+    }
+    seen.x += x;
+    seen.y += what;
+    seen.xx += x * x;
+    seen.xy += x * what;
+    seen.yy += what * what;
+    seen.longest = fmax(seen.longest, at - seen.last_at);
+    seen.last_at = at;
+}
+
+int host_video_between(double t) {
+    if (cuts) {
+        return 0;
+    }
+    if (t <= 0 || t >= 1.0001) {
+        printf("FAIL a picture at %f\n", t);
+        failed++;
+    }
+    now += 0.001;
+    picture(frame_shown + t);
+    return 1;
+}
+
+void host_interp_on(int on) {}
+
+void host_video_again(void) {
+    picture(frame_shown);
+}
+
+/* --interpolate on a display of `hz` (which says `says`): 40 seconds; the
+   pictures' places in time within `even` ms (their spread), and no refresh
+   without one of its own for longer than `gap` refreshes */
+static void between_case(double says, double hz, int waits, double ms, double fps, double even, double gap, int off) {
+    unsigned long before = st.between;
+    int i, n = (int) (40 * PORT_VBLANK_RATE), ok;
+    double start = now = 1000 * ceil(now / 1000 + 1), rate, spread, xx, xy, yy;
+
+    began = start;
+    next = locked_hz = retry_at = last = behind = grid = work = apart = shown_last = 0;
+    retry_wait = 30;
+    keeps_wait = 2;
+    keeps = per_frame = 1;
+    skipped = 0;
+    refresh_hz = hz;
+    refresh_waits = waits;
+    host_fps = fps;
+    memset(&seen, 0, sizeof(seen));
+    for (i = 0; i < n; i++) {
+        double t;
+
+        now += ms * 1e-3 * (0.75 + 0.5 * noise());
+        frame_shown = i;
+        seen.on = i > 300;
+        if (!host_pace_skip()) {
+            t = host_pace_first(says);
+            if (t == 0 || (t > 0 && !host_video_between(t))) {
+                picture(frame_shown);
+            }
+        }
+        host_pace(waits ? says : 0, says);
+    }
+    rate = n / (now - start);
+    xx = seen.xx - seen.x * seen.x / (double) seen.n;
+    xy = seen.xy - seen.x * seen.y / (double) seen.n;
+    yy = seen.yy - seen.y * seen.y / (double) seen.n;
+    spread = sqrt(fmax(0, yy - xy * xy / xx) / (double) seen.n) / PORT_VBLANK_RATE * 1e3;
+    ok = rate >= PORT_VBLANK_RATE * (ms > 10 ? 0.985 : 0.999) && rate <= PORT_VBLANK_RATE * 1.0105 && (even == 0 || spread <= even) &&
+         (gap == 0 || seen.longest <= (gap + 0.01) / hz) && (st.between > before) != off;
+    printf("%s --interpolate, display %.2f Hz%s, %.0f ms of work%s: %.3f frames a second, %.1f pictures; "
+           "%.2f ms from even, at most %.1f refreshes apart\n", ok ? "ok  " : "FAIL", hz,
+           waits ? "" : ", not waited for", ms, fps > 0 ? ", --fps" : cuts ? ", nothing between" : "", rate,
+           (double) seen.n / (now - start) * n / (n - 300), spread, seen.longest * hz);
+    failed += !ok;
+    host_fps = 0;
 }
 
 /* `real`: the display's rate, `says` what it says it is; waits: whether
@@ -77,7 +179,7 @@ static void pace_case(double says, double real, int waits, double work, double l
                 now = ceil(now * real) / real + 1e-5; /* (the picture before is shown: this one queued) */
             }
         }
-        host_pace(waits || says ? says : 0);
+        host_pace(waits || says ? says : 0, 0);
         /* the sound: the device takes 512 samples at a time */
         while (sound_at + 512 / device <= now) {
             sound_at += 512 / device;
@@ -148,6 +250,20 @@ int main(void) {
         }
     }
     pace_case(0, 60, 0, 3, lo, hi, 1);
+    for (i = 0; i < sizeof(hz) / sizeof(hz[0]); i++) {
+        if (hz[i] > r * 1.02) {
+            between_case(floor(hz[i] + 0.5), hz[i], 1, 3, 0, 1.5, hz[i] > 120 && fmod(hz[i] / r + 0.02, 1) > 0.04 ? 2 : 1, 0);
+        }
+    }
+    between_case(120, 119.88, 1, 3, 0, 1.0, 1, 0);
+    between_case(144, 143.98, 1, 3, 0, 1.0, 2, 0);
+    between_case(144, 144, 0, 3, 0, 3.5, 3, 0);   /* a driver that doesn't wait */
+    between_case(240, 240, 1, 3, 90, 1.0, 4, 0);   /* --fps 90 */
+    between_case(120, 120, 1, 15, 0, 0, 0, 0);    /* a slow machine keeps the game's pace */
+    cuts = 1;
+    between_case(120, 120, 1, 3, 0, 0, 3, 1);
+    between_case(144, 144, 1, 3, 0, 0, 0, 1);
+    cuts = 0;
     drift_case();
     return failed != 0;
 }

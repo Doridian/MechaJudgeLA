@@ -145,6 +145,20 @@ void host_web_sleep_until(double t) {
     }
 }
 
+void host_web_turn(void) {
+    turn(0);
+}
+
+double host_web_turn_time(void) {
+    return last_turn;
+}
+
+double web_display_hz(void);
+
+double host_web_display_hz(void) {
+    return web_display_hz();
+}
+
 void host_web_breathe(void) {
     if (now_s() - last_turn > 0.05) {
         turn(0);
@@ -159,6 +173,11 @@ EMSCRIPTEN_KEEPALIVE uint32_t web_frames(void) {
 
 EMSCRIPTEN_KEEPALIVE double web_waited_ms(void) {
     return waited * 1000;
+}
+
+/* and the pictures shown between the frames (--interpolate) */
+EMSCRIPTEN_KEEPALIVE uint32_t web_between(void) {
+    return (uint32_t) host_pace_between();
 }
 
 /* --gl-check's counts so far, and the views built beside (a page's program has no atexit) */
