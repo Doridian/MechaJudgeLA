@@ -226,9 +226,7 @@ again:
         arg2 += u;
     }
     track->unk8 += arg2;
-    /* fake: a dead store, but the original clears arg2's register here
-       (in the delay slot of the loop's first test) */
-    arg2 = 0;
+    arg2 = 0; /* the next one, from `again`, has only what is left in unk8 */
     for (;;) {
         if (track->unk8 <= entry->unkC) {
             break;
