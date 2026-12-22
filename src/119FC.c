@@ -62,16 +62,22 @@ void func_80021250(void) {
     D_8009F9C8 = 0;
 }
 
-/* Empties the queue, waiting (a while at most) for the transfer under way. */
+/* Empties the queue, waiting (a while at most) for the transfer under way.
+   The compiler reads D_8009FA34 once, before the loop, so while there is one
+   the wait is always the whole while, 65536 turns or half a vertical blank;
+   and func_8002139C clears it no more, the queue empty. */
 void func_8002129C(void) {
+#ifndef TARGET_PC
     s32 timeout = 0xFFFF;
+#endif
 
     if (D_8009F9C8 != 0) {
         D_8009F998 = D_8009FA80;
         D_800A8EA8[D_8009FA80].unkC = NULL;
+#ifndef TARGET_PC /* (no wait to make: nothing ends it, and the transfer is over) */
         while (D_8009FA34 != 0 && timeout--) {
-            port_idle();
         }
+#endif
     }
 }
 
@@ -147,8 +153,11 @@ void func_80021508(void) {
     D_800A07A8.unk4 = NULL;
     D_800A07A8.unk8 = 0;
     D_800A07A8.unkC = NULL;
+    port_step();
     D_800A07A8.unk10 = 0;
+    port_step();
     D_800A07A8.unk14 = 0;
+    port_step();
     D_800A07A8.unk18 = 0;
     for (i = 2; i >= 0; i--) {
         D_800A07A8.unk1C[i].unk0 = 0;
@@ -354,15 +363,19 @@ void func_800219EC(UnkStruct_80021CB0 *bank, u32 addr) {
 }
 
 void func_80021A70(u32 voices) {
+    port_step();
     D_800A07A8.unk14 |= voices;
 }
 
 void func_80021A8C(u32 voices) {
+    port_step();
     D_800A07A8.unk14 &= ~voices;
+    port_step();
     D_800A07A8.unk18 |= voices;
 }
 
 void func_80021AB4(u32 voices) {
+    port_step();
     D_800A07A8.unk18 |= voices;
 }
 
@@ -505,9 +518,11 @@ void func_80021E1C(void) {
     s32 n;
 
     if (D_800A07A8.unk10 == 0) {
+        port_step();
         D_800A07A8.unk10 = 1;
         if (D_800A07A8.unk18 != 0) {
             SpuSetKey(0, D_800A07A8.unk18);
+            port_step();
             D_800A07A8.unk18 = 0;
         }
         if (D_800A07A8.unk14 != 0) {
@@ -524,7 +539,9 @@ void func_80021E1C(void) {
                 SpuSetKey(1, D_800A07A8.unk14);
             }
         }
+        port_step();
         D_800A07A8.unk14 = 0;
+        port_step();
         D_800A07A8.unk10 = 0;
     }
 }

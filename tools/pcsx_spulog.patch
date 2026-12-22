@@ -146,12 +146,16 @@
  // these may cause issues: because of poor timing we may step
  // on instructions that real hardware would never reach
  #define DO_EXCEPTION_RESERVEDI
-@@ -1181,6 +1193,8 @@
+@@ -1181,8 +1193,12 @@
  {
  	u32 pc = regs->pc;
++	u32 cycle = regs->cycle;
  
-+	if (srcheck_pc_hook && pc - srcheck_pc_lo < srcheck_pc_len)
-+		srcheck_pc_hook(pc, regs->cycle, regs->GPR.r);
  	addCycle(regs);
  	dloadStep(regs);
++	/* (the registers with a delayed load done, as the instruction sees them) */
++	if (srcheck_pc_hook && pc - srcheck_pc_lo < srcheck_pc_len)
++		srcheck_pc_hook(pc, cycle, regs->GPR.r);
  
+ 	regs->pc += 4;
+ 	regs->code = fetch(regs, memRLUT, pc);

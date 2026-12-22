@@ -115,6 +115,13 @@ static const struct {
     /* the clocks (port_clock) */
     { PORT_T_CLOCK, "clock", "D_8009FA2C", "C" },
     { PORT_T_GAME_CLOCK, "game clock", "D_8009FA60", "C" },
+    /* 119FC's lock, voices to key on and voices to key off: a store of the
+       main line's counts as a function entered does (port_step) */
+    { PORT_T_CLOCK, "", "D_800A07A8+0x10", "P" },
+    { PORT_T_CLOCK, "", "D_800A07A8+0x14", "P" },
+    { PORT_T_CLOCK, "", "D_800A07A8+0x18", "P" },
+    /* a picture to show at the next vertical blank */
+    { PORT_T_CLOCK, "", "D_8009FA3C", "P" },
 };
 #define NHOOKS (sizeof(hooks) / sizeof(hooks[0]))
 
@@ -213,6 +220,8 @@ static int gpu_call(int call, uint32_t *value) {
     };
     return port_timing_call(hook[call].hook, hook[call].kind, -1, value);
 }
+
+void port_step(void);
 
 static void spu_voice_call(void) {
     (void) port_timing_call(PORT_T_SPUVOICE, 'E', -1, NULL);
@@ -329,7 +338,7 @@ void host_timing_load(const char *path) {
     }
     libgpu_port_set_timing(gpu_call);
     libspu_port_callbacks_by_host();
-    libspu_port_set_voice_call(spu_voice_call);
+    libspu_port_set_voice_call(spu_voice_call, port_step);
     port_timing_set_callback(PORT_T_SPU_TRANSFER_CB, spu_transfer_cb);
     port_timing_set_callback(PORT_T_SPU_IRQ_CB, spu_irq_cb);
     atexit(summary);
@@ -379,7 +388,7 @@ static void callback(size_t i) {
     /* (those that came during it, after its last call) */
     i = line[level].next;
     n = pass(e->end);
-    if (n) {
+    if (n && e->end < nev) { /* (else the trace ends in it) */
         skipped += n;
         report("%s: the emulator's went on to %s %c\n", hook_name(e->hook), hook_name(ev[i].hook), ev[i].kind);
     }
@@ -571,24 +580,30 @@ void host_timing_skip(const char *path) {
     fclose(f);
 }
 
-/* A function of the game's entered or left: the callbacks the emulator's
-   main line had before it. */
-static void step(void *fn) {
-    size_t i;
-
+/* A step of the main line's (a function of the game's entered or left, a store
+   of flag P's, a write to an SPU voice's registers: tools/port_hooks.py's
+   `regs`): the callbacks the emulator's had before it. */
+void port_step(void) {
     if (!active || level != 0) {
         return;
-    }
-    for (i = 0; i < nskips; i++) {
-        if ((char *) fn - (char *) host_timing_load == skips[i]) {
-            return;
-        }
     }
     steps++;
     while (line[0].next < nev && ev[line[0].next].kind == 'I' && ev[line[0].next].n < steps) {
         pass(ev[line[0].next].end);
         steps = 1;
     }
+}
+
+/* a function of the game's entered or left */
+static void step(void *fn) {
+    size_t i;
+
+    for (i = 0; i < nskips; i++) {
+        if ((char *) fn - (char *) host_timing_load == skips[i]) {
+            return;
+        }
+    }
+    port_step();
 }
 
 void __cyg_profile_func_enter(void *fn, void *from);

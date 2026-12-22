@@ -98,7 +98,7 @@ ASSET_LIBS = build/tools/libvag.so build/tools/libmdec.so
 .PHONY: all setup toolchain check disc-check extract exe disc clean distclean selftest layout-check \
 	find-abs shift-check shift-build move-check demo-check stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
-	units-check offline-decomp-status assets assets-check movies-check views port port-test port-demos port-missions port-view-check port-compilers port-determinism-check port-net-check port-window-check port-check port-check-build port-ram-check \
+	units-check offline-decomp-status assets assets-check movies-check views port port-test port-demos port-missions port-view-check port-compilers port-determinism-check port-net-check port-window-check port-check port-check-build port-ram-check port-check-missions \
 	port-ref port-ref-check port-exceptions port-exceptions-check port-snapshot port-snapshot-check web web-test assets-kept always
 
 all: disc
@@ -429,7 +429,13 @@ $(PSX_RUN): $(TOOLS_DIR)/src/psx_run.c port/mdec/mdec.c port/mdec/mdec.h $(PSX_C
 PORT_CHECK_BUILD = build/port-check-$(VERSION)
 PORT_EXE        = $(PORT_CHECK_BUILD)/mechajudgela
 PORT_SCRIPT    ?= menus
-PORT_INPUT      = $(TOOLS_DIR)/inputs/$(PORT_SCRIPT).$(VERSION).txt
+PORT_INPUT     := $(TOOLS_DIR)/inputs/$(PORT_SCRIPT).$(VERSION).txt
+# (a mission's name: its script is made, port/tools/mission_input.py)
+ifeq ($(wildcard $(PORT_INPUT)),)
+PORT_INPUT     := $(BUILD_DIR)/inputs/$(PORT_SCRIPT).txt
+$(shell mkdir -p $(BUILD_DIR)/inputs; python3 port/tools/mission_input.py $(VERSION) $(PORT_SCRIPT) > $(PORT_INPUT).new \
+	&& { cmp -s $(PORT_INPUT).new $(PORT_INPUT) || cp $(PORT_INPUT).new $(PORT_INPUT); }; rm -f $(PORT_INPUT).new)
+endif
 PORT_CHECK_FLAGS ?= --vram --commands
 PORT_FRAMES    ?= $(shell sed -n 's/^\# length: *\([0-9]*\).*/\1/p' $(PORT_INPUT) 2>/dev/null)
 PORT_CHECK_DIR  = $(BUILD_DIR)/port-check-$(PORT_SCRIPT)
@@ -461,12 +467,26 @@ port-check-build: exe
 
 port-check: port-check-build $(PORT_EMU_LOG)
 	$(PYTHON) port/tools/port_unset.py values $(ELF) $(PORT_TRACE) $(PORT_CHECK_DIR)/unset.txt
-	nice -n 10 $(PORT_EXE) --headless -q --frames $(PORT_FRAMES) --input $(PORT_INPUT) \
+	status=0; nice -n 10 $(PORT_EXE) --headless -q --frames $(PORT_FRAMES) --input $(PORT_INPUT) \
 		--unset $(PORT_CHECK_DIR)/unset.txt --timing $(PORT_TRACE) --timing-skip $(PORT_CHECK_DIR)/skip.txt --gpulog $(PORT_CHECK_DIR)/port.log --spulog $(PORT_CHECK_DIR)/port.spulog \
-		$(PORT_RUN_FLAGS) disc/$(VERSION)/*.cue
-	status=0; $(PORT_CHECK_BUILD)/port_check --frames 8-$(PORT_FRAMES) $(PORT_EXCEPTIONS) $(PORT_CHECK_FLAGS) $(PORT_EMU_LOG) $(PORT_CHECK_DIR)/port.log || status=1; \
+		$(PORT_RUN_FLAGS) disc/$(VERSION)/*.cue || status=1; \
+	$(PORT_CHECK_BUILD)/port_check --frames 8-$(PORT_FRAMES) $(PORT_EXCEPTIONS) $(PORT_CHECK_FLAGS) $(PORT_EMU_LOG) $(PORT_CHECK_DIR)/port.log || status=1; \
 	$(PORT_CHECK_BUILD)/spu_check --frames 8-$(PORT_FRAMES) $(PORT_SOUND_KNOWN) $(PORT_CHECK_DIR)/emu.spulog $(PORT_CHECK_DIR)/port.spulog || status=1; \
 	exit $$status
+
+# port-check, port-ram-check and port-exceptions-check in every mission that
+# the menus lead to (port/tools/mission_input.py), PORT_JOBS at a time.  The
+# logs are in build/<v>/missions/; the recordings, up to 700 MB a mission, stay.
+PORT_MISSIONS ?= $(shell python3 port/tools/mission_input.py --list)
+PORT_JOBS     ?= 6
+port-check-missions: port-check-build $(PSX_RUN) $(GPU_ORACLE)
+	@mkdir -p $(BUILD_DIR)/missions
+	@printf '%s\n' $(PORT_MISSIONS) | xargs -P $(PORT_JOBS) -I{} bash -c ' \
+		if $(MAKE) -k -o port-check-build -o exe VERSION=$(VERSION) PORT_SCRIPT={} port-check port-ram-check \
+			port-exceptions-check > $(BUILD_DIR)/missions/{}.log 2>&1 < /dev/null \
+			&& python3 port/tools/mission_input.py --played $(VERSION) {} $(ELF) $(BUILD_DIR)/port-check-{}/ram >> $(BUILD_DIR)/missions/{}.log 2>&1; then \
+			echo "$(VERSION) {}: the same"; \
+		else echo "$(VERSION) {}: FAILED, $(BUILD_DIR)/missions/{}.log"; exit 1; fi'
 
 # The pixels PCSX-ReARMed's GPU plugin draws wrong: where it and the port
 # differ and Mednafen's GPU draws the port's (tools/src/gpu_oracle.c), a list

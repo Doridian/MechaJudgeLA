@@ -62,6 +62,9 @@
  * code is a line FRAME L NAME VALUE PC N and each store FRAME W NAME VALUE
  * PC N, N the times in a row the same instruction met the same value with
  * nothing else traced in between (a busy wait).
+ * flag P (a word the main line and a callback share): no line, but each store
+ * of the callers' code to it is a step of the main line's (N below), and with
+ * a line `regs LO HI` each store of any code to the registers [LO, HI) is.
  * With lines `fn ADDR END` (the program's own functions), a
  * callback's N is how many of them the main line entered or left (`jr $ra`)
  * since the last line of its own: where in its work the interrupt came.
@@ -485,6 +488,7 @@ static struct hook {
     char name[64];
     int entry, ret, intr, mem;
     int clock;                  /* a variable: its loads and stores */
+    int step;                   /* (only its stores, counted: flag P) */
     int quiet;                  /* (its lines are no events of the main line) */
     int mem_reg, mem_words; /* @RxW: W words at register R's address, at the return */
 } hooks[MAX_HOOKS];
@@ -499,6 +503,7 @@ static int npending;
 static uint32_t fn_map[0x200000 / 4 / 32]; /* `fn` lines: the entries, */
 static uint32_t body_map[0x200000 / 4 / 32]; /* and all of the functions' words */
 static int nfns, in_callback;
+static uint32_t regs_lo, regs_hi; /* `regs`: registers whose stores are steps too */
 static unsigned fn_steps; /* entries and returns since the main line's last event */
 
 /* a line of the trace: the main line's restart its count */
@@ -591,7 +596,7 @@ static void poll_flush(void) {
 /* a load or store (lb to sw) of a clock's word */
 static void trace_clock(uint32_t pc, const unsigned int *gpr) {
     uint32_t op;
-    if (pc - callers_lo >= callers_hi - callers_lo)
+    if (nclocks == 0 || pc - callers_lo >= callers_hi - callers_lo)
         return;
     memcpy(&op, trace_ram + (pc & 0x1FFFFC), 4);
     unsigned code = op >> 26;
@@ -599,9 +604,14 @@ static void trace_clock(uint32_t pc, const unsigned int *gpr) {
         return;
     uint32_t ea = gpr[op >> 21 & 31] + (uint32_t)(int32_t)(int16_t)op;
     for (int h = 0; h < nhooks; h++) {
-        if (!hooks[h].clock || (hooks[h].addr & 0x1FFFFF) != (ea & 0x1FFFFC))
+        /* (a step's is the variable's own: others may be bytes of the word) */
+        if (!hooks[h].clock || (hooks[h].addr & 0x1FFFFF) != (ea & (hooks[h].step ? 0x1FFFFF : 0x1FFFFC)))
             continue;
         char kind = code < 0x28 ? 'L' : 'W';
+        if (hooks[h].step) {
+            fn_steps += kind == 'W' && !in_callback;
+            return;
+        }
         traced();
         uint32_t v = gpr[op >> 16 & 31];
         if (kind == 'L')
@@ -615,6 +625,32 @@ static void trace_clock(uint32_t pc, const unsigned int *gpr) {
         poll_last.frame = trace_frame, poll_last.n = 1, poll_last.hook = h;
         poll_last.kind = kind, poll_last.value = v, poll_last.pc = pc;
         return;
+    }
+}
+
+/* a store to one of the registers of `regs` */
+static void trace_regs(uint32_t pc, const unsigned int *gpr) {
+    uint32_t op;
+    if (in_callback || regs_hi == 0)
+        return;
+    memcpy(&op, trace_ram + (pc & 0x1FFFFC), 4);
+    unsigned code = op >> 26;
+    if (code < 0x28 || code > 0x2B)
+        return;
+    uint32_t ea = gpr[op >> 21 & 31] + (uint32_t)(int32_t)(int16_t)op;
+    fn_steps += (ea & 0x1FFFFFFF) - regs_lo < regs_hi - regs_lo;
+}
+
+/* the loads and stores of the instruction, and, the core running a branch's
+   delay slot without the hook, of the one after a branch */
+static void trace_mem(uint32_t pc, const unsigned int *gpr) {
+    uint32_t op;
+    trace_clock(pc, gpr);
+    trace_regs(pc, gpr);
+    memcpy(&op, trace_ram + (pc & 0x1FFFFC), 4);
+    if ((op >> 26 >= 1 && op >> 26 <= 7) || (op & 0xFC00003E) == 8) {
+        trace_clock(pc + 4, gpr);
+        trace_regs(pc + 4, gpr);
     }
 }
 
@@ -678,8 +714,8 @@ static void trace_hook(unsigned int pc, unsigned int cycle, const unsigned int *
         trace_softcall_end(pc, gpr);
     if (nfns)
         trace_step(pc);
-    if (nclocks)
-        trace_clock(pc, gpr);
+    if (nclocks || regs_hi)
+        trace_mem(pc, gpr);
     if (!map_test(pc))
         return;
     /* a return: the address a hooked call returns to, at the stack it was
@@ -721,6 +757,10 @@ static void trace_hook(unsigned int pc, unsigned int cycle, const unsigned int *
         if (hooks[h].intr && ours) /* (the game calls it itself: no interrupt) */
             continue;
         if (hooks[h].intr) { /* a callback: called by the library (an interrupt) */
+            uint32_t i = (pc & 0x1FFFFF) >> 2;
+            /* (its own entry, which trace_step() has just counted, is none of the main line's) */
+            if (!in_callback && (fn_map[i >> 5] >> (i & 31) & 1))
+                fn_steps--;
             poll_flush();
             fprintf(trace, "%u I %s %u %u %u\n", trace_frame, hooks[h].name, gpr[4], gpr[5], fn_steps);
             in_callback++;
@@ -775,10 +815,10 @@ static void mdec_block(unsigned cmd, const uint16_t *rl, int n, void *image) {
    also the W words at the address in register R (4-7: $a0-$a3), when it
    isn't 0, at the return; I: the
    entry from anywhere, a callback, and its return; C: a variable's loads
-   and stores; B: a variable's word when it has changed, as an I and an O),
+   and stores; P: its stores, only counted; B: a variable's word when it has changed, as an I and an O),
    and a line `callers LO HI`: E, R and M
    only for the calls from code in [LO, HI) (the game's, not the
-   libraries' own) */
+   libraries' own); `fn` and `regs`: the head of this file */
 static void read_hooks(const char *path) {
     FILE *f = fopen(path, "r");
     if (!f)
@@ -789,6 +829,10 @@ static void read_hooks(const char *path) {
         unsigned lo, hi;
         if (sscanf(line, "callers %x %x", &lo, &hi) == 2) {
             callers_lo = lo, callers_hi = hi;
+            continue;
+        }
+        if (sscanf(line, "regs %x %x", &lo, &hi) == 2) {
+            regs_lo = lo & 0x1FFFFFFF, regs_hi = hi & 0x1FFFFFFF;
             continue;
         }
         if (sscanf(line, "fn %x %x", &lo, &hi) == 2) {
@@ -810,7 +854,8 @@ static void read_hooks(const char *path) {
         h->ret = strchr(flags, 'R') != NULL || strchr(flags, 'M') != NULL;
         h->intr = strchr(flags, 'I') != NULL;
         h->mem = strchr(flags, 'M') != NULL;
-        h->clock = strchr(flags, 'C') != NULL;
+        h->step = strchr(flags, 'P') != NULL;
+        h->clock = strchr(flags, 'C') != NULL || h->step;
         h->quiet = strchr(flags, 'Q') != NULL;
         const char *at = strchr(flags, '@');
         if (at && (sscanf(at, "@%dx%d", &h->mem_reg, &h->mem_words) != 2 || h->mem_reg < 4 || h->mem_reg > 7))
