@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "host.h"
+#include "web.h"
 
 #ifdef PORT_HAVE_SDL
 #include <SDL.h>
@@ -396,6 +397,10 @@ static void poll_pads(void) {
             }
         }
     }
+#ifdef PORT_WEB
+    down[0] |= host_web_touch_buttons(0);
+    down[1] |= host_web_touch_buttons(1);
+#endif
     for (i = 0; i < 2; i++) {
         SDL_GameController *c = pads[i];
         uint16_t p = 0;
@@ -436,6 +441,11 @@ int port_pad_present(int port) {
     if ((port & 1) == 0 || nsteps[1]) {
         return 1;
     }
+#ifdef PORT_WEB
+    if (!host_headless && host_web_touch_pad2()) {
+        return 1;
+    }
+#endif
 #ifdef PORT_HAVE_SDL
     return !host_headless && (pads[1] != NULL || host_input_keyboard == 2);
 #else
@@ -463,6 +473,10 @@ void port_pad_motors(int port, int fast, int slow) {
     }
     shaking[port] = want;
     shaken_at[port] = port_vblanks;
+#ifdef PORT_WEB
+    host_web_rumble(port, (slow & 0xFF) / 255.0, fast != 0);
+#else
     SDL_GameControllerRumble(pads[port], (uint16_t) ((slow & 0xFF) * 257), fast ? 0xFFFF : 0, want ? 1000 : 0);
+#endif
 #endif
 }

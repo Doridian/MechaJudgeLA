@@ -705,6 +705,17 @@ void func_80077990(void) {
     }
 }
 
+/* func_8007FACC as a menu's function: it takes no argument, and WebAssembly
+   traps on a call with another number of them. */
+#ifdef TARGET_PC
+static void func_8007FACC_menu(UnkStruct_800A35F8 *menu) {
+    func_8007FACC();
+}
+#define FUNC_8007FACC func_8007FACC_menu
+#else
+#define FUNC_8007FACC (void (*)(UnkStruct_800A35F8 *)) func_8007FACC
+#endif
+
 void func_80077AD4(s32 language) {
     func_80077884(&D_800A38F8, D_8009BED0, 1);
     D_800A38F8.unk6 = 0;
@@ -834,7 +845,7 @@ void func_80077AD4(s32 language) {
 
     func_80077884(&D_800A36E8, D_8009B8CC, 10);
     D_800A36E8.unk10 = func_8007F8FC;
-    D_800A36E8.unk14 = (void (*)(UnkStruct_800A35F8 *)) func_8007FACC;
+    D_800A36E8.unk14 = FUNC_8007FACC;
     D_800A36E8.unk18 = func_80080038;
     D_800A36E8.unk6 = 0;
     D_800A36E8.unkA = 87;
@@ -842,7 +853,7 @@ void func_80077AD4(s32 language) {
 
     func_80077884(&D_800A36B8, D_8009B8CC, 10);
     D_800A36B8.unk10 = func_8007F93C;
-    D_800A36B8.unk14 = (void (*)(UnkStruct_800A35F8 *)) func_8007FACC;
+    D_800A36B8.unk14 = FUNC_8007FACC;
     D_800A36B8.unk18 = func_80080038;
     D_800A36B8.unk6 = 0;
     D_800A36B8.unkA = 87;

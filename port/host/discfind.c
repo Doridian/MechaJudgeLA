@@ -19,7 +19,7 @@
     "no disc: start mechajudgela with your Future Cop: L.A.P.D. disc's image as its argument (the zip, or its " \
     ".cue)\n"
 
-#ifdef PORT_HAVE_SDL
+#if defined(PORT_HAVE_SDL) && !defined(PORT_WEB) /* (the page has its own way: port/web/shell.html) */
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
 

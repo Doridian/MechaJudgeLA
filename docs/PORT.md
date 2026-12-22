@@ -194,6 +194,94 @@ memory. The game's EB18 drives the card by events with handlers, so an
 operation ends at the next vertical blank, not within the call
 (`port/psyq/libcard.c`).
 
+## In the browser
+
+```
+. <emsdk>/emsdk_env.sh                 # Emscripten 6.0.12, FutureTankSR's and CI's
+npm ci                                 # once, in the repository's root: tsc and the test's Playwright
+make VERSION=us web                    # build/web-us/site: index.html and mechajudgela-us.js, .wasm
+python3 -m http.server -d build/web-us/site    # and open http://localhost:8000
+make VERSION=us web-test               # node's build and the page against the native port
+```
+
+`WEB_SITE=<directory outside build/>` gathers the versions, built in turn
+(`make clean` and `extract` between them), beside one page, which loads
+the module of the disc it is given. The page is static files: any server
+does, over HTTPS or from localhost (without either the browser has no
+AudioWorklet, and the sound goes through SDL).
+
+**The disc** is the player's: a zip, or the .cue with its .bin, or the .bin
+alone, kept in the browser's IndexedDB and read from there 1 MiB at a time.
+The page finds the version from the disc's executable, loads that module,
+and has it make the image's sha1 once (`port/host/sha1.c`, as natively);
+one that isn't the original's is refused, unless the address has
+`?args=--any-disc`. `?args=` takes any other option too.
+
+**The rest.** The settings are the program's options, kept in
+localStorage: both renderers (WebGL 2), the enhancements, more memory,
+the keys, the sound. Slot 1's card is `/save/card1.mcd` in IDBFS, synced
+to IndexedDB after the game writes it; it can be downloaded and replaced.
+Pads: the keyboard, game controllers (motors through the browser's
+`vibrationActuator`), on-screen buttons. Asyncify unwinds the game's loop
+while it waits for a frame or for the disc (`port/host/web.c`); each
+frame's samples go to an AudioWorklet (`port/host/web_sound.c`).
+
+**No JavaScript.** The page's script is TypeScript (`port/web/*.ts`,
+global scripts in `port/web/tsconfig.json`'s order, which
+`inline_script.cmake` puts into `shell.html`). A C file declares the
+page's functions without a body, and a TypeScript `--js-library` defines
+them (`port/host/web_lib.ts`, `audio_lib.ts`): no `EM_JS` or `EM_ASM`.
+Node runs `port/tools/web_check.mts` as it is. `npm run typecheck` checks
+all three projects; `tools/no_js_check.py` (`make selftest`, CI) fails on
+any JavaScript in the repository. No `any`, no `@ts-ignore`, no
+non-null assertion, and what comes from outside (files, storage,
+messages) is checked before it has a type.
+
+**wasm32** has 4-byte pointers, as the PlayStation. `exe_data.py`'s probes
+go through emcc, so the executable's data is laid out for it. What it adds
+to the rules below: a call through a pointer of another type than the
+function's own (another number of arguments, another result) works
+natively and traps there. The linker reports the direct ones (its
+warnings are errors); for a function whose address is cast, give it a
+wrapper of the right type (67EB8's `func_8007FACC_menu`). And a block that
+has two uses needs the larger of both sizes: with 64-bit pointers a table
+of pointers may be the larger, with 32-bit ones not (51FD8's
+`D_8009FA08`). NULL can be read there without a crash, so such a mistake
+shows late; `-DPORT_SANITIZE=ON` in node's build finds it (AddressSanitizer
+works there, the game's heap included).
+
+**The test** (`port/tools/web_check.mts`, headless Chromium with a profile
+of its own) compares the picture of every frame of
+`tools/inputs/menus.<v>.txt`, a walk through every menu, with the native
+port's: node's build (and its sound), and the page with the software
+renderer, with WebGL 2 and with every enhancement. (The hash is of the
+PlayStation's picture memory: it says that the game and the GPU's front end agree,
+not what WebGL put on the screen; `--gl-check` compares that.) The same
+without the enhancements for a mission played, `mission1.<v>.txt`, and
+that mission with `--more-memory` (WebAssembly's memory grows to about
+490 MB for it). Also the
+disc's kinds and refusals, the pace, the sound's queue, the keyboard, a
+made-up game controller, the on-screen buttons, and a game saved.
+It took a quarter to half an hour beside other work, and its pace check
+wants free cores: WebGL runs on the CPU there, and falls behind without
+(`WEB_CHECK_FLAGS="--only pace"` repeats that part alone).
+
+**What a build carries.** No build has the disc's data in it:
+`gen/exe_fill.c` holds places, sizes and a checksum, and the program
+copies the bytes out of the player's executable when it starts, natively
+and in the page. `port/tools/disc_free_check.py` (in `web-test`) searches
+the programs for every file of the disc. What they do carry is the
+game's own C, compiled, with the tables and texts `src/` writes out as
+part of the decompilation; the check counts those apart.
+
+**Next: publishing it.** Nothing is deployed. For GitHub Pages, as in
+FutureTankSR's `build.yml`: a job that builds the three modules, puts them
+beside one index.html, and hands them to `actions/upload-pages-artifact`
+and `actions/deploy-pages`. That needs a module built without a disc that
+can be played (`PORT_COMPILE_ONLY`'s refuses to run: "CI", below), so a
+snapshot of `exe_data.py`'s tables first. Whether to publish is the
+user's decision.
+
 ## What is in port/
 
 | Directory | What |
@@ -202,7 +290,8 @@ operation ends at the next vertical blank, not within the call
 | `gte/`, `gpu/`, `spu/`, `mdec/`, `xa/` | the GTE and libgte, the GPU's front end with the software renderer and libgpu, the SPU and libspu, the MDEC and libpress, the disc's image with CD audio and XA |
 | `host/` | `main`, window, pace, sound, input, cards, disc, settings, and the executable's data |
 | `standins/` | C for what isn't C in `src/` |
-| `tools/` | `exe_data.py`, `game_vars.py`, `missing.py`; `port_check.c`, `spu_check.c`, `ram_compare.py` |
+| `web/` | the page: `shell.html`, its TypeScript, its part of the build |
+| `tools/` | `exe_data.py`, `game_vars.py`, `missing.py`; the tests' `window_check.py`, `web_check.mts`, `disc_free_check.py`, `port_check.c`, `spu_check.c`, `ram_compare.py` |
 | `ref/` | the known differences; hashes only, nothing of the game |
 | `tests/` | the tests below |
 
@@ -496,7 +585,8 @@ it. `gl_replay` puts a `--gpulog` recording through both renderers.
 `-DPORT_COMPILE_ONLY=ON` builds the whole program without an extract: the
 few variables `src/` declares and no C defines are zeros, so it links and
 refuses to run. CI does that for us, eu and de with gcc and clang, and
-runs the tests above. A build that can be played still needs the player's
+runs the tests above; the `web` job does it with Emscripten, for node (with
+the tests) and for the page, and checks the TypeScript. A build that can be played still needs the player's
 executable (`exe_data.py`), or a snapshot of what it reads there, as
 FutureTankSR commits; it would change with every object's data, so not
 while `src/` still moves.
@@ -505,6 +595,8 @@ while `src/` still moves.
 
 - eu's English menus (its check is in French).
 - Listening: the sound has only been seen not to be silent.
+- The page in Firefox and Safari, on a phone, and on a real GPU: its test is
+  Chromium with WebGL on the CPU.
 - `make port-check` in missions: only the game's state has been compared
   there (`port-demos`), not the pictures and the sound.
 - The memory card: loading and saving were never compared (above).
@@ -513,4 +605,4 @@ while `src/` still moves.
   feel, fullscreen under a window manager, the file dialogs.
 - The wide picture in every mission: us's m1a1, m2c, m3a, m4a1, hk and joke
   (its results too) and the demos were seen.
-- Saves of the whole state (rollback), WebAssembly, packages.
+- Saves of the whole state (rollback), packages, the page published.
