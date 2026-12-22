@@ -63,7 +63,8 @@
  * PC N, N the times in a row the same instruction met the same value with
  * nothing else traced in between (a busy wait).
  * flag P (a word the main line and a callback share): no line, but each store
- * of the callers' code to it is a step of the main line's (N below).
+ * of the callers' code to it is a step of the main line's (N below), and with
+ * a line `regs LO HI` each store of any code to the registers [LO, HI) is.
  * With lines `fn ADDR END` (the program's own functions), a
  * callback's N is how many of them the main line entered or left (`jr $ra`)
  * since the last line of its own: where in its work the interrupt came.
@@ -502,6 +503,7 @@ static int npending;
 static uint32_t fn_map[0x200000 / 4 / 32]; /* `fn` lines: the entries, */
 static uint32_t body_map[0x200000 / 4 / 32]; /* and all of the functions' words */
 static int nfns, in_callback;
+static uint32_t regs_lo, regs_hi; /* `regs`: registers whose stores are steps too */
 static unsigned fn_steps; /* entries and returns since the main line's last event */
 
 /* a line of the trace: the main line's restart its count */
@@ -602,7 +604,8 @@ static void trace_clock(uint32_t pc, const unsigned int *gpr) {
         return;
     uint32_t ea = gpr[op >> 21 & 31] + (uint32_t)(int32_t)(int16_t)op;
     for (int h = 0; h < nhooks; h++) {
-        if (!hooks[h].clock || (hooks[h].addr & 0x1FFFFF) != (ea & 0x1FFFFC))
+        /* (a step's is the variable's own: others may be bytes of the word) */
+        if (!hooks[h].clock || (hooks[h].addr & 0x1FFFFF) != (ea & (hooks[h].step ? 0x1FFFFF : 0x1FFFFC)))
             continue;
         char kind = code < 0x28 ? 'L' : 'W';
         if (hooks[h].step) {
@@ -623,6 +626,19 @@ static void trace_clock(uint32_t pc, const unsigned int *gpr) {
         poll_last.kind = kind, poll_last.value = v, poll_last.pc = pc;
         return;
     }
+}
+
+/* a store to one of the registers of `regs` */
+static void trace_regs(uint32_t pc, const unsigned int *gpr) {
+    uint32_t op;
+    if (in_callback)
+        return;
+    memcpy(&op, trace_ram + (pc & 0x1FFFFC), 4);
+    unsigned code = op >> 26;
+    if (code < 0x28 || code > 0x2B)
+        return;
+    uint32_t ea = gpr[op >> 21 & 31] + (uint32_t)(int32_t)(int16_t)op;
+    fn_steps += (ea & 0x1FFFFFFF) - regs_lo < regs_hi - regs_lo;
 }
 
 /* the HLE BIOS calls an event's handler with this return address and takes
@@ -687,6 +703,8 @@ static void trace_hook(unsigned int pc, unsigned int cycle, const unsigned int *
         trace_step(pc);
     if (nclocks)
         trace_clock(pc, gpr);
+    if (regs_hi)
+        trace_regs(pc, gpr);
     if (!map_test(pc))
         return;
     /* a return: the address a hooked call returns to, at the stack it was
@@ -785,7 +803,7 @@ static void mdec_block(unsigned cmd, const uint16_t *rl, int n, void *image) {
    and stores; P: its stores, only counted; B: a variable's word when it has changed, as an I and an O),
    and a line `callers LO HI`: E, R and M
    only for the calls from code in [LO, HI) (the game's, not the
-   libraries' own) */
+   libraries' own); `fn` and `regs`: the head of this file */
 static void read_hooks(const char *path) {
     FILE *f = fopen(path, "r");
     if (!f)
@@ -796,6 +814,10 @@ static void read_hooks(const char *path) {
         unsigned lo, hi;
         if (sscanf(line, "callers %x %x", &lo, &hi) == 2) {
             callers_lo = lo, callers_hi = hi;
+            continue;
+        }
+        if (sscanf(line, "regs %x %x", &lo, &hi) == 2) {
+            regs_lo = lo & 0x1FFFFFFF, regs_hi = hi & 0x1FFFFFFF;
             continue;
         }
         if (sscanf(line, "fn %x %x", &lo, &hi) == 2) {

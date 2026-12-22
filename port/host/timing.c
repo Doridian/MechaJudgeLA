@@ -120,6 +120,8 @@ static const struct {
     { PORT_T_CLOCK, "", "D_800A07A8+0x10", "P" },
     { PORT_T_CLOCK, "", "D_800A07A8+0x14", "P" },
     { PORT_T_CLOCK, "", "D_800A07A8+0x18", "P" },
+    /* a picture to show at the next vertical blank */
+    { PORT_T_CLOCK, "", "D_8009FA3C", "P" },
 };
 #define NHOOKS (sizeof(hooks) / sizeof(hooks[0]))
 
@@ -218,6 +220,8 @@ static int gpu_call(int call, uint32_t *value) {
     };
     return port_timing_call(hook[call].hook, hook[call].kind, -1, value);
 }
+
+void port_step(void);
 
 static void spu_voice_call(void) {
     (void) port_timing_call(PORT_T_SPUVOICE, 'E', -1, NULL);
@@ -334,7 +338,7 @@ void host_timing_load(const char *path) {
     }
     libgpu_port_set_timing(gpu_call);
     libspu_port_callbacks_by_host();
-    libspu_port_set_voice_call(spu_voice_call);
+    libspu_port_set_voice_call(spu_voice_call, port_step);
     port_timing_set_callback(PORT_T_SPU_TRANSFER_CB, spu_transfer_cb);
     port_timing_set_callback(PORT_T_SPU_IRQ_CB, spu_irq_cb);
     atexit(summary);
@@ -576,8 +580,9 @@ void host_timing_skip(const char *path) {
     fclose(f);
 }
 
-/* A step of the main line's: the callbacks the emulator's had before it. */
-void port_step(void);
+/* A step of the main line's (a function of the game's entered or left, a store
+   of flag P's, a write to an SPU voice's registers: tools/port_hooks.py's
+   `regs`): the callbacks the emulator's had before it. */
 void port_step(void) {
     if (!active || level != 0) {
         return;

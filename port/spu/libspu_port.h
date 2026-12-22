@@ -39,8 +39,9 @@ int libspu_port_poll(void);
 void libspu_port_callbacks_by_host(void);
 void libspu_port_transfer_callback(void);
 void libspu_port_irq_callback(void);
-/* --timing: called as SpuNSetVoiceAttr is entered */
-void libspu_port_set_voice_call(void (*fn)(void));
+/* --timing: `call` is called as SpuNSetVoiceAttr is entered, `write` before
+   each write to a voice's registers */
+void libspu_port_set_voice_call(void (*call)(void), void (*write)(void));
 
 /* sees every register write, DMA transfer and wait the libraries do, in
    order (the replay tests): kind 0 a register write (reg, value), 1 a DMA

@@ -9,7 +9,8 @@ of the objects src/ has in C that is in the port's objects of them too (the
 port counts those; the ones only the port has go to the file SKIP, for its
 --timing-skip: OFFSET NAME, from host_timing_load); and `callers LO
 HI`, the game's own code (objects.<v>.txt: from the first object to the
-libraries'), whose calls are the ones traced.
+libraries'), whose calls are the ones traced; and `regs LO HI`, the SPU's
+voices' registers (the port's libspu counts its writes there too).
 """
 import re
 import subprocess
@@ -54,6 +55,7 @@ def main():
         at.setdefault(name, []).append(int(value, 16))
     base = at["host_timing_load"][0]
     Path(skip).write_text("".join(f"{value - base} {name}\n" for name in sorted(ours - theirs) for value in at.get(name, [])))
+    print("regs 1f801c00 1f801d80")
     print("callers", f"{objects[0][1]:08x}", f"{end:08x}")
 
 

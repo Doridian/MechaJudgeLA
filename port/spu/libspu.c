@@ -101,7 +101,16 @@ size_t libspu_port_ahead(void) {
     return ahead_n;
 }
 
+static void (*voice_call)(void), (*voice_write)(void); /* (libspu_port.h) */
+
+void libspu_port_set_voice_call(void (*call)(void), void (*write)(void)) {
+    voice_call = call;
+    voice_write = write;
+}
+
 void libspu_reg_write(unsigned reg, uint16_t value) {
+    if (voice_write && reg < SPU_VOICE(24, 0))
+        voice_write();
     if (trace)
         trace(trace_ctx, 0, reg, value, NULL, 0);
     psxspu_write(libspu_port_spu(), reg, value);
@@ -688,12 +697,6 @@ static uint16_t voice_volume(int16_t volume, int sweeps, int16_t volmode) {
 
 static unsigned at_most(unsigned v, unsigned max) {
     return v > max ? max : v;
-}
-
-static void (*voice_call)(void); /* (libspu_port.h) */
-
-void libspu_port_set_voice_call(void (*fn)(void)) {
-    voice_call = fn;
 }
 
 static void set_voice(int32_t voice, SpuVoiceAttr *arg) {

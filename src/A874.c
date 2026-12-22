@@ -806,6 +806,7 @@ void func_8001B4A8(s32 arg0) {
 #endif
     DrawOTag(&ot[hi]);
     if (arg0 != 0) {
+        port_step();
         D_8009FA3C = 1;
     }
     i = 1 - D_8009F600;

@@ -427,7 +427,8 @@ those: Crime War's eight zones and Precinct Assault's five cities, 75
 seconds of driving and shooting in each, the pause's map too.
 `port/tools/mission_input.py` makes their scripts, by the pads alone: a
 password, entered letter by letter, opens every zone. In some the player
-dies and the mission starts again. eu's are in English. (`lax2`, which
+dies and the mission starts again. That the mission was the one asked for
+is read from the emulator's RAM. eu's are in English. (`lax2`, which
 follows `lax1` when that is won, isn't among them.) The recordings, up to
 700 MB a mission, stay in `build/<v>/`.
 
@@ -450,7 +451,7 @@ reads of the game's two clocks. The port's `--timing` follows that trace
 (`port/host/timing.c`): it gives those calls the emulator's answers, in the
 emulator's frame, and makes each callback at the same place in the game's
 work, counted in functions entered and left. Where the main line and the vertical blank's
-callback share a word (119FC's voices to key on and off), `port_step()`
+callback share a word (119FC's voices to key on and off, `D_8009FA3C`), `port_step()`
 before a store to it counts too, as the emulator's store does. That needs a build of its own
 (`PORT_TIMING=ON`, `build/port-check-<v>`). What the game reads of its
 clocks is compared, not replaced, and the last line, `timing: ...`, must

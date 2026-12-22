@@ -4,6 +4,8 @@ the port against the emulator"), in tools/src/psx_run.c's format:
 
   mission_input.py VERSION MISSION
   mission_input.py --list            the missions
+  mission_input.py --played VERSION MISSION fc.<v>.elf DIR
+                                     whether psx_run's RAM images in DIR are of it
 
 From power-on with blank memory cards, by the pads alone: the movies skipped,
 the menus to Crime War or Precinct Assault with one player, the password that
@@ -11,7 +13,10 @@ opens every zone (67EB8's func_8007E8D8 makes them, func_8007EA78 reads
 them), the zone, its briefing skipped, the weapons as they are; then driving,
 turning and firing.  eu's in English.
 """
+import re
+import subprocess
 import sys
+from pathlib import Path
 
 # the zones in the map's order (67EB8's D_8009B724 and D_8009B72C)
 CRIME_WAR = ["m2c", "m3a", "m3b", "ov", "m1a1", "un", "lax1", "m4a1"]
@@ -80,9 +85,15 @@ def script(version, mission):
     if pa:
         s.tap("DOWN")
         s.tap("DOWN")
-    for _ in range(4 if pa else 3):
-        s.tap("CROSS", 160)
-    s.at += 200
+    # its movie, skipped; Precinct Assault's prices; the options
+    if pa:  # (de's movie can't be skipped in its first seconds)
+        s.tap("CROSS", 640)
+        for _ in range(3):
+            s.tap("CROSS", 320)
+    else:  # (a short movie: a wait longer than us's would be a tap too many)
+        for _ in range(3):
+            s.tap("CROSS", 160)
+        s.at += 200
     s.note("the password")
     for _ in range(4):
         s.tap("DOWN", 40)
@@ -115,7 +126,22 @@ def script(version, mission):
     return "\n".join(head + s.lines) + "\n"
 
 
+def played(version, mission, elf, directory):
+    """Whether the game's RAM at each checkpoint has the mission's name (D_8009B300)."""
+    out = subprocess.run(["nm", elf], capture_output=True, text=True, check=True).stdout
+    at = next(int(line.split()[0], 16) for line in out.splitlines() if line.endswith(" D_8009B300")) & 0x1FFFFF
+    frames = re.search(r"# frames: (.*)", script(version, mission))[1].split(",")
+    images = [Path(directory) / f"{frame}.ram" for frame in frames]
+    names = [p.read_bytes()[at : at + 20].split(b"\0")[0].decode("latin-1") for p in images]
+    if any(name != mission + ".mis" for name in names):
+        sys.exit(f"the game wasn't in {mission} at the checkpoints: {' '.join(names)}")
+    print(f"{mission}.mis at all {len(names)} checkpoints")
+
+
 def main():
+    if len(sys.argv) == 6 and sys.argv[1] == "--played":
+        played(*sys.argv[2:])
+        return
     if sys.argv[1:] == ["--list"]:
         print(*CRIME_WAR, *PRECINCT)
         return

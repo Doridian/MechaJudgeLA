@@ -446,7 +446,8 @@ port-check-missions: port-check-build $(PSX_RUN) $(GPU_ORACLE)
 	@mkdir -p $(BUILD_DIR)/missions
 	@printf '%s\n' $(PORT_MISSIONS) | xargs -P $(PORT_JOBS) -I{} bash -c ' \
 		if $(MAKE) -k -o port-check-build -o exe VERSION=$(VERSION) PORT_SCRIPT={} port-check port-ram-check \
-			port-exceptions-check > $(BUILD_DIR)/missions/{}.log 2>&1 < /dev/null; then \
+			port-exceptions-check > $(BUILD_DIR)/missions/{}.log 2>&1 < /dev/null \
+			&& python3 port/tools/mission_input.py --played $(VERSION) {} $(ELF) $(BUILD_DIR)/port-check-{}/ram >> $(BUILD_DIR)/missions/{}.log 2>&1; then \
 			echo "$(VERSION) {}: the same"; \
 		else echo "$(VERSION) {}: FAILED, $(BUILD_DIR)/missions/{}.log"; exit 1; fi'
 
