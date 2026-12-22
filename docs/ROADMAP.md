@@ -218,8 +218,10 @@ how it is built, the rules for `src/`, and how far it runs:
 
 ## Phase 7: WebAssembly and packages
 
-- [ ] The port in the browser (Emscripten, GitHub Pages), the player's
-      disc kept in the browser's storage.
+- [x] The port in the browser (Emscripten), the player's disc kept in
+      the browser's storage: `make web` (docs/PORT.md, "In the browser").
+- [ ] The page published (GitHub Pages): needs a module that can be
+      played built without a disc, and the user's decision.
 - [ ] Packages built by CI: AppImage (x86-64, arm64), Windows `.exe`,
       macOS app, the page's zip; none carries the disc's data.
 
