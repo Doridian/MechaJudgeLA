@@ -267,8 +267,7 @@ STANDIN void func_8003F530(s32 dt) {
 }
 
 STANDIN s32 func_800586D4(UnkStruct_80047088 *obj, s32 dt, s32 arg2, s32 *flags) {
-    func_80055988(obj, dt, arg2, flags);
-    return 0;
+    return func_80055988(obj, dt, arg2, flags);
 }
 
 /* ---- 34A60 ---- */

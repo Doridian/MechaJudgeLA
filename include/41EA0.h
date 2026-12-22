@@ -98,7 +98,7 @@ u8 func_800538C8(UnkStruct_800471C4 *p, u32 *buttons, s32 *y, s32 *x);
 s32 func_80053A74(UnkStruct_80047088 *obj, s32 dt, s32 steps, u32 buttons);
 void func_80054590(UnkStruct_80047088 *obj, s32 speed, s32 side, UnkStruct_80044610 *out, s32 diag);
 s32 func_800549F0(UnkStruct_80047088 *obj, s32 dt, s32 steps, u32 buttons);
-void func_80055988(UnkStruct_80047088 *obj, s32 dt, s32 arg2, s32 *flags);
+s32 func_80055988(UnkStruct_80047088 *obj, s32 dt, s32 arg2, s32 *flags);
 void func_80055E10(UnkStruct_80047088 *obj, s32 dt); /* (dt unused; 48F14's func_800588D4 passes it) */
 s32 func_80055EE8(UnkStruct_80044610 *from, UnkStruct_80044610 *to);
 s32 func_8005605C(s32 from, s32 to, s32 n);

@@ -1964,8 +1964,9 @@ s32 func_800549F0(UnkStruct_80047088 *obj, s32 dt, s32 steps, u32 buttons) {
 }
 
 /* A frame of its motion: its change from one of its two ways to be (unkAD)
-   to the other, and the frame of the one it is in. */
-void func_80055988(UnkStruct_80047088 *obj, s32 dt, s32 arg2, s32 *flags) {
+   to the other, and the frame of the one it is in.  How much it was hurt by
+   a fall. */
+s32 func_80055988(UnkStruct_80047088 *obj, s32 dt, s32 arg2, s32 *flags) {
     UnkStruct_800471C4 *p;
     UnkStruct_80052D7C *mate;
     u32 buttons;
@@ -2063,11 +2064,10 @@ void func_80055988(UnkStruct_80047088 *obj, s32 dt, s32 arg2, s32 *flags) {
     if ((buttons & 0x300000) == 0x300000) {
         buttons &= ~0x300000;
     }
-    if (p->unkAD != 1) {
-        func_800549F0(obj, dt, arg2, buttons);
-    } else {
-        func_80053A74(obj, dt, arg2, buttons);
+    if (p->unkAD == 1) {
+        return func_80053A74(obj, dt, arg2, buttons);
     }
+    return func_800549F0(obj, dt, arg2, buttons);
 }
 
 void func_80055E10(UnkStruct_80047088 *obj, s32 dt) {
