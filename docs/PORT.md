@@ -302,6 +302,8 @@ value, so that every host plays the same game:
 | what hit an actor last, before anything has (1ADB4's `func_8002A5F4`: `unk8C`), read when it dies of something without an owner | the same: now and then the number of a player, and it bursts as if he had run it over | 0: nobody |
 | a walker's angle as it first turns (1ADB4's `func_8002AF94`: `unk15C`) | the same; 0 for 86 of the 109 in us's demos | 0 |
 | a player's odd half frame (48F14's `func_800588D4`: `unkB7`) | the same, any byte | 0 |
+| the side of a wreck that flies off (1ADB4's `func_80031690`: `unk1C`), read when a player looks for something to aim at | the stack's | 0 |
+| two bytes of one kind of shot (48F14's `func_80058C3C`: `unk49`, `unk4A`), the first of which can make it burst into four | the stack's | 0 |
 | the nearest wall's first distance (550BC's `func_80067914`: `best`) | its caller's `xline`, or that one's caller's `$s1` | `xline`, or 0: the last wall found stays |
 
 The seed of a demo's cameras is another thing the port can't have the
@@ -310,10 +312,9 @@ was. All but the walls' go through `port_unset()`, the seed too, and
 `--unset FILE` gives them other values.
 
 `PORT_MSAN=ON` (clang, with `PORT_SDL=OFF`) builds with MemorySanitizer,
-which finds such reads and goes on (`MSAN_OPTIONS=halt_on_error=0`). In
-de's attract loop it reports these and a few that don't matter: the
-health and the last hit of a wreck (kind 4, which ignores both messages
-they send), parts of effects' pictures, an argument nobody uses.
+which finds such reads and goes on (`MSAN_OPTIONS=halt_on_error=0`).
+`port/msan_ignore.txt` has the functions with reads that change nothing,
+which would be reported every frame.
 
 ### Busy waits
 

@@ -1,0 +1,13 @@
+# What MemorySanitizer (PORT_MSAN) isn't told of: reads of what was never
+# set that change nothing, each looked at (docs/PORT.md, "What was never
+# set").  A whole function at a time, so not more than these.
+
+# parts of an effect's picture that only an animated one has
+fun:func_80075A84
+fun:func_80070158
+# the other player's mark on the radar
+fun:func_8004EDC8
+# an argument nobody uses
+fun:func_8002139C
+# a script's last word: the zeros after the file (game_heap.c's SLACK)
+fun:func_80089BBC

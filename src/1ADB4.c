@@ -3083,6 +3083,9 @@ s32 func_80031690(UnkStruct_8002AD58 *obj) {
         rec.unk0.unk14 = 0xD1;
     }
     rec.unk0.unk8 = obj->unk28.unk4.unk24;
+#ifdef TARGET_PC
+    rec.unk0.unk1C = 0; /* (its side: never set, though func_8006C224 reads it) */
+#endif
     return func_8004D4D4(&def);
 }
 

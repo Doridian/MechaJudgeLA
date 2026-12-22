@@ -61,7 +61,7 @@ if(PORT_SANITIZE)
 elseif(PORT_MSAN)
     list(REMOVE_ITEM PORT_C_FLAGS -ftrivial-auto-var-init=zero)
     list(APPEND PORT_C_FLAGS -fsanitize=memory -fsanitize-recover=memory -fsanitize-memory-track-origins
-        -fno-omit-frame-pointer)
+        -fsanitize-ignorelist=${PORT}/msan_ignore.txt -fno-omit-frame-pointer)
     add_link_options(-fsanitize=memory)
 endif()
 

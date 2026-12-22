@@ -17,9 +17,11 @@ sanitizers (build with PORT_SANITIZE=ON) say nothing.
 import argparse
 import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -27,6 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 CRIME_WAR = ["m1a1", "lax1", "lax2", "m2c", "m3a", "m3b", "m4a1", "ov", "un"]
 PRECINCT = ["conft", "hk", "joke", "ovmp", "slim"]
 FRAMES = {"play": 8000, "win": 6500, "die": 9000, "end": 8000, "menu": 5600}
+TIME, LOG = 1800, 16 << 20  # a run's most: seconds, bytes it may print
 CLOCK = 3000  # when it is won or lost (the game's clock, 300 a second)
 
 # from this frame on: held, tapped, every how many frames; the second pad's in ()
@@ -106,6 +109,15 @@ run {args}
 """
 
 
+def children(pid):
+    """The processes gdb started (the port has a session of its own)."""
+    try:
+        kids = [int(p) for p in Path(f"/proc/{pid}/task/{pid}/children").read_text().split()]
+    except OSError:
+        return []
+    return [q for p in kids for q in children(p) + [p]]
+
+
 def run(port, cue, tmp, version, french, more, name, players, end):
     what = f"{name}.{players}.{end}"
     pa = name in PRECINCT
@@ -113,13 +125,35 @@ def run(port, cue, tmp, version, french, more, name, players, end):
     args = f"--headless --no-sound --frames {FRAMES[end]} --input {tmp / what}.txt --card1 blank --card2 blank{' --more-memory' if more else ''} '{cue}'"
     (tmp / f"{what}.gdb").write_text(commands(name, end, args))
     env = dict(os.environ, ASAN_OPTIONS="detect_leaks=0", UBSAN_OPTIONS="print_stacktrace=1", DEBUGINFOD_URLS="")
-    out = subprocess.run(["nice", "-n", "10", "gdb", "-q", "-batch", "-x", str(tmp / f"{what}.gdb"), str(port)],
-                         capture_output=True, text=True, errors="replace", env=env)
-    text = out.stdout + out.stderr
-    bad = re.findall(r"runtime error: .*|ERROR: \w+Sanitizer.*|received signal .*", text)
+    # (a sanitizer that goes on after a report can say the same for ever)
+    proc = subprocess.Popen(["nice", "-n", "10", "gdb", "-q", "-batch", "-x", str(tmp / f"{what}.gdb"), str(port)],
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, start_new_session=True)
+    stop = []
+
+    def kill(why):
+        stop.append(why)
+        for pid in children(proc.pid) + [proc.pid]:
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+
+    timer = threading.Timer(TIME, kill, [f"not done after {TIME} s"])
+    timer.start()
+    log = b""
+    while part := proc.stdout.read1(1 << 16):
+        if len(log) <= LOG:
+            log += part
+            if len(log) > LOG:
+                kill(f"its log is over {LOG >> 20} MB")
+    proc.wait()
+    timer.cancel()
+    text = log.decode(errors="replace")
+    bad = re.findall(r"runtime error: .*|(?:ERROR|SUMMARY): \w+Sanitizer.*|received signal .*", text)
     for sign in (f"mission: {name}", f"clock: {CLOCK}", f"{FRAMES[end]} frames"):
         if sign not in text:
             bad.append(f"no '{sign}'")
+    bad = stop + list(dict.fromkeys(bad))  # each once
     return what, bad, text
 
 

@@ -271,6 +271,10 @@ void func_80058C3C(UnkStruct_80019CA0 *chunks, UnkStruct_80044610 *pos, UnkStruc
     rec.unk24 = chunks;
     rec.unk3C = 0;
     rec.unk48 = 0;
+#ifdef TARGET_PC
+    rec.unk49 = 0; /* (never set, though func_80036940 reads them) */
+    rec.unk4A = 0;
+#endif
     rec.unk40 = NULL;
     rec.unk44 = &obj->unk0;
     rec.unk0.unk20 = 0;
