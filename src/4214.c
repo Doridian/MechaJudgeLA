@@ -242,28 +242,6 @@ UnkStruct_800194DC *D_8009FA4C;
 UnkStruct_800194DC *D_8009FAAC;
 u8 *D_8009FA1C; /* 0x400 bytes from func_80013A14 */
 
-/* A vector's word i, as an s32[3]'s (func_80016A64, func_80017058): the
-   loads and stores of their eye are ordered so, not as a struct's. */
-#define AXIS(v, i) (((s32 *) &(v))[i])
-
-/* A matrix and its place copied, both as s32[12]s (as COPY_ROTATION in
-   4214.h, which copies the rotation alone). */
-#define COPY_MATRIX(dst, src)                                                  \
-    {                                                                          \
-        (dst)[0] = (src)[0];                                                   \
-        (dst)[1] = (src)[1];                                                   \
-        (dst)[2] = (src)[2];                                                   \
-        (dst)[3] = (src)[3];                                                   \
-        (dst)[4] = (src)[4];                                                   \
-        (dst)[5] = (src)[5];                                                   \
-        (dst)[6] = (src)[6];                                                   \
-        (dst)[7] = (src)[7];                                                   \
-        (dst)[8] = (src)[8];                                                   \
-        (dst)[9] = (src)[9];                                                   \
-        (dst)[10] = (src)[10];                                                 \
-        (dst)[11] = (src)[11];                                                 \
-    }
-
 void func_80013A14(void) {
     MATRIX m;
 

@@ -95,9 +95,12 @@ static s16 D_8009F83C; /* what to add to the scrolling polygons' texture coordin
 #define MAP_SCALE 80 /* MAP_CELLS(1) / 0x2000 */
 /* Within the whole map's small picture, 0x36 wide. */
 #define CLAMP_MAP(x) ((x) < 0 ? 0 : (x) > 0x35 ? 0x35 : (x))
-/* A polygon's texture: tile->unk4[poly >> 22].
-   fake: the offset in bytes (an index is shifted right and left, not masked) */
-#define TILE_TEXTURE(tile, poly) ((UnkStruct_80016C88 *) ((uintptr_t) (tile)->unk4 + (((poly) >> 21) & 0x7FE)))
+/* A polygon's word has byte offsets into its tile's two tables, each under
+   the mask 0x7FE (an index would be shifted right and left): bits 1 to 10
+   its texture coordinates', bits 22 to 31 its texture's. */
+#define AT_OFFSET(table, offset) ((UnkStruct_80016C88 *) ((uintptr_t) (table) + ((offset) & 0x7FE)))
+#define TILE_UV(tile, poly) AT_OFFSET((tile)->unk8.unk1, poly)
+#define TILE_TEXTURE(tile, poly) AT_OFFSET((tile)->unk4, (poly) >> 21)
 /* A polygon's scrolling texture coordinates, after D_8009B1A4's copy
    (0x1F800070). */
 #define MOVED_UV ((UnkStruct_80016C88 *) ((s32 *) SCRATCHPAD + 0x1C))
@@ -195,7 +198,7 @@ void func_800648E8(UnkStruct_8009FA08 *verts, u32 poly, UnkStruct_800648E8 *coor
     setaddr(p, depth);
     tex = TILE_TEXTURE(coords, poly);
     flags = tex->unk1;
-    uv = &coords->unk8.unk1[(poly >> 1) & 0x3FF];
+    uv = TILE_UV(coords, poly);
     if (flags & 0x800) {
         moved = MOVED_UV;
         move = D_8009F83C;
@@ -358,7 +361,9 @@ void func_80065134(UnkStruct_8006429C *tile, UnkStruct_8009FA08 *verts, s32 z, s
     poly = (u32 *) ((u8 *) tile->unk5D0 + (tile->unk3CC[first] >> 4));
     coords = tile->unk0;
 #ifndef TARGET_PC
-    tile = (UnkStruct_8006429C *) &coords; /* fake: the parameter used again for its copy */
+    tile = (UnkStruct_8006429C *) &coords; /* fake: the parameter used again for its copy
+                                                (most likely the original's: a pointer of the copy's own gets
+                                                another register) */
 #endif
     do {
         p = *poly++;
@@ -800,7 +805,7 @@ void func_80065CA8(UnkStruct_8006429C *tile, s32 cell, s32 z, s32 x) {
         setaddr(p, 0x400 - sum);
         tex = TILE_TEXTURE(&tile->unk0, word);
         flags = tex->unk1;
-        uv = &tile->unk0.unk8.unk1[(word >> 1) & 0x3FF];
+        uv = TILE_UV(&tile->unk0, word);
         if (flags & 0x800) {
             moved = MOVED_UV;
             move = D_8009F83C;
@@ -1121,33 +1126,23 @@ void func_80066C9C(s32 player, UnkStruct_80047088 *actor) {
     s32 t;
     s32 q;
     s32 x;
-    s32 sum;
     UnkStruct_800A3190 *all;
-    s32 sum2;
-    s32 v;
 
     func_80017B60(actor->unkAC->unkAC);
     func_80010820(&D_8009F9E4->unk28.unk0);
-    v = actor->unk0.unk28.unk4.unk24.unk4;
-    ground = MAX0(v);
+    ground = MAX0(actor->unk0.unk28.unk4.unk24.unk4);
     q = D_8009F9E4->unk58.unk24.unk4;
     scale = DIV_FIXED16(q - ground, D_8009F9E4->unk58.unk0.unk0[2].unk4);
     all = D_800A3190;
     at = &all[player];
     t = D_8009F9E4->unk58.unk0.unk0[2].unk8;
     q = MUL_FIXED16_K(scale, t);
-    sum = D_8009F9E4->unk58.unk24.unk8 - q;
-    at->unk0 = sum;
+    at->unk0 = D_8009F9E4->unk58.unk24.unk8 - q;
     t = D_8009F9E4->unk58.unk0.unk0[2].unk0;
     t = MUL_FIXED16(scale, t);
-    /* fake: never used; set only once, sum is folded into the shift for z, where the original
-       copies it to $s1 and shifts it there */
-    sum = ground;
-    sum2 = D_8009F9E4->unk58.unk24.unk0 - t;
+    at->unk4 = D_8009F9E4->unk58.unk24.unk0 - t;
     z = at->unk0 >> 17;
-    at->unk4 = sum2;
-    x = at->unk4;
-    x >>= 17;
+    x = at->unk4 >> 17;
     z -= 2;
     x -= 2;
     func_80064460(z, x, D_800AB3B8[player]);

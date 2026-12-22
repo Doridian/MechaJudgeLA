@@ -446,13 +446,12 @@ void func_800487CC(u8 arg0) {
         arg0 = 0;
     }
     D_8009F760 = cur;
-    /* fake: the do-while (0) (a macro's?) gives the registers */
-    do {
-        cycle = 0;
-        if (func_80048790() || arg0) {
-            cycle = 1;
-        }
-    } while (0);
+    cycle = 0;
+    if (func_80048790()) {
+        cycle = 1;
+    } else if (arg0) {
+        cycle = 1;
+    }
     if (cycle) {
         do {
             if (++D_8009FAB8 >= 3) {

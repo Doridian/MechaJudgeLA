@@ -1191,8 +1191,7 @@ void func_800207CC(void) {
     u8 *p;
 
     D_8009AB08->unk4[0] = 1;
-    /* fake: the cast drops unk9B0's volatile (func_80020B64 needs it), as
-       only a plain pointer matches here */
+    /* the frames as read, not volatile here (func_80020B64's are) */
     frame = (UnkStruct_80020B28 *) &D_8009AB08->unk9B0[1];
     strcpy(D_8009AB08->unk44[0], "UNKNOWNA");
     strcpy(D_8009AB08->unk84[0], "UNKNOWNA");
@@ -1432,7 +1431,7 @@ u16 func_800210D0(u8 c) {
     u32 value;
     u8 range;
     u8 base;
-    u8 unused[2]; /* fake: only for the frame */
+    u8 unused[2]; /* fake: only for the frame (8 bytes nothing uses: a leftover of the original's?) */
 
     base = range = 0;
     if (c >= 0x20 && c <= 0x2F) {

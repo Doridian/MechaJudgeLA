@@ -118,7 +118,6 @@ s32 func_8002A810(UnkStruct_8002AD58 *obj, u8 arg1, u8 arg2) {
     UnkStruct_8003D680 desc;
     UnkStruct_8003D680 *p;
     UnkStruct_8002AD58 *by;
-    s32 kind;
 
     if (obj->unk24 & 0x1000000) {
         return 0;
@@ -130,17 +129,13 @@ s32 func_8002A810(UnkStruct_8002AD58 *obj, u8 arg1, u8 arg2) {
     }
     if (obj->unk20 != 0) {
         p = NULL;
-        if (by != NULL && (kind = by->unk16) == 2) {
-            s32 x;
-
-            desc.unk49 = kind;
-            x = by->unk78.unk0;
-            /* fake: a use of kind as late as this keeps it out of $v1, x's register */
-            __asm__("" : "=r"(x) : "0"(x), "r"(kind));
-            desc.unk4.unk4 = by->unk78.unk4;
-            desc.unk4.unk8 = by->unk78.unk8;
+        if (by != NULL && by->unk16 == 2) {
+            desc.unk49 = 2;
+            AXIS(desc.unk4, 0) = by->unk78.unk0;
+            AXIS(desc.unk4, 1) = by->unk78.unk4;
+            AXIS(desc.unk4, 2) = by->unk78.unk8;
             desc.unk40 = by->unk1A;
-            desc.unk4.unk0 = x;
+            desc.unk49 = 2; /* fake: set again: no code, but it keeps by->unk16's 2 out of $v1 */
             p = &desc;
         }
         if (arg2) {

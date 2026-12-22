@@ -726,35 +726,29 @@ void func_8004DB74(s32 elapsed) {
     s32 i;
     u32 pending;
     UnkStruct_8004D9EC *msg;
-    s32 bit;
 
 #ifdef TARGET_PC
     port_game_frame();
 #endif
 
-    /* fake: i set here keeps the registers (s1 i, s4 the 1 of bit << i) */
-    i = D_8009F7A8 == 0;
-    if (i) {
+    if (D_8009F7A8 == 0) {
         return;
     }
     pending = D_8009F7A8;
     msg = WAITING;
-    i = 0;
-    bit = 1;
-    do {
+    for (i = 0; pending != 0; i++, msg++, pending >>= 1) {
         if (pending & 1) {
             msg->unk2 -= elapsed;
             if (msg->unk2 <= 0) {
                 msg->unk2 += 600;
-                if (msg->unk4->unk8 != msg->unk8 || func_8004DA84(msg->unk4, msg->unk0, msg->unk1, 0) != 0) {
-                    D_8009F7A8 ^= bit << i;
+                if (msg->unk4->unk8 != msg->unk8) {
+                    D_8009F7A8 ^= 1 << i;
+                } else if (func_8004DA84(msg->unk4, msg->unk0, msg->unk1, 0) != 0) {
+                    D_8009F7A8 ^= 1 << i;
                 }
             }
         }
-        i++;
-        msg++;
-        pending >>= 1;
-    } while (pending != 0);
+    }
 }
 
 void func_8004DC64(s32 key, s32 what, s32 arg) {

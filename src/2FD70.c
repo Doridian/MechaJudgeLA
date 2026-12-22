@@ -220,24 +220,24 @@ void func_8003FB90(UnkStruct_8002AD58 *arg0, s32 index) {
     prev = NULL;
     for (i = 0; i < 7; i++) {
         for (obj = D_800A1070[i]; obj != NULL; obj = obj->unk0) {
-            /* fake: a do-while(0) that the continues leave (only it
-               keeps arg0 in $s3, as the original) */
-            do {
-                if (obj->unk20->unk14 == index) {
-                    if (obj->unk1C != NULL && obj->unk1C->unk38 == 0) {
+            if (obj->unk20->unk14 == index) {
+                if (obj->unk1C != NULL) {
+                    if (obj->unk1C->unk38 == 0) {
                         if (obj->unk1C->unk4.unk1.unk0 != arg0) {
                             continue;
                         }
                     } else if (arg0 != NULL) {
                         continue;
                     }
-                    if (obj->unk10 & 4) {
-                        func_8003CA80(obj);
-                    } else {
-                        obj->unkF |= 1;
-                    }
+                } else if (arg0 != NULL) {
+                    continue;
                 }
-            } while (0);
+                if (obj->unk10 & 4) {
+                    func_8003CA80(obj);
+                } else {
+                    obj->unkF |= 1;
+                }
+            }
         }
     }
     for (p = D_8009F30C; p != NULL; p = next) {

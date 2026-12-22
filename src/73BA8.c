@@ -469,7 +469,6 @@ void func_80084110(UnkStruct_80019C38 *entry) {
 void func_800841C4(s32 key, s32 msg, s32 arg) {
     UnkStruct_8008363C *model;
     UnkStruct_8008363C *prev;
-    s32 time;
     s32 i;
 
     for (i = D_8009F93C * D_8009F940 - 1; i >= 0; i--) {
@@ -488,14 +487,11 @@ void func_800841C4(s32 key, s32 msg, s32 arg) {
                         }
                         func_800195D0(D_8009F934, model);
                     } else {
-                        time = -1;
-                        /* fake: the do-while, which only gives `time` the original's register */
-                        do {
-                            if (arg >= 0) {
-                                time = D_8009FAA4 + arg * 300;
-                            }
-                            model->unk50.unk0 = time;
-                        } while (0);
+                        if (arg < 0) {
+                            model->unk50.unk0 = -1;
+                        } else {
+                            model->unk50.unk0 = D_8009FAA4 + arg * 300;
+                        }
                         model->unk4C &= ~0x80;
                     }
                     break;

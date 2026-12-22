@@ -134,12 +134,11 @@ s32 func_8001C494(UnkStruct_8001C27C *pos, u32 offset) {
     u8 sector = (offset >> 11) % 75;
     u8 minute = secs / 60;
     u8 second = secs % 60;
-    u8 tens = second / 10; /* fake: the tens of the seconds first */
 
     pos->loc.track = 0;
-    pos->loc.sector = (sector / 10) * 16 + sector % 10;
     pos->loc.minute = (minute / 10) * 16 + minute % 10;
-    pos->loc.second = tens * 16 + second % 10;
+    pos->loc.second = (second / 10) * 16 + second % 10;
+    pos->loc.sector = (sector / 10) * 16 + sector % 10;
     return offset & 0x7FF;
 }
 

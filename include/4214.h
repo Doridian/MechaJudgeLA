@@ -323,6 +323,34 @@ SIZE_CHECK(UnkStruct_80014C64, 0x1C);
         (dst)[2].unk4 = (src)[7];                                              \
         (dst)[2].unk8 = (src)[8];                                              \
     }
+/* A vector's word i, as an s32[3]'s (func_80016A64, func_80017058): the
+   loads and stores of their eye are ordered so, not as a struct's. */
+#define AXIS(v, i) (((s32 *) &(v))[i])
+/* A matrix and its place copied, both as s32[12]s, as the original's
+   vectors (s32[3]) and matrices were: word 0 is a plain word to the
+   compiler, not a struct's, and is scheduled so. */
+#define COPY_MATRIX(dst, src)                                                  \
+    {                                                                          \
+        (dst)[0] = (src)[0];                                                   \
+        (dst)[1] = (src)[1];                                                   \
+        (dst)[2] = (src)[2];                                                   \
+        (dst)[3] = (src)[3];                                                   \
+        (dst)[4] = (src)[4];                                                   \
+        (dst)[5] = (src)[5];                                                   \
+        (dst)[6] = (src)[6];                                                   \
+        (dst)[7] = (src)[7];                                                   \
+        (dst)[8] = (src)[8];                                                   \
+        (dst)[9] = (src)[9];                                                   \
+        (dst)[10] = (src)[10];                                                 \
+        (dst)[11] = (src)[11];                                                 \
+    }
+/* A vector the sum of two, all three as s32[3]s. */
+#define ADD_VECTORS(dst, a, b)                                                 \
+    {                                                                          \
+        (dst)[0] = (a)[0] + (b)[0];                                            \
+        (dst)[1] = (a)[1] + (b)[1];                                            \
+        (dst)[2] = (a)[2] + (b)[2];                                            \
+    }
 
 void func_80013A14(void);
 void func_80013AA0(s32 arg0, s32 arg1);

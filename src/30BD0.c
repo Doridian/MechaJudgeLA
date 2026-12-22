@@ -60,7 +60,8 @@ void func_800403D0(UnkStruct_80040E60 *obj) {
 }
 
 /* fake: s32, though it returns nothing (func_80040A00's call only matches
-   so: $v0 is the call's) */
+   so: $v0 is the call's).  Most likely the original's, a definition whose
+   type wasn't written. */
 s32 func_80040550(UnkStruct_80040E60 *obj, s32 n) {
     if (obj->unk6C->unk9 == 0) {
         return;
@@ -436,16 +437,12 @@ void func_800413EC(UnkStruct_80044610 *pos, s32 power, s32 radius, s32 inner, Un
 /* func_800410BC with an inner radius, and only ahead of dir. */
 void func_80041428(UnkStruct_80044610 *pos, s32 power, s32 radius, s32 inner, UnkStruct_80044610 *dir, s32 ahead,
                    UnkStruct_8002AD58 *src) {
-    s32 x = dir->unk0 >> 4;
-
+    /* (dir as an s32[3], which the original's vectors were: the loads are ordered so) */
+    D_8009F718.vx = AXIS(*dir, 0) >> 4;
+    D_8009F718.vz = AXIS(*dir, 2) >> 4;
     D_8009F710 = ahead >> 4;
-    /* fake: the do-while (0), which keeps the stores in this order */
-    do {
-        D_8009F718.vx = x;
-        D_8009F328 = 1;
-        D_8009F324 = inner;
-        D_8009F718.vz = dir->unk8 >> 4;
-    } while (0);
+    D_8009F328 = 1;
+    D_8009F324 = inner;
     func_800410BC(pos, power, radius, src);
     D_8009F328 = 0;
     D_8009F324 = 0;

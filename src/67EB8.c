@@ -3108,9 +3108,8 @@ void func_8007D7CC(UnkStruct_8009C030 *entry, s32 x, s32 y, s32 current, s32 row
     }
     if (D_8009F468->unk5 != 2) {
         x = 193;
-        do { /* fake: the loop's depth, for y's register */
-            y += 2;
-        } while (0);
+        y++;
+        y++;
     }
     func_80082AB0(D_8009C0A8[row].unkE, x + 1, y - 2, -1, -1, 20, 0x80, 1, 8);
     func_800788F0(NULL, x, y + func_80048E88()->unk6, 16, entry->unk4, 1, 8, 2);
