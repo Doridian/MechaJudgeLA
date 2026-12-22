@@ -81,6 +81,10 @@ EXE_OUT   = $(BUILD_DIR)/$(EXE)
 TRACK     = $(BUILD_DIR)/$(BASENAME).$(VERSION).bin
 CUE       = $(BUILD_DIR)/$(BASENAME).$(VERSION).cue
 
+# CHECK=0 leaves out the sha1s (the executable's and the disc's), for a game
+# with changed files (assets/game/) or texts (src/).
+CHECK ?= 1
+
 # splat writes the linker script; every object it names is built below.
 LD_OBJS  := $(shell grep -o 'build/[^ ()]*\.o' $(LD_SCRIPT) 2>/dev/null)
 O_FILES  := $(LD_OBJS)
@@ -92,7 +96,7 @@ CDSECTOR_LIB = build/tools/libcdsector.so
 ASSET_LIBS = build/tools/libvag.so build/tools/libmdec.so
 
 .PHONY: all setup toolchain check disc-check extract exe disc clean distclean selftest layout-check \
-	find-abs shift-check shift-build move-check stamp symbols progress nonmatching-check \
+	find-abs shift-check shift-build move-check demo-check stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
 	units-check offline-decomp-status assets assets-check movies-check views port port-test assets-kept always
 
@@ -228,7 +232,7 @@ UNDEF_SYMS = $(OBJ_DIR)/undefined_syms.$(VERSION).txt
 
 $(UNDEF_SYMS): $(C_OBJS) undefined_syms_auto.$(VERSION).txt data_split.txt $(TOOLS_DIR)/data_split.py
 	@mkdir -p $(dir $@)
-	$(PYTHON) $(TOOLS_DIR)/data_split.py $(VERSION) --prelink $@ $(C_OBJS)
+	$(PYTHON) $(TOOLS_DIR)/data_split.py $(VERSION) --prelink $(if $(filter 0,$(CHECK)),--resized) $@ $(C_OBJS)
 
 $(ELF): $(O_FILES) $(LINK_LD) $(UNDEF_SYMS) undefined_funcs_auto.$(VERSION).txt
 	@mkdir -p $(dir $@)
@@ -237,7 +241,7 @@ $(ELF): $(O_FILES) $(LINK_LD) $(UNDEF_SYMS) undefined_funcs_auto.$(VERSION).txt
 
 $(EXE_OUT): $(ELF) $(TOOLS_DIR)/psxexe.py $(CONFIG)
 	$(PYTHON) $(TOOLS_DIR)/psxexe.py $(VERSION) $< $@ $(EXE_FLAGS)
-ifeq ($(SHIFT),0)
+ifeq ($(SHIFT)$(filter 0,$(CHECK)),0)
 	@echo "$$(grep '^sha1:' $(CONFIG) | cut -d' ' -f2)  $@" | sha1sum -c --quiet && echo "$@: OK"
 endif
 
@@ -247,8 +251,7 @@ endif
 disc: $(CUE)
 
 # With make assets, the files made from assets/game/ are what goes on the
-# disc.  CHECK=0 leaves out the disc's sha1, for a disc with changed files.
-CHECK ?= 1
+# disc.
 GAME_FILES = build/$(VERSION)-assets
 GAME_STAMP = $(if $(wildcard assets/game),$(GAME_FILES)/.stamp)
 
@@ -311,6 +314,11 @@ shift-build:
 # (tools/move_check.py, docs/LAYOUT.md "Files that move").
 move-check: $(PSX_RUN) assets/disc/layout.yaml
 	$(PYTHON) $(TOOLS_DIR)/move_check.py $(VERSION)
+
+# The game's demo recordings played on the emulator's pads: the same games as
+# in the attract loop (tools/demo_play.py, docs/ASSETS.md "Demos").
+demo-check: disc $(PSX_RUN)
+	$(PYTHON) $(TOOLS_DIR)/demo_play.py $(VERSION)
 
 $(PSX_CORE): $(TOOLS_DIR)/get_psx_core.sh $(TOOLS_DIR)/pcsx_gpulog.patch $(TOOLS_DIR)/pcsx_spulog.patch
 	$(TOOLS_DIR)/get_psx_core.sh

@@ -110,30 +110,29 @@
  * the pads follow the game's own frames, not the vertical blanks: it plays
  * the game's demo recordings on the pads (tools/demo_play.py writes the
  * file).  Its lines (addresses in hex, # comments):
- *   frame START READ DONE   the function a game's frame starts with, the one
- *                           it calls to read the pads, and one it calls when
- *                           the frame's length is known
+ *   frame START DONE        the function a game's frame starts with, and one
+ *                           it calls when it has read the pads and the
+ *                           frame's length is known
  *   words CLOCK LAST SMOOTH DEMO STATE
  *                           the game's clock, the clock at the last frame's
  *                           start, the four bytes it evens the lengths out
  *                           with, whether a demo is on, the game's state
+ *   pads ADDR ADDR          where it has what each controller sent
  *   record ADDR [OFFSET...] a word to log: at ADDR, or at the last OFFSET
  *                           from what the pointers before it lead to
  *   dump N[,N...]           the game's frames of each match whose main RAM
  *                           is written to OUTDIR (<match>.<N>.ram)
  *   match watch|play|own|pads
- *                         a match: the next demo the game starts, then a
+ *                           a match: the next demo the game starts, then a
  *                           line for each of its frames:
  *   TIME BUTTON...          how long the frame took, the buttons held in it
  * `watch` changes nothing.  `play` tells the game that no demo is on from
  * the start of each frame until its length is known, holds the frame's
  * buttons and has the clock say TIME; the game's frame starts once the pads
- * have had the frames it takes them to bring the buttons
- * (PLAY_BLANKS).  `own` goes on
- * telling the game that no demo is on for the rest of the frame.  `pads` is
- * `play` without the clock.  After the last frame the demo is over, as when
- * its own player does.  The log has a line at each DONE: the match, its
- * frame (from 1), the emulator's frame, the words.
+ * have brought them.  `own` goes on telling the game that no demo is on for
+ * the rest of the frame.  `pads` is `play` without the clock.  After the last
+ * frame the demo is over, as when its own player does.  The log has a line at
+ * each DONE: the match, its frame (from 1), the emulator's frame, the words.
  */
 #include <dlfcn.h>
 #include <errno.h>
@@ -148,8 +147,6 @@
 #include "libretro.h"
 
 #define SPU_RAM_ID 0x5350 /* tools/get_psx_core.sh's addition */
-#define PLAY_BLANKS 2     /* frames until the game has a button of controller 1 */
-#define PLAY_BLANKS2 4    /* and of controller 2 */
 #define TAP_FRAMES 4      /* how long a tap of a button lasts */
 
 static const char *options[][2] = {
@@ -639,7 +636,7 @@ static struct { uint32_t at[MAX_CHAIN]; int n; } play_records[32];
 static int nplay_records;
 static unsigned play_dumps[64];
 static int nplay_dumps;
-static uint32_t play_start, play_read, play_done; /* functions */
+static uint32_t play_start, play_done; /* functions */
 static uint32_t at_clock, at_last, at_smooth, at_demo, at_state;
 static FILE *play_log;
 static uint8_t *play_ram;
@@ -647,7 +644,17 @@ static const char *play_dir;
 static size_t play_match;     /* the match on, or the next */
 static size_t play_frame;     /* its frame on, from 1; 0: it hasn't started */
 static uint32_t play_demo;    /* what the game had in DEMO */
-static unsigned play_ready;   /* the emulator's frame by which the game has the buttons */
+/* a pad's own bits (0: held), as it sends them */
+static const uint16_t pad_bits[NBUTTONS] = {
+    [RETRO_DEVICE_ID_JOYPAD_SELECT] = 1 << 0, [RETRO_DEVICE_ID_JOYPAD_START] = 1 << 3,
+    [RETRO_DEVICE_ID_JOYPAD_UP] = 1 << 4,     [RETRO_DEVICE_ID_JOYPAD_RIGHT] = 1 << 5,
+    [RETRO_DEVICE_ID_JOYPAD_DOWN] = 1 << 6,   [RETRO_DEVICE_ID_JOYPAD_LEFT] = 1 << 7,
+    [RETRO_DEVICE_ID_JOYPAD_L2] = 1 << 8,     [RETRO_DEVICE_ID_JOYPAD_R2] = 1 << 9,
+    [RETRO_DEVICE_ID_JOYPAD_L] = 1 << 10,     [RETRO_DEVICE_ID_JOYPAD_R] = 1 << 11,
+    [RETRO_DEVICE_ID_JOYPAD_X] = 1 << 12,     [RETRO_DEVICE_ID_JOYPAD_A] = 1 << 13,
+    [RETRO_DEVICE_ID_JOYPAD_B] = 1 << 14,     [RETRO_DEVICE_ID_JOYPAD_Y] = 1 << 15,
+};
+static uint32_t at_pads[2]; /* where the game has what the pads sent */
 static int play_waits; /* for the clock: 1; for the pads: 2 */
 static int play_logs;
 
@@ -671,7 +678,8 @@ static void read_play(const char *path) {
         if (hash)
             *hash = 0;
         char mode[16];
-        if (sscanf(line, "frame %x %x %x", &play_start, &play_read, &play_done) == 3 ||
+        if (sscanf(line, "frame %x %x", &play_start, &play_done) == 2 ||
+            sscanf(line, "pads %x %x", &at_pads[0], &at_pads[1]) == 2 ||
             sscanf(line, "words %x %x %x %x %x", &at_clock, &at_last, &at_smooth, &at_demo, &at_state) == 5)
             continue;
         if (sscanf(line, "match %15s", mode) == 1) {
@@ -716,14 +724,23 @@ static void read_play(const char *path) {
         }
     }
     fclose(f);
-    if (!play_start || !play_read || !play_done || !at_state)
-        die("%s: no `frame` or `words` line", path);
+    if (!play_start || !play_done || !at_state || !at_pads[1])
+        die("%s: no `frame`, `words` or `pads` line", path);
 }
 
-static void play_hold(unsigned b) {
-    if (b != play_buttons)
-        play_ready = trace_frame + ((b ^ play_buttons) >> 16 ? PLAY_BLANKS2 : PLAY_BLANKS);
-    play_buttons = b;
+/* the match's buttons have reached the game */
+static int play_ready(void) {
+    for (int pad = 0; pad < 1 + pad2_used; pad++) {
+        uint16_t bits = 0;
+        for (int i = 0; i < NBUTTONS; i++)
+            if (play_buttons >> (i + pad * 16) & 1)
+                bits |= pad_bits[i];
+        /* a byte 0 (it has answered), its kind, its buttons */
+        uint32_t w = ram_word(at_pads[pad]);
+        if ((w & 0xFF) || (uint16_t)~(w >> 16) != bits)
+            return 0;
+    }
+    return 1;
 }
 
 static void play_hook(unsigned int pc, unsigned int cycle, const unsigned int *gpr) {
@@ -735,7 +752,7 @@ static void play_hook(unsigned int pc, unsigned int cycle, const unsigned int *g
         uint32_t last = ram_word(at_last);
         if ((int32_t)(ram_word(at_clock) - last) > 0)
             play_waits = 2;
-        if (play_waits == 2 && trace_frame >= play_ready) {
+        if (play_waits == 2 && play_ready()) {
             const struct match *m = &matches[play_match];
             unsigned time = play_frame <= m->n ? play_frames[m->first + play_frame - 1].time : 5;
             set_ram_word(at_smooth, time * 0x00010101u); /* the last three frames' lengths, and what was left */
@@ -752,7 +769,7 @@ static void play_hook(unsigned int pc, unsigned int cycle, const unsigned int *g
             if ((int32_t)play_demo <= 0)
                 return;
             play_holds = m->mode != WATCH;
-            play_hold(m->n ? play_frames[m->first].buttons : 0);
+            play_buttons = m->n ? play_frames[m->first].buttons : 0;
         }
         if (play_holds)
             set_ram_word(at_demo, 0);
@@ -762,12 +779,12 @@ static void play_hook(unsigned int pc, unsigned int cycle, const unsigned int *g
             set_ram_word(at_state, 5);
         }
         play_waits = m->mode == PLAY || m->mode == OWN;
-    } else if (pc == play_read && play_logs) { /* the next frame's */
-        const struct match *m = &matches[play_match];
-        play_hold(play_frame < m->n ? play_frames[m->first + play_frame].buttons : 0);
     } else if (pc == play_done && play_logs) {
         const struct match *m = &matches[play_match];
         play_logs = 0;
+        /* the next frame's: not before, since a vertical blank can come while
+           the game reads the pads */
+        play_buttons = play_frame < m->n ? play_frames[m->first + play_frame].buttons : 0;
         fprintf(play_log, "%zu %zu %u", play_match + 1, play_frame, trace_frame);
         for (int i = 0; i < nplay_records; i++) {
             uint32_t a = play_records[i].at[0], w = ram_word(a);
@@ -1020,7 +1037,6 @@ int main(int argc, char **argv) {
         play_ram = p_retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
         play_dir = outdir;
         uint32_t lo = play_start, hi = play_start + 0x100;
-        lo = play_read < lo ? play_read : lo, hi = play_read >= hi ? play_read + 4 : hi;
         lo = play_done < lo ? play_done : lo, hi = play_done >= hi ? play_done + 4 : hi;
         p_set_pc_hook(play_hook, lo, hi - lo);
     }

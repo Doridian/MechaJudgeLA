@@ -4,9 +4,9 @@
     data_split.py <v>                  check every built C object
     data_split.py <v> --add OBJECT     print OBJECT's data_split.txt lines
                                        from its build (add them by hand)
-    data_split.py <v> --prelink OUT O..   (make) check, then write OUT:
-                                       undefined_syms_auto.<v>.txt less what
-                                       the C objects O.. define
+    data_split.py <v> --prelink [--resized] OUT O..   (make) check, then
+                                       write OUT: undefined_syms_auto.<v>.txt
+                                       less what the C objects O.. define
 
 data_split.txt says where each C object's `.rodata`, `.data`, `.sdata`,
 `.sbss` and `.bss` go and how big they are; tools/layout.py cuts them out of
@@ -16,6 +16,10 @@ in the sections placed for it: anything else would land wherever splat's
 linker script puts the object's leftovers (or nowhere), so the check fails
 on it, with the size to add.  Commons (`int x;`, --use-comm-section) are
 not the object's: whatever defines them places them.
+
+With --resized (make CHECK=0, a changed game: a text made longer) a section
+may have another size than data_split.txt's, unless asm/ refers into it:
+where to can't be told then.
 
 --add prints a line per section the object has, with its size, its us
 address (objects.us.txt's piece for the object if it has one there, else
@@ -105,9 +109,15 @@ def check(v, objs=None):
     return bad
 
 
-def prelink(v, out, paths):
+def prelink(v, out, paths, resized=False):
     objs = [os.path.relpath(p, os.path.join(ROOT, "build", v, "src"))[:-4] for p in paths]
     bad = check(v, objs)
+    other_size = []
+    if resized:
+        for obj, sec, addr, size in layout.data_split(v):
+            if obj in objs and sections(obj_path(v, obj))[0].get(sec) not in (None, size):
+                other_size.append((addr, addr + size))
+                bad = [b for b in bad if not b.startswith(f"{obj}: data_split.txt has {sec} ")]
     if bad:
         sys.exit("data_split.txt:\n  " + "\n  ".join(bad))
     defined = set()
@@ -140,6 +150,8 @@ def prelink(v, out, paths):
             # a reference from asm/ into the middle of C data: relative to the
             # C's symbol below it, so it moves with it
             val = int(m.group(2), 16)
+            if any(b <= val < e for b, e in other_size):
+                sys.exit(f"{m.group(1)}: asm/ refers into C data that has another size now")
             below = [(a, n) for a, n in c_syms if a <= val]
             if not below:
                 sys.exit(f"{m.group(1)}: in C data, but no C symbol at or below 0x{val:08X}")
@@ -199,7 +211,8 @@ def main():
         sys.exit(__doc__)
     v = args[0]
     if len(args) > 1 and args[1] == "--prelink":
-        prelink(v, args[2], args[3:])
+        resized = args[2] == "--resized"
+        prelink(v, args[2 + resized], args[3 + resized:], resized)
     elif len(args) > 1 and args[1] == "--add":
         add(v, args[2])
     else:
