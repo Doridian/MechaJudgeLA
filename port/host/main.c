@@ -23,6 +23,7 @@ int host_no_sound;
 int host_no_pace;
 int host_no_dialogs;
 uint32_t port_vblanks;
+int port_more_memory;
 
 static long max_frames;         /* --frames */
 static int hash_frames;         /* --hash: each frame's picture hash on stdout */
@@ -31,6 +32,8 @@ static long shot_every = 60;    /* --shot-every */
 static const char *gpulog_path; /* --gpulog: what the GPU is fed */
 static const char *disc;        /* the disc's image given */
 static const char *wav_path;    /* --wav */
+static int more_memory_asked;   /* --more-memory on the command line itself */
+static int test_run;            /* a test or a recording: exact unless that asks */
 static int check_disc = -1;     /* --check-disc, --any-disc; -1: with a window */
 
 /* the game's main (670C4) */
@@ -122,6 +125,13 @@ static void usage(int code) {
     fputs("MechaJudgeLA, a port of Future Cop: L.A.P.D.\n"
           "usage: mechajudgela [options] [DISC]\n"
           "DISC: the zip, .cue or .bin; without one, the disc played last, or it asks\n"
+          "  --enhanced           every enhancement: --scale 0 --msaa 4 --perspective\n"
+          "                       --no-wobble --bilinear --no-dither --more-memory\n"
+          "  --original           none of them (the default); options after either change it\n"
+          "Game:\n"
+          "  --more-memory        without the PlayStation's memory limits: nothing left out for\n"
+          "                       want of memory, so the game may go otherwise than the original\n"
+          "                       (--no-more-memory: with them)\n"
           "Picture:\n"
           "  --fullscreen         (F11 or Alt+Enter changes it)\n"
           "  --renderer soft|gl   the software renderer (the default) or OpenGL 3.3's;\n"
@@ -132,6 +142,7 @@ static void usage(int code) {
           "  --no-wobble          corners not cut to whole pixels (above scale 1)\n"
           "  --bilinear           textures smoothed (above scale 1)\n"
           "  --no-dither          smooth shades in place of the dither pattern\n"
+          "                       (--no-perspective, --wobble, --no-bilinear, --dither: off again)\n"
           "  --no-vsync           pictures shown without waiting for the display\n"
           "Sound: --volume 0-100, --no-sound, --sound-buffer SAMPLES (512; more if it crackles)\n"
           "Controls (docs/PORT.md, \"Controls\"):\n"
@@ -182,6 +193,9 @@ static const struct {
 } flags[] = {
     { "--fullscreen", &host_fullscreen, 1, 0 }, { "--perspective", &host_gl_perspective, 1, 1 },
     { "--no-wobble", &host_gl_no_wobble, 1, 1 }, { "--bilinear", &host_gl_bilinear, 1, 1 },
+    { "--no-perspective", &host_gl_perspective, 0, 0 }, { "--wobble", &host_gl_no_wobble, 0, 0 },
+    { "--no-bilinear", &host_gl_bilinear, 0, 0 }, { "--dither", &host_gl_no_dither, 0, 0 },
+    { "--more-memory", &port_more_memory, 1, 0 }, { "--no-more-memory", &port_more_memory, 0, 0 },
     { "--no-dither", &host_gl_no_dither, 1, 1 }, { "--no-vsync", &host_vsync, 0, 0 },
     { "--no-sound", &host_no_sound, 1, 0 },     { "--digital", &host_input_digital, 1, 0 },
     { "--no-rumble", &host_no_rumble, 1, 0 },   { "--any-disc", &check_disc, 0, 0 },
@@ -190,6 +204,16 @@ static const struct {
     { "--gl-check", &host_gl_check, 1, 1 },     { "--pace-stats", &host_pace_stats, 1, 0 },
     { "-q", &host_quiet, 1, 0 },
 };
+
+/* --enhanced and --original: every enhancement on or off together (the next
+   one's place is here too) */
+static void enhancements(int on) {
+    host_renderer = on ? HOST_GL : HOST_SOFT;
+    host_gl_scale = on ? 0 : 1;
+    host_gl_msaa = on ? 4 : 0;
+    host_gl_perspective = host_gl_no_wobble = host_gl_bilinear = host_gl_no_dither = on;
+    port_more_memory = on;
+}
 
 /* the options of argv; from: the settings' file they are of, NULL: the
    command line */
@@ -208,6 +232,13 @@ static void options(int argc, char **argv, const char *from) {
             if (flags[k].gl) {
                 host_renderer = HOST_GL;
             }
+            if (!from && flags[k].var == &port_more_memory) {
+                more_memory_asked = 1;
+            }
+            continue;
+        }
+        if (strcmp(a, "--enhanced") == 0 || strcmp(a, "--original") == 0) {
+            enhancements(a[2] == 'e');
             continue;
         }
         if (host_cards_option(argc, argv, &i)) {
@@ -256,12 +287,16 @@ static void options(int argc, char **argv, const char *from) {
             shot_every = number(a, v, 1, 0x7FFFFFFF);
         } else if (strcmp(a, "--input") == 0) {
             host_input_script(v);
+            test_run = 1;
         } else if (strcmp(a, "--record-input") == 0) {
             host_input_record(v);
+            test_run = 1;
         } else if (strcmp(a, "--wav") == 0) {
             wav_path = v;
+            test_run = 1;
         } else if (strcmp(a, "--gpulog") == 0) {
             gpulog_path = v;
+            test_run = 1;
         } else {
             k = 0;
         }
@@ -311,6 +346,10 @@ int main(int argc, char **argv) {
         options(n, args, settings ? settings : "the settings (settings.txt)");
     }
     options(argc - 1, argv + 1, NULL);
+    /* (tests and recordings are exact, whatever the settings or --enhanced) */
+    if ((test_run || hash_frames || host_headless) && !more_memory_asked) {
+        port_more_memory = 0;
+    }
 #ifdef PORT_COMPILE_ONLY
     port_fatal("this program was built without the game's data, only to see that it builds (PORT_COMPILE_ONLY)\n");
 #endif
@@ -323,6 +362,7 @@ int main(int argc, char **argv) {
     if (gpulog_path && !libgpu_port_log_open(gpulog_path)) {
         port_fatal("can't write %s\n", gpulog_path);
     }
+    port_log("memory: %s\n", port_more_memory ? "without the PlayStation's limits" : "the PlayStation's limits");
     i = func_80076A2C();
     port_log("the game's main returned %d (frame %u)\n", i, port_vblanks);
     return 0;

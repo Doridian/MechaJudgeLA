@@ -15,6 +15,8 @@ Needs Xvfb and xdotool (in the PATH, or $XVFB and $XDOTOOL).  Checks:
             with either renderer and every picture option
   keys      keys pressed (xdotool) reach the pad; the run recorded with
             --record-input, played again headless, gives the same hashes
+  memory    --more-memory, --enhanced and the settings: who has the last word,
+            and that tests and recordings are exact
   disc      the disc remembered; a zip, damaged and wrong files refused,
             each with its reason
 """
@@ -42,16 +44,23 @@ class Display:
     """an Xvfb of its own, and the environment of what runs on it"""
 
     def __init__(self, xvfb, work):
-        # a number of its own, with X's lock file: with -displayfd alone Xvfb
-        # takes no lock, and two started together can pick the same number
+        # (a number of its own, with X's lock file, which -displayfd alone
+        # doesn't take)
         for n in random.sample(range(100, 1000), 10):
             r, w = os.pipe()
             self.p = subprocess.Popen([xvfb, ':%d' % n, '-displayfd', str(w), '-screen', '0', '1280x800x24',
                                        '-nolisten', 'tcp'], pass_fds=[w], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             os.close(w)
-            up = os.read(r, 16)
+            # up to the newline, written apart: Xvfb dies if the pipe is
+            # closed before it
+            up = b''
+            while not up.endswith(b'\n'):
+                c = os.read(r, 16)
+                if not c:
+                    break
+                up += c
             os.close(r)
-            if up and self.p.poll() is None:
+            if up.endswith(b'\n') and self.p.poll() is None:
                 break
             self.p.terminate()
             self.p.wait()
@@ -86,7 +95,7 @@ def main():
     ap.add_argument('--work', default=os.path.join(ROOT, 'build', 'window-check'))
     ap.add_argument('--frames', type=int, default=600)
     ap.add_argument('--rate', type=float, default=59.94, help='the game\'s frames a second')
-    ap.add_argument('--only', nargs='*', default=['pace', 'same', 'keys', 'disc'])
+    ap.add_argument('--only', nargs='*', default=['pace', 'same', 'keys', 'memory', 'disc'])
     a = ap.parse_args()
     xvfb = os.environ.get('XVFB') or shutil.which('Xvfb')
     xdotool = os.environ.get('XDOTOOL') or shutil.which('xdotool')
@@ -133,7 +142,7 @@ def main():
             want = run(d, '--headless', *base).stdout
             check('same', want.count('\n') == a.frames, 'headless, %d frames' % want.count('\n'))
             for o in (['--renderer', 'soft'], ['--renderer', 'gl'], ['--fullscreen', '--scale', '0'],
-                      ['--scale', '3', '--msaa', '4', '--perspective', '--no-wobble', '--bilinear', '--no-dither']):
+                      ['--scale', '3', '--msaa', '4', '--perspective', '--no-wobble', '--bilinear', '--no-dither'], ['--enhanced']):
                 r = run(d, '--fast', *base, *o)
                 check('same', r.stdout == want, 'window, ' + ' '.join(o))
 
@@ -165,6 +174,26 @@ def main():
             check('keys', pressed == want, 'pressed %s' % ' '.join('+'.join(q) for q in pressed))
             again = run(d, '--headless', '--hash', '--input', rec, '--frames', '900').stdout
             check('keys', again == open(shots).read() and len(again) > 0, 'played again headless: the same frames')
+
+    if 'memory' in a.only:
+        conf = os.path.join(work, 'settings.txt')
+        lifted, hashed = 'memory: without', ['--hash']
+        with Display(xvfb, work) as d:
+            for lines, opts, want in (
+                    ('', [], 0), ('', ['--more-memory'], 1), ('', ['--enhanced'], 1),
+                    ('', ['--enhanced', '--no-more-memory'], 0), ('more-memory', [], 1), ('enhanced', [], 1),
+                    ('enhanced\nno-more-memory', [], 0), ('enhanced', ['--original'], 0),
+                    ('more-memory', ['--no-more-memory'], 0),
+                    ('enhanced', hashed, 0), ('more-memory', ['--input', script], 0),
+                    ('more-memory', ['--record-input', os.path.join(work, 'r.txt')], 0),
+                    ('enhanced', ['--headless'], 0), ('', ['--enhanced', *hashed], 0),
+                    ('', ['--more-memory', *hashed], 1), ('', ['--headless', '--more-memory'], 1)):
+                open(conf, 'w').write(lines + '\n')
+                r = subprocess.run([exe, '--no-dialogs', '--any-disc', '--fast', '--settings', conf, '--frames', '3', *opts, disc],
+                                   env=d.env, capture_output=True, text=True, timeout=60)
+                check('memory', r.returncode == 0 and 'memory: ' in r.stderr and (lifted in r.stderr) == bool(want),
+                      '%s; settings: %s: %s' % (' '.join(opts) or 'no option', lines.replace('\n', ', ') or 'none',
+                                                'lifted' if want else 'exact') + ('' if r.returncode == 0 else r.stderr))
 
     if 'disc' in a.only:
         with Display(xvfb, work) as d:

@@ -102,8 +102,8 @@ point; upstream's `tools/extract_mode2.py` is replaced. docs/LAYOUT.md,
       of a code pointer (docs/LAYOUT.md, "What depends on code
       addresses"), 5277 frames into us's run.
 - [x] The game's own demo recordings as a test bed (no TAS exists): the
-      attract loop, two Crime War missions and two two-player Precinct
-      Assault matches, passes in full in us (docs/LAYOUT.md, "Test
+      attract loop, a Crime War mission and a Precinct Assault match with
+      one player and with two, passes in full in us (docs/LAYOUT.md, "Test
       beds").
 - [ ] A Precinct Assault script with two pads played by hand, and runs
       past the stale code-pointer reads in eu and de (once those objects
@@ -172,17 +172,19 @@ Future-Cop-MIT readers (docs/RESEARCH.md) are prior art for the formats.
 
 - [x] **The disc's directories generated**, so files can grow and move;
       `make move-check` shows that the game finds them.
-- [ ] **Missions** (`.MIS`, chunked IFF: `CTRL`, `SHOC`, `SWVR`, `VAGM`,
+- [x] **Missions** (`.MIS`, chunked IFF: `CTRL`, `SHOC`, `SWVR`, `VAGM`,
       `VAGB`, ...) and their loading screens (`.LSC`): typed records with a
       byte-exact rebuild; what isn't understood stays hex. Models, maps and
-      textures in a viewable form. (All done but the tiles, which wait
-      for their struct in include/.)
+      textures in a viewable form (`make views`).
 - [x] **Movies** (`.WVE`, `EA_LOGO.FSV`): decoded for checking, kept as
       they are on the disc. eu's French copies, de's German ones.
 - [x] **Sound**: VAG banks as ADPCM samples (WAV), eu's `XLATBANK`.
-- [ ] Demo recordings (`.DEM`) readable (done), and usable as pad scripts.
-- [ ] Data referenced from the executable typed in C (phase 4) and, where
-      it is content (text, menus), extractable per language.
+- [x] Demo recordings (`.DEM`) readable, and played on the emulator's pads
+      with the attract loop's results (`make demo-check`).
+- [x] The executable's texts, per language: they stay typed C and can be
+      changed (docs/ASSETS.md, "The executable's texts").
+- [ ] The rest of the executable's data typed in C (phase 4): a few small
+      tables of 4214's and single variables are still in asm/.
 
 ## Phase 6: the PC port, MechaJudgeLA
 
@@ -205,6 +207,14 @@ how it is built, the rules for `src/`, and how far it runs:
 - [ ] Enhancements, each optional: widescreen (the HUD to the edges),
       higher resolution, higher frame rates by interpolation, the
       PlayStation's artefacts (wobble, affine textures, dithering) off.
+- [ ] **The PlayStation's memory limits lifted**, as one of the
+      enhancements: the game's heap, its pools and its drawing buffers as
+      large as the PC allows, so that nothing is left out or cut short for
+      want of memory. This changes the game itself (a full heap decides
+      what a crowded match can make), so it is the one enhancement that
+      needn't match the original. Exact mode keeps the PlayStation's
+      limits, and is what port-check and the demo recordings always use;
+      in an online match both machines use the host's setting.
 
 ## Phase 7: WebAssembly and packages
 

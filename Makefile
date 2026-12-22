@@ -81,6 +81,10 @@ EXE_OUT   = $(BUILD_DIR)/$(EXE)
 TRACK     = $(BUILD_DIR)/$(BASENAME).$(VERSION).bin
 CUE       = $(BUILD_DIR)/$(BASENAME).$(VERSION).cue
 
+# CHECK=0 leaves out the sha1s (the executable's and the disc's), for a game
+# with changed files (assets/game/) or texts (src/).
+CHECK ?= 1
+
 # splat writes the linker script; every object it names is built below.
 LD_OBJS  := $(shell grep -o 'build/[^ ()]*\.o' $(LD_SCRIPT) 2>/dev/null)
 O_FILES  := $(LD_OBJS)
@@ -92,9 +96,9 @@ CDSECTOR_LIB = build/tools/libcdsector.so
 ASSET_LIBS = build/tools/libvag.so build/tools/libmdec.so
 
 .PHONY: all setup toolchain check disc-check extract exe disc clean distclean selftest layout-check \
-	find-abs shift-check shift-build move-check stamp symbols progress nonmatching-check \
+	find-abs shift-check shift-build move-check demo-check stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
-	units-check offline-decomp-status assets assets-check movies-check views port port-test port-window-check FORCE
+	units-check offline-decomp-status assets assets-check movies-check views port port-test port-window-check assets-kept always
 
 all: disc
 
@@ -119,7 +123,12 @@ disc-check: .disc.$(VERSION).ok
 	cd disc/$* && sha1sum -c --quiet ../../$<
 	@touch $@
 
-stamp:
+# clean, extract and assets delete assets/game/: not if something in it was
+# changed since it was extracted (tools/edited.py), but with FORCE=1
+assets-kept:
+	$(if $(wildcard assets/game),@$(or $(wildcard $(PYTHON)),python3) $(TOOLS_DIR)/edited.py check)
+
+stamp: assets-kept
 	@echo $(VERSION) > .version
 
 # The data track becomes assets/disc/ (checked to rebuild), its config is
@@ -227,18 +236,24 @@ $(BUILD_DIR)/$(BASENAME).$(VERSION).ld: $(LD_SCRIPT) $(TOOLS_DIR)/ld_shift.py
 # over the C's definition, and stay where it is in a shifted build).
 UNDEF_SYMS = $(OBJ_DIR)/undefined_syms.$(VERSION).txt
 
-$(UNDEF_SYMS): $(C_OBJS) undefined_syms_auto.$(VERSION).txt data_split.txt $(TOOLS_DIR)/data_split.py
+# What the last build's CHECK was: after one with CHECK=0 the next checks again.
+CHECK_STAMP = $(BUILD_DIR)/.check
+$(CHECK_STAMP): always
 	@mkdir -p $(dir $@)
-	$(PYTHON) $(TOOLS_DIR)/data_split.py $(VERSION) --prelink $@ $(C_OBJS)
+	@echo '$(CHECK)' | cmp -s - $@ || echo '$(CHECK)' > $@
+
+$(UNDEF_SYMS): $(C_OBJS) undefined_syms_auto.$(VERSION).txt data_split.txt $(TOOLS_DIR)/data_split.py $(CHECK_STAMP)
+	@mkdir -p $(dir $@)
+	$(PYTHON) $(TOOLS_DIR)/data_split.py $(VERSION) --prelink $(if $(filter 0,$(CHECK)),--resized) $@ $(C_OBJS)
 
 $(ELF): $(O_FILES) $(LINK_LD) $(UNDEF_SYMS) undefined_funcs_auto.$(VERSION).txt
 	@mkdir -p $(dir $@)
 	$(LD) -EL -T $(UNDEF_SYMS) -T undefined_funcs_auto.$(VERSION).txt \
 		-T $(LINK_LD) -Map $(BUILD_DIR)/$(BASENAME).$(VERSION).map --no-check-sections --emit-relocs -o $@
 
-$(EXE_OUT): $(ELF) $(TOOLS_DIR)/psxexe.py $(CONFIG)
+$(EXE_OUT): $(ELF) $(TOOLS_DIR)/psxexe.py $(CONFIG) $(CHECK_STAMP)
 	$(PYTHON) $(TOOLS_DIR)/psxexe.py $(VERSION) $< $@ $(EXE_FLAGS)
-ifeq ($(SHIFT),0)
+ifeq ($(SHIFT)$(filter 0,$(CHECK)),0)
 	@echo "$$(grep '^sha1:' $(CONFIG) | cut -d' ' -f2)  $@" | sha1sum -c --quiet && echo "$@: OK"
 endif
 
@@ -248,27 +263,26 @@ endif
 disc: $(CUE)
 
 # With make assets, the files made from assets/game/ are what goes on the
-# disc.  CHECK=0 leaves out the disc's sha1, for a disc with changed files.
-CHECK ?= 1
+# disc.
 GAME_FILES = build/$(VERSION)-assets
 GAME_STAMP = $(if $(wildcard assets/game),$(GAME_FILES)/.stamp)
 
 $(TRACK): $(EXE_OUT) $(TOOLS_DIR)/disc.py $(TOOLS_DIR)/cdsector.py assets/disc/layout.yaml $(GAME_STAMP)
 	$(PYTHON) $(TOOLS_DIR)/disc.py build $(VERSION) $@ $(EXE)=$(EXE_OUT) $(if $(GAME_STAMP),--files $(GAME_FILES))
 
-$(CUE): $(TRACK) $(BASENAME).$(VERSION).sha1
+$(CUE): $(TRACK) $(BASENAME).$(VERSION).sha1 $(CHECK_STAMP)
 	$(PYTHON) $(TOOLS_DIR)/disc.py image $(VERSION) $(BUILD_DIR) $(if $(filter-out 0,$(SHIFT))$(filter 0,$(CHECK)),--no-check)
 
-$(GAME_FILES)/.stamp: $(ASSET_LIBS) FORCE
+$(GAME_FILES)/.stamp: $(ASSET_LIBS) always
 	$(PYTHON) $(TOOLS_DIR)/assets.py build $(VERSION) $(GAME_FILES)
 
-FORCE:
+always:
 
 # The disc's files as ones to read and change (docs/ASSETS.md): the missions'
 # models, actors, sounds and pictures, the loading screens and the demos in
-# assets/game/, from which make then builds the disc.  make clean and make
-# assets delete what was changed there.
-assets: assets/disc/layout.yaml $(ASSET_LIBS)
+# assets/game/, from which make then builds the disc.  What was
+# changed there is deleted only with FORCE=1 (assets-kept).
+assets: assets-kept assets/disc/layout.yaml $(ASSET_LIBS)
 	$(PYTHON) $(TOOLS_DIR)/assets.py extract $(VERSION)
 
 # models and ground as .obj, the menus' pictures (tools/views.py): one way
@@ -312,6 +326,11 @@ shift-build:
 # (tools/move_check.py, docs/LAYOUT.md "Files that move").
 move-check: $(PSX_RUN) assets/disc/layout.yaml
 	$(PYTHON) $(TOOLS_DIR)/move_check.py $(VERSION)
+
+# The game's demo recordings played on the emulator's pads: the same games as
+# in the attract loop (tools/demo_play.py, docs/ASSETS.md "Demos").
+demo-check: disc $(PSX_RUN)
+	$(PYTHON) $(TOOLS_DIR)/demo_play.py $(VERSION)
 
 $(PSX_CORE): $(TOOLS_DIR)/get_psx_core.sh $(TOOLS_DIR)/pcsx_gpulog.patch $(TOOLS_DIR)/pcsx_spulog.patch
 	$(TOOLS_DIR)/get_psx_core.sh
@@ -360,7 +379,7 @@ offline-decomp-status:
 	$(PYTHON) $(TOOLS_DIR)/offline_decomp.py status
 
 # keeps build/tools/ (the emulator, the sector helper), which no version owns
-clean:
+clean: assets-kept
 	rm -rf asm assets .version $(BASENAME).*.ld undefined_*_auto.*.txt
 	find build -mindepth 1 -maxdepth 1 ! -name tools -exec rm -rf {} + 2>/dev/null || true
 	rm -f include/macro.inc include/labels.inc include/gte_macros.inc include/include_asm.h

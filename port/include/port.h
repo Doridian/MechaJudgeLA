@@ -34,6 +34,14 @@ void port_missing(const char *name) __attribute__((noreturn));
 /* the run can't go on: says why and exits */
 void port_fatal(const char *fmt, ...) __attribute__((format(printf, 1, 2), noreturn));
 
+/* ---- the PlayStation's memory limits (port/host/main.c: --more-memory) ----
+   0: exact, the game's heap, pools and buffers are the PlayStation's, and
+   so is what a full one leaves out (every test and recording); 1: they may
+   be larger.  The one option that changes the simulation, which stays a
+   function of the disc, the inputs, the cards and this.  Set before the
+   game's main is called, and never changed after. */
+extern int port_more_memory;
+
 /* ---- the disc (port/host/disc.c: a bin/cue image, its data track's ISO 9660) ---- */
 /* the version the disc is ("us", "eu", "de"), from its executable's name */
 const char *port_disc_version(void);

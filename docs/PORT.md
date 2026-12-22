@@ -49,7 +49,25 @@ reads no settings and touches none of the user's files; a run in a window
 does, so a script that opens one gives it a `HOME` of its own
 (`port/tools/window_check.py`).
 
-No option changes the game: the hashes are the same with any of them.
+No option but `--more-memory` changes the game: the hashes are the same
+with any of the others.
+
+### The enhancements
+
+All are off by default, the game as it was. `--enhanced` (or `enhanced` in
+the settings) turns them all on: `--scale 0 --msaa 4 --perspective
+--no-wobble --bilinear --no-dither --more-memory`; `--original` turns them
+all off. An option after either changes that one alone (`--enhanced
+--no-bilinear`), and the command line comes after the settings.
+
+`--more-memory` lifts the PlayStation's memory limits
+(`port_more_memory`, port.h, set once before the game starts). A full heap
+decides what the game makes, so this is the one that may differ from the
+original; it must stay deterministic. A test or a recording (`--headless`,
+`--hash`, `--input`, `--record-input`, `--wav`, `--gpulog`) is exact whatever
+the settings or `--enhanced` say; only `--more-memory` itself, on the command
+line, changes that. The log's `memory:` line says which it is. So far this
+is only the setting: the heap and the buffers don't read it yet.
 
 ### The disc
 
