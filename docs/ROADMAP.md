@@ -252,9 +252,11 @@ What is particular to this game:
       simulation stays the same on both machines: only what is shown and
       heard differs, so the digests still agree (`make port-view-check`).
       The split screen remains (`--view split`, the default).
-- [ ] The game's simulation deterministic across hosts given the same
-      pads (the random number generator, timers, the CD's timing kept out
-      of the simulation).
+- [x] The game's simulation deterministic across hosts given the same
+      pads (`make port-determinism-check`; docs/NETPLAY.md).
+- [x] Lockstep between two programs on one machine, over a link with
+      latency, jitter and loss (`make port-net-check`).
+- [ ] The same between two machines: WebRTC, natively and in the page.
 - [ ] Both modes' menus reached by both players as at one PlayStation;
       player 1 hosts.
 

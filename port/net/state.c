@@ -14,6 +14,7 @@
 #include "gte.h"
 #include "host.h"
 #include "game_heap.h"
+#include "game_vars.h"
 #include "port_game.h"
 #include "psyq/libc.h"
 #include "state.h"
@@ -94,12 +95,101 @@ void net_state_log_open(const char *path) {
     }
 }
 
+#if defined(__linux__) && UINTPTR_MAX > 0xFFFFFFFFu
+static FILE *memory_log;
+static void memory_frame(void);
+#endif
+
 void net_state_log(void) {
+#if defined(__linux__) && UINTPTR_MAX > 0xFFFFFFFFu
+    if (memory_log) {
+        memory_frame();
+    }
+#endif
     if (state_log) {
         fprintf(state_log, "%u %016llx\n", port_vblanks, (unsigned long long) net_state(port_vblanks - 1));
         fflush(state_log);
     }
 }
+
+/* ---- --memory-log ----
+
+   What the digest above can't have on every host, since it knows a block of
+   the heap only as bytes: every byte of the game's variables, of the heap,
+   of the actors' pools, of the scratchpad and of VRAM.  A pointer's place in
+   the heap is compared, and only that it is one if it goes elsewhere:
+   where the program and the host's own memory are changes from run to run. */
+#if defined(__linux__) && UINTPTR_MAX > 0xFFFFFFFFu
+extern char __executable_start[], _end[];
+static uintptr_t arena, arena_end, pools, pools_end;
+
+static uint64_t word_of(uint64_t w) {
+    if (w >= arena && w < arena_end) {
+        return (uint64_t) 1 << 56 | (w - arena);
+    }
+    if (w >= pools && w < pools_end) {
+        return (uint64_t) 2 << 56 | (w - pools);
+    }
+    if ((w >= (uintptr_t) __executable_start && w < (uintptr_t) _end) || (w >> 40 >= 0x55 && w >> 40 <= 0x7F)) {
+        return (uint64_t) 3 << 56;
+    }
+    return w;
+}
+
+static uint64_t memory(uint64_t h, const void *data, size_t n) {
+    const uint8_t *b = data;
+    size_t i;
+
+    for (i = 0; i < n; i += 8) {
+        uint64_t w = 0;
+
+        memcpy(&w, b + i, n - i < 8 ? n - i : 8);
+        h = (h ^ word_of(w)) * 0x100000001b3ull;
+        h ^= h >> 29;
+    }
+    return h;
+}
+
+static void memory_frame(void) {
+    const uint64_t start = 0xcbf29ce484222325ull;
+    const PortGameVar *const *t;
+    const PortGameVar *v;
+    uint64_t vars = start;
+    size_t vram_size;
+    const void *vram = host_vram(&vram_size);
+    u32 size;
+
+    arena = (uintptr_t) port_heap_arena();
+    arena_end = arena ? arena + port_heap_used() : 0;
+    pools = (uintptr_t) port_heap_pools(&size);
+    pools_end = pools + size;
+    for (t = port_game_var_tables; *t; t++) {
+        for (v = *t; v->addr; v++) {
+            /* (the host's options, not the game's) */
+            if (strcmp(v->name, "port_unset_path") != 0 && strcmp(v->name, "port_game_log_path") != 0) {
+                vars = memory(vars, v->addr, v->size);
+            }
+        }
+    }
+    fprintf(memory_log, "%u %016llx %016llx %016llx %016llx %016llx\n", port_vblanks, (unsigned long long) vars,
+            (unsigned long long) memory(start, (void *) arena, arena_end - arena),
+            (unsigned long long) memory(start, (void *) pools, size),
+            (unsigned long long) memory(start, SCRATCHPAD, sizeof(port_scratchpad)),
+            (unsigned long long) memory(start, vram, vram_size));
+}
+
+void net_memory_log_open(const char *path) {
+    memory_log = fopen(path, "w");
+    if (!memory_log) {
+        port_fatal("can't write %s\n", path);
+    }
+}
+#else
+void net_memory_log_open(const char *path) {
+    (void) path;
+    port_fatal("--memory-log: 64-bit Linux's only\n");
+}
+#endif
 
 /* ---- --test-nudge ---- */
 

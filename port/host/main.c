@@ -212,6 +212,7 @@ static void usage(int code) {
           "                       as the PlayStation lays them out (host/digest.c)\n"
           "  --digest-at N,...    and at those frames, the variables: FILE.N.ram, FILE.mask\n"
           "  --state-log FILE     each frame's digest as an online match compares it\n"
+          "  --memory-log FILE    all of the game's memory digested each frame (port/net/state.c)\n"
           "  --net-sim MS,MS,PCT   the link made worse: latency, jitter, loss (port/net/link.h)\n"
           "  --net-log FILE       an online match's pads and digests by frame\n"
           "  --net-report FILE    where to say what differed when the two games do\n"

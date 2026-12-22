@@ -126,6 +126,8 @@ under `nice -n 10`, headless.
 - docs/LIBRARIES.md: Psy-Q's objects, how they are found, the release.
 - docs/PORT.md: the PC port: building it, the rules for C that is also the
   port's, what is missing.
+- docs/NETPLAY.md: online matches: the rules, what keeps two machines the
+  same, the checks.
 - `../FutureTankSR`: CLAUDE.md, docs/LAYOUT.md (disc and executable
   rebuild, objects, the shift check), docs/LIBRARIES.md,
   docs/DECOMPILING.md, docs/PORT.md, docs/NETPLAY.md, and their tools.

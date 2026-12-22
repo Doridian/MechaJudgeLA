@@ -123,6 +123,8 @@ int net_option(int argc, char **argv, int *i) {
         opt.report = v;
     } else if (strcmp(a, "--state-log") == 0) {
         net_state_log_open(v);
+    } else if (strcmp(a, "--memory-log") == 0) {
+        net_memory_log_open(v);
     } else if (strcmp(a, "--test-nudge") == 0) {
         net_nudge_option(v);
     } else {

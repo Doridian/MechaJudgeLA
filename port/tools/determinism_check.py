@@ -4,9 +4,12 @@
 
   determinism_check.py <version> --gcc EXE --clang EXE --node JS [--only SCRIPT[,SCRIPT...]] [-j N] [--keep DIR]
 
-Each script is played by the gcc build as it is, and then by others; every
-frame's digest (--state-log: the game's variables, the random numbers, the
-GTE, the heap, the players) has to be the same:
+Each script is played by the gcc build as it is, and then by others.  Every
+frame has to have the same digest (--state-log: the game's variables, the
+random numbers, the GTE, the heap, the players) and picture (--hash), the
+sound has to be the same (--wav, but for one player's view, who hears
+their own), and between the 64-bit builds all of the game's memory too, the
+actors in the heap and VRAM with it (--memory-log):
 
   again      another run: other addresses, and memory that malloc gives out filled
   stalled    held up at random, up to 30 ms at a time (--test-stall)
@@ -23,6 +26,7 @@ What the game and the libraries take from the host is checked by name too:
 nothing that tells the time, the machine or the user (ALLOWED).
 """
 import argparse
+import hashlib
 import os
 import re
 import subprocess
@@ -37,16 +41,27 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 SCRIPTS = {"cw": (8000, 1), "pa": (8000, 3), "attract": (30000, None)}
 PACED = 1500
 
-# libc's functions that are the same everywhere for what the game gives them
-ALLOWED = set("""memcpy memmove memset memcmp memchr strcpy strcat strcmp strncmp strncpy strlen strchr strrchr strstr
-    toupper tolower strcasecmp strncasecmp sprintf vsprintf snprintf vsnprintf abs malloc calloc realloc free strtol
-    __stack_chk_fail __ctype_b_loc""".split())
+# libc's and libm's functions that are the same everywhere for what the game
+# gives them (libm's here are exact in IEEE 754)
+ALLOWED = set("""memcpy memmove memset memcmp memchr bcmp strcpy stpcpy strcat strcmp strncmp strncpy strlen strchr
+    strrchr strstr toupper tolower strcasecmp strncasecmp sprintf vsprintf snprintf vsnprintf abs malloc calloc realloc
+    free strtol abort __stack_chk_fail __ctype_b_loc __ctype_tolower_loc __ctype_toupper_loc
+    sqrt floor floorf ceilf nearbyint lround""".split())
 # what only the host's side of a file uses: the logs and the errors
-LOGS = set("""fprintf fputc fputs fopen fclose fflush fscanf feof sscanf fwrite stderr stdout exit __errno_location strerror
-    __isoc99_fscanf __isoc99_sscanf __isoc23_fscanf __isoc23_sscanf atexit getc""".split())
-# libm's log(), which hosts may round differently: only the drive's seek
-# times, which the port doesn't use (port_drive_timing: nothing sets it)
-KNOWN = {"libcd.c.o": {"log"}}
+LOGS = set("""printf fprintf fputc fputs fopen fclose fflush fscanf feof sscanf fwrite stderr stdout exit
+    __errno_location strerror __isoc99_fscanf __isoc99_sscanf __isoc23_fscanf __isoc23_sscanf atexit getc""".split())
+# libm's functions that hosts may round differently, by file
+KNOWN = {
+    # the drive's seek times, which the port doesn't use (port_drive_timing: nothing sets it)
+    "libcd.c.o": {"log"},
+    # tables of whole numbers, no value nearer to a tie than 1/2000, 1/1000 and 7/100; ratan2's is the executable's
+    "libgte.c.o": {"sin", "atan"},
+    "spu.c.o": {"sin", "cos"},
+    "mdec.c.o": {"cos"},
+    # resampling for the ear, after the SPU
+    "resample.c.o": {"sin"},
+    "xa.c.o": {"sin"},
+}
 
 
 def imports(build):
@@ -124,13 +139,27 @@ def main():
             if SCRIPTS[script][1] is not None:
                 pads = tmp / f"{script}.txt"
             command = (["node"] if exe.suffix == ".js" else []) + [str(exe)]
-            with open(tmp / f"{script}.{name}.log", "w") as log:
+            more = {}
+            if exe.suffix != ".js":
+                more["memory"] = tmp / f"{script}.{name}.memory"
+                options += ("--memory-log", str(more["memory"]))
+            if "--view" not in options and not frames:
+                more["wav"] = tmp / f"{script}.{name}.wav"
+                options += ("--wav", str(more["wav"]))
+            more["hash"] = tmp / f"{script}.{name}.hash"
+            with open(tmp / f"{script}.{name}.log", "w") as log, open(more["hash"], "w") as pictures:
                 code = subprocess.run(["nice", "-n", "10"] + command + ["--headless", "--no-settings", "--frames",
                                       str(frames or SCRIPTS[script][0]), "--input", str(pads), "--card1", "blank",
-                                      "--state-log", str(out), *options, str(cue)], stdin=subprocess.DEVNULL,
-                                      stdout=log, stderr=subprocess.STDOUT, env=dict(os.environ, **(env or {})),
+                                      "--hash", "--state-log", str(out), *options, str(cue)],
+                                      stdin=subprocess.DEVNULL, stdout=pictures, stderr=log, env=dict(os.environ, **(env or {})),
                                       timeout=3600).returncode
-            return code, out
+            if "wav" in more:  # (large: only its sum is kept)
+                sound = more.pop("wav")
+                if sound.exists():
+                    with open(sound, "rb") as f:
+                        more["sound"] = hashlib.file_digest(f, "sha1").hexdigest()
+                    sound.unlink()
+            return code, out, more
 
         view = ["--enhanced", "--no-more-memory", "--scale", "2", "--view", "2", "--aspect", "16:9"]
         more = ["--more-memory"]
@@ -143,7 +172,7 @@ def main():
                 (script, "base", None, a.gcc, [], {}),
                 (script, "again", "base", a.gcc, [], {"env": {"MALLOC_PERTURB_": "165"}}),
                 (script, "stalled", "base", a.gcc, ["--test-stall", "30"], {}),
-                (script, "paced", "base", a.gcc, ["--pace", "--wav", str(tmp / f"{script}.wav")], {"frames": PACED}),
+                (script, "paced", "base", a.gcc, ["--pace"], {"frames": PACED}),
                 (script, "clang", "base", a.clang, [], {}),
                 (script, "wasm32", "base", a.node, [], {}),
                 (script, "enhanced", "base", a.gcc, view, {}),
@@ -159,7 +188,7 @@ def main():
             done = {j[:2]: r for j, r in zip(jobs, pool.map(lambda j: run(j[0], j[1], j[3], *j[4], **j[5]), jobs))}
         others = 0
         for script, name, against, _, options, kw in jobs:
-            code, out = done[script, name]
+            code, out, more = done[script, name]
             frames = kw.get("frames") or SCRIPTS[script][0]
             text = out.read_text() if out.exists() else ""
             if code != 0 or text.count("\n") != frames:
@@ -171,18 +200,35 @@ def main():
                 if name == "more" and first_difference(done[script, "base"][1], out) is not None:
                     others += 1
                 continue
-            base = done[script, against][1]
-            if "frames" in kw:
-                short = tmp / f"{script}.{against}.short"
-                short.write_text("".join(base.read_text().splitlines(True)[:frames]))
-                base = short
-            at = first_difference(base, out)
+            _, base, first = done[script, against]
+
+            def differs(a, b):
+                if "frames" in kw:
+                    short = tmp / f"{script}.{against}.short"
+                    short.write_text("".join(a.read_text().splitlines(True)[:frames]))
+                    a = short
+                return first_difference(a, b)
+            at = differs(base, out)
             if name.startswith("nudged"):
                 want = int(options[1].split(",")[0])
-                say(f"{script} {name}", at == want, f"changed at frame {want}, found at {at}")
-            else:
-                say(f"{script} {name}", at is None, f"{frames} frames as {against}" if at is None
-                    else f"another state than {against}'s from frame {at} on")
+                also = differs(first["memory"], more["memory"])
+                # (rand()'s seed is the library's, and no match asks it for a number)
+                say(f"{script} {name}", at == want and (also == want or name == "nudged-rand"),
+                    f"changed at frame {want}, found at {at}, in the memory at {also}")
+                continue
+            wrong = [f"another state than {against}'s from frame {at} on"] if at is not None else []
+            compared = ["state"]
+            for kind, what in (("hash", "picture"), ("memory", "memory")):
+                if kind in more:
+                    compared.append(what)
+                    at = differs(first[kind], more[kind])
+                    if at is not None:
+                        wrong.append(f"another {what} from frame {at} on")
+            if "sound" in more:
+                compared.append("sound")
+                if more["sound"] != first["sound"]:
+                    wrong.append("another sound")
+            say(f"{script} {name}", not wrong, "; ".join(wrong) or f"{frames} frames as {against}: {', '.join(compared)}")
         say("more-memory", others > 0, f"another game than without in {others} of the scripts")
     print(f"{a.version}: " + (f"FAILED: {', '.join(bad)}" if bad else "all the same"))
     sys.exit(bool(bad))

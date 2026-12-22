@@ -73,6 +73,8 @@ int host_quit_requested(void);
 double host_video_sync_hz(void);
 /* FNV-1a of the displayed picture, and the picture as a BMP */
 uint32_t host_frame_hash(void);
+/* the software renderer's VRAM, which the game reads back */
+const void *host_vram(size_t *size);
 void host_frame_shot(const char *path);
 /* pixels (0x00RRGGBB) as a 24-bit BMP */
 void host_bmp_write(const char *path, const uint32_t *pic, int w, int h);

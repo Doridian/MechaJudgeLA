@@ -18,6 +18,9 @@ const uint32_t *net_state_of(uint32_t frame);
 /* --state-log FILE: each vertical blank's digest */
 void net_state_log_open(const char *path);
 void net_state_log(void);
+/* --memory-log FILE: each vertical blank, all of the game's writable memory
+   digested, for builds that lay it out alike (64-bit ones) */
+void net_memory_log_open(const char *path);
 
 /* --test-nudge FRAME,rand|player: the state really changed there on this
    machine alone, so that the checks can be seen to fail */
