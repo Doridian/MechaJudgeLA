@@ -16,10 +16,6 @@
 #include "port_game.h"
 
 extern s32 D_8009F7C0[2]; /* 41EA0's: the buttons */
-extern s32 D_800A0480[20]; /* 4214's: the random numbers' two states */
-extern s32 D_800A04D0[20];
-extern s32 D_8009F5A8;
-extern s32 D_8009F5AC;
 
 const char *port_unset_path; /* --unset */
 const char *port_game_log_path; /* --game-log */
@@ -74,6 +70,7 @@ s32 port_unset(const char *what, s32 fixed) {
 void port_game_frame(void) {
     static FILE *f;
     static int match;
+    s32 random[4];
     s32 i;
 
     if (port_game_log_path == NULL) {
@@ -85,8 +82,9 @@ void port_game_frame(void) {
     if (D_8009FA50 == 1) {
         match++;
     }
+    port_random_state(random);
     fprintf(f, "%d %d %u %x %x %x %x %x %x %x %x", match, D_8009FA50, port_vblanks, D_8009F9FC, D_8009FAA4,
-            D_8009F7C0[0], D_8009F7C0[1], D_8009F5A8, D_800A0480[0], D_8009F5AC, D_800A04D0[0]);
+            D_8009F7C0[0], D_8009F7C0[1], random[0], random[1], random[2], random[3]);
     for (i = 0; i < 2; i++) {
         UnkStruct_80047088 *p = D_8009FA58[i];
 

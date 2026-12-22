@@ -1,0 +1,33 @@
+maspsx 423ffc6: where ASPSX puts the variables without an initializer.
+
+An object's .bss: each variable starts at a multiple of 16 of it (4214's
+D_800A02E0 and D_800A02F0 are 12 bytes, A874's D_800A06B0 0x28, 356F8's
+D_800A1830 and D_800A1880 0x46), where maspsx packs them.  Commons: no
+alignment of their own, as another object or the asm always has the
+definition the link takes, and ld warns when that is aligned less.
+tools/bootstrap_toolchain.sh applies this after maspsx_mflo_load.patch.
+
+--- a/maspsx/__init__.py
++++ b/maspsx/__init__.py
+@@ -631,8 +631,8 @@
+                 if self.use_comm_section and (
+                     symbol in self.comm_symbols or self.use_comm_for_lcomm
+                 ):
+-                    # implicit alignment for COMMON
+-                    res.append(f"\t.comm {symbol},{size}")
++                    # aligned where it is defined
++                    res.append(f"\t.comm {symbol},{size},1")
+                     continue
+ 
+                 if section == "sbss":
+@@ -643,6 +643,10 @@
+                     elif size >= 2:
+                         res.append("\t.align 1")
+ 
++                else:
++                    # each starts at a multiple of 16 of the object's .bss
++                    res.append("\t.align 4")
++
+                 # only mark bss symbols as global
+                 if section == "bss":
+                     res.append(

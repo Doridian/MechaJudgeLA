@@ -9,6 +9,8 @@
 #include "A16C.h"
 
 s32 D_8009F9BC; /* where func_80023CA4 sends the next */
+UnkStruct_80021CB0 *D_800A8E48[8]; /* the banks (func_8002333C) */
+UnkStruct_800A07B4 D_800AB0E8[24]; /* the voices */
 
 static u8 D_8009F26C = 0; /* 1 once func_8002333C has set the sound up */
 static UnkStruct_80019C38 *D_8009F270 = NULL; /* a bank to load: the entry with its header ... */
@@ -22,10 +24,8 @@ static s32 D_8009F648;
 static s32 D_8009F64C;
 static volatile s32 D_8009F650; /* 1 once func_80023CA4's transfer is done */
 
-extern UnkStruct_80021CB0 *D_800A8E48[8]; /* the banks (func_8002333C) */
-extern UnkStruct_800A07B4 D_800AB0E8[24]; /* the voices */
-extern UnkStruct_800A0A00 D_800A0A00[8];
-extern UnkStruct_800A0A80 D_800A0A80;
+static UnkStruct_800A0A00 D_800A0A00[8];
+static UnkStruct_800A0A80 D_800A0A80;
 
 UnkStruct_80029650 *func_800246A8(s32 arg0);
 u8 func_800241D0(u16 key, u8 group, s8 id, s8 bank, UnkStruct_80047344 *def);

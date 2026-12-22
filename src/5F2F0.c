@@ -22,6 +22,15 @@
 u32 D_8009F388 = 0; /* the colour of the beams' near ends (<< 8) */
 UnkStruct_8007377C *D_8009F38C = NULL; /* the arcs */
 
+/* .bss */
+static UnkStruct_8003BE2C D_800A3538;
+
+/* Commons */
+union UnkStruct_800A6418 D_800A6418;
+s16 D_800A7840[42];
+s16 D_800A7898[42];
+u8 D_800AB388[42];
+
 void func_8006EAF0(UnkStruct_8003C590 *record) {
     UnkStruct_8003C590 *copy;
 

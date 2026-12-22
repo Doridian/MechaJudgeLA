@@ -10,6 +10,7 @@
 #include "550BC.h"
 #include "5A31C.h"
 #include "A874.h"
+#include "EB18.h"
 #include "C948.h"
 #include "4214.h"
 #include "psyq/libc.h"
@@ -26,16 +27,27 @@
 #define Y(ntsc, pal) (pal)
 #endif
 
-/* .sbss, as commons: the asm's .sbss piece places them */
-s32 D_8009F760; /* D_8009FAC8 when func_800487CC last ran */
-u16 D_8009F768; /* the palettes' id in VRAM, 0 until func_80048BF8 loads them */
-u16 D_8009F76A; /* the next font's y in VRAM, from 0x100 */
-s32 D_8009F76C; /* the index of D_8009F35C in D_800A19A0 */
+/* .sbss */
+static s32 D_8009F760; /* D_8009FAC8 when func_800487CC last ran */
+#if VERSION_EU
+static char **D_800A057C_eu; /* D_8009B9C4_eu or D_8009B9E0_eu, as D_800A0188_eu says (func_8004783C) */
+#else
+static s32 D_8009F764; /* (no code uses it) */
+#endif
+static u16 D_8009F768; /* the palettes' id in VRAM, 0 until func_80048BF8 loads them */
+static u16 D_8009F76A; /* the next font's y in VRAM, from 0x100 */
+static s32 D_8009F76C; /* the index of D_8009F35C in D_800A19A0 */
+
+/* .bss */
+static u16 D_800A1940[0x14]; /* each font's texture page */
+static u16 D_800A1970[0x14]; /* each font's y in VRAM, from 0x100 */
+static UnkStruct_800A19A0 D_800A19A0[4];
+static u16 D_800A1E10[0x14][0x10]; /* palettes: 16 shades of a colour */
+
+/* Commons */
+s32 D_8009F9B4;
 s32 D_8009FAB8; /* 0 to 2 (func_800487CC) */
 s32 D_8009FAC8; /* what 14FA8's func_80029748 gives (func_800486FC) */
-#if VERSION_EU
-char **D_800A057C_eu; /* D_8009B9C4_eu or D_8009B9E0_eu, as D_800A0188_eu says (func_8004783C) */
-#endif
 
 /* .data: the names func_80047F30 shows (its strings come out last to
    first, as GCC emits a table's) */

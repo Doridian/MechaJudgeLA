@@ -32,6 +32,10 @@ def tool(name, prefix):
 
 
 def run(args, **kwargs):
+    # maspsx reads stdin when it isn't a terminal: without this it waits for
+    # ever on a socket or pipe that this script was started with
+    if "input" not in kwargs:
+        kwargs.setdefault("stdin", subprocess.DEVNULL)
     subprocess.run([str(arg) for arg in args], check=True, **kwargs)
 
 

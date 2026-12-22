@@ -50,8 +50,17 @@ static s32 D_8009F618;               /* 1 while func_8001C808 calls back */
 static UnkStruct_8001C27C D_8009F61C; /* where the drive is */
 static s32 D_8009F620;               /* what func_8001E004's read gave */
 
+/* .bss */
+
+static u8 D_800A0798[0x10]; /* CdControl's result (at most 0x10: 8 are written) */
+
 /* Commons */
 
+UnkStruct_800A6D78 D_800A6D78[4];
+char D_800A6DD8[0x40];
+CdlFILE D_800A6E20;
+u8 D_800A85C0[0x800]; /* a sector */
+s32 D_800A8E68[4];
 volatile u8 D_8009FA68; /* 1 once func_8001E004's read is done (func_8001DFF0) */
 
 void func_8001C27C(UnkStruct_8001C27C *dst, UnkStruct_8001C27C *src) {

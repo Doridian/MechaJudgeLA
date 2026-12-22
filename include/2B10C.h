@@ -89,7 +89,7 @@ typedef struct UnkStruct_8003D680 {
 } UnkStruct_8003D680;
 SIZE_CHECK(UnkStruct_8003D680, 0x4C);
 
-extern UnkStruct_800A0C70 *D_800A0C70[];
+extern UnkStruct_800A0C70 *D_800A0C70[0x100];
 /* A tACT record of kind 0x56 (func_8003BFD0). */
 typedef struct UnkStruct_8003BFD0 {
     u8 unk0[4];
@@ -130,9 +130,9 @@ SIZE_CHECK(UnkStruct_8003C590, 0x54);
 extern UnkStruct_8003C14C *D_800A1070[7];
 /* The matrix func_8003D9F8 makes. */
 extern UnkStruct_8009AA38 D_800A1090;
-extern UnkStruct_800A6578 D_800A6578[][0x100];
+extern UnkStruct_800A6578 D_800A6578[2][0x100];
 /* Each record by its index (unk14), a table per D_8009F310. */
-extern UnkStruct_8003C2A4 *D_800A7040[][0x100];
+extern UnkStruct_8003C2A4 *D_800A7040[2][0x100];
 
 UnkStruct_8003A90C *func_8003A90C(UnkStruct_8003A90C *entry, s32 key);
 /* What func_8003AA94 makes a kind 4 actor from (func_8003B2D0's message
