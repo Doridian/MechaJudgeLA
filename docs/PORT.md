@@ -410,7 +410,7 @@ the repository's settings. FutureTankSR's `build.yml` has both.
 | `net/` | online matches ([NETPLAY.md](NETPLAY.md)) |
 | `standins/` | C for what isn't C in `src/` |
 | `web/` | the page: `shell.html`, its TypeScript, its part of the build |
-| `tools/` | `exe_data.py`, `game_vars.py`, `missing.py`, `snapshot.py`; `appimage.py`; the tests' `window_check.py`, `web_check.mts`, `disc_free_check.py`, `handover_check.py`, `port_check.c`, `spu_check.c`, `ram_compare.py`, `view_check.py` |
+| `tools/` | `exe_data.py`, `game_vars.py`, `missing.py`, `snapshot.py`; `appimage.py`; the tests' `window_check.py`, `web_check.mts`, `disc_free_check.py`, `handover_check.py`, `port_check.c`, `spu_check.c`, `ram_compare.py`, `view_check.py`; the scripts' makers `mission_input.py`, `play_input.py`, `card_input.py` |
 | `snapshot/`, `res/` | what a build without a disc needs; the packages' icon, README and so on |
 | `ref/` | the known differences; hashes only, nothing of the game |
 | `tests/` | the tests below |
@@ -567,6 +567,10 @@ main loops call it only when less than a frame has passed, so the
 port draws a frame every vertical blank where the PlayStation often took two or
 three; the game's own clock (300 a second) takes care of the difference.
 
+A wait that gives up after so many turns calls `port_idle_until()`, with
+the turns a PlayStation makes in a vertical blank's time: 0xFFFFF vertical
+blanks would be hours.
+
 ## Checking the port against the emulator
 
 ```
@@ -590,9 +594,15 @@ seconds of driving and shooting in each, the pause's map too.
 `port/tools/mission_input.py` makes their scripts, by the pads alone: a
 password, entered letter by letter, opens every zone. In some the player
 dies and the mission starts again. That the mission was the one asked for
-is read from the emulator's RAM. eu's are in English. (`lax2`, which
-follows `lax1` when that is won, isn't among them.) The recordings, up to
+is read from the emulator's RAM. eu's are in English. The recordings, up to
 700 MB a mission, stay in `build/<v>/`.
+
+`make VERSION=eu port-check-french` does the same in the thirteen missions
+in French, and in the menus in English (`menus-en`); the language is read
+from the RAM too.
+
+`make VERSION=<v> port-check-plays`: games of two, and games won and lost
+("Won, lost, and two players").
 
 | Compared | With | How |
 | --- | --- | --- |
@@ -641,18 +651,54 @@ Makefile has `pipefail`: `diff | head && fail || echo ok` says ok when
 **At a vertical blank** an upload or a sound transfer can be under way: the
 emulator counts it to one frame and the port to the next. The checks carry
 such a remainder over to the next frame, where it has to come, and say how
-many frames had one.
+many frames had one. So can a list the GPU is given just after the blank
+(eu's `fr-lax1`, frame 4048): when that draws into what is displayed, the
+picture is the next frame's too, and that one has to have the rest of the
+commands, the same picture and the same VRAM.
 
 **The sound's writes that differ for a reason** are in
-`port/ref/<script>.<version>.sound.txt`, by frame and register. There is
-one: in eu's attract loop a sound outlives the bank its instrument was in,
+`port/ref/<script>.<version>.sound.txt`, by frame and register. There are
+two: in eu's attract loop a sound outlives the bank its instrument was in,
 and its volume is worked out once from memory that is another block's by
-then.
+then; and in us's two lost matches the music sends a piece of the kernel's
+memory, which the port has as silence (`FRAME SILENCE`: a transfer of the
+same length in the same place, all zeros in the port).
 
 **The variables that differ for a reason** are in `port/ref/ram_known.txt`,
 each with its reason. `D_800A6E20`'s name is compared up to its tenth
 character. The ordering tables' links and unions that hold a pointer are
 left out.
+
+### Won, lost, and two players
+
+`port/tools/play_input.py` makes these scripts, by the pads alone as well,
+and reads from the emulator's RAM that they were where they say: which
+mission, how many players, the results, whose they were.
+
+| Script | |
+| --- | --- |
+| `play-two-crime-war` | the menus to Crime War with two pads, 13,000 frames of the first mission, both driving and firing |
+| `play-two-precinct` | the same in a Precinct Assault match |
+| `play-win-mission` | `lax1` won, `lax2` loaded after it and played, won too: its movie, and the map with the zone done |
+| `play-win-match` | a match won, its results, the next level's won, and out by SELECT |
+| `play-win-last` | the tenth level's match won: what comes after the last |
+| `play-lose-match` | a match left to the opponent until it has won it; the results, and the match again |
+| `play-two-lose-match` | two players: the second wins; the results, and the match again |
+
+The missions aren't won by playing them through: the game has words of its
+own that are typed while it is stopped (the options open, on their second
+line; SELECT, SQUARE, CROSS and CIRCLE are digits), and one of them ends
+the mission as won (48F14's `func_80060A0C`; `play_input.py` has how it was
+found). So these are pads too, and nothing in either's memory is changed;
+but what a mission's own last minutes do isn't among it. `play-lose-match`
+is lost for real.
+
+They found what 75 seconds a mission hadn't: in a match of two the port
+crashed when a player died of something that had gone itself since (48F14's
+`func_80058D78`), and us's stream of music can lose the end of another
+transfer (13B14's `func_80023CA4`) and then plays what is at address 0
+(12C84's `func_80022D84`; `port/ref/play-two-lose-match.us.sound.txt`, and
+`play-lose-match`'s).
 
 ### The memory card
 
@@ -804,12 +850,11 @@ builds that can be played are `build.yml`'s ("Packages").
 
 ## Not done yet
 
-- eu's English menus but for the way to the missions (`menus` is in French).
 - Listening: the sound has only been seen not to be silent.
 - The page in Firefox and Safari, on a phone, and on a real GPU: its test is
   Chromium with WebGL on the CPU.
-- `make port-check` in `lax2`, in a mission won, and with two players in
-  other missions than the demos'.
+- `make port-check` in a mission's own end, played to it ("Won, lost, and two
+  players"), and in Crime War lost.
 - What only a person at a screen can say: that the picture is smooth and
   doesn't tear, how the sound and a real controller's sticks and motors
   feel, fullscreen under a window manager, the file dialogs.
