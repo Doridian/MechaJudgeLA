@@ -1,0 +1,104 @@
+/* MechaJudgeLA: port/include/port_game.h's (docs/PORT.md, "The demos
+   against the emulator"). */
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "common.h"
+#include "game/object.h"
+#include "game/player.h"
+#include "14FA8.h"
+#include "3D084.h"
+#include "41EA0.h"
+#include "4214.h"
+#include "port.h"
+#include "port_game.h"
+
+extern s32 D_8009F7C0[2]; /* 41EA0's: the buttons */
+extern s32 D_800A0480[20]; /* 4214's: the random numbers' two states */
+extern s32 D_800A04D0[20];
+extern s32 D_8009F5A8;
+extern s32 D_8009F5AC;
+
+const char *port_unset_path; /* --unset */
+const char *port_game_log_path; /* --game-log */
+
+typedef struct Value {
+    char what[16];
+    s32 value;
+    int used;
+} Value;
+
+static Value *values;
+static size_t value_count;
+
+static void read_values(void) {
+    FILE *f = fopen(port_unset_path, "r");
+    Value v = { 0 };
+
+    if (f == NULL) {
+        port_fatal("%s: %s\n", port_unset_path, strerror(errno));
+    }
+    while (fscanf(f, "%15s %d", v.what, &v.value) == 2) {
+        values = realloc(values, (value_count + 1) * sizeof(*values));
+        if (values == NULL) {
+            port_fatal("out of memory\n");
+        }
+        values[value_count++] = v;
+    }
+    if (!feof(f)) {
+        port_fatal("%s: line %zu isn't WHAT VALUE\n", port_unset_path, value_count + 1);
+    }
+    fclose(f);
+}
+
+s32 port_unset(const char *what, s32 fixed) {
+    size_t i;
+
+    if (port_unset_path == NULL) {
+        return fixed;
+    }
+    if (values == NULL) {
+        read_values();
+    }
+    for (i = 0; i < value_count; i++) {
+        if (!values[i].used && strcmp(values[i].what, what) == 0) {
+            values[i].used = 1;
+            return values[i].value;
+        }
+    }
+    return fixed;
+}
+
+void port_game_frame(void) {
+    static FILE *f;
+    static int match;
+    s32 i;
+
+    if (port_game_log_path == NULL) {
+        return;
+    }
+    if (f == NULL && (f = fopen(port_game_log_path, "w")) == NULL) {
+        port_fatal("%s: %s\n", port_game_log_path, strerror(errno));
+    }
+    if (D_8009FA50 == 1) {
+        match++;
+    }
+    fprintf(f, "%d %d %u %x %x %x %x %x %x %x %x", match, D_8009FA50, port_vblanks, D_8009F9FC, D_8009FAA4,
+            D_8009F7C0[0], D_8009F7C0[1], D_8009F5A8, D_800A0480[0], D_8009F5AC, D_800A04D0[0]);
+    for (i = 0; i < 2; i++) {
+        UnkStruct_80047088 *p = D_8009FA58[i];
+
+        if (p != NULL) {
+            UnkStruct_80044610 *at = &p->unk0.unk28.unk4.unk24;
+
+            fprintf(f, " %x %x %x %x %x", at->unk0, at->unk4, at->unk8, (u16) p->unkB0 | (u32) (u16) p->unkB2 << 16,
+                    (u16) p->unk0.unk1C | (u32) (u16) p->unk0.unk1E << 16);
+        } else {
+            fprintf(f, " 0 0 0 0 0");
+        }
+    }
+    fputc('\n', f);
+    fflush(f);
+}

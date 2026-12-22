@@ -215,7 +215,9 @@ One approach per kind of obstacle:
 | two variables used as one array | one array on `TARGET_PC` (48F14's D_8009F7C0) |
 | reading at NULL, before or after an array | harmless on the PlayStation; a `TARGET_PC` guard that says so |
 | `%ld` | the port's `sprintf` drops the `l` (a PlayStation long is 32 bits) |
-| the game's heap | the same allocator in a larger heap, blocks aligned to 8 |
+| the game's heap | `ALLOC` and its like (`include/4214.h`), "The game's memory", below |
+| a struct standing in for another kind's | the kind's own struct: with pointers in them, their fields are elsewhere on the port |
+| reading what was never set | `port_unset()`, "What was never set", below |
 
 A change for the port only is `#ifdef TARGET_PC`; `make check` must still
 say OK.
@@ -235,8 +237,42 @@ where it was read, as on the PlayStation. For the rest:
   (`ModelChunk`), 48F14's spawners, 190BC's `ShdrChunk`.
 - The lists of models (tag 0x6152534C) are `port_entry_list(entry)`.
 
-What still has to be looked at when it first runs: 550BC's loaders, and
-every loader only a mission uses.
+### The game's memory
+
+What the game does depends on what its allocator says: a crowd that fills
+the actors' pools gets blocks of the heap, then `malloc3`'s, then none.
+`port/standins/game_heap.c` keeps the PlayStation's books: its allocator
+and its `malloc3`, on the sizes blocks have there and with its addresses.
+An allocation gives a block or NULL exactly when it does there; the block
+is the host's. So C allocates with the macros of `include/4214.h`
+(`ALLOC(type, kind)`, `ALLOC_ARRAY`, `ALLOC_POOL`...), which know both
+sizes (`PSX_SIZEOF(type)` is what `SIZE_CHECK` says). All 45471
+allocations and frees of us's attract loop in the emulator, replayed
+through the books, gave the same addresses, 19 of them NULL.
+
+The actors' pools have a block on the host for each of the PlayStation's:
+the game goes on reading an actor that has gone, and finds the next one in
+its block, as there. A block that isn't of the pools has 64 zero bytes
+after it, for the few loops that read past an end.
+
+### What was never set
+
+A few fields and variables are read before anything has set them. The
+PlayStation has what the memory's last user left; the port has a fixed
+value, so that every host plays the same game:
+
+| What | On the PlayStation | On the port |
+| --- | --- | --- |
+| a path's first choice (3F8F0's `func_80050E0C`: `unk3A`, `unk2E`) | the block's last actor's, mostly 0 while the mission loads | 0 while it loads, then its own values, set a few lines later |
+| what hit an actor last, before anything has (1ADB4's `func_8002A5F4`: `unk8C`), read when it dies of something without an owner | the same: now and then the number of a player, and it bursts as if he had run it over | 0: nobody |
+| a walker's angle as it first turns (1ADB4's `func_8002AF94`: `unk15C`) | the same; 0 for 86 of the 109 in us's demos | 0 |
+| a player's odd half frame (48F14's `func_800588D4`: `unkB7`) | the same, any byte | 0 |
+| the nearest wall's first distance (550BC's `func_80067914`: `best`) | its caller's `xline`, or that one's caller's `$s1` | `xline`, or 0: the last wall found stays |
+
+The seed of a demo's cameras is another thing the port can't have the
+same: the frames drawn in the menus so far, which is how fast the machine
+was. All but the walls and the seed go through `port_unset()`, and
+`--unset FILE` gives them other values.
 
 ### Busy waits
 
@@ -372,10 +408,22 @@ executable (`exe_data.py`), or a snapshot of what it reads there, as
 FutureTankSR commits; it would change with every object's data, so not
 while `src/` still moves.
 
+### The demos against the emulator
+
+`make VERSION=<v> port-demos` (`port/tools/port_demos.py`) runs the attract
+loop in PCSX-ReARMed and in the port, and compares every frame of the
+four demos: the clock, the buttons, both random generators, where the
+players are, their headings and health. The recordings hold the length of
+each frame, so the two play the same frames. The port is given what the
+emulator had in the memory never set and the cameras' seeds; with its own
+values the demos part from the PlayStation's sooner or later. All
+four are the same game to their last frame in all three versions.
+
+`--game-log FILE` writes those lines for any run of the port.
+
 ## Not done yet
 
-- A mission: 550BC first.
-- eu's English menus (its check is in French).
+- eu's English menus and its missions, de's missions.
 - Listening: the sound has only been seen not to be silent.
 - `make port-check` in missions, with the demo recordings (`make demo-check`
   has their reference). The port's heap is twice the original's, and in a

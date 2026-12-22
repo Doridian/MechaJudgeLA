@@ -149,6 +149,7 @@
  * the rest of the frame.  `pads` is `play` without the clock.  After the last
  * frame the demo is over, as when its own player does.  The log has a line at
  * each DONE: the match, its frame (from 1), the emulator's frame, the words.
+ * $PSX_RUN_TRACE can be of the same run (port/tools/port_demos.py).
  */
 #include <dlfcn.h>
 #include <errno.h>
@@ -1011,6 +1012,12 @@ static void play_hook(unsigned int pc, unsigned int cycle, const unsigned int *g
     }
 }
 
+/* with $PSX_RUN_TRACE too */
+static void play_trace_hook(unsigned int pc, unsigned int cycle, const unsigned int *gpr) {
+    trace_hook(pc, cycle, gpr);
+    play_hook(pc, cycle, gpr);
+}
+
 static void spulog_words(int kind, const uint32_t *head, int nhead, const void *data, size_t nbytes) {
     size_t nw = (nbytes + 3) / 4;
     uint32_t h = (uint32_t)kind << 24 | (uint32_t)(nhead + nw);
@@ -1241,7 +1248,7 @@ int main(int argc, char **argv) {
                 core, "srcheck_set_pc_hook");
         if (!p_set_pc_hook)
             die("%s: no PC hook (not built by tools/get_psx_core.sh?)", core_path);
-        if (cyc_out || getenv("PSX_RUN_TRACE") || getenv("PSX_RUN_SPULOG_CALLS"))
+        if (cyc_out || getenv("PSX_RUN_SPULOG_CALLS")) /* ($PSX_RUN_TRACE: play_trace_hook) */
             die("$PSX_RUN_PLAY: the core has one interpreter hook");
         play_log = out && *out ? fopen(out, "w") : NULL;
         if (!play_log)
@@ -1271,7 +1278,7 @@ int main(int argc, char **argv) {
         if (!trace)
             die("%s: %s", trace_path, strerror(errno));
         trace_ram = p_retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
-        p_set_pc_hook(trace_hook, 0x80000000u, 0x200000u);
+        p_set_pc_hook(play_path && *play_path ? play_trace_hook : trace_hook, 0x80000000u, 0x200000u);
         const char *at = getenv("PSX_RUN_RAM_AT");
         if (at && *at) {
             for (int h = 0; h < nhooks; h++)

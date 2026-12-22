@@ -176,6 +176,8 @@ static void usage(int code) {
           "  --digest-log FILE    each frame's picture hash and a digest of the game's variables\n"
           "                       as the PlayStation lays them out (host/digest.c)\n"
           "  --digest-at N,...    and at those frames, the variables: FILE.N.ram, FILE.mask\n"
+          "  --unset FILE         values for what the game reads and never set (port_demos.py)\n"
+          "  --game-log FILE      a line for each frame of a match (port_demos.py)\n"
           "  --timing FILE        an emulator's timing followed (make port-check)\n"
           "  --timing-skip FILE   the functions the emulator didn't count (make port-check)\n"
           "  --timing-hooks       what the emulator's trace is to have, for psx_run\n"
@@ -317,6 +319,12 @@ static void options(int argc, char **argv, const char *from) {
             test_run = 1;
         } else if (strcmp(a, "--digest-at") == 0 && !from) {
             host_digest_at(v);
+            test_run = 1;
+        } else if (strcmp(a, "--unset") == 0 && !from) {
+            port_unset_path = v;
+            test_run = 1;
+        } else if (strcmp(a, "--game-log") == 0 && !from) {
+            port_game_log_path = v;
             test_run = 1;
         } else if (strcmp(a, "--timing-skip") == 0 && !from) {
             host_timing_skip(v);

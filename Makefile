@@ -98,7 +98,7 @@ ASSET_LIBS = build/tools/libvag.so build/tools/libmdec.so
 .PHONY: all setup toolchain check disc-check extract exe disc clean distclean selftest layout-check \
 	find-abs shift-check shift-build move-check demo-check stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
-	units-check offline-decomp-status assets assets-check movies-check views port port-test port-window-check port-check port-check-build port-ram-check \
+	units-check offline-decomp-status assets assets-check movies-check views port port-test port-demos port-window-check port-check port-check-build port-ram-check \
 	port-ref port-ref-check port-exceptions port-exceptions-check assets-kept always
 
 all: disc
@@ -333,6 +333,10 @@ move-check: $(PSX_RUN) assets/disc/layout.yaml
 demo-check: disc $(PSX_RUN)
 	$(PYTHON) $(TOOLS_DIR)/demo_play.py $(VERSION)
 
+# the attract loop's demos in the port and in the emulator, frame by frame
+port-demos: disc port $(PSX_RUN)
+	$(PYTHON) port/tools/port_demos.py $(VERSION) $(if $(KEEP),--keep $(KEEP))
+
 $(PSX_CORE): $(TOOLS_DIR)/get_psx_core.sh $(TOOLS_DIR)/pcsx_gpulog.patch $(TOOLS_DIR)/pcsx_spulog.patch \
 		$(TOOLS_DIR)/pcsx_mdec.patch
 	$(TOOLS_DIR)/get_psx_core.sh
@@ -368,6 +372,7 @@ $(PORT_HOOKS): port-check-build always
 	@mkdir -p $(PORT_CHECK_DIR)
 	$(PORT_EXE) --timing-hooks | $(PYTHON) $(TOOLS_DIR)/port_hooks.py $(VERSION) $(ELF) $(PORT_EXE) $(PORT_CHECK_DIR)/skip.txt \
 		$(patsubst src/%.c,$(PORT_CHECK_BUILD)/CMakeFiles/game.dir/gen/vars/%.c.o,$(wildcard src/*.c)) > $@.new
+	$(PYTHON) port/tools/port_unset.py hooks $(ELF) >> $@.new
 	@if cmp -s $@.new $@; then rm $@.new; else mv $@.new $@; fi
 
 $(PORT_EMU_LOG): $(CUE) $(PORT_INPUT) $(PORT_HOOKS) $(PSX_RUN)
@@ -382,8 +387,9 @@ port-check-build: exe
 	cmake --build $(PORT_CHECK_BUILD)
 
 port-check: port-check-build $(PORT_EMU_LOG)
+	$(PYTHON) port/tools/port_unset.py values $(ELF) $(PORT_TRACE) $(PORT_CHECK_DIR)/unset.txt
 	nice -n 10 $(PORT_EXE) --headless -q --frames $(PORT_FRAMES) --input $(PORT_INPUT) \
-		--timing $(PORT_TRACE) --timing-skip $(PORT_CHECK_DIR)/skip.txt --gpulog $(PORT_CHECK_DIR)/port.log --spulog $(PORT_CHECK_DIR)/port.spulog \
+		--unset $(PORT_CHECK_DIR)/unset.txt --timing $(PORT_TRACE) --timing-skip $(PORT_CHECK_DIR)/skip.txt --gpulog $(PORT_CHECK_DIR)/port.log --spulog $(PORT_CHECK_DIR)/port.spulog \
 		$(PORT_RUN_FLAGS) disc/$(VERSION)/*.cue
 	status=0; $(PORT_CHECK_BUILD)/port_check --frames 8-$(PORT_FRAMES) $(PORT_EXCEPTIONS) $(PORT_CHECK_FLAGS) $(PORT_EMU_LOG) $(PORT_CHECK_DIR)/port.log || status=1; \
 	$(PORT_CHECK_BUILD)/spu_check --frames 8-$(PORT_FRAMES) $(PORT_CHECK_DIR)/emu.spulog $(PORT_CHECK_DIR)/port.spulog || status=1; \
@@ -434,8 +440,9 @@ port-ram-check: port-check-build $(PORT_HOOKS) $(PSX_RUN)
 	@mkdir -p $(PORT_RAM_DIR)
 	PSX_RUN_MDEC=1 PSX_RUN_TRACE=$(PORT_RAM_DIR)/emu.trace PSX_RUN_HOOKS=$(PORT_HOOKS) PSX_RUN_RAM_AT=DrawOTag \
 		nice -n 10 $(PSX_RUN) $(PSX_CORE) $(CUE) $(PORT_RAM_DIR) $(PORT_RAM_FRAMES) $(PORT_INPUT) >/dev/null
+	$(PYTHON) port/tools/port_unset.py values $(ELF) $(PORT_RAM_DIR)/emu.trace $(PORT_RAM_DIR)/unset.txt
 	nice -n 10 $(PORT_EXE) --headless -q --no-sound --frames $$(tail -n 1 $(PORT_RAM_DIR)/emu.trace | cut -d' ' -f1) \
-		--input $(PORT_INPUT) --timing $(PORT_RAM_DIR)/emu.trace --timing-skip $(PORT_CHECK_DIR)/skip.txt --digest-log $(PORT_RAM_DIR)/port \
+		--input $(PORT_INPUT) --unset $(PORT_RAM_DIR)/unset.txt --timing $(PORT_RAM_DIR)/emu.trace --timing-skip $(PORT_CHECK_DIR)/skip.txt --digest-log $(PORT_RAM_DIR)/port \
 		--digest-at $(PORT_RAM_FRAMES) disc/$(VERSION)/*.cue
 	status=0; for f in $(subst $(comma), ,$(PORT_RAM_FRAMES)); do \
 		printf 'frame %s: ' $$f; \

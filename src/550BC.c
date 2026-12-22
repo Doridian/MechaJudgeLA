@@ -1503,6 +1503,14 @@ s32 func_80067684(UnkStruct_80044610 *pos, s32 which) {
     return 0;
 }
 
+#ifdef TARGET_PC
+/* What func_80067914 has in `best` (its $s1) when no wall's test set it: its
+   caller's xline, a line of cells, or, when it needed none, that one's
+   caller's $s1, mostly a small number or a pointer (negative): 0 here, and
+   the last wall found stays. */
+static s32 port_wall_best;
+#endif
+
 s32 func_80067914(UnkStruct_800A2600 *from, UnkStruct_800A2600 *to, UnkStruct_80044610 *out, s32 *height, s32 floors) {
     s32 h0;
     s32 z;
@@ -1569,6 +1577,9 @@ s32 func_80067914(UnkStruct_800A2600 *from, UnkStruct_800A2600 *to, UnkStruct_80
     D_800A2610.unk4 = to->unk4 - x0;
     count = cell & 0xF;
     D_800A2610.unk8 = to->unk8;
+#ifdef TARGET_PC
+    best = port_wall_best;
+#endif
     for (; count > 0; count--) {
         word = *poly++;
         type = (word >> 15) & 0x7F;
@@ -1799,7 +1810,8 @@ s32 func_80067914(UnkStruct_800A2600 *from, UnkStruct_800A2600 *to, UnkStruct_80
         return 0;
     }
     if (hit > 0) {
-        /* The nearest: best is what the last wall's test left (or nothing). */
+        /* The nearest: best is what the last wall's test left, or was never
+           set (port_wall_best). */
         for (count = hit; count >= 0; count--) {
             dist = LENGTH2(D_800A32A0[count].unk0 - D_800A2600.unk0, D_800A32A0[count].unk4 - D_800A2600.unk4);
             if (dist < best) {
@@ -1944,6 +1956,9 @@ s32 func_800684AC(UnkStruct_80044610 *a, UnkStruct_80044610 *b, UnkStruct_800446
         xstep = -0x40000;
     } else {
         atz = 0x40000000;
+#ifdef TARGET_PC
+        xline = 0;
+#endif
     }
     to.unk0 = (z0 + 0x10) >> 5;
     to.unk4 = (x0 + 0x10) >> 5;
@@ -1983,6 +1998,9 @@ s32 func_800684AC(UnkStruct_80044610 *a, UnkStruct_80044610 *b, UnkStruct_800446
         if (flags & 1) {
             SWAP(to.unk0, to.unk4);
         }
+#ifdef TARGET_PC
+        port_wall_best = xline;
+#endif
         t = func_80067914(&from, &to, out, height, floors);
         if (t != 0) {
             return t;
@@ -1999,6 +2017,9 @@ s32 func_800684AC(UnkStruct_80044610 *a, UnkStruct_80044610 *b, UnkStruct_800446
     if (flags & 1) {
         SWAP(to.unk0, to.unk4);
     }
+#ifdef TARGET_PC
+    port_wall_best = xline;
+#endif
     return func_80067914(&from, &to, out, height, floors);
 }
 
