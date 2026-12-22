@@ -77,6 +77,7 @@ static const char *VS_DRAW =
     "layout(location = 11) in vec3 a_pw;\n"
     "layout(location = 12) in uvec4 a_uvb;\n"
     "uniform float u_vscale;\n"
+    "uniform float u_corner;\n" /* the sample is a sub-pixel's top-left corner: 0.5; with msaa its area: 0 */
     "uniform vec2 u_size;\n"
     "flat out vec2 v_core;\n"
     "flat out uvec4 v_c0, v_c1, v_tex, v_tw;\n"
@@ -85,7 +86,7 @@ static const char *VS_DRAW =
     "flat out vec3 v_pu, v_pv, v_pw;\n"
     "flat out uvec4 v_uvb;\n"
     "void main() {\n"
-    "    vec2 w = a_pos.xy * u_vscale + 0.5;\n"
+    "    vec2 w = a_pos.xy * u_vscale + u_corner;\n"
     "    gl_Position = vec4(w / u_size * 2.0 - 1.0, a_pos.z * 2.0 - 1.0, 1.0);\n"
     "    v_core = a_core; v_c0 = a_c0; v_c1 = a_c1; v_tex = a_tex; v_tw = a_tw;\n"
     "    v_pu = a_pu; v_pv = a_pv; v_pw = a_pw;\n"
@@ -768,6 +769,7 @@ void psxgl__flush_batch(PsxGl *gl, GlBatch *b, const GlDest *d) {
     glScissor(b->clip.x0 * s, b->clip.y0 * s, (b->clip.x1 - b->clip.x0 + 1) * s, (b->clip.y1 - b->clip.y0 + 1) * s);
     glUseProgram(gl->prog_draw);
     glUniform1f(gl->u_draw_vscale, (float)s);
+    glUniform1f(gl->u_draw_corner, gl->ms_fbo ? 0.0f : 0.5f);
     glUniform2f(gl->u_draw_size, (float)d->pw, (float)d->ph);
     glUniform1i(gl->u_draw_scale, s);
     glUniform1i(gl->u_draw_abr, b->abr);
@@ -1389,10 +1391,11 @@ static void line_into(PsxGl *gl, GlBatch *bt, const PsxPrim *p) {
         GlVtx *out = batch_room(gl, bt, p, box, semi, 6);
         float xy[6][2] = {{ax + nx, ay + ny}, {bx + nx, by + ny}, {ax - nx, ay - ny},
                           {bx + nx, by + ny}, {bx - nx, by - ny}, {ax - nx, ay - ny}};
+        float corner = gl->ms_fbo ? 0.0f : 0.5f / gl->scale; /* (u_corner's) */
         for (int i = 0; i < 6; i++) {
             out[i] = t;
-            out[i].x = xy[i][0] - 0.5f / gl->scale; /* (positions are the sub-pixels' corners) */
-            out[i].y = xy[i][1] - 0.5f / gl->scale;
+            out[i].x = xy[i][0] - corner;
+            out[i].y = xy[i][1] - corner;
         }
         if (bt->hi)
             mark_dirty(gl, box);
@@ -1743,6 +1746,7 @@ PsxGl *psxgl_create(const PsxGlOptions *o) {
     gl->u_draw_mask_check = glGetUniformLocation(gl->prog_draw, "u_mask_check");
     gl->u_draw_scale = glGetUniformLocation(gl->prog_draw, "u_scale");
     gl->u_draw_vscale = glGetUniformLocation(gl->prog_draw, "u_vscale");
+    gl->u_draw_corner = glGetUniformLocation(gl->prog_draw, "u_corner");
     gl->u_draw_size = glGetUniformLocation(gl->prog_draw, "u_size");
     gl->u_draw_pass = glGetUniformLocation(gl->prog_draw, "u_pass");
     gl->u_draw_abr = glGetUniformLocation(gl->prog_draw, "u_abr");

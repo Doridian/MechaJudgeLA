@@ -105,7 +105,7 @@ struct PsxGl {
     int out_w, out_h;
 
     GLuint prog_draw, prog_down, prog_up, prog_disp, prog_copy, prog_fillu, prog_fillf;
-    GLint u_draw_mask_check, u_draw_scale, u_draw_vscale, u_draw_size, u_draw_pass, u_draw_abr, u_draw_dither,
+    GLint u_draw_mask_check, u_draw_scale, u_draw_vscale, u_draw_corner, u_draw_size, u_draw_pass, u_draw_abr, u_draw_dither,
         u_draw_dorg;
     GLint u_down_scale, u_up_scale, u_up_size;
     GLint u_disp_scale, u_disp_org, u_disp_mode, u_disp_size, u_disp_xpad;
