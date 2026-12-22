@@ -31,6 +31,20 @@
  *                    offset between the two runs), and the stretches
  *                    that match nowhere
  *   --vram           a frame differs when VRAM does, not only the picture
+ *   --commands       a frame differs when its drawing commands do (GP0's
+ *                    words but the NOPs and the bits the GPU doesn't read;
+ *                    counted without the option too).  The commands are one
+ *                    stream: the ones at the end of a frame may be the other
+ *                    side's first of the next (an upload the emulator's GPU
+ *                    was still busy for at the vertical blank, or just not),
+ *                    and that frame's VRAM may differ then: "across a
+ *                    blank", counted apart
+ *   --write-ref F    a digest of the emulator's frames compared, every 100
+ *                    frames: "FRAME HASH" of all the pictures, VRAMs and
+ *                    commands from the first on (hashes only: such a file
+ *                    may be in the repository, port/ref/)
+ *   --ref F          the emulator's digest must be F's: the reference is
+ *                    the run it was when F was written
  *   --list N         list the first N differing frames, not only the first
  *   --exceptions F   the pixels the emulator is known to draw wrong (a file
  *                    of lines "FRAME X,Y HASH": the VRAM pixel X,Y drawn in
@@ -357,6 +371,65 @@ static uint32_t cmd_mask(uint32_t op, int k) {
     return 0xFFFFFFFF;
 }
 
+/* the length of the command at word i of a frame */
+static size_t cmd_size(const Frame *f, size_t i) {
+    int n = cmd_len(f->gp0[i]);
+    if (n == -1) {
+        uint32_t wh = i + 2 < f->gp0_n ? f->gp0[i + 2] : 0;
+        return 3 + ((size_t) (wh & 0xFFFF) * (wh >> 16) + 1) / 2;
+    }
+    if (n == 0) { /* a polyline: to the 0x5xxx5xxx terminator */
+        size_t j = i + 1;
+        while (j < f->gp0_n && (f->gp0[j] & 0xF000F000) != 0x50005000)
+            j++;
+        return j + 1 - i;
+    }
+    return (size_t) n;
+}
+
+/* a side's commands not yet matched with the other's: a hash each */
+typedef struct Cmds {
+    uint64_t *h;
+    size_t n, cap;
+} Cmds;
+
+static void add_cmds(Cmds *c, const Frame *f) {
+    for (size_t i = 0; i < f->gp0_n;) {
+        size_t n = cmd_size(f, i);
+        uint32_t op = f->gp0[i] >> 24;
+        if (op != 0) {
+            uint64_t h = 0xCBF29CE484222325ull;
+            for (size_t k = 0; k < n && i + k < f->gp0_n; k++) {
+                uint32_t w = f->gp0[i + k] & (n < 16 ? cmd_mask(op, (int) k) : 0xFFFFFFFF);
+                h = fnv(h, &w, 4);
+            }
+            if (c->n == c->cap) {
+                c->cap = c->cap ? c->cap * 2 : 4096;
+                c->h = realloc(c->h, c->cap * sizeof *c->h);
+                if (!c->h)
+                    die("out of memory%s", "");
+            }
+            c->h[c->n++] = h;
+        }
+        i += n;
+    }
+}
+
+/* the commands both sides have by now taken off; 0 when the next differ */
+static int match_cmds(Cmds *a, Cmds *b) {
+    size_t n = a->n < b->n ? a->n : b->n, i = 0;
+    while (i < n && a->h[i] == b->h[i])
+        i++;
+    if (i < n) { /* (in step again from the next frame on) */
+        a->n = b->n = 0;
+        return 0;
+    }
+    memmove(a->h, a->h + n, (a->n - n) * sizeof *a->h);
+    memmove(b->h, b->h + n, (b->n - n) * sizeof *b->h);
+    a->n -= n, b->n -= n;
+    return 1;
+}
+
 static void write_cmds(const char *path, const Frame *f) {
     FILE *o = fopen(path, "w");
     if (!o) {
@@ -577,7 +650,8 @@ int main(int argc, char **argv) {
     const char *paths[2] = {NULL, NULL}, *dump_dir = NULL;
     unsigned from = 0, to = ~0u, at = 0, list = 1;
     long offset = 0;
-    int do_align = 0, by_vram = 0, quiet = 0, np = 0, emit = 0;
+    const char *ref = NULL, *write_ref = NULL;
+    int do_align = 0, by_vram = 0, by_cmds = 0, quiet = 0, np = 0, emit = 0;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--frames") && i + 1 < argc) {
             if (sscanf(argv[++i], "%u-%u", &from, &to) == 1)
@@ -595,6 +669,12 @@ int main(int argc, char **argv) {
             do_align = 1;
         else if (!strcmp(argv[i], "--vram"))
             by_vram = 1;
+        else if (!strcmp(argv[i], "--commands"))
+            by_cmds = 1;
+        else if (!strcmp(argv[i], "--ref") && i + 1 < argc)
+            ref = argv[++i];
+        else if (!strcmp(argv[i], "--write-ref") && i + 1 < argc)
+            write_ref = argv[++i];
         else if (!strcmp(argv[i], "--exceptions") && i + 1 < argc)
             load_exceptions(argv[++i]);
         else if (!strcmp(argv[i], "--emit-exceptions"))
@@ -623,6 +703,16 @@ int main(int argc, char **argv) {
 
     unsigned frames = 0, same_pic = 0, same_vram = 0, listed = 0, first = 0, exc_pic = 0, exc_vram = 0;
     unsigned long exc_pixels = 0;
+    static Cmds ec, pc;
+    unsigned carried = 0, carries = 0; /* frames in a row, and in all, with commands left over */
+    unsigned same_cmds = 0, ref_lines = 0, ref_bad = 0;
+    uint64_t digest = 0xCBF29CE484222325ull;
+    FILE *ref_f = NULL;
+    if (write_ref || ref) {
+        ref_f = fopen(write_ref ? write_ref : ref, write_ref ? "w" : "r");
+        if (!ref_f)
+            die("%s: can't open it", write_ref ? write_ref : ref);
+    }
     for (long k = 0; k < labs(offset); k++)
         if (!next_frame(offset > 0 ? &emu : &port))
             break;
@@ -661,9 +751,39 @@ int main(int argc, char **argv) {
             if (!vram_ok && all_excused(&emu, &port, 0, 0, PSXGPU_VRAM_W, PSXGPU_VRAM_H, &n))
                 vram_ok = 1, exc_vram++;
         }
+        size_t before = ec.n;
+        add_cmds(&ec, &emu.fr);
+        uint64_t cmds = fnv(0xCBF29CE484222325ull, ec.h + before, (ec.n - before) * sizeof *ec.h);
+        add_cmds(&pc, &port.fr);
+        int cmds_ok = match_cmds(&ec, &pc);
+        if (cmds_ok && (ec.n || pc.n)) {
+            carries++;
+            if (++carried > 2)
+                cmds_ok = 0, carried = 0, ec.n = pc.n = 0;
+        } else
+            carried = 0;
+        same_cmds += cmds_ok;
+        digest = fnv(digest, &emu.fr.picture, 8);
+        digest = fnv(digest, &emu.fr.vram_hash, 8);
+        digest = fnv(digest, &cmds, 8);
+        if (ref_f && fn % 100 == 0) {
+            unsigned f;
+            unsigned long long h;
+            if (write_ref)
+                fprintf(ref_f, "%u %016llx\n", fn, (unsigned long long) digest);
+            else if (!ref_bad && fscanf(ref_f, "%u %llx", &f, &h) == 2) {
+                ref_lines++;
+                if (f != fn || h != digest) {
+                    ref_bad = fn;
+                    printf("frame %u: the emulator's run isn't %s's\n", fn, ref);
+                }
+            }
+        }
+        if (!vram_ok && carried)
+            vram_ok = 1; /* (the upload that is still to come on one side) */
         same_pic += pic_ok;
         same_vram += vram_ok;
-        int ok = by_vram ? vram_ok : pic_ok;
+        int ok = pic_ok && (vram_ok || !by_vram) && (cmds_ok || !by_cmds);
         if ((!ok && !first) || (at && fn == at)) {
             if (!first && !ok)
                 first = fn;
@@ -674,7 +794,7 @@ int main(int argc, char **argv) {
         }
         if (!ok && listed < list && !quiet) {
             listed++;
-            printf("frame %u: the %s differs\n", fn, pic_ok ? "VRAM" : "picture");
+            printf("frame %u: the %s differs\n", fn, !pic_ok ? "picture" : by_vram && !vram_ok ? "VRAM" : "drawing");
             census(&emu.fr, "emu");
             census(&port.fr, "port");
             if (emu.fr.w == port.fr.w && emu.fr.h == port.fr.h && emu.fr.x == port.fr.x && emu.fr.y == port.fr.y)
@@ -684,8 +804,8 @@ int main(int argc, char **argv) {
     }
     if (emit)
         return 0;
-    printf("%u frames%s: %u with the same picture, %u with the same VRAM; ", frames, by_vram ? " (by VRAM)" : "",
-           same_pic, same_vram);
+    printf("%u frames: %u with the same picture, %u with the same VRAM, %u with the same drawing commands; ", frames,
+           same_pic, same_vram, same_cmds);
     if (exc_n)
         printf("(of those, %u pictures and %u VRAMs the same but for %lu of the emulator's known pixels, %zu of "
                "the %zu exceptions seen) ",
@@ -697,5 +817,11 @@ int main(int argc, char **argv) {
             printf("the first to differ is %u, the first compared\n", first);
     else
         printf("none differ\n");
-    return first ? 1 : 0;
+    if (carries)
+        printf("%u frames with an upload across the blank after them\n", carries);
+    if (ref && !ref_bad)
+        printf("the emulator's digest is %s's (%u of its lines)\n", ref, ref_lines);
+    if (write_ref && ref_f && fclose(ref_f) != 0)
+        die("%s: can't write it", write_ref);
+    return first || ref_bad ? 1 : 0;
 }

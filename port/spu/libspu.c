@@ -308,8 +308,11 @@ static int32_t spu_init(int32_t mode) { /* _spu_init */
     return 0;
 }
 
-/* the DMA interrupt's handler (_spu_FiDMA) */
-static void fi_dma(void) {
+/* the DMA interrupt's handler (_spu_FiDMA), up to what it calls */
+static int dma_open; /* a transfer it hasn't ended yet */
+
+static void fi_dma_end(void) {
+    dma_open = 0;
     if (!dma_reading) {
         wait_fs();
         wait_fs();
@@ -318,10 +321,18 @@ static void fi_dma(void) {
     W(0x1AA, R(0x1AA) & 0xFFCF);
     for (uint32_t i = 1; (R(0x1AA) & 0x30) && i < 0xF01; i++)
         ;
-    if (transfer_callback)
-        callback_due = 1; /* (libspu_port_poll: never inside the call) */
-    else
+}
+
+/* a transfer done.  With the game's callback, the interrupt comes with it
+   (libspu_port_poll: never inside the call); else at once */
+static void fi_dma(void) {
+    dma_open = 1;
+    if (transfer_callback) {
+        callback_due = 1;
+    } else {
+        fi_dma_end();
         dma_event = 1; /* DeliverEvent(HwSPU, EvSpCOMP) */
+    }
 }
 
 /* _spu_t: 0 set up a DMA read, 1 a DMA write, 2 set the address, 3 start */
@@ -596,6 +607,8 @@ void libspu_port_callbacks_by_host(void) {
 }
 
 void libspu_port_transfer_callback(void) {
+    if (dma_open)
+        fi_dma_end();
     if (transfer_callback)
         transfer_callback();
 }
@@ -620,8 +633,7 @@ int libspu_port_poll(void) {
         any = 1;
         if (callback_due) {
             callback_due = 0;
-            if (transfer_callback)
-                transfer_callback();
+            libspu_port_transfer_callback();
         }
         if (irq_due) {
             irq_due = 0;

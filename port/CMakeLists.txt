@@ -100,6 +100,8 @@ port_test(xa xa/tests/test_xa.c psx_xa)
 add_executable(port_check tools/port_check.c)
 target_link_libraries(port_check PRIVATE psx_gpu)
 target_compile_options(port_check PRIVATE -std=gnu11 -O2 -Wall)
+add_executable(spu_check tools/spu_check.c)
+target_compile_options(spu_check PRIVATE -std=gnu11 -O2 -Wall)
 
 if(NOT PORT_GAME)
     return()
@@ -208,7 +210,7 @@ add_custom_command(
 
 # ---- the host ----
 add_executable(mechajudgela
-    host/main.c host/disc.c host/exefill.c host/video.c host/input.c host/audio.c host/cards.c host/timing.c
+    host/main.c host/disc.c host/exefill.c host/video.c host/input.c host/audio.c host/cards.c host/timing.c host/spulog.c
     ${GEN}/exe_fill.c ${GEN}/missing.c $<TARGET_OBJECTS:game>)
 target_compile_definitions(mechajudgela PRIVATE ${PORT_DEFS})
 target_include_directories(mechajudgela PRIVATE ${PORT}/host ${PORT}/include)

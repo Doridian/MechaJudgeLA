@@ -104,6 +104,7 @@ static void pace(void) {
 void port_host_vblank(void) {
     port_vblanks++;
     libgpu_port_log_frame(port_vblanks);
+    host_spulog_frame();
     host_video_frame();
     host_cards_frame();
     host_input_poll();
@@ -137,6 +138,7 @@ static void usage(int code) {
           "  --input FILE      the pads' buttons by frame (docs/PORT.md, \"Input\")\n"
           "  --wav FILE        the sound to a .wav\n"
           "  --no-sound        no sound device\n"
+          "  --spulog FILE     what the SPU is fed (host/spulog.c)\n"
           "  --gpulog FILE     what the GPU is fed (FutureTankSR's tools/src/psx_run.c's format)\n"
           "  --timing FILE     an emulator's timing followed (make port-check)\n"
           "  --timing-hooks    what the emulator's trace is to have, for psx_run\n"
@@ -176,6 +178,8 @@ int main(int argc, char **argv) {
             wav = argv[++i];
         } else if (strcmp(a, "--no-sound") == 0) {
             host_no_sound = 1;
+        } else if (strcmp(a, "--spulog") == 0 && more) {
+            host_spulog_open(argv[++i]);
         } else if (strcmp(a, "--gpulog") == 0 && more) {
             gpulog_path = argv[++i];
         } else if (strcmp(a, "--timing") == 0 && more) {

@@ -329,6 +329,7 @@ PORT_CHECK_BUILD = build/port-check-$(VERSION)
 PORT_EXE        = $(PORT_CHECK_BUILD)/mechajudgela
 PORT_SCRIPT    ?= menus
 PORT_INPUT      = $(TOOLS_DIR)/inputs/$(PORT_SCRIPT).$(VERSION).txt
+PORT_CHECK_FLAGS ?= --vram --commands
 PORT_FRAMES    ?= $(shell sed -n 's/^\# length: *\([0-9]*\).*/\1/p' $(PORT_INPUT) 2>/dev/null)
 PORT_CHECK_DIR  = $(BUILD_DIR)/port-check-$(PORT_SCRIPT)
 PORT_EMU_LOG    = $(PORT_CHECK_DIR)/emu.$(PORT_FRAMES).log
@@ -342,7 +343,7 @@ $(PORT_HOOKS): port-check-build FORCE
 	@if cmp -s $@.new $@; then rm $@.new; else mv $@.new $@; fi
 
 $(PORT_EMU_LOG): $(CUE) $(PORT_INPUT) $(PORT_HOOKS) $(PSX_RUN)
-	PSX_RUN_MDEC=1 PSX_RUN_GPULOG=$@.part PSX_RUN_GPULOG_FRAMES=1-$(PORT_FRAMES) PSX_RUN_TRACE=$(PORT_TRACE) \
+	PSX_RUN_MDEC=1 PSX_RUN_SPULOG=$(PORT_CHECK_DIR)/emu.spulog PSX_RUN_SPULOG_CD=1 PSX_RUN_SPULOG_RAM=0 PSX_RUN_GPULOG=$@.part PSX_RUN_GPULOG_FRAMES=1-$(PORT_FRAMES) PSX_RUN_TRACE=$(PORT_TRACE) \
 		PSX_RUN_HOOKS=$(PORT_HOOKS) nice -n 10 $(PSX_RUN) $(PSX_CORE) $(CUE) \
 		$(PORT_CHECK_DIR) $(PORT_FRAMES) $(PORT_INPUT)
 	mv $@.part $@
@@ -354,8 +355,11 @@ port-check-build: exe
 
 port-check: port-check-build $(PORT_EMU_LOG)
 	nice -n 10 $(PORT_EXE) --headless -q --frames $(PORT_FRAMES) --input $(PORT_INPUT) \
-		--timing $(PORT_TRACE) --gpulog $(PORT_CHECK_DIR)/port.log $(PORT_RUN_FLAGS) disc/$(VERSION)/*.cue
-	$(PORT_CHECK_BUILD)/port_check --frames 8-$(PORT_FRAMES) $(PORT_CHECK_FLAGS) $(PORT_EMU_LOG) $(PORT_CHECK_DIR)/port.log
+		--timing $(PORT_TRACE) --gpulog $(PORT_CHECK_DIR)/port.log --spulog $(PORT_CHECK_DIR)/port.spulog \
+		$(PORT_RUN_FLAGS) disc/$(VERSION)/*.cue
+	status=0; $(PORT_CHECK_BUILD)/port_check --frames 8-$(PORT_FRAMES) $(PORT_CHECK_FLAGS) $(PORT_EMU_LOG) $(PORT_CHECK_DIR)/port.log || status=1; \
+	$(PORT_CHECK_BUILD)/spu_check --frames 8-$(PORT_FRAMES) $(PORT_CHECK_DIR)/emu.spulog $(PORT_CHECK_DIR)/port.spulog || status=1; \
+	exit $$status
 
 ### Upstream's lane (TheGh0stShip's tooling, us only): each matching unit
 ### of config/us/matching_units.json compiled on its own and compared with

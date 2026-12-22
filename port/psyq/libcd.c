@@ -59,6 +59,7 @@
 #include "port.h"
 #include "libcd_int.h"
 #include "libspu_port.h"
+#include "libspu_int.h"
 #include "xa.h"
 
 /* --timing: the result bytes the emulator's call gave */
@@ -605,6 +606,7 @@ s32 CdInit(void) {
     sync_cb = NULL;
     ready_cb = NULL;
     read_cb = NULL;
+    CD_initvol(); /* (EVENT.OBJ: after the reset, before it returns) */
     return 1;
 }
 
@@ -892,12 +894,12 @@ s32 CD_initvol(void) {
     u8 straight[4] = { 0x80, 0x00, 0x80, 0x00 };
 
     if (psxspu_read(spu, 0x1B8) == 0 && psxspu_read(spu, 0x1BA) == 0) {
-        psxspu_write(spu, 0x180, 0x3FFF);
-        psxspu_write(spu, 0x182, 0x3FFF);
+        libspu_reg_write(0x180, 0x3FFF);
+        libspu_reg_write(0x182, 0x3FFF);
     }
-    psxspu_write(spu, 0x1B0, 0x3FFF);
-    psxspu_write(spu, 0x1B2, 0x3FFF);
-    psxspu_write(spu, 0x1AA, 0xC001);
+    libspu_reg_write(0x1B0, 0x3FFF);
+    libspu_reg_write(0x1B2, 0x3FFF);
+    libspu_reg_write(0x1AA, 0xC001);
     CdMix(straight);
     return 0;
 }
