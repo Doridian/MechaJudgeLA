@@ -98,7 +98,7 @@ ASSET_LIBS = build/tools/libvag.so build/tools/libmdec.so
 .PHONY: all setup toolchain check disc-check extract exe disc clean distclean selftest layout-check \
 	find-abs shift-check shift-build move-check demo-check stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
-	units-check offline-decomp-status assets assets-check movies-check views port port-test port-window-check assets-kept always
+	units-check offline-decomp-status assets assets-check movies-check views port port-test port-window-check web web-test assets-kept always
 
 all: disc
 
@@ -189,11 +189,38 @@ port-window-check: port
 	$(PYTHON) port/tools/window_check.py --exe build/port-$(VERSION)/mechajudgela \
 		--disc "disc/$(VERSION)/$(DISC_NAME_$(VERSION)).cue" --rate $(if $(filter us,$(VERSION)),59.94,50)
 
+# The port in the browser (docs/PORT.md, "In the browser"), with emscripten's
+# emcc in the PATH and `npm ci` done once (its TypeScript): the page is
+# WEB_SITE/index.html with VERSION's module beside it (each version's in turn
+# into one WEB_SITE outside build/, for a page that plays all three);
+# web-test also builds it for node, and compares both with the native port
+# (port/tools/web_check.mts; Chromium)
+WEB_SITE ?= build/web-$(VERSION)/site
+WEB_MODULE = build/web-$(VERSION)/mechajudgela-$(VERSION)
+web: exe
+	@command -v emcmake > /dev/null || { echo "no emscripten: source its emsdk_env.sh first (docs/PORT.md)"; exit 1; }
+	emcmake cmake -S port -B build/web-$(VERSION) -G Ninja -DPORT_VERSION=$(VERSION) -DPORT_WASM_TARGET=web $(PORT_FLAGS)
+	cmake --build build/web-$(VERSION)
+	mkdir -p "$(WEB_SITE)"
+	cp $(WEB_MODULE).html "$(WEB_SITE)/index.html"
+	cp $(WEB_MODULE).js $(WEB_MODULE).wasm "$(WEB_SITE)/"
+
+web-test: web port
+	npm run typecheck
+	emcmake cmake -S port -B build/web-node-$(VERSION) -G Ninja -DPORT_VERSION=$(VERSION) $(PORT_FLAGS)
+	cmake --build build/web-node-$(VERSION)
+	ctest --test-dir build/web-node-$(VERSION) --output-on-failure
+	node port/tools/web_check.mts --version $(VERSION) --page "$(WEB_SITE)" \
+		--node build/web-node-$(VERSION)/mechajudgela.js --native build/port-$(VERSION)/mechajudgela \
+		--disc "disc/$(VERSION)/$(DISC_NAME_$(VERSION)).cue" --zip "$(DISC_NAME_$(VERSION)).zip" $(WEB_CHECK_FLAGS)
+	$(PYTHON) port/tools/disc_free_check.py --version $(VERSION) build/port-$(VERSION)/mechajudgela "$(WEB_SITE)"
+
 # what CI checks without a disc
 selftest: $(CDSECTOR_LIB) $(ASSET_LIBS)
 	$(PYTHON) $(TOOLS_DIR)/disc.py selftest
 	$(PYTHON) $(TOOLS_DIR)/assets.py selftest
 	$(PYTHON) -m py_compile $(wildcard $(TOOLS_DIR)/*.py)
+	$(PYTHON) $(TOOLS_DIR)/no_js_check.py
 	$(PYTHON) -m unittest tests.test_decomp_report tests.test_matching_manifest
 
 # The executable: assembled, linked, made a PS-X EXE, sha1-checked
