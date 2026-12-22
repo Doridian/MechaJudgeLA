@@ -15,4 +15,12 @@ s32 port_unset(const char *what, s32 fixed);
    blank, then in hex what tools/demo_play.py's records() has. */
 void port_game_frame(void);
 
+/* The random numbers' two states (4214's, private to it), as the log has
+   them: each one's place in its sums and the first of these. */
+void port_random_state(s32 state[4]);
+
+/* A line in the log: from here on this game isn't the PlayStation's, as it
+   did there what the port can't. */
+void port_not_the_consoles(const char *why);
+
 #endif

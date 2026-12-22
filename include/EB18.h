@@ -107,9 +107,7 @@ typedef struct UnkStruct_8009AB08 {
 } UnkStruct_8009AB08;
 SIZE_CHECK(UnkStruct_8009AB08, 0x1BB8);
 
-/* The card func_80020618 was given (func_80020600 forgets it).  It is in
-   the .data (4214's piece), where -G8 can't have put a 4-byte global of
-   this file: so it isn't EB18's own. */
+/* The card func_80020618 was given (func_80020600 forgets it). */
 extern UnkStruct_8009AB08 *D_8009AB08;
 
 /* A run of ASCII whose Shift-JIS characters are in the same order: the
@@ -120,15 +118,14 @@ typedef struct UnkStruct_8009AB0C {
 } UnkStruct_8009AB0C;
 SIZE_CHECK(UnkStruct_8009AB0C, 4);
 
+extern u16 D_8009AAE0[0x14]; /* 3803C's colours, 5 bits each of blue, green, red */
 extern UnkStruct_8009AB0C D_8009AB0C[3];
 extern u16 D_8009AB18[33];
 
-/* In the .bss after LIBPAD's (its owner isn't known yet). */
 extern UnkStruct_800A6FF8 D_800A6FF8[2];
 extern UnkStruct_800A78F0 D_800A78F0[2];
 extern UnkStruct_800AAC50 D_800AAC50[2];
-/* Commons, in the .sbss after 4214's (their owners aren't known yet;
-   every object reads them with lui/lw). */
+/* Commons (14FA8's). */
 extern volatile u8 D_8009FA3C; /* 1: func_8001EFF8 waits for the GPU (DrawSync), then
                          calls A874's func_8001BFE4 and func_8001BFA8 */
 extern volatile s32 D_8009FA60; /* counts with D_8009FA2C while D_8009FA00 is 4 or 0xD */

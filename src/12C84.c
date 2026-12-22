@@ -14,7 +14,7 @@ static void (*D_8009F634)(s32);
 static s32 D_8009F638;
 static s32 D_8009F63C;
 
-extern UnkStruct_800A0968 D_800A0968;
+static UnkStruct_800A0968 D_800A0968;
 
 s32 func_80022A64(void);
 s32 func_80022B84(UnkStruct_80021740 *list, s32 key, uintptr_t *value, s32 *index);

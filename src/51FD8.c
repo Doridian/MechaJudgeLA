@@ -15,35 +15,49 @@
 #include "A16C.h"
 #include "A874.h"
 #include "text0.h"
+#ifdef TARGET_PC
+#include "port_game.h"
+#endif
 
-/* An actor in a cell of D_8009F820's grid, and the one below it. */
-typedef struct UnkStruct_800A2990 {
-    UnkStruct_8002AD58 *unk0;
-    struct UnkStruct_800A2990 *unk4;
-} UnkStruct_800A2990;
-SIZE_CHECK(UnkStruct_800A2990, 8);
+/* .sbss: 5491C and 550BC reach D_8009F808 and D_8009F80C too, $gp-relative,
+   and 550BC D_8009F834: they were one file with this one in the original,
+   its handwritten functions (548D8, 54EBC) in between. */
+BSS_GLOBAL(D_8009F808);
+BSS_GLOBAL(D_8009F80C);
+BSS_GLOBAL(D_8009F834);
+BSS UnkStruct_8006429C **D_8009F808; /* the sectors, by their chunks' third word */
+BSS UnkStruct_8009F80C *D_8009F80C; /* the grid of them */
+static UnkStruct_80019C38 *D_8009F810;  /* the entry D_8009F80C is in */
+static s32 D_8009F814;                  /* how many of D_800A2990 are used, and one */
+static UnkStruct_8002AD58 **D_8009F818[2]; /* the actors near each player, 0x100 at most */
+/* A cell: an index in D_800A2990 (0: empty). */
+#ifdef TARGET_PC
+typedef u16 GridCell;
+#else
+typedef u8 GridCell;
+#endif
+static GridCell *D_8009F820;                  /* a grid: the last of D_800A2990 in each cell */
+static s32 D_8009F828[2];               /* how many D_8009F818 has */
+static void *D_8009F830;
+BSS u8 D_8009F834[2][2]; /* the first sector of each player's of D_800AB3B8, z and x */
+static s32 D_8009F838;      /* how many D_800A31A0 has */
 
-/* That grid: a cell is 0x8000 of the ground's each way. */
-typedef struct UnkStruct_800A2970 {
-    s32 unk0; /* its first cell, z and x */
-    s32 unk4;
-    s32 unk8; /* its size */
-    s32 unkC;
-    s32 unk10; /* the whole ground's */
-    s32 unk14;
-} UnkStruct_800A2970;
-SIZE_CHECK(UnkStruct_800A2970, 0x18);
-
-/* An actor that can be stood on (func_8006314C). */
-typedef struct UnkStruct_800A31A0 {
-    UnkStruct_8002AD58 *unk0;
-    u8 unk4;
-} UnkStruct_800A31A0;
-SIZE_CHECK(UnkStruct_800A31A0, 8);
-
-extern UnkStruct_800A2970 D_800A2970;
-extern UnkStruct_800A2990 D_800A2990[0x100];
-extern UnkStruct_800A31A0 D_800A31A0[0x18];
+/* .bss: 550BC's too, as above (51FD8.h) */
+BSS UnkStruct_800A2600 D_800A2600;
+BSS UnkStruct_800A2600 D_800A2610;
+BSS UnkStruct_800A2600 D_800A2620;
+BSS u8 D_800A2630[0x100];
+BSS UnkStruct_800A2730 D_800A2730;
+BSS UnkStruct_800A2940 D_800A2940;
+BSS UnkStruct_800A2950 D_800A2950;
+BSS UnkStruct_800A2970 D_800A2970;
+BSS UnkStruct_800A2990 D_800A2990[0x100];
+BSS UnkStruct_800A3190 D_800A3190[2];
+BSS UnkStruct_800A31A0 D_800A31A0[0x18];
+BSS u32 D_800A3260[8];
+BSS s32 D_800A3280[8];
+BSS UnkStruct_800A2600 D_800A32A0[8];
+BSS s32 D_800A3300[8];
 
 /* The grid's actors (the first isn't used: 0 is an empty cell), and those
    that can be stood on. */
@@ -53,35 +67,16 @@ static UnkStruct_800A2990 more_grid_actors[NEAR_MORE + 1];
 static UnkStruct_800A31A0 more_floors[MORE_FLOORS];
 #define GRID_ACTORS LIMIT(D_800A2990, more_grid_actors)
 #define FLOORS LIMIT(D_800A31A0, more_floors)
-typedef u16 GridCell;
 #else
 #define GRID_ACTORS D_800A2990
 #define FLOORS D_800A31A0
-typedef u8 GridCell;
 #endif
 
-/* 5491C and 550BC reach these two too, $gp-relative, and 550BC
-   D_8009F834: they were one file with this one in the original, its
-   handwritten functions (548D8, 54EBC) in between.  Until they are again,
-   commons do for the two, and .globl shows 550BC the static. */
-UnkStruct_8006429C **D_8009F808; /* the sectors, by their chunks' third word */
-UnkStruct_8009F80C *D_8009F80C;  /* the grid of them */
-#if !defined(PERMUTER) && !defined(TARGET_PC)
-__asm__(".globl D_8009F834");
-#endif
-static UnkStruct_80019C38 *D_8009F810;  /* the entry D_8009F80C is in */
-static s32 D_8009F814;                  /* how many of D_800A2990 are used, and one */
-static UnkStruct_8002AD58 **D_8009F818[2]; /* the actors near each player, 0x100 at most */
-static GridCell *D_8009F820;                  /* a grid: the last of D_800A2990 in each cell */
-static s32 D_8009F828[2];               /* how many D_8009F818 has */
-static void *D_8009F830;
-#ifdef TARGET_PC
-u8 D_8009F834[2][2]; /* (550BC's too) */
-#else
-static u8 D_8009F834[2][2]; /* the first sector of each player's of D_800AB3B8, z and x */
-#endif
-static s32 D_8009F838;      /* how many D_800A31A0 has */
-
+/* Commons */
+UnkStruct_800A6F38 D_800A6F38;
+UnkStruct_800A8DC0 D_800A8DC0[2];
+u32 D_800A8E80[10];
+UnkStruct_80064460 D_800AB3B8[2][5 * 5];
 UnkStruct_8009FA04 *D_8009FA04; /* the animated texture coordinates */
 UnkStruct_8009FA08 *D_8009FA08; /* where the ground's vertices go, and a sphere's */
 
@@ -89,9 +84,23 @@ UnkStruct_8009FA08 *D_8009FA08; /* where the ground's vertices go, and a sphere'
 
 #define SWAP(a, b) ((a) ^= (b), (b) ^= (a), (a) ^= (b))
 
+#ifdef TARGET_PC
+static s32 grid_said; /* this game's was said */
+
+static void grid_full(void) {
+    if (!grid_said) {
+        grid_said = 1;
+        port_not_the_consoles("more than 255 actors that may touch: the PlayStation writes past its table (51FD8)");
+    }
+}
+#endif
+
 void func_800617D8(void) {
     s32 i;
 
+#ifdef TARGET_PC
+    grid_said = 0;
+#endif
     D_8009F820 = NULL;
     for (i = 0; i < 2; i++) {
         D_8009F818[i] = ALLOC_POINTERS(LIMIT(0x100, NEAR_MORE), UnkStruct_8002AD58, 2);
@@ -706,6 +715,7 @@ void func_80062874(void) {
                     /* (nothing checks it on the PlayStation: the actors after
                        the 255th go over what is after D_800A2990) */
                     if (used >= LIMIT(ARRAY_COUNT(D_800A2990), ARRAY_COUNT(more_grid_actors))) {
+                        grid_full();
                         continue;
                     }
 #endif
@@ -822,6 +832,7 @@ void func_80062C3C(void) {
                     /* (nothing checks it on the PlayStation: the actors after
                        the 255th go over what is after D_800A2990) */
                     if (used >= LIMIT(ARRAY_COUNT(D_800A2990), ARRAY_COUNT(more_grid_actors))) {
+                        grid_full();
                         continue;
                     }
 #endif

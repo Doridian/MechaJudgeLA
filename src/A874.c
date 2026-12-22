@@ -12,10 +12,6 @@
 #include "psyq/libgpu.h"
 #include "psyq/libetc.h"
 
-/* .bss: A874's (D_800A0520, D_800A0660, D_800A06B0, D_800A06E0: no one
-   else's code uses them), but they stay in the asm, as 4214's do: maspsx
-   doesn't align D_800A06B0 (0x28 bytes) to 8 as ASPSX does (A874.h). */
-
 /* .data */
 /* An image func_8001B4A8 loads before the frame's (nothing sets it). */
 UnkStruct_800A0520 D_8009AA68 = { NULL, NULL, { 0, 0, 0, 0 } };
@@ -52,7 +48,15 @@ static s32 D_8009F600; /* the frame being built: 0 or 1 */
 static s32 D_8009F604;
 static u8 D_8009F608; /* func_8001C088's second argument (func_8001BFA8) */
 
-/* Commons, gp-relative here. */
+/* .bss */
+static UnkStruct_800A0520 D_800A0520[20]; /* (D_8009F218, D_8009F21C, D_8009F220) */
+static UnkStruct_800A0660 D_800A0660[4];
+/* The two frames' display and drawing environments (func_8001BE68). */
+static DISPENV D_800A06B0[2];
+static DRAWENV D_800A06E0[2];
+
+/* Commons */
+UnkStruct_8009FA90 D_800A63E0[2];
 s32 D_8009F9D4; /* 0x100, or 0 when func_8001C034 is not 0 */
 /* 4214's: the frame being built's primitives, how far they are filled and
    where they end. */

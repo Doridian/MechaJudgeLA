@@ -140,15 +140,24 @@ Matching C for all of EA's code, leaves first, one object at a time, in
       (docs/DECOMPILING.md).
 - [x] The first object: `34DB0` (10 functions), matching in us, eu and
       de; the object model's base in `include/game/object.h`.
-- [ ] **Upstream's 522 functions moved into their objects** and typed
-      to the rules below; each keeps matching in us and is checked in eu
-      and de.
-- [ ] **The data as C**: each object's `.data`, `.rodata`, `.sdata` and
-      bss defined by its C, typed (`data_split.txt`).
-- [ ] eu and de from the same C, their differences `#if VERSION_EU` /
-      `#if VERSION_DE`.
+- [x] **Upstream's 522 functions moved into their objects** and typed
+      to the rules below, matching in us, eu and de: 435 are the game's
+      and all C in `src/<object>.c`, 87 the libraries', which stay asm
+      (`tools/progress.py --units` counts them).  Upstream's own lane is
+      kept as it is.
+- [x] **The data as C**: each object's `.data`, `.rodata`, `.sdata` and
+      bss defined by its C, typed (`data_split.txt`), and the game's
+      commons declared by the object that owns them, but for four whose
+      owner nothing shows (docs/DECOMPILING.md, "Data").
+- [x] eu and de from the same C, their differences `#if VERSION_EU` /
+      `#if VERSION_DE`: both match.
 - [x] NON_MATCHING drafts beside their asm, `make nonmatching-check`.
-- [ ] The rest of the game's objects.
+- [x] The rest of the game's objects: 40 have their C, 35 of them with no
+      asm left; 8 are handwritten asm and stay so, as do 9 handwritten
+      functions of 4214, 14FA8, 550BC and 670C4 (docs/DECOMPILING.md,
+      "What stays asm").
+- [ ] The last three near misses, whose C is beside their asm: 550BC's
+      `func_80066C9C` and 5F2F0's `func_8006EB80` and `func_80071FA4`.
 
 Rules for the C, from the start, so it ports cleanly (CLAUDE.md):
 
@@ -183,8 +192,7 @@ Future-Cop-MIT readers (docs/RESEARCH.md) are prior art for the formats.
       with the attract loop's results (`make demo-check`).
 - [x] The executable's texts, per language: they stay typed C and can be
       changed (docs/ASSETS.md, "The executable's texts").
-- [ ] The rest of the executable's data typed in C (phase 4): a few small
-      tables of 4214's and single variables are still in asm/.
+- [x] The rest of the executable's data typed in C (phase 4).
 
 ## Phase 6: the PC port, MechaJudgeLA
 

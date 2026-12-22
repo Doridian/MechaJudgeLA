@@ -86,11 +86,10 @@ extern s32 D_8009F250;
 extern volatile u32 *D_8009F254;
 extern char D_8009F258[];
 extern volatile u8 D_8009FA68;
-extern u8 D_800A0798[];              /* CdControl's result */
 extern UnkStruct_800A6D78 D_800A6D78[4];
-extern char D_800A6DD8[];
+extern char D_800A6DD8[0x40];
 extern CdlFILE D_800A6E20;
-extern u8 D_800A85C0[];              /* a sector */
+extern u8 D_800A85C0[0x800];              /* a sector */
 extern s32 D_800A8E68[4];
 
 void func_8001C27C(UnkStruct_8001C27C *dst, UnkStruct_8001C27C *src);

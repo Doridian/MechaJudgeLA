@@ -438,9 +438,13 @@ port-ref: port
 
 port-ref-check: port
 	$(PORT_REF_RUN)
-	@grep -v '^#' $(PORT_REF) | diff - $(PORT_CHECK_DIR)/ref.txt | head -4 | grep . \
-		&& { echo "$(PORT_REF): differs (above, < the reference: frame, picture, variables)"; exit 1; } \
-		|| echo "$(PORT_REF): every picture and the game's variables the same"
+	@grep -v '^#' $(PORT_REF) > $(PORT_CHECK_DIR)/ref.want
+	@if cmp -s $(PORT_CHECK_DIR)/ref.want $(PORT_CHECK_DIR)/ref.txt; then \
+		echo "$(PORT_REF): every picture and the game's variables the same"; \
+	else \
+		diff $(PORT_CHECK_DIR)/ref.want $(PORT_CHECK_DIR)/ref.txt | head -5; \
+		echo "$(PORT_REF): differs (above, < the reference: frame, picture, variables)"; exit 1; \
+	fi
 
 ### Upstream's lane (TheGh0stShip's tooling, us only): each matching unit
 ### of config/us/matching_units.json compiled on its own and compared with

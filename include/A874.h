@@ -41,14 +41,8 @@ typedef struct UnkStruct_8001BD70 {
 } UnkStruct_8001BD70;
 SIZE_CHECK(UnkStruct_8001BD70, 0xC);
 
-extern UnkStruct_800A0520 D_800A0520[20]; /* (D_8009F218, D_8009F21C, D_8009F220) */
-extern UnkStruct_800A0660 D_800A0660[4];
-/* A DR_AREA and a DR_OFFSET (func_8001B4A8): libpad's .bss as the objects
-   are cut. */
+/* A DR_AREA and a DR_OFFSET (func_8001B4A8). */
 extern UnkStruct_8009FA90 D_800A63E0[2];
-/* The two frames' display and drawing environments (func_8001BE68). */
-extern DISPENV D_800A06B0[2];
-extern DRAWENV D_800A06E0[2];
 
 /* The length of (vec[0], vec[1]), roughly, without a square root. */
 s32 func_8001A074(s32 *vec);

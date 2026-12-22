@@ -11,9 +11,10 @@ Upstream's 522 matching functions (`src/game/<address>.c`,
 `config/us/matching_units.json`) are a separate lane (`make
 verify-matching`): they are drafts for the objects they belong to, taken
 into `src/<object>.c` and typed when that object is decompiled.  The lane
-stays whole (its report and tests count its 522) until it is retired,
-once the objects hold its functions; `src/game/` is not built into the
-executable.
+stays whole (its report and tests count its 522); `src/game/` is not
+built into the executable.  All of its functions that are the game's, 435,
+are C in the objects now (`tools/progress.py --units`); the other 87 are
+the libraries'.
 
 ## The pipeline
 
@@ -93,13 +94,57 @@ addresses are where the data starts in each version.  `tools/layout.py`
 cuts the asm's data there, so the rest stays asm around it.
 
 - Globals in `.data` need an initializer, or GCC makes them commons
-  (`--use-comm-section`), which are not the object's data.  GCC 2.7.2
-  emits them in definition order: define them in the original's.
-- Data the C only uses stays `extern` (in the owner's header) until the
-  owner is C.
+  (below).  GCC 2.7.2 emits them in definition order: define them in the
+  original's.
+- **8 bytes or less go in `.sdata`**, but for an array whose size isn't
+  written (`static u8 D_8009AC50[] = { 3, 2, 1, 0 };`): that goes in
+  `.data`, if no declaration before it gives the size.
+- **`.sbss` and `.bss`** (no initializer) are the object's own only when
+  `static`.  GCC emits them in the order they are first declared, a
+  header's `extern` included.  One that other objects use too is `BSS` in
+  its owner's C and `extern` in its header (`include/common.h`:
+  `BSS_GLOBAL(name)` as well for one of `.sbss`; maspsx makes `.bss`'s
+  global itself).  Each variable of a `.bss` starts at a multiple of 16
+  from the object's start (`tools/maspsx_bss.patch`), and each object's at
+  a multiple of 8: what the sizes leave over that is a variable no code
+  uses, or a type that is too small.
+- **Commons** are the globals without an initializer (`s32 D_8009FAC8;`).
+  The original's linker put them after all the objects' `.sbss` and `.bss`
+  in an order of its own, which differs between us, eu and de: the C of
+  the owner declares each without `extern`, with its type and size, and
+  the labels in `asm/data/` (4214_8009F98C, and LIBPAD's `.bss`, where the
+  libraries' are between them) only say where the link puts it.  The owner
+  of one of 8 bytes or less is an object that reaches it through `$gp`, or
+  only by its address or an index; of a larger one, the object that fills
+  it or the first that uses it.
+- **Two objects that were one file** in the original (docs/LAYOUT.md,
+  "Objects") share statics: one defines them, and the others name them
+  `COMMON`, so that they reach them through `$gp` too.
 - `$gp`: maspsx makes an access `$gp`-relative only for a symbol the file
   defines in `.sdata`/`.sbss` or declares as a common, at `-G8` (8 bytes
   or less); an `extern` gets `lui`/`addiu`.  The C has to say which.
+
+### What stays asm
+
+`tools/progress.py <v> -v` lists the variables the C uses and none of it
+defines (after a build).  They are:
+
+- `D_8009F9A4`, `D_8009F9F8`, `D_8009FAD4` (5A31C's and 670C4's) and
+  `D_8009FA18` (1AD98's): commons that each of their users reaches by
+  `lui`, so a file that defines them would be another one, and nothing
+  says which.
+- `D_80010000` to `D_8001002C`, 0x30 bytes at the load address, before
+  text0's handwritten code and in no C object's part of any section
+  (CA7C's C uses them).
+- `D_8009EA04` and `D_8009EA08`, libsn's.
+- `D_800AB389`, which is `D_800AB388`'s second byte, in a near miss's asm.
+
+The rest of `asm/data/` is the libraries' data, and the words that align
+one object's part of a section to 8 after another's.  The code that stays:
+the libraries; the handwritten objects text0, A104, A7CC, 2FD30, 34A60,
+48ED4, 548D8 and 54EBC; 4214's `func_80013ECC`, 14FA8's six that switch
+stacks (`func_80026D1C` to `func_80026E5C`), 550BC's `func_800648BC` and
+670C4's `func_800768C4` with `D_80076A0C`; and three near misses (below).
 
 ## Headers
 
@@ -301,10 +346,11 @@ original's, relocated fields masked.  The tool is
   in `src/34DB0.c`, and the object as a whole matches worse with either
   `-psx` compiler.
 
-maspsx is patched (`tools/maspsx_mflo_load.patch`, applied by `make
-toolchain`): between an `mflo` and a multiply with one load between them,
-ASPSX always adds a nop, and maspsx did only when the multiply uses the
-loaded register (3F8F0's `func_80050B54`).
+maspsx is patched twice, by `make toolchain`.  `tools/maspsx_bss.patch`
+is about where a `.bss`'s variables start ("Data", above).
+`tools/maspsx_mflo_load.patch`: between an `mflo` and a multiply with one
+load between them, ASPSX always adds a nop, and maspsx did only when the
+multiply uses the loaded register (3F8F0's `func_80050B54`).
 
 The libraries are Psy-Q's (docs/LIBRARIES.md), matched as bytes; they
 stay assembled, so their compiler isn't needed.
