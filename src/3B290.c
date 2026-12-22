@@ -335,8 +335,8 @@ u8 func_8004B5F8(UnkStruct_8004C324 *obj, UnkStruct_8003D680 *hit) {
     if (obj->unk7D > 0 && obj->unk7D < count) {
         todo = obj->unk7D;
     }
-    if (D_8009F9DC + todo > 200) {
-        todo = 200 - D_8009F9DC;
+    if (D_8009F9DC + todo > LIMIT(200, 1600)) {
+        todo = LIMIT(200, 1600) - D_8009F9DC;
     }
     mode = func_80017B88();
     if (mode == 1) {

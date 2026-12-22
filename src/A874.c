@@ -551,11 +551,11 @@ void func_8001B148(UnkStruct_8009AA38 *m, SVECTOR *in, SVECTOR *out, s32 n) {
 void func_8001B2C8(s32 n, s32 otlen) {
     s32 offset;
 
-    D_8009F5F4 = n;
+    D_8009F5F4 = LIMIT(n, n * 8);
     D_8009F5C0 = 0;
-    D_8009F5F8 = 0x400;
+    D_8009F5F8 = LIMIT(0x400, 0x2000);
     D_8009F5FC = otlen;
-    D_8009F5C8[0] = ALLOC_ARRAY(n, UnkStruct_8009F9F0, 2);
+    D_8009F5C8[0] = ALLOC_ARRAY(LIMIT(n, D_8009F5F4), UnkStruct_8009F9F0, 2);
     D_8009F5C8[1] = ALLOC_ARRAY(D_8009F5F4, UnkStruct_8009F9F0, 2);
     D_8009F5D0[0] = ALLOC_ARRAY(D_8009F5F8, UnkStruct_8009FA90, 2);
     D_8009F5D0[1] = ALLOC_ARRAY(D_8009F5F8, UnkStruct_8009FA90, 2);
