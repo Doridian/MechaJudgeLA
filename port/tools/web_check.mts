@@ -18,11 +18,13 @@
 //   same      the page gives the native hashes over the walk: both renderers,
 //             and every enhancement; and WebGL's picture compared with the
 //             software renderer's (the hashes are always the latter's)
-//   mission   the same for a mission played (tools/inputs/mission1.<v>.txt):
+//   mission   the same for a mission played (port/tests/inputs/mission1.<v>.txt):
 //             node's build, and the page with both renderers; and node's and
-//             the page without the PlayStation's memory limits (--more-memory)
+//             the page without the PlayStation's memory limits (--more-memory);
+//             and 16:9, with a wide picture in most of the mission's frames
 //   view      a match of two with each player's view alone (--view): the
 //             hashes the native build has for the split screen
+//   wide      a demo of the attract loop 16:9: the native hashes, and the sides drawn
 //   pace      the frames a second, and that the sound's queue doesn't run dry
 //   keys      the keyboard, a game controller (a made-up one) and the on-screen
 //             buttons reach the game's pads
@@ -35,7 +37,7 @@ import path from 'node:path';
 import { chromium } from 'playwright-core';
 import type { BrowserContext, Page } from 'playwright-core';
 
-const opt: Record<string, string> = { version: 'us', only: 'node,disc,same,mission,view,pace,keys,card', work: 'build/web-check', secs: '12' };
+const opt: Record<string, string> = { version: 'us', only: 'node,disc,same,mission,view,wide,pace,keys,card', work: 'build/web-check', secs: '12' };
 for (let i = 2; i < process.argv.length; i += 2) opt[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
 /* an option that must be given */
 function given(name: string): string {
@@ -64,11 +66,11 @@ function check(name: string, ok: boolean, what: string): void {
 const here = path.dirname(new URL(import.meta.url).pathname);
 /* a walk: its script, its frames, and what the native build gives */
 interface Walk { name: string; file: string; text: string; frames: number; native: string; options: string[] }
-function script(name: string, length: RegExp): Walk {
-  const file = path.resolve(here, `../../tools/inputs/${name}.${V}.txt`), text = fs.readFileSync(file, 'utf8');
-  return { name, file, text, frames: Number(there(length.exec(text), 'length in ' + file)[1]), native: '', options: [] };
+function script(name: string, dir = '../../tools/inputs'): Walk {
+  const file = path.resolve(here, dir, `${name}.${V}.txt`), text = fs.readFileSync(file, 'utf8');
+  return { name, file, text, frames: Number(there(/^# length: (\d+)/m.exec(text), 'length in ' + file)[1]), native: '', options: [] };
 }
-const menus = script('menus', /^# length: (\d+)/m);
+const menus = script('menus');
 const disc = path.resolve(given('disc'));
 const bin = path.join(path.dirname(disc), there(fs.readdirSync(path.dirname(disc)).find(f => f.endsWith('.bin')), '.bin beside ' + disc));
 const nativeProgram = path.resolve(given('native')), site = path.resolve(given('page'));
@@ -95,8 +97,10 @@ function node(w: Walk): void {
 }
 native(menus);
 if (only.includes('node')) node(menus);
-/* (its frames: the last the shift check looks at) */
-const mission = script('mission1', /^# frames: (?:\d+,)*(\d+)$/m);
+/* (the port's own: tools/inputs/mission1 is timed for a PlayStation's
+   loading, and pauses the port's game) */
+const mission = script('mission1', '../tests/inputs');
+const WIDE = 2000;   /* the fewest wide pictures of its some 5,000 frames */
 if (only.includes('mission')) {
   native(mission);
   node(mission);
@@ -223,8 +227,8 @@ page = await browser();
 await open();
 check('disc', /Ready/.test(await status()) && await page.isVisible('#play'), 'kept for the next visit');
 
-const original = { renderer: 'soft', scale: '1', msaa: '0', perspective: '0', nowobble: '0', bilinear: '0', nodither: '0',
-                   view: 'split', morememory: '0' };
+const original = { renderer: 'soft', scale: '1', aspect: '4:3', msaa: '0', perspective: '0', nowobble: '0', bilinear: '0',
+                   nodither: '0', view: 'split', morememory: '0' };
 
 // ---- a walk, as the native build's
 async function hashed(w: Walk, settings: Record<string, string>, args: string, what: string): Promise<void> {
@@ -244,14 +248,39 @@ async function hashed(w: Walk, settings: Record<string, string>, args: string, w
         (at > hashes.length ? ', and then no more' : at ? `, the first that differs: ${at}` : '') +
         errors.map(e => '\n      ' + e).join(''));
 }
-/* and WebGL's own picture beside the software renderer's */
-async function hashedGl(w: Walk, settings: Record<string, string> = {}, what = 'WebGL 2'): Promise<void> {
-  await hashed(w, { renderer: 'gl', ...settings }, '--gl-check', what);
+/* and WebGL's own picture beside the software renderer's (the 4:3 part of a
+   wide one); at least so many of them wide */
+async function hashedGl(w: Walk, settings: Record<string, string> = {}, what = 'WebGL 2', least = 0): Promise<void> {
+  await hashed(w, { renderer: 'gl', aspect: '4:3', ...settings }, '--gl-check', what);
   await page.evaluate(() => loaded(Module._web_gl_check, 'web_gl_check')());
   await page.waitForTimeout(300);
   const said = log.find(l => /^gl-check: /.test(l)) ?? 'gl-check: no report';
   const counts = /^gl-check: (\d+) frames compared, (\d+) differ, (\d+) pixels in all \(most in frame \d+: (\d+)\)/.exec(said);
   check('same', counts !== null && Number(counts[1]) >= w.frames - 1 && Number(counts[4]) <= 64, `${w.name}, ${said}`);
+  const wide = Number(/^wide: (\d+) views/.exec(log.find(l => /^wide: /.test(l)) ?? '')?.[1] ?? -1);
+  /* (a view of its own is built for a wide picture, and for one player's of two) */
+  const own = (settings.aspect ?? '4:3') !== '4:3' || (settings.view ?? 'split') !== 'split';
+  check('same', own ? wide >= least : wide === 0, `${w.name}, ${what}: ${wide} views built` + (least ? `, at least ${least} wanted` : ''));
+}
+/* how much of a wide picture isn't black in what 4:3 doesn't have (the
+   picture 16:9, in the middle; the outer tenth of each side) */
+async function lit(png: Buffer): Promise<number> {
+  return await page.evaluate(async b64 => {
+    const img = new Image();
+    img.src = 'data:image/png;base64,' + b64;
+    await img.decode();
+    const c = new OffscreenCanvas(img.width, img.height).getContext('2d');
+    if (!c) throw new Error('no 2D canvas');
+    c.drawImage(img, 0, 0);
+    const w = Math.min(img.width, Math.floor(img.height * 16 / 9)), h = Math.floor(w * 9 / 16), t = Math.floor(w / 10);
+    const x = Math.floor((img.width - w) / 2), y = Math.floor((img.height - h) / 2);
+    let n = 0, all = 0;
+    for (const at of [x, x + w - t]) {
+      const px = c.getImageData(at, y, t, h).data;
+      for (let i = 0; i < px.length; i += 4, all++) if (px[i] + px[i + 1] + px[i + 2] > 24) n++;
+    }
+    return n / all;
+  }, png.toString('base64'));
 }
 if (only.includes('same')) {
   await hashed(menus, original, '', 'the software renderer');
@@ -261,13 +290,14 @@ if (only.includes('same')) {
   await page.setViewportSize({ width: 640, height: 480 });   /* (--scale 0 is the window's: less to draw) */
   await hashed(menus, {}, '', 'every enhancement');
   await page.setViewportSize({ width: 1280, height: 800 });
-  check('same', log.some(l => /^mechajudgela .*--scale 0.*--msaa 4.*--more-memory/.test(l)), 'the settings\' options given to the program');
+  check('same', log.some(l => /^mechajudgela .*--scale 0 --aspect window --msaa 4.*--more-memory/.test(l)), 'the settings\' options given to the program');
   await page.evaluate(() => preset(ORIGINAL));
 }
 
 if (only.includes('mission')) {
   await hashed(mission, original, '', 'the software renderer');
   await hashedGl(mission);
+  await hashedGl(mission, { aspect: '16:9' }, 'WebGL 2, 16:9', WIDE);
   await hashed(crowd, { ...original, morememory: '1' }, '', 'the software renderer');
   const memory = await page.evaluate(() => HEAPU8.length) / (1 << 20);
   check('same', log.some(l => /^mechajudgela .*--more-memory/.test(l)), `the settings' --more-memory given to the program: ${memory.toFixed(0)} MB`);
@@ -288,6 +318,16 @@ if (only.includes('view')) {
     await page.screenshot({ path: path.join(work, `page-view${view}.png`) });
   }
   await set(original);
+}
+
+/* the attract loop's first demo, in the middle of play */
+if (only.includes('wide')) {
+  const demo: Walk = { ...script('attract'), frames: V === 'us' ? 9500 : 8500 };
+  demo.native = run(nativeProgram, ['--headless', '--hash', '--frames', String(demo.frames), '--input', demo.file, disc]);
+  await hashed(demo, { ...original, renderer: 'gl', aspect: '16:9' }, '', 'WebGL 2, 16:9');
+  await page.waitForTimeout(300);
+  const sides = await lit(await page.locator('#canvas').screenshot({ path: path.join(work, 'page-wide.png') }));
+  check('wide', sides > 0.5, `the picture's sides beyond 4:3 drawn (${(100 * sides).toFixed(0)}% of them lit)`);
 }
 
 if (only.includes('pace')) {

@@ -22,6 +22,8 @@ int host_quiet;
 int host_no_sound;
 int host_no_pace;
 int host_no_dialogs;
+int host_argc;
+char **host_argv;
 uint32_t port_vblanks;
 int port_more_memory;
 
@@ -272,6 +274,11 @@ static void options(int argc, char **argv, const char *from) {
             if (strcmp(a, "--help") == 0) {
                 usage(0);
             }
+#ifdef __APPLE__
+            if (strncmp(a, "-psn_", 5) == 0) {
+                continue; /* (Finder's, to an app opened the first time after a download) */
+            }
+#endif
             if (a[0] != '-' && !disc) {
                 disc = a;
                 continue;
@@ -384,6 +391,8 @@ int main(int argc, char **argv) {
     int no_settings = 0;
     int i, n;
 
+    host_argc = argc;
+    host_argv = argv;
 #ifndef PORT_HAVE_SDL
     host_no_dialogs = 1; /* (a build without a window: PORT_SDL) */
 #endif
@@ -417,6 +426,11 @@ int main(int argc, char **argv) {
         options(n, args, settings ? settings : "the settings (settings.txt)");
     }
     options(argc - 1, argv + 1, NULL);
+#ifdef _WIN32
+    if (!host_headless) {
+        host_win32_console();
+    }
+#endif
     /* (tests and recordings are exact, whatever the settings or --enhanced) */
     if ((test_run || hash_frames || host_headless) && !more_memory_asked) {
         port_more_memory = 0;

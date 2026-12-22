@@ -151,7 +151,7 @@ void host_video_init(void) {
     if (host_headless) {
         /* (SDL's offscreen driver: a context without a display) */
         if (host_renderer == HOST_GL) {
-            SDL_SetHint(SDL_HINT_VIDEODRIVER, "offscreen");
+            SDL_setenv("SDL_VIDEODRIVER", "offscreen", 1);
             if (SDL_Init(SDL_INIT_VIDEO) != 0 || !(win = host_gl_init(soft))) {
                 port_fatal("--renderer gl: no OpenGL here (%s)\n", SDL_GetError());
             }

@@ -1,0 +1,30 @@
+# Controller 1 for the port's tests (make web-test, and the packages by
+# hand: docs/PORT.md), 60 frames a second, from power-on with blank memory
+# cards; tools/src/psx_run.c has the format.  Crime War's first mission,
+# as tools/inputs/mission1.us.txt plays it on a PlayStation, but at the
+# port's own pace: its loading takes no time, so what is pressed to get
+# through the menus has to stop before the mission starts (that one
+# presses START until 2150, which pauses it here).
+#
+# In play from about 2050 to the end: driving, turning, every weapon, the
+# view, the shoulder buttons, enemies firing back.  Were it paused or not
+# there, too few of its pictures would be wide (web_check.mts, WIDE).
+#
+# length: 5250
+300  - every 60 START
+900  -
+1000 - every 90 CROSS
+1500 - every 60 CROSS
+1900 -
+2400 UP
+2700 UP LEFT
+2900 UP every 30 CROSS
+3200 UP RIGHT every 30 SQUARE
+3500 - every 40 CIRCLE
+3800 DOWN every 60 TRIANGLE
+4100 UP R1 every 30 CROSS
+4400 UP L1 every 30 SQUARE
+4700 UP R2
+4900 UP L2 every 30 CIRCLE
+5200 LEFT every 30 CROSS
+5500 UP every 20 CROSS

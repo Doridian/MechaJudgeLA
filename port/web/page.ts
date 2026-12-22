@@ -77,15 +77,15 @@ var Module: MechaModule = {
 
 /* ---- the settings (localStorage): the program's options, its defaults
    the defaults here ---- */
-const SETTINGS = ['renderer', 'scale', 'msaa', 'perspective', 'nowobble', 'bilinear', 'nodither', 'view', 'morememory',
+const SETTINGS = ['renderer', 'scale', 'aspect', 'msaa', 'perspective', 'nowobble', 'bilinear', 'nodither', 'view', 'morememory',
                   'sound', 'volume', 'keyboard', 'sticks', 'rumble', 'touchmode', 'touchpads'];
-const GL_ONLY = ['scale', 'msaa', 'perspective', 'nowobble', 'bilinear', 'nodither', 'view'];
+const GL_ONLY = ['scale', 'aspect', 'msaa', 'perspective', 'nowobble', 'bilinear', 'nodither', 'view'];
 type Preset = Record<string, string>;
 /* --original and --enhanced (port/host/main.c) */
-const ORIGINAL: Preset = { renderer: 'soft', scale: '1', msaa: '0', perspective: '0', nowobble: '0', bilinear: '0',
-                           nodither: '0', view: 'split', morememory: '0' };
-const ENHANCED: Preset = { renderer: 'gl', scale: '0', msaa: '4', perspective: '1', nowobble: '1', bilinear: '1',
-                           nodither: '1', morememory: '1' };
+const ORIGINAL: Preset = { renderer: 'soft', scale: '1', aspect: '4:3', msaa: '0', perspective: '0', nowobble: '0',
+                           bilinear: '0', nodither: '0', view: 'split', morememory: '0' };
+const ENHANCED: Preset = { renderer: 'gl', scale: '0', aspect: 'window', msaa: '4', perspective: '1', nowobble: '1',
+                           bilinear: '1', nodither: '1', morememory: '1' };
 const defaults: Record<string, string> = {};
 /* a setting's element: an <input> (a checkbox, the volume's range) or a <select> */
 function field(id: string): HTMLInputElement | HTMLSelectElement {

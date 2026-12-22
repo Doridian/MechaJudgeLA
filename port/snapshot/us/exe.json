@@ -1,0 +1,25 @@
+{
+ "about": "port/tools/exe_data.py's answers from the executable's bytes, none of the bytes (docs/PORT.md, \"The snapshot\"): nonzero, for each variable (its offset+size in the file) whether its bytes are not all zeros; words, the word (an address) at each offset of a pointer it resolves; fill, the runs the host fills (offset, size) and their FNV-1a checksum",
+ "version": "us",
+ "nonzero": {
+  "800+28": 1,
+  "828+4": 0,
+  "82C+669E0": 1,
+  "8F204+4": 0,
+  "8F208+80C": 1
+ },
+ "words": {
+  "814": "00000000",
+  "818": "00000000",
+  "81C": "00000000",
+  "820": "00000000"
+ },
+ "fill": {
+  "fnv": "77756261",
+  "runs": [
+   [2048, 40],
+   [2092, 4],
+   [586248, 4]
+  ]
+ }
+}

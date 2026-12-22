@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=MechaJudgeLA
+Comment=A port of Future Cop: L.A.P.D. (needs your own disc image)
+Exec=mechajudgela %f
+Icon=mechajudgela
+Categories=Game;
+Terminal=false

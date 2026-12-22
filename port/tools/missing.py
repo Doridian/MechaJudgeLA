@@ -21,6 +21,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--nm', default='nm')
     ap.add_argument('--out', required=True)
+    ap.add_argument('--underscore', action='store_true', help="names begin with one the C's don't (macOS)")
     ap.add_argument('objects', nargs='+')
     args = ap.parse_args()
     out = subprocess.run([args.nm, '-A', '-P'] + args.objects, check=True, capture_output=True, text=True).stdout
@@ -31,7 +32,13 @@ def main():
         if not m:
             continue
         where, name, kind = m.groups()
-        if kind in 'Uvw':
+        if args.underscore:
+            name = name[1:]
+        # (Windows' objects: a weak function is undefined there, and its body has another name)
+        weak = re.match(r'^\.weak\.(\w+)\.default\.', name)
+        if weak:
+            defined.add(weak.group(1))
+        elif kind in 'Uvw':
             wanted.setdefault(name, set()).add(re.sub(r'\.(c\.)?o\]?$', '', re.split(r'[/\[]', where)[-1]))
         else:
             defined.add(name)

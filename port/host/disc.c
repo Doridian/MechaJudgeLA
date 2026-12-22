@@ -404,8 +404,8 @@ static int wrong_version(const char *path, const char *v) {
 
 /* the image (a .cue, or one .bin of the data track), then SYSTEM.CNF's BOOT
    line: SLUS_007.39 is us, SLES_014.49 eu, SLES_014.82 de.  1 when it is
-   Future Cop's disc of this build's version; else 0, nothing kept open, and
-   disc_err says why */
+   Future Cop's disc of a version that can be played here; else 0, nothing
+   kept open, and disc_err says why */
 static int image_open(const char *path) {
     static const uint8_t sync[12] = { 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0 };
     uint8_t head[12] = { 0 };
@@ -470,7 +470,7 @@ static int image_open(const char *path) {
                  *exe_name ? exe_name : "no executable named");
         return 0;
     }
-    if (strcmp(version, PORT_VERSION_NAME) != 0) {
+    if (!host_plays(version)) {
         return wrong_version(path, version);
     }
     opened = strdup(path);
@@ -504,20 +504,20 @@ static int changed(const char *path, const uint8_t sum[20]) {
 
     hex(h, sum);
     for (i = 0; i < NDISCS; i++) {
-        if (strcmp(discs[i].version, PORT_VERSION_NAME) == 0) {
+        if (strcmp(discs[i].version, version) == 0) {
             snprintf(want, sizeof(want), "%s", discs[i].sha1);
         }
     }
     snprintf(disc_err, sizeof(disc_err),
              "%s isn't the original disc's image: it is damaged, or changed. Its sha1 is %s, the %s disc's %s. "
-             "(--any-disc plays it all the same)", path, h, disc_name(PORT_VERSION_NAME), want);
+             "(--any-disc plays it all the same)", path, h, disc_name(version), want);
     return 0;
 }
 
 static int original(const uint8_t sum[20]) {
     const char *v = host_disc_known(sum);
 
-    return v != NULL && strcmp(v, PORT_VERSION_NAME) == 0;
+    return v != NULL && strcmp(v, version) == 0;
 }
 
 #ifdef PORT_WEB
@@ -553,7 +553,7 @@ static int image_check(void) {
     full = realpath(bin_path, NULL);
 #endif
     if (full && stat(full, &st) == 0) {
-        snprintf(mine, sizeof(mine), "%s %lld %lld %s\n", PORT_VERSION_NAME, (long long) st.st_size,
+        snprintf(mine, sizeof(mine), "%s %lld %lld %s\n", version, (long long) st.st_size,
                  (long long) st.st_mtime, full);
     }
     free(full);
@@ -601,78 +601,103 @@ static int image_check(void) {
 }
 #endif
 
-/* a zip: its .bin unpacked into the cache directory as disc.<v>.bin, or
-   the one unpacked before when the zip's CRC and size are that one's
-   (disc.<v>.txt); its path, malloc'd, NULL: disc_err says why */
-static char *zip_disc(const char *path, int check) {
-    char *bin = host_path_in(host_cache_dir(), "disc." PORT_VERSION_NAME ".bin");
-    char *part = host_path_in(host_cache_dir(), "disc." PORT_VERSION_NAME ".part");
-    char *note = host_path_in(host_cache_dir(), "disc." PORT_VERSION_NAME ".txt");
-    char want[64], have[64] = "", why[1200];
-    uint32_t crc;
-    uint64_t size;
-    uint8_t sum[20];
-    struct stat st;
-    const char *v;
-    FILE *f;
+/* disc.<v><ext> in the cache directory, malloc'd */
+static char *cached(const char *v, const char *ext) {
+    char name[16];
 
-    if (!bin || !part || !note) {
-        snprintf(disc_err, sizeof(disc_err), "no directory to unpack %s in: unpack it, and give the .cue", path);
-        goto fail;
-    }
-    if (!host_zip_find(path, &crc, &size, why, sizeof(why))) {
-        snprintf(disc_err, sizeof(disc_err), "%s", why);
-        goto fail;
-    }
-    f = fopen(note, "r");
+    snprintf(name, sizeof(name), "disc.%s%s", v, ext);
+    return host_path_in(host_cache_dir(), name);
+}
+
+/* the .bin unpacked before from a zip with this CRC and size (disc.<v>.txt
+   has them, and whether its sha1 was the original disc's), malloc'd */
+static char *unpacked(const char *v, const char *want, uint64_t size, int check) {
+    char *bin = cached(v, ".bin");
+    char *note = cached(v, ".txt");
+    char have[64] = "";
+    struct stat st;
+    FILE *f = note ? fopen(note, "r") : NULL;
+
     if (f) {
         if (!fgets(have, sizeof(have), f)) {
             *have = '\0';
         }
         fclose(f);
     }
-    /* (the note says too whether its sha1 was an original disc's) */
-    snprintf(want, sizeof(want), "%08x %llu", crc, (unsigned long long) size);
-    if (strncmp(have, want, strlen(want)) == 0 && stat(bin, &st) == 0 && (uint64_t) st.st_size == size &&
+    free(note);
+    if (bin && strncmp(have, want, strlen(want)) == 0 && stat(bin, &st) == 0 && (uint64_t) st.st_size == size &&
         (!check || strstr(have, " original"))) {
-        free(part);
-        free(note);
         return bin;
     }
-    port_log("unpacking %s (%u MB) into %s\n", path, (unsigned) (size >> 20), bin);
+    free(bin);
+    return NULL;
+}
+
+/* a zip: its .bin unpacked into the cache directory as disc.<v>.bin, or
+   the one unpacked before; its path, malloc'd, NULL: disc_err says why */
+static char *zip_disc(const char *path, int check) {
+    char *part = cached(PORT_VERSION_NAME, ".part");
+    char *bin = NULL, *note = NULL;
+    char want[64], why[1200], is[4] = "";
+    uint32_t crc;
+    uint64_t size;
+    uint8_t sum[20];
+    const char *v;
+    FILE *f;
+    int i;
+
+    if (!part) {
+        snprintf(disc_err, sizeof(disc_err), "no directory to unpack %s in: unpack it, and give the .cue", path);
+        return NULL;
+    }
+    if (!host_zip_find(path, &crc, &size, why, sizeof(why))) {
+        snprintf(disc_err, sizeof(disc_err), "%s", why);
+        goto fail;
+    }
+    snprintf(want, sizeof(want), "%08x %llu", crc, (unsigned long long) size);
+    for (i = 0; i < NDISCS; i++) {
+        bin = host_plays(discs[i].version) ? unpacked(discs[i].version, want, size, check) : NULL;
+        if (bin) {
+            free(part);
+            return bin;
+        }
+    }
+    port_log("unpacking %s (%u MB) into %s\n", path, (unsigned) (size >> 20), part);
     host_make_dirs(part);
     if (!host_zip_unpack(path, part, sum, why, sizeof(why))) {
         snprintf(disc_err, sizeof(disc_err), "%s", why);
         goto fail;
     }
     v = host_disc_known(sum);
-    if (v && strcmp(v, PORT_VERSION_NAME) != 0) {
-        wrong_version(path, v);
-        remove(part);
-        goto fail;
-    }
-    if (!v && check) {
-        /* (what it is, if it isn't even the game's) */
-        if (image_open(part)) {
-            changed(path, sum);
-        } else {
-            char *at = strstr(disc_err, part);
-
-            if (at == disc_err) {
-                char rest[1200];
-
-                snprintf(rest, sizeof(rest), "%s", disc_err + strlen(part));
-                snprintf(disc_err, sizeof(disc_err), "%s%s", path, rest);
-            }
+    if (v) {
+        snprintf(is, sizeof(is), "%s", v);
+        if (!host_plays(v)) {
+            wrong_version(path, v);
         }
-        disc_close();
+    } else if (image_open(part)) { /* (a changed one, or not even the game's) */
+        snprintf(is, sizeof(is), "%s", version);
+        if (check) {
+            changed(path, sum);
+        }
+    } else if (strstr(disc_err, part) == disc_err) {
+        char rest[1200];
+
+        snprintf(rest, sizeof(rest), "%s", disc_err + strlen(part));
+        snprintf(disc_err, sizeof(disc_err), "%s%s", path, rest);
+    }
+    disc_close();
+    if (*disc_err) {
         remove(part);
         goto fail;
     }
-    remove(note);
-    remove(bin);
-    if (rename(part, bin) != 0) {
-        snprintf(disc_err, sizeof(disc_err), "can't write %s", bin);
+    bin = cached(is, ".bin");
+    note = cached(is, ".txt");
+    if (bin && note) {
+        remove(note);
+        remove(bin);
+    }
+    if (!bin || !note || rename(part, bin) != 0) {
+        snprintf(disc_err, sizeof(disc_err), "can't write %s", bin ? bin : part);
         remove(part);
         goto fail;
     }

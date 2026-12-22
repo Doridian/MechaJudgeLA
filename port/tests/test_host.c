@@ -173,6 +173,10 @@ static int SDLCALL shake(void *user, Uint16 slow, Uint16 fast) {
 }
 
 static int attach(void) {
+#if !SDL_VERSION_ATLEAST(2, 24, 0)
+    (void) shake;
+    return SDL_SetError("before 2.24"); /* (Ubuntu 22.04's: the AppImage's build) */
+#else
     SDL_VirtualJoystickDesc d;
 
     SDL_zero(d);
@@ -185,6 +189,7 @@ static int attach(void) {
     d.name = "a test's controller";
     d.Rumble = shake;
     return SDL_JoystickAttachVirtualEx(&d);
+#endif
 }
 
 static void pads(void) {
@@ -288,7 +293,7 @@ int main(void) {
     SDL_SetHint("SDL_JOYSTICK_LINUX_CLASSIC", "0");
     SDL_SetHint("SDL_JOYSTICK_DEVICE", "/dev/null");
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
-    SDL_SetHint(SDL_HINT_VIDEODRIVER, "dummy");
+    SDL_setenv("SDL_VIDEODRIVER", "dummy", 1);
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0) {
         printf("skipped: SDL: %s\n", SDL_GetError());
     } else {
