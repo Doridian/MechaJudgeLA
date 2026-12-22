@@ -15,9 +15,13 @@
  * past the screen's edges, goes on into the sides; a primitive the host
  * marks as the HUD at a side (a PsxGlWideHint) moves off columns towards
  * that side; a 2D rectangle spanning the screen from edge to edge (a fade)
- * spans the wide image.  The display shows a screen's wide image when its
- * last draw call was a world one, else the 4:3 picture in the middle with
- * black sides (menus, movies, pictures: pillarboxed).
+ * spans the wide image.  The game's 4:3 list lacks what only the sides
+ * show, so port/host/wide.c gives the world a list of its own, which goes
+ * into the wide image alone (psxgl_wide_renderer), and the 4:3 one isn't
+ * drawn there (psxgl_wide_own).  The display shows a screen's wide image
+ * when a world was drawn into it, and nothing but its overlays since, else
+ * the 4:3 picture in the middle with black sides (menus, movies, pictures:
+ * pillarboxed).
  *
  * The approach is DozerEncore's port/host/gfx.c's (the same author,
  * AGPL-3.0: NOTICES.md): the game's frame in the middle of a wider one,

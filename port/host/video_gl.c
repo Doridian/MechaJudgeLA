@@ -133,6 +133,13 @@ static void draw_hook(int begin) {
     }
 }
 
+/* a new window's, 720 high: the picture's shape; 16:9 if it is to be the window's */
+static int window_width(void) {
+    double a = host_gl_aspect <= 0 ? 16.0 / 9.0 : host_gl_aspect < 32.0 / 9.0 ? host_gl_aspect : 32.0 / 9.0;
+
+    return (int) (720 * a + 0.5);
+}
+
 void *host_gl_init(PsxSoft *soft) {
     SDL_GLContext ctx;
     PsxGlOptions o;
@@ -148,7 +155,7 @@ void *host_gl_init(PsxSoft *soft) {
 #endif
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
-    win = SDL_CreateWindow("MechaJudgeLA", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, host_headless ? 64 : 960,
+    win = SDL_CreateWindow("MechaJudgeLA", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, host_headless ? 64 : window_width(),
                            host_headless ? 64 : 720,
                            SDL_WINDOW_OPENGL | SDL_WINDOW_ALLOW_HIGHDPI |
                                (host_headless ? SDL_WINDOW_HIDDEN : SDL_WINDOW_RESIZABLE));
