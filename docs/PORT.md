@@ -418,8 +418,18 @@ Both play a script (`PORT_SCRIPT`, `tools/inputs/<script>.<v>.txt`;
 disc, so CI doesn't run them. `menus` goes through the legal screen, the
 movies, the title and every menu without starting a mission, in eu in
 French, in some 11,400 frames. `PORT_SCRIPT=mission1` plays Crime War's
-first mission, `PORT_SCRIPT=attract` the attract loop with its four demos
+first mission, `PORT_SCRIPT=<mission>` (`hk`, `un`...) any that the menus
+lead to, `PORT_SCRIPT=attract` the attract loop with its four demos
 (two of them in split screen; its recordings take some 2.5 GB).
+
+`make VERSION=<v> port-check-missions` does both checks in all thirteen of
+those: Crime War's eight zones and Precinct Assault's five cities, 75
+seconds of driving and shooting in each, the pause's map too.
+`port/tools/mission_input.py` makes their scripts, by the pads alone: a
+password, entered letter by letter, opens every zone. In some the player
+dies and the mission starts again. eu's are in English. (`lax2`, which
+follows `lax1` when that is won, isn't among them.) The recordings, up to
+700 MB a mission, stay in `build/<v>/`.
 
 | Compared | With | How |
 | --- | --- | --- |
@@ -439,7 +449,9 @@ interrupts' callbacks, the pads' buffers as LIBPAD fills them, and the
 reads of the game's two clocks. The port's `--timing` follows that trace
 (`port/host/timing.c`): it gives those calls the emulator's answers, in the
 emulator's frame, and makes each callback at the same place in the game's
-work, counted in functions entered and left. That needs a build of its own
+work, counted in functions entered and left. Where the main line and the vertical blank's
+callback share a word (119FC's voices to key on and off), `port_step()`
+before a store to it counts too, as the emulator's store does. That needs a build of its own
 (`PORT_TIMING=ON`, `build/port-check-<v>`). What the game reads of its
 clocks is compared, not replaced, and the last line, `timing: ...`, must
 say that no call was passed over, made too much, late or different: the
@@ -587,12 +599,12 @@ while `src/` still moves.
 
 ## Not done yet
 
-- eu's English menus (its check is in French).
+- eu's English menus but for the way to the missions (`menus` is in French).
 - Listening: the sound has only been seen not to be silent.
 - The page in Firefox and Safari, on a phone, and on a real GPU: its test is
   Chromium with WebGL on the CPU.
-- `make port-check` in more missions: so far Crime War's first and the four
-  demos (one player and two, Crime War and Precinct Assault).
+- `make port-check` in `lax2`, in a mission won, and with two players in
+  other missions than the demos'.
 - The memory card: loading and saving were never compared (above).
 - What only a person at a screen can say: that the picture is smooth and
   doesn't tear, how the sound and a real controller's sticks and motors

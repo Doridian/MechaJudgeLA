@@ -62,6 +62,8 @@
  * code is a line FRAME L NAME VALUE PC N and each store FRAME W NAME VALUE
  * PC N, N the times in a row the same instruction met the same value with
  * nothing else traced in between (a busy wait).
+ * flag P (a word the main line and a callback share): no line, but each store
+ * of the callers' code to it is a step of the main line's (N below).
  * With lines `fn ADDR END` (the program's own functions), a
  * callback's N is how many of them the main line entered or left (`jr $ra`)
  * since the last line of its own: where in its work the interrupt came.
@@ -485,6 +487,7 @@ static struct hook {
     char name[64];
     int entry, ret, intr, mem;
     int clock;                  /* a variable: its loads and stores */
+    int step;                   /* (only its stores, counted: flag P) */
     int quiet;                  /* (its lines are no events of the main line) */
     int mem_reg, mem_words; /* @RxW: W words at register R's address, at the return */
 } hooks[MAX_HOOKS];
@@ -602,6 +605,10 @@ static void trace_clock(uint32_t pc, const unsigned int *gpr) {
         if (!hooks[h].clock || (hooks[h].addr & 0x1FFFFF) != (ea & 0x1FFFFC))
             continue;
         char kind = code < 0x28 ? 'L' : 'W';
+        if (hooks[h].step) {
+            fn_steps += kind == 'W' && !in_callback;
+            return;
+        }
         traced();
         uint32_t v = gpr[op >> 16 & 31];
         if (kind == 'L')
@@ -775,7 +782,7 @@ static void mdec_block(unsigned cmd, const uint16_t *rl, int n, void *image) {
    also the W words at the address in register R (4-7: $a0-$a3), when it
    isn't 0, at the return; I: the
    entry from anywhere, a callback, and its return; C: a variable's loads
-   and stores; B: a variable's word when it has changed, as an I and an O),
+   and stores; P: its stores, only counted; B: a variable's word when it has changed, as an I and an O),
    and a line `callers LO HI`: E, R and M
    only for the calls from code in [LO, HI) (the game's, not the
    libraries' own) */
@@ -810,7 +817,8 @@ static void read_hooks(const char *path) {
         h->ret = strchr(flags, 'R') != NULL || strchr(flags, 'M') != NULL;
         h->intr = strchr(flags, 'I') != NULL;
         h->mem = strchr(flags, 'M') != NULL;
-        h->clock = strchr(flags, 'C') != NULL;
+        h->step = strchr(flags, 'P') != NULL;
+        h->clock = strchr(flags, 'C') != NULL || h->step;
         h->quiet = strchr(flags, 'Q') != NULL;
         const char *at = strchr(flags, '@');
         if (at && (sscanf(at, "@%dx%d", &h->mem_reg, &h->mem_words) != 2 || h->mem_reg < 4 || h->mem_reg > 7))

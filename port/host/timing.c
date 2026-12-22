@@ -115,6 +115,11 @@ static const struct {
     /* the clocks (port_clock) */
     { PORT_T_CLOCK, "clock", "D_8009FA2C", "C" },
     { PORT_T_GAME_CLOCK, "game clock", "D_8009FA60", "C" },
+    /* 119FC's lock, voices to key on and voices to key off: a store of the
+       main line's counts as a function entered does (port_step) */
+    { PORT_T_CLOCK, "", "D_800A07A8+0x10", "P" },
+    { PORT_T_CLOCK, "", "D_800A07A8+0x14", "P" },
+    { PORT_T_CLOCK, "", "D_800A07A8+0x18", "P" },
 };
 #define NHOOKS (sizeof(hooks) / sizeof(hooks[0]))
 
@@ -379,7 +384,7 @@ static void callback(size_t i) {
     /* (those that came during it, after its last call) */
     i = line[level].next;
     n = pass(e->end);
-    if (n) {
+    if (n && e->end < nev) { /* (else the trace ends in it) */
         skipped += n;
         report("%s: the emulator's went on to %s %c\n", hook_name(e->hook), hook_name(ev[i].hook), ev[i].kind);
     }
@@ -571,24 +576,29 @@ void host_timing_skip(const char *path) {
     fclose(f);
 }
 
-/* A function of the game's entered or left: the callbacks the emulator's
-   main line had before it. */
-static void step(void *fn) {
-    size_t i;
-
+/* A step of the main line's: the callbacks the emulator's had before it. */
+void port_step(void);
+void port_step(void) {
     if (!active || level != 0) {
         return;
-    }
-    for (i = 0; i < nskips; i++) {
-        if ((char *) fn - (char *) host_timing_load == skips[i]) {
-            return;
-        }
     }
     steps++;
     while (line[0].next < nev && ev[line[0].next].kind == 'I' && ev[line[0].next].n < steps) {
         pass(ev[line[0].next].end);
         steps = 1;
     }
+}
+
+/* a function of the game's entered or left */
+static void step(void *fn) {
+    size_t i;
+
+    for (i = 0; i < nskips; i++) {
+        if ((char *) fn - (char *) host_timing_load == skips[i]) {
+            return;
+        }
+    }
+    port_step();
 }
 
 void __cyg_profile_func_enter(void *fn, void *from);
