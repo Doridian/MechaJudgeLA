@@ -98,7 +98,7 @@ ASSET_LIBS = build/tools/libvag.so build/tools/libmdec.so
 .PHONY: all setup toolchain check disc-check extract exe disc clean distclean selftest layout-check \
 	find-abs shift-check shift-build move-check demo-check stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
-	units-check offline-decomp-status assets assets-check movies-check views port port-test port-demos port-missions port-view-check port-window-check port-check port-check-build port-ram-check \
+	units-check offline-decomp-status assets assets-check movies-check views port port-test port-demos port-missions port-view-check port-compilers port-determinism-check port-net-check port-window-check port-check port-check-build port-ram-check \
 	port-ref port-ref-check port-exceptions port-exceptions-check port-snapshot port-snapshot-check web web-test assets-kept always
 
 all: disc
@@ -372,6 +372,28 @@ move-check: $(PSX_RUN) assets/disc/layout.yaml
 # in the attract loop (tools/demo_play.py, docs/ASSETS.md "Demos").
 demo-check: disc $(PSX_RUN)
 	$(PYTHON) $(TOOLS_DIR)/demo_play.py $(VERSION)
+
+# online matches (docs/NETPLAY.md): the same game on every host given the
+# same pads, and matches between two programs on this machine.  Both need
+# gcc and clang, the first emscripten's emcc in the PATH and node too
+PORT_CLANG = build/port-clang-$(VERSION)
+PORT_GCC   = build/port-gcc-$(VERSION)
+port-compilers: exe
+	cmake -S port -B $(PORT_GCC) -G Ninja -DPORT_VERSION=$(VERSION) -DCMAKE_C_COMPILER=gcc $(PORT_FLAGS)
+	cmake --build $(PORT_GCC) --target mechajudgela
+	cmake -S port -B $(PORT_CLANG) -G Ninja -DPORT_VERSION=$(VERSION) -DCMAKE_C_COMPILER=clang $(PORT_FLAGS)
+	cmake --build $(PORT_CLANG) --target mechajudgela
+
+port-determinism-check: disc port-compilers
+	@command -v emcmake > /dev/null || { echo "no emscripten: source its emsdk_env.sh first (docs/PORT.md)"; exit 1; }
+	emcmake cmake -S port -B build/web-node-$(VERSION) -G Ninja -DPORT_VERSION=$(VERSION) $(PORT_FLAGS)
+	cmake --build build/web-node-$(VERSION) --target mechajudgela
+	$(PYTHON) port/tools/determinism_check.py $(VERSION) --gcc $(PORT_GCC)/mechajudgela --clang $(PORT_CLANG)/mechajudgela \
+		--node build/web-node-$(VERSION)/mechajudgela.js $(if $(KEEP),--keep $(KEEP))
+
+port-net-check: disc port-compilers
+	$(PYTHON) port/tools/net_check.py $(VERSION) --port $(PORT_GCC)/mechajudgela --other $(PORT_CLANG)/mechajudgela \
+		$(if $(KEEP),--keep $(KEEP))
 
 # the attract loop's demos in the port and in the emulator, frame by frame
 port-demos: disc port $(PSX_RUN)

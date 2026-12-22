@@ -190,6 +190,35 @@ static void write_file(const char *path, const void *b, size_t n) {
 
 int host_digest_on(void) { return dlog != NULL; }
 
+/* (port/net/state.c) a 32-bit digest of each variable; how many there are */
+int host_digest_parts(uint32_t *out) {
+    const unsigned char *c;
+    const PortDigestRun *r;
+    int i;
+
+    if (!host_addr) {
+        resolve();
+    }
+    if (!out) {
+        return nvars;
+    }
+    gather(NULL, NULL);
+    for (i = 0, c = canon; i < nvars; i++) {
+        size_t n = 0;
+        uint64_t h;
+
+        for (r = port_digest_vars[i].runs; host_addr[i] && r->size; r++) {
+            n += r->size;
+        }
+        h = hash(c, n);
+        out[i] = (uint32_t) (h ^ h >> 32);
+        c += n;
+    }
+    return nvars;
+}
+
+const char *host_digest_part_name(int i) { return port_digest_vars[i].name; }
+
 /* frame's RAM image (and the mask, the first time) */
 static void dump(uint32_t frame) {
     static int mask_written;

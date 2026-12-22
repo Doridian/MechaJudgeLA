@@ -402,6 +402,7 @@ the repository's settings. FutureTankSR's `build.yml` has both.
 | `psyq/` | libapi (heap, events), libetc (VSync, callbacks), libcd, libpad, libcard, libc's `rand` and `sprintf` |
 | `gte/`, `gpu/`, `spu/`, `mdec/`, `xa/` | the GTE and libgte, the GPU's front end with the software renderer and libgpu, the SPU and libspu, the MDEC and libpress, the disc's image with CD audio and XA |
 | `host/` | `main`, window, pace, sound, input, cards, disc, settings, and the executable's data |
+| `net/` | online matches ([NETPLAY.md](NETPLAY.md)) |
 | `standins/` | C for what isn't C in `src/` |
 | `web/` | the page: `shell.html`, its TypeScript, its part of the build |
 | `tools/` | `exe_data.py`, `game_vars.py`, `missing.py`, `snapshot.py`; `appimage.py`; the tests' `window_check.py`, `web_check.mts`, `disc_free_check.py`, `handover_check.py`, `port_check.c`, `spu_check.c`, `ram_compare.py`, `view_check.py` |
@@ -723,6 +724,8 @@ dithered like a shaded one (psx-spx, "Dithering").
   a few pixels that edges pass through exactly.
 - `pace`: the pace and the sound's drift on made-up displays (30 to 240
   Hz) and devices.
+- `net`: an online match's session over a bad link, without the game
+  ([NETPLAY.md](NETPLAY.md), "The checks", has those with it).
 - `host`: SDL's virtual controllers, recorded input, zips, settings.
 
 `make port-window-check` runs the port in a window on an Xvfb of its own

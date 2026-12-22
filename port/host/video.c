@@ -58,6 +58,11 @@ static void make_picture(void) {
     }
 }
 
+const void *host_vram(size_t *size) {
+    *size = soft ? sizeof(soft->vram) : 0;
+    return soft ? soft->vram : NULL;
+}
+
 uint32_t host_frame_hash(void) {
     uint32_t h = 2166136261u;
     size_t i;

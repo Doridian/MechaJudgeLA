@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 #ifdef PORT_HAVE_SDL
@@ -16,6 +17,8 @@
 
 #include "host.h"
 #include "libgpu_port.h"
+#include "../net/netplay.h"
+#include "../net/state.h"
 
 int host_headless;
 int host_quiet;
@@ -24,6 +27,7 @@ int host_no_pace;
 int host_no_dialogs;
 int host_argc;
 char **host_argv;
+int host_fatal_status = 1;
 uint32_t port_vblanks;
 int port_more_memory;
 
@@ -37,6 +41,8 @@ static const char *disc;        /* the disc's image given */
 static const char *wav_path;    /* --wav */
 static int more_memory_asked;   /* --more-memory on the command line itself */
 static int test_run;            /* a test or a recording: exact unless that asks */
+static long test_stall;         /* --test-stall: ms */
+static int view_asked;          /* --view given */
 static int check_disc = -1;     /* --check-disc, --any-disc; -1: with a window */
 
 /* the game's main (670C4) */
@@ -69,7 +75,7 @@ void port_fatal(const char *fmt, ...) {
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "MechaJudgeLA", msg, NULL);
     }
 #endif
-    exit(1);
+    exit(host_fatal_status);
 }
 
 /* each stub's first call, once */
@@ -97,8 +103,23 @@ void port_missing(const char *name) {
     exit(3);
 }
 
+/* --test-stall: a machine that is now fast, now slow */
+static void stall(void) {
+    static uint32_t random = 1;
+    struct timespec ts = { 0, 0 };
+
+    random = random * 0x41C64E6D + 0x3039 + (uint32_t) clock();
+    if ((random >> 16) % 8 == 0) {
+        ts.tv_nsec = (long) (random >> 8) % (test_stall * 1000000);
+        nanosleep(&ts, NULL);
+    }
+}
+
 void port_host_vblank(void) {
     port_vblanks++;
+    if (test_stall) {
+        stall();
+    }
     libgpu_port_log_frame(port_vblanks);
     host_spulog_frame();
     host_video_frame(!host_pace_skip());
@@ -117,12 +138,15 @@ void port_host_vblank(void) {
     /* (the pads after the wait: as late as can be) */
     host_video_events();
     host_cards_frame();
+    net_nudge();
+    net_state_log();
     host_input_poll();
     if (host_digest_on()) { /* (after the pads: their buffers are the game's) */
         host_digest_frame(port_vblanks, host_frame_hash());
     }
     if (host_quit_requested() || (max_frames > 0 && port_vblanks >= (uint32_t) max_frames)) {
         libgpu_port_log_close();
+        net_finish();
         port_log("%u frames\n", port_vblanks);
         exit(host_timing_status());
     }
@@ -166,9 +190,14 @@ static void usage(int code) {
           "  --settings FILE, --no-settings     these options from FILE, or no file's\n"
           "  --any-disc           play a changed disc\n"
           "  --no-dialogs         errors on the console only\n"
+          "Online (docs/NETPLAY.md):\n"
+          "  --netplay host|join  a match of two, each player on a machine of their own\n"
+          "  --net-loopback PORT  between two programs on this machine (the only link so far)\n"
+          "  --net-delay N        the frames from a button to the game, 3; the host's counts\n"
           "Tests:\n"
           "  --headless           no window, as fast as it goes\n"
           "  --fast               a window, without the pace\n"
+          "  --pace               headless with the pace\n"
           "  --frames N           stop after N frames\n"
           "  --hash               each frame's number and picture hash on stdout\n"
           "  --shots DIR          a BMP of the picture every --shot-every N frames (60)\n"
@@ -184,6 +213,13 @@ static void usage(int code) {
           "  --digest-log FILE    each frame's picture hash and a digest of the game's variables\n"
           "                       as the PlayStation lays them out (host/digest.c)\n"
           "  --digest-at N,...    and at those frames, the variables: FILE.N.ram, FILE.mask\n"
+          "  --state-log FILE     each frame's digest as an online match compares it\n"
+          "  --memory-log FILE    all of the game's memory digested each frame (port/net/state.c)\n"
+          "  --net-sim MS,MS,PCT   the link made worse: latency, jitter, loss (port/net/link.h)\n"
+          "  --net-log FILE       an online match's pads and digests by frame\n"
+          "  --net-report FILE    where to say what differed when the two games do\n"
+          "  --test-stall MS      the program held up at random, up to so long\n"
+          "  --test-nudge N,WHAT  the state changed at frame N: rand or player\n"
           "  --unset FILE         values for what the game reads and never set (port_demos.py)\n"
           "  --game-log FILE      a line for each frame of a match (port_demos.py)\n"
           "  --timing FILE        an emulator's timing followed (make port-check)\n"
@@ -222,7 +258,7 @@ static const struct {
     { "--no-sound", &host_no_sound, 1, 0 },     { "--digital", &host_input_digital, 1, 0 },
     { "--no-rumble", &host_no_rumble, 1, 0 },   { "--any-disc", &check_disc, 0, 0 },
     { "--check-disc", &check_disc, 1, 0 },      { "--no-dialogs", &host_no_dialogs, 1, 0 },
-    { "--fast", &host_no_pace, 1, 0 },          { "--hash", &hash_frames, 1, 0 },
+    { "--pace", &host_no_pace, 0, 0 },          { "--fast", &host_no_pace, 1, 0 },          { "--hash", &hash_frames, 1, 0 },
     { "--gl-check", &host_gl_check, 1, 1 },     { "--pace-stats", &host_pace_stats, 1, 0 },
     { "--view-check", &host_view_check, 1, 0 }, { "-q", &host_quiet, 1, 0 },
 };
@@ -267,6 +303,9 @@ static void options(int argc, char **argv, const char *from) {
         if (host_cards_option(argc, argv, &i)) {
             continue; /* (cards.c's) */
         }
+        if (!from && net_option(argc, argv, &i)) {
+            continue; /* (net/netplay.c's) */
+        }
         if (!from) {
             if (strcmp(a, "--headless") == 0 || strcmp(a, "--no-settings") == 0) {
                 continue; /* (main's) */
@@ -310,6 +349,7 @@ static void options(int argc, char **argv, const char *from) {
         } else if (strcmp(a, "--view") == 0
                    && (strcmp(v, "split") == 0 || strcmp(v, "1") == 0 || strcmp(v, "2") == 0)) {
             host_view = v[0] == 's' ? 0 : v[0] - '0';
+            view_asked = 1;
             if (host_view) {
                 host_renderer = HOST_GL;
             }
@@ -329,6 +369,8 @@ static void options(int argc, char **argv, const char *from) {
             host_input_keyboard = (int) number(a, v, 1, 2);
         } else if (strcmp(a, "--frames") == 0) {
             max_frames = number(a, v, 0, 0x7FFFFFFF);
+        } else if (strcmp(a, "--test-stall") == 0 && !from) {
+            test_stall = number(a, v, 1, 900);
         } else if (strcmp(a, "--shots") == 0) {
             shot_dir = v;
         } else if (strcmp(a, "--shot-every") == 0) {
@@ -435,6 +477,10 @@ int main(int argc, char **argv) {
     if ((test_run || hash_frames || host_headless) && !more_memory_asked) {
         port_more_memory = 0;
     }
+    if (net_on() && !view_asked && !host_headless) {
+        host_view = net_player() + 1; /* (each player's own view alone) */
+        host_renderer = HOST_GL;
+    }
 #ifdef PORT_COMPILE_ONLY
     port_fatal("this program was built without the game's data, only to see that it builds (PORT_COMPILE_ONLY)\n");
 #endif
@@ -442,7 +488,9 @@ int main(int argc, char **argv) {
     host_exe_fill();
     host_video_init();
     host_audio_init(wav_path);
+    net_prepare();
     host_cards_init();
+    net_init();
     host_input_poll();
     if (gpulog_path && !libgpu_port_log_open(gpulog_path)) {
         port_fatal("can't write %s\n", gpulog_path);

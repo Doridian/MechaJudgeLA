@@ -24,6 +24,8 @@ struct UnkStruct_800194DC *port_pool(s32 count, s32 host, s32 psx, s32 kind);
 void *port_malloc(s32 host, s32 psx);
 /* Where the PlayStation has a block (0: nowhere). */
 u32 port_heap_address(const void *block);
+/* What it has given out and taken back so far, digested (port/net/state.c). */
+u32 port_heap_history(void);
 /* The first `size` bytes of a freed block may still be read (3D084's
    func_8004D598); for the sanitizers. */
 void port_heap_keep(void *block, s32 size);

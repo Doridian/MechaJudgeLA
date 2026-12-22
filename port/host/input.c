@@ -366,8 +366,14 @@ static void record_frame(void) {
 
 static void poll_pads(void);
 
+int host_input_player = -1;
+void (*host_input_match)(uint16_t down[2], uint8_t axes[2][4], int analog[2]);
+
 void host_input_poll(void) {
     poll_pads();
+    if (host_input_match) {
+        host_input_match(down, axes, analog);
+    }
     if (record) {
         record_frame();
     }
@@ -386,6 +392,11 @@ static void poll_pads(void) {
     memset(axes, 0x80, sizeof(axes));
     down[0] = nsteps[0] ? script_buttons(0) : 0;
     down[1] = nsteps[1] ? script_buttons(1) : 0;
+    if (host_input_player == 1) { /* (its own controls are pad 1's here) */
+        down[0] = down[1];
+        analog[0] = analog[1];
+        memcpy(axes[0], axes[1], 4);
+    }
 #ifdef PORT_HAVE_SDL
     if (host_headless) {
         return;
@@ -394,7 +405,7 @@ static void poll_pads(void) {
     for (j = 0; j < sizeof(keymap) / sizeof(keymap[0]); j++) {
         for (n = 0; n < KEYS_MAX && keymap[j].key[n]; n++) {
             if (k[keymap[j].key[n]]) {
-                down[host_input_keyboard == 2] |= keymap[j].bit;
+                down[host_input_keyboard == 2 && host_input_player < 0] |= keymap[j].bit;
             }
         }
     }
@@ -439,7 +450,7 @@ uint16_t port_pad_buttons(int port) {
 }
 
 int port_pad_present(int port) {
-    if ((port & 1) == 0 || nsteps[1]) {
+    if ((port & 1) == 0 || nsteps[1] || host_input_player >= 0) {
         return 1;
     }
 #ifdef PORT_WEB
@@ -470,6 +481,12 @@ void port_pad_motors(int port, int fast, int slow) {
     port &= 1;
     if (host_view != 0 && port != host_view - 1) { /* (the other player's hands are elsewhere) */
         return;
+    }
+    if (host_input_player >= 0) {
+        if (port != host_input_player) {
+            return;
+        }
+        port = 0;
     }
     if (host_headless || host_no_rumble || !pads[port] ||
         (want == shaking[port] && (want == 0 || port_vblanks - shaken_at[port] < 20))) {

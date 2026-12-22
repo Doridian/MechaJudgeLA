@@ -207,6 +207,10 @@ if(MATH_LIBRARY)
     target_link_libraries(port_host PUBLIC ${MATH_LIBRARY})
 endif()
 port_test(pace tests/test_pace.c port_host)
+if(NOT EMSCRIPTEN AND NOT WIN32) # (its link is UDP between two of this machine's)
+    port_test(net tests/test_net.c)
+    target_sources(test_net PRIVATE ${PORT}/net/session.c ${PORT}/net/link.c)
+endif()
 port_test(host tests/test_host.c port_host)
 target_compile_options(port_host PRIVATE -std=gnu11 ${PORT_C_FLAGS} -Wall -Wextra -Wno-unused-parameter)
 
@@ -372,8 +376,21 @@ add_custom_command(
     COMMENT "port/tools/missing.py: the functions no C has yet"
     COMMAND_EXPAND_LISTS VERBATIM)
 
+# ---- the build's identity: two machines play online only with the same
+# (docs/NETPLAY.md, "The same build") ----
+file(GLOB_RECURSE BUILD_ID_SRCS CONFIGURE_DEPENDS ${ROOT}/src/*.c ${ROOT}/include/*.h ${PORT}/include/*.h
+    ${PORT}/standins/*.c ${PORT}/standins/*.h ${PORT}/psyq/*.c ${PORT}/psyq/*.h ${PORT}/gte/*.c ${PORT}/gte/*.h
+    ${PORT}/gpu/*.c ${PORT}/gpu/*.h ${PORT}/spu/*.c ${PORT}/spu/*.h ${PORT}/mdec/*.c ${PORT}/mdec/*.h
+    ${PORT}/xa/*.c ${PORT}/xa/*.h ${PORT}/host/*.c ${PORT}/host/*.h ${PORT}/net/*.c ${PORT}/net/*.h)
+list(FILTER BUILD_ID_SRCS EXCLUDE REGEX "/tests/|/tools/|/include/include_asm\\.h$")
+add_custom_command(OUTPUT ${GEN}/build_id.h
+    COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/build_id.py ${GEN}/build_id.h ${ROOT} ${BUILD_ID_SRCS}
+    DEPENDS ${BUILD_ID_SRCS} ${PORT}/tools/build_id.py
+    COMMENT "port/tools/build_id.py: the build's identity" VERBATIM)
+
 # ---- the host ----
 add_executable(mechajudgela
+    net/netplay.c net/session.c net/link.c net/state.c ${GEN}/build_id.h
     host/main.c host/exefill.c host/video.c host/video_gl.c host/wide.c host/ear.c host/precise.c host/audio.c
     host/timing.c host/spulog.c host/digest.c ${GEN}/digest.c ${GEN}/game_vars.c
     ${GEN}/exe_fill.c ${GEN}/missing.c $<TARGET_OBJECTS:game>)

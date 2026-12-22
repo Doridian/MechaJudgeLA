@@ -616,6 +616,18 @@ u32 port_heap_used(void) {
 
 /* ==== the game's functions ==== */
 
+/* every block given out and taken back, in order (a view beside the game's
+   gives it back too: it is one of the game's variables, port/host/wide.c) */
+static u32 history;
+
+static void remember(u32 what) {
+    history = (history ^ what) * 0x01000193u + 1;
+}
+
+u32 port_heap_history(void) {
+    return history;
+}
+
 void *port_alloc(s32 host, s32 psx, s32 kind) {
     u32 address = 0;
 
@@ -623,6 +635,7 @@ void *port_alloc(s32 host, s32 psx, s32 kind) {
         void *slot;
 
         address = psx_alloc(psx, kind);
+        remember(address);
         if (address == 0) {
             return NULL;
         }
@@ -646,6 +659,7 @@ void func_800181D4(void *block) {
         HostBlock *b = HEADER(block);
 
         if (b->psx != 0) {
+            remember(b->psx);
             psx_free(b->psx);
         }
         host_free(b);
@@ -752,6 +766,7 @@ void func_800195D0(UnkStruct_800194DC *pool, void *block) {
 void *port_malloc(s32 host, s32 psx) {
     u32 address = psx_malloc(psx);
 
+    remember(address);
     return address != 0 ? host_alloc(host, SLACK, address) : NULL;
 }
 
@@ -762,6 +777,7 @@ void *func_8001E240(s32 size, s32 arg1) {
 
 void func_8001E2C0(void *block) {
     if (block != NULL) {
+        remember(HEADER(block)->psx);
         psx_mfree(HEADER(block)->psx);
         host_free(HEADER(block));
     }
