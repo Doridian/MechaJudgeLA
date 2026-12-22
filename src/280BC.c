@@ -171,16 +171,24 @@ void func_80037B28(s32 msg, UnkStruct_800382B4 *obj, s32 dt) {
 /* A model's matrix from its path's heading alone. */
 static inline void upright(UnkStruct_800382B4 *obj, s32 c, s32 s) {
 #define M obj->unk0.unk28.unk4.unk0
+    s32 n;
+
     M.unk0[0].unk4 = M.unk0[1].unk0 = M.unk0[1].unk8 = M.unk0[2].unk4 = 0;
     M.unk0[1].unk4 = 0x10000;
-    M.unk0[0].unk0 = M.unk0[2].unk8 = c;
+    M.unk0[2].unk8 = c;
+    M.unk0[0].unk0 = c;
     M.unk0[2].unk0 = s;
-    M.unk0[0].unk8 = -s;
+    n = s;
+    /* fake: keeps the copy from its negation, and s and c live past it; the
+       do .. while (0) keeps its store the last */
+    __asm__("" : "=r"(n) : "0"(n), "r"(s), "r"(c));
+    n = -n;
+    do {
+        M.unk0[0].unk8 = n;
+    } while (0);
 #undef M
 }
 
-#ifdef NON_MATCHING
-/* 33 differing words (us 33, eu 33, de 33): the sine is copied before it is negated */
 void func_80037EB4(UnkStruct_800382B4 *obj) {
     UnkStruct_80044610 up;
     s32 rx;
@@ -210,9 +218,6 @@ void func_80037EB4(UnkStruct_800382B4 *obj) {
         MODEL_POINT(obj->unk0.unk28);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/280BC", func_80037EB4);
-#endif
 
 /* Along its path, or down (message 6). */
 void func_8003802C(s32 msg, UnkStruct_800382B4 *obj, s32 dt) {
