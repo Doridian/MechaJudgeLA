@@ -28,7 +28,7 @@ int port_more_memory;
 static long max_frames;         /* --frames */
 static int hash_frames;         /* --hash: each frame's picture hash on stdout */
 static const char *shot_dir;    /* --shots */
-static long shot_every = 60;    /* --shot-every */
+long host_shot_every = 60;      /* --shot-every: --shots' and --gl-shots' */
 static const char *timing_path; /* --timing: the emulator's timing followed */
 static const char *gpulog_path; /* --gpulog: what the GPU is fed */
 static const char *disc;        /* the disc's image given */
@@ -103,7 +103,7 @@ void port_host_vblank(void) {
     if (hash_frames) {
         printf("%u %08x\n", port_vblanks, host_frame_hash());
     }
-    if (shot_dir && port_vblanks % (uint32_t) shot_every == 0) {
+    if (shot_dir && port_vblanks % (uint32_t) host_shot_every == 0) {
         char path[1024];
 
         snprintf(path, sizeof(path), "%s/%06u.bmp", shot_dir, port_vblanks);
@@ -169,7 +169,7 @@ static void usage(int code) {
           "  --hash               each frame's number and picture hash on stdout\n"
           "  --shots DIR          a BMP of the picture every --shot-every N frames (60)\n"
           "  --gl-check           the OpenGL picture compared with the software one's (scale 1)\n"
-          "  --gl-shots DIR       a BMP of it every 60 frames\n"
+          "  --gl-shots DIR       a BMP of it, as often\n"
           "  --input FILE         the pads' buttons by frame (docs/PORT.md, \"Input\")\n"
           "  --record-input FILE  the pads' buttons written so, to play them again\n"
           "  --wav FILE           the sound to a .wav\n"
@@ -314,7 +314,7 @@ static void options(int argc, char **argv, const char *from) {
         } else if (strcmp(a, "--shots") == 0) {
             shot_dir = v;
         } else if (strcmp(a, "--shot-every") == 0) {
-            shot_every = number(a, v, 1, 0x7FFFFFFF);
+            host_shot_every = number(a, v, 1, 0x7FFFFFFF);
         } else if (strcmp(a, "--input") == 0) {
             host_input_script(v);
             test_run = 1;

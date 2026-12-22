@@ -142,6 +142,50 @@ static long compare(PsxGl *gl, uint16_t *mine) {
     return n;
 }
 
+/* a screen's copy (640x240, as a game with two pictures makes its second) at
+   every scale: the picture shown is the software renderer's, enlarged */
+static int copies(PsxGl *gl) {
+    static uint32_t want[PSXGPU_DISPLAY_MAX_W * PSXGPU_DISPLAY_MAX_H];
+    int scale, failed = 0;
+
+    gp0(0xE6000000);
+    gp1(0x03000000);
+    gp1(0x05000000 | 256 << 10);
+    gp1(0x06000000 | 0x260 | 0xC60 << 12);
+    gp1(0x07000000 | 0x10 | 0x100 << 10);
+    gp1(0x08000003);
+    for (scale = 1; scale <= 8; scale++) {
+        const uint32_t *px;
+        int w = 0, h = 0, gw = 0, gh = 0, s, x, y;
+        long n = 0;
+
+        psxgl_set_scale(gl, scale);
+        s = psxgl_scale(gl);
+        if (s != scale) {
+            break; /* (the biggest this machine has) */
+        }
+        upload(0, 0, 640, 240);
+        gp0(0x80000000);
+        gp0(at(0, 0));
+        gp0(at(0, 256));
+        gp0(at(640, 240));
+        px = psxgl_display_rgba(gl, &gw, &gh);
+        if (!px || !psxsoft_display_rgba(soft, want, &w, &h) || w != 640 || h != 240 || gw != w * s || gh != h * s) {
+            printf("FAIL a screen's copy at scale %d: the picture is %dx%d, not %dx%d\n", scale, gw, gh, w * s, h * s);
+            failed = 1;
+            continue;
+        }
+        for (y = 0; y < gh; y++) {
+            for (x = 0; x < gw; x++) {
+                n += ((px[y * gw + x] ^ want[y / s * w + x / s]) & 0xFFFFFF) != 0;
+            }
+        }
+        printf("%s a screen's copy at scale %d: %ld pixels differ\n", n ? "FAIL" : "ok  ", scale, n);
+        failed |= n != 0;
+    }
+    return failed;
+}
+
 int main(void) {
     static const char *const names[] = { "polygons", "rectangles", "lines", "fills, copies and uploads", "everything" };
     uint16_t *mine = malloc(1024 * 512 * 2);
@@ -220,6 +264,7 @@ int main(void) {
         printf("%s %s: %ld pixels differ, in %d of 40 rounds of 100\n", i ? "ok  " : "FAIL", names[part], bad, rounds);
         failed += !i;
     }
+    failed += copies(gl);
     psxgl_destroy(gl);
     free(soft);
     free(mine);
