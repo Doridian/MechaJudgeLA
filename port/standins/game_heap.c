@@ -227,18 +227,7 @@ static void move_ranges(s32 to, s32 from, s32 n) {
 }
 
 /* func_80017EBC */
-#ifdef MJ_TEST
-void mj_alloc(s32 size, s32 kind, u32 address);
-static u32 psx_alloc_(s32 size, s32 kind);
 static u32 psx_alloc(s32 size, s32 kind) {
-    u32 a = psx_alloc_(size, kind);
-    mj_alloc(size, kind, a);
-    return a;
-}
-static u32 psx_alloc_(s32 size, s32 kind) {
-#else
-static u32 psx_alloc(s32 size, s32 kind) {
-#endif
     s32 retry = 1;
     s32 i;
     u32 block;
@@ -328,14 +317,7 @@ static s32 find_range(u32 address) {
 }
 
 /* func_800181D4 */
-#ifdef MJ_TEST
-void mj_free(u32 address);
-static void psx_free_(u32 block);
-static void psx_free(u32 a) { mj_free(a); psx_free_(a); }
-static void psx_free_(u32 block) {
-#else
 static void psx_free(u32 block) {
-#endif
     static const u8 order[3] = { 0, 2, 1 };
     u32 start, end, old;
     s32 i;

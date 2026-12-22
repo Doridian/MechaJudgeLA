@@ -37,6 +37,9 @@
 #include "CA7C.h"
 #include "EB18.h"
 #include "text0.h"
+#ifdef TARGET_PC
+#include "port_game.h"
+#endif
 
 #if VERSION_US
 #define SCREEN_H 240
@@ -574,6 +577,11 @@ void func_80024A24(char *name) {
     func_80019D60();
     func_8006A880();
     func_80019A64();
+#ifdef TARGET_PC
+    /* a demo's cameras (func_80056924): the PlayStation has counted how long
+       everything before took to load */
+    D_8009F284 = port_unset("frames", D_8009F284);
+#endif
     seed = D_8009F284;
     if (D_8009FA84 != 0) {
         if (D_8009FA84 > 0) {

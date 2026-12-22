@@ -22,6 +22,9 @@
 #include "73BA8.h"
 #include "74FE0.h"
 #include "A16C.h"
+#ifdef TARGET_PC
+#include "port_game.h"
+#endif
 
 static s32 D_8009F7A0; /* the last actor's unk8 */
 static s32 D_8009F7A4;
@@ -710,6 +713,10 @@ void func_8004DB74(s32 elapsed) {
     u32 pending;
     UnkStruct_8004D9EC *msg;
     s32 bit;
+
+#ifdef TARGET_PC
+    port_game_frame();
+#endif
 
     /* fake: i set here keeps the registers (s1 i, s4 the 1 of bit << i) */
     i = D_8009F7A8 == 0;

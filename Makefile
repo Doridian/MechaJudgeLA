@@ -98,7 +98,7 @@ ASSET_LIBS = build/tools/libvag.so build/tools/libmdec.so
 .PHONY: all setup toolchain check disc-check extract exe disc clean distclean selftest layout-check \
 	find-abs shift-check shift-build move-check demo-check stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
-	units-check offline-decomp-status assets assets-check movies-check views port port-test assets-kept always
+	units-check offline-decomp-status assets assets-check movies-check views port port-test port-demos assets-kept always
 
 all: disc
 
@@ -182,6 +182,10 @@ port: exe
 
 port-test: port
 	ctest --test-dir build/port-$(VERSION) --output-on-failure
+
+# the attract loop's demos in the port and in the emulator, frame by frame
+port-demos: disc port $(PSX_RUN)
+	$(PYTHON) port/tools/port_demos.py $(VERSION) $(if $(KEEP),--keep $(KEEP))
 
 # what CI checks without a disc
 selftest: $(CDSECTOR_LIB) $(ASSET_LIBS)

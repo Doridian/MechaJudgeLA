@@ -137,6 +137,8 @@ static void usage(int code) {
           "  --wav FILE        the sound to a .wav\n"
           "  --no-sound        no sound device\n"
           "  --gpulog FILE     what the GPU is fed (FutureTankSR's tools/src/psx_run.c's format)\n"
+          "  --unset FILE      values for what the game reads and never set (port_demos.py)\n"
+          "  --game-log FILE   a line for each frame of a match (port_demos.py)\n"
           "  --card1, --card2 FILE|none|blank   the memory cards\n"
           "  -q                quiet\n",
           code ? stderr : stdout);
@@ -175,6 +177,10 @@ int main(int argc, char **argv) {
             host_no_sound = 1;
         } else if (strcmp(a, "--gpulog") == 0 && more) {
             gpulog_path = argv[++i];
+        } else if (strcmp(a, "--unset") == 0 && more) {
+            port_unset_path = argv[++i];
+        } else if (strcmp(a, "--game-log") == 0 && more) {
+            port_game_log_path = argv[++i];
         } else if (strcmp(a, "-q") == 0) {
             host_quiet = 1;
         } else if (strcmp(a, "--help") == 0) {

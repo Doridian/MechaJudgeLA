@@ -21,6 +21,9 @@
 #include "A874.h"
 #include "EB18.h"
 #include "text0.h"
+#ifdef TARGET_PC
+#include "port_game.h"
+#endif
 
 /* (550BC's: keeps a place inside D_800A2950's bounds.) */
 s32 func_8006943C(UnkStruct_80044610 *pos);
@@ -2850,6 +2853,9 @@ void func_800579D4(UnkStruct_80047088 *obj, UnkStruct_8004D444 *def, s32 arg2) {
     s32 i;
 
     p = obj->unkAC = ALLOC(UnkStruct_800471C4, 2);
+#ifdef TARGET_PC
+    obj->unkB7 = port_unset("halves", 0); /* (never set: 48F14's func_800588D4) */
+#endif
     for (i = 0; i < 16; i++) {
         p->unk0[i] = 0;
     }
