@@ -139,7 +139,7 @@ static const char *FS_DRAW =
     "    bool tc = false;\n"     /* the true colour: fc, cf */
     "    vec3 fc = vec3(0.0);\n" /* the colour unrounded (0..255) */
     "    vec2 uvf = vec2(0.0);\n" /* filtering: the sample's texture coordinates */
-    "    if (u_scale == 1 || (fl & 32u) != 0u) {\n"
+    "    if ((u_scale == 1 && (ef & 4u) == 0u) || (fl & 32u) != 0u) {\n"
     /* the software renderer's arithmetic: 12 fraction bits, 12 of padding */
     "        ivec2 cp = ivec2(v_core);\n"
     "        uint px = uint(nd.x - cp.x), py = uint(nd.y - cp.y);\n"
@@ -158,6 +158,12 @@ static const char *FS_DRAW =
     "        float qb = float(v_c1.x) + 0.5 + float(v_db.x) * (1.0 / 4096.0) * p.x + float(v_db.y) * (1.0 / 4096.0) * p.y;\n"
     "        uvec4 iq = uvec4(ivec4(floor(q))) & 255u;\n"
     "        u = iq.x; v = iq.y; r = iq.z; g = iq.w; b = uint(int(floor(qb))) & 255u;\n"
+    /* (a moved triangle, gpu_gl.h's psxgl_between: within its own range) */
+    "        if ((ef & 4u) != 0u) {\n"
+    "            uvec2 iu = uvec2(clamp(q.xy, vec2(v_uvb.xz), vec2(v_uvb.yw) + 0.999));\n"
+    "            uvec3 ic = uvec3(clamp(vec3(q.zw, qb), 0.0, 255.999));\n"
+    "            u = iu.x; v = iu.y; r = ic.x; g = ic.y; b = ic.z;\n"
+    "        }\n"
     "        tc = u_true != 0;\n"
     "        fc = clamp(vec3(q.z, q.w, qb) - 0.5, 0.0, 255.0);\n"
     /* the precise path's texture coordinates (gl_precise.c): perspective-
@@ -1181,10 +1187,10 @@ static void tri(PsxGl *gl, GlBatch *b, const PsxPrim *p, TV a, TV bb, TV c, int 
 #undef FDY
         t->cx = core->x, t->cy = core->y;
     }
-    if (pr && (flags & VF_TEXTURED)) {
+    if (pr && ((flags & VF_TEXTURED) || pr->moved)) {
         float px[3] = {A->x, B->x, C->x}, py[3] = {A->y, B->y, C->y}, pw[3] = {A->w, B->w, C->w};
         int pu[3] = {A->u, B->u, C->u}, pv[3] = {A->v, B->v, C->v};
-        psxgl__precise_tri(gl, t, pr, px, py, pu, pv, pw);
+        psxgl__precise_tri(gl, t, pr, px, py, pu, pv, pw, flags & VF_TEXTURED);
     }
     out[1] = out[2] = *t;
     for (int i = 0; i < 3; i++) {

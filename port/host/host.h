@@ -125,6 +125,8 @@ void host_gl_present(void);
 void host_gl_between_present(void);
 void host_gl_between_shot(const char *path);
 uint32_t host_gl_between_hash(void);
+/* that one (1), or the frame's own (0): RGBA bytes */
+const uint32_t *host_gl_picture(int between, int *w, int *h);
 /* the frame's own picture's hash */
 uint32_t host_gl_hash(void);
 /* after each frame, for --gl-check and --gl-shots */
@@ -142,6 +144,9 @@ extern void (*host_precise_drawn)(void);
 extern int host_interpolate;      /* --interpolate */
 extern int host_interp_stats;     /* --interp-stats */
 extern int host_interp_break;     /* --interp-break: wrong on purpose, for the check */
+extern int host_interp_check;     /* --interp-check (interp_check.c) */
+extern int host_interp_limit;     /* its pictures' pixels that may be in neither frame */
+void host_interp_checked(void);   /* in each vertical blank */
 extern double host_fps;           /* --fps: the pictures a second at most, headless exactly; 0: the display's */
 /* idle: the renderer's wide picture is there for this alone */
 void host_interp_attach(struct PsxGl *gl, int idle);

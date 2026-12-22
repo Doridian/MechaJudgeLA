@@ -114,6 +114,7 @@ typedef struct Frame {
     struct Born {
         const char *from, *to;
     } born[256];
+    int over;          /* lists of 2D alone drawn over it */
     int nborn;         /* more than there is room for: nothing is known */
     int name[NAMES];   /* the calls by their names, + 1; 0: none */
 } Frame;
@@ -152,7 +153,7 @@ static struct {
     double furthest;
 } st;
 static const char *const why[8] = { "", "nothing in 3D", "loaded into", "another camera", "the camera jumped",
-                                    "the camera turned", "other things", "first" };
+                                    "the camera turned", "other things in it", "first" };
 
 #define GROW(p, n, room, T)                                                   \
     do {                                                                      \
@@ -168,7 +169,7 @@ static const char *const why[8] = { "", "nothing in 3D", "loaded into", "another
 /* ---- what the game projects ---- */
 
 static unsigned name_hash(const void *obj, const void *in, int nth, int alt, const void *camera) {
-    uint64_t h = (uint64_t) (uintptr_t) (obj ? obj : in);
+    uint64_t h = (uint64_t) (uintptr_t) obj * 31 + (uint64_t) (uintptr_t) in;
 
     h = (h ^ (uint64_t) nth << 48 ^ (uint64_t) alt << 60) * 0x9E3779B97F4A7C15u;
     h = (h ^ h >> 29 ^ (uint64_t) (uintptr_t) camera) * 0xBF58476D1CE4E5B9u;
@@ -189,7 +190,7 @@ static int find(const Frame *f, const void *obj, const void *in, int nth, int al
             }
             return -1;
         }
-        if (c->object == obj && (obj || c->in == in) && c->nth == nth && c->alt == alt &&
+        if (c->object == obj && c->in == in && c->nth == nth && c->alt == alt &&
             f->cam[c->camera].node == camera) {
             return f->name[i] - 1;
         }
@@ -577,7 +578,7 @@ static const void *hint(const void *prim) {
 }
 
 static void clear(Frame *f) {
-    f->nv = f->nc = f->np = f->ncam = f->nborn = 0;
+    f->nv = f->nc = f->np = f->ncam = f->nborn = f->over = 0;
     memset(f->name, 0, sizeof(f->name));
 }
 
@@ -639,6 +640,7 @@ static void drawn(void) {
         now = made;
         made = f;
     } else {
+        now->over += made->nc == 0;
         append();
     }
     ngroups[0] = ngroups[1] = 0;
@@ -852,6 +854,10 @@ static int pair(void) {
     st.frames++;
     if (now->np == 0) {
         st.cuts[1]++;
+        return paired;
+    }
+    if (now->over) { /* (a screen of the menus, or "Loading in progress") */
+        st.cuts[6]++;
         return paired;
     }
     if (!psxgl_tape_whole(gl)) {

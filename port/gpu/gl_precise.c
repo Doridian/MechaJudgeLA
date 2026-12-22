@@ -55,9 +55,7 @@ static void plane(float out[3], const float x[3], const float y[3], const double
 }
 
 void psxgl__precise_tri(const PsxGl *gl, GlVtx *t, const PsxGlPrecise *pr, const float x[3], const float y[3],
-                        const int u[3], const int v[3], const float w[3]) {
-    if (pr->flat || gl->scale == 1)
-        return;
+                        const int u[3], const int v[3], const float w[3], int textured) {
     int lo_u = u[0], hi_u = u[0], lo_v = v[0], hi_v = v[0];
     for (int i = 1; i < 3; i++) {
         if (u[i] < lo_u) lo_u = u[i];
@@ -66,6 +64,10 @@ void psxgl__precise_tri(const PsxGl *gl, GlVtx *t, const PsxGlPrecise *pr, const
         if (v[i] > hi_v) hi_v = v[i];
     }
     t->uvb[0] = (uint8_t)lo_u, t->uvb[1] = (uint8_t)hi_u, t->uvb[2] = (uint8_t)lo_v, t->uvb[3] = (uint8_t)hi_v;
+    if (pr->moved)
+        t->c1[2] |= EF_MOVED;
+    if (pr->flat || gl->scale == 1 || !textured)
+        return;
     if (gl->enh.filter == PSXGL_FILTER_BILINEAR)
         t->c1[2] |= EF_FILTER;
     if (!gl->enh.perspective || !(pr->w[0] > 0))

@@ -269,6 +269,10 @@ static uint32_t hash(const uint32_t *px, int w, int h) {
     return v;
 }
 
+const uint32_t *host_gl_picture(int between, int *w, int *h) {
+    return between ? psxgl_between_rgba(gl, w, h) : psxgl_display_rgba(gl, w, h);
+}
+
 uint32_t host_gl_between_hash(void) {
     int w = 0, h = 0;
     const uint32_t *px = psxgl_between_rgba(gl, &w, &h);
@@ -381,6 +385,10 @@ void host_gl_present(void) {}
 void host_gl_between_present(void) {}
 
 void host_gl_between_shot(const char *path) {}
+
+const uint32_t *host_gl_picture(int between, int *w, int *h) {
+    return NULL;
+}
 
 uint32_t host_gl_between_hash(void) {
     return 0;

@@ -32,12 +32,13 @@ typedef struct {
     uint16_t tex[4];              /* tpage_x | depth << 12, tpage_y, clut_x, clut_y */
     uint8_t tw[4];                /* texture window: mask x, y, offset x, y (units of 8) */
     float pu[3], pv[3], pw[3];    /* perspective (EF_PERSP): u w, v w and w at the core, d/dx, d/dy */
-    uint8_t uvb[4];               /* the triangle's u min, u max, v min, v max (EF_PERSP, EF_FILTER) */
+    uint8_t uvb[4];               /* the triangle's u min, u max, v min, v max (EF_PERSP, EF_FILTER, EF_MOVED) */
 } GlVtx;
 
 /* GlVtx.c1[2]: the precise path's flags (gl_precise.c) */
 enum {
     EF_PERSP = 1 << 0,            /* texture coordinates from pu, pv / pw */
+    EF_MOVED = 1 << 2,            /* the plane in floating point at scale 1 too, within the triangle's range */
     EF_FILTER = 1 << 1,           /* bilinear, after the CLUT */
 };
 
@@ -177,7 +178,7 @@ const PsxGlPrecise *psxgl__precise(const PsxGl *gl, const PsxPrim *p);
    t->cx, t->cy), from its polygon's hint pr: x, y its vertices' positions,
    u, v their texture coordinates, w their 1 / depth */
 void psxgl__precise_tri(const PsxGl *gl, GlVtx *t, const PsxGlPrecise *pr, const float x[3], const float y[3],
-                        const int u[3], const int v[3], const float w[3]);
+                        const int u[3], const int v[3], const float w[3], int textured);
 /* the true colour's uniform (u_true) for the programs that have it */
 int psxgl__true_color(const PsxGl *gl);
 
