@@ -18,12 +18,14 @@
 #include "host.h"
 #include "port.h"
 #include "sha1.h"
+#include "web.h"
 
 #define RAW 2352
 #define MAX_TRACKS 99
 
 typedef struct Track {
     FILE *f;         /* its .bin */
+    int web;         /* or the page's file (web.c) */
     long base;       /* its INDEX 01 in the .bin, in bytes */
     uint32_t start;  /* its INDEX 01, an absolute sector */
     uint32_t count;  /* sectors from INDEX 01 to the .bin's end */
@@ -59,6 +61,17 @@ static long file_size(FILE *f) {
 
 /* a .bin: its size in sectors, -1 if it can't be opened */
 static long bin_open(Track *tr, const char *path) {
+#ifdef PORT_WEB
+    double size;
+
+    tr->web = host_web_file_open(path, &size);
+    if (tr->web) {
+        if (!bin_path) {
+            bin_path = strdup(path);
+        }
+        return (long) (size / RAW);
+    }
+#endif
     tr->f = fopen(path, "rb");
     if (tr->f && !bin_path) {
         bin_path = strdup(path);
@@ -66,8 +79,13 @@ static long bin_open(Track *tr, const char *path) {
     return tr->f ? file_size(tr->f) / RAW : -1;
 }
 
-static int bin_read(const Track *tr, long off, void *buf) {
-    return tr->f && fseek(tr->f, off, SEEK_SET) == 0 && fread(buf, 1, RAW, tr->f) == RAW;
+static int bin_read(const Track *tr, long off, void *buf, size_t n) {
+#ifdef PORT_WEB
+    if (tr->web) {
+        return host_web_file_read(tr->web, off, buf, (int) n);
+    }
+#endif
+    return tr->f && fseek(tr->f, off, SEEK_SET) == 0 && fread(buf, 1, n, tr->f) == n;
 }
 
 /* a .cue: each FILE its .bin (relative to the .cue), each TRACK's INDEX 01;
@@ -174,7 +192,7 @@ int port_disc_read_raw(uint32_t lba, void *buf, uint32_t n) {
         Track *tr;
 
         tr = track_of(lba + i, &off);
-        if (!tr || !bin_read(tr, off, dst)) {
+        if (!tr || !bin_read(tr, off, dst, RAW)) {
             return 0;
         }
         dst += RAW;
@@ -414,12 +432,10 @@ static int image_open(const char *path) {
         tracks[1].count = (uint32_t) sectors;
         ntracks = 1;
     }
-    if (tracks[1].f && fseek(tracks[1].f, tracks[1].base, SEEK_SET) == 0 && fread(head, 1, 12, tracks[1].f) == 12 &&
-        memcmp(head, sync, 12) != 0) {
+    if (bin_read(&tracks[1], tracks[1].base, head, 12) && memcmp(head, sync, 12) != 0) {
         char id[6] = "";
 
-        if (fseek(tracks[1].f, 16 * 2048 + 1, SEEK_SET) == 0 && fread(id, 1, 5, tracks[1].f) == 5 &&
-            strcmp(id, "CD001") == 0) {
+        if (bin_read(&tracks[1], 16 * 2048 + 1, id, 5) && strcmp(id, "CD001") == 0) {
             snprintf(disc_err, sizeof(disc_err),
                      "%s has the disc's files only (an .iso), without the sectors its sound and movies need. "
                      "This program needs %s", path, NEEDS);
@@ -469,8 +485,7 @@ static void hex(char out[41], const uint8_t sum[20]) {
     }
 }
 
-/* the version whose disc has this sha1, NULL: none */
-static const char *known(const uint8_t sum[20]) {
+const char *host_disc_known(const uint8_t sum[20]) {
     char h[41];
     int i;
 
@@ -499,6 +514,25 @@ static int changed(const char *path, const uint8_t sum[20]) {
     return 0;
 }
 
+static int original(const uint8_t sum[20]) {
+    const char *v = host_disc_known(sum);
+
+    return v != NULL && strcmp(v, PORT_VERSION_NAME) == 0;
+}
+
+#ifdef PORT_WEB
+/* The image's sha1, which the page made when the player gave it and keeps
+   with it (web.c). */
+static int image_check(void) {
+    uint8_t sum[20];
+
+    if (!host_web_file_sum(tracks[1].web, sum)) {
+        snprintf(disc_err, sizeof(disc_err), "%s wasn't checked: choose it again", bin_path);
+        return 0;
+    }
+    return original(sum) || changed(bin_path, sum);
+}
+#else
 /* The image's sha1.  An image found right is noted (its path, size and
    time) in disc-checked.txt in the cache directory, and not read whole
    again while they stay the same. */
@@ -550,7 +584,7 @@ static int image_check(void) {
     sha1_end(&s, sum);
     fclose(f);
     free(buf);
-    if (known(sum) == NULL || strcmp(known(sum), PORT_VERSION_NAME) != 0) {
+    if (!original(sum)) {
         free(list);
         return changed(bin_path, sum);
     }
@@ -565,6 +599,7 @@ static int image_check(void) {
     }
     return 1;
 }
+#endif
 
 /* a zip: its .bin unpacked into the cache directory as disc.<v>.bin, or
    the one unpacked before when the zip's CRC and size are that one's
@@ -610,7 +645,7 @@ static char *zip_disc(const char *path, int check) {
         snprintf(disc_err, sizeof(disc_err), "%s", why);
         goto fail;
     }
-    v = known(sum);
+    v = host_disc_known(sum);
     if (v && strcmp(v, PORT_VERSION_NAME) != 0) {
         wrong_version(path, v);
         remove(part);

@@ -96,8 +96,13 @@ void *host_gl_init(PsxSoft *soft) {
                         tee_write, tee_read,   tee_copy, tee_display };
 
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+#ifdef PORT_WEB /* WebGL 2 */
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+#else
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+#endif
 #ifdef __APPLE__
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG);
 #endif
@@ -174,7 +179,7 @@ static struct {
     int worst;
 } chk;
 
-static void report(void) {
+void host_gl_check_report(void) {
     fprintf(stderr, "gl-check: %lu frames compared, %lu differ, %lu pixels in all (most in frame %u: %d)\n", chk.frames,
             chk.differ, chk.pixels, chk.worst_frame, chk.worst);
 }
@@ -208,7 +213,7 @@ void host_gl_frame(const PsxSoft *soft) {
         return;
     }
     if (chk.frames++ == 0) {
-        atexit(report);
+        atexit(host_gl_check_report);
     }
     if (!psxsoft_display_rgba(soft, mine, &w, &h)) {
         w = h = 0;
@@ -245,5 +250,7 @@ void *host_gl_init(struct PsxSoft *soft) {
 void host_gl_present(void) {}
 
 void host_gl_frame(const struct PsxSoft *soft) {}
+
+void host_gl_check_report(void) {}
 
 #endif

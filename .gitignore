@@ -35,3 +35,6 @@ __pycache__/
 .claude/worktrees/
 tools/psyq_sigs/
 permuter/
+
+# the TypeScript compiler and the tools' packages (npm ci)
+/node_modules/

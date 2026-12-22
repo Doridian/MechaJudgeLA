@@ -41,6 +41,7 @@
 #endif
 
 #include "host.h"
+#include "web.h"
 
 #define CARD_SIZE (128 * 1024)
 
@@ -71,6 +72,10 @@ static void queue(uint32_t frame, int slot, const char *spec) {
     changes[nchanges].slot = slot;
     changes[nchanges].spec = spec ? strdup(spec) : NULL;
     nchanges++;
+}
+
+void host_card_change(int slot, const char *spec) {
+    queue(0, slot, spec);
 }
 
 int host_cards_option(int argc, char **argv, int *i) {
@@ -169,6 +174,9 @@ void port_card_flush(int slot) {
         port_log("card %d: %s: %s (not saved)\n", slot + 1, cards[slot].path, strerror(errno));
         remove(tmp);
     }
+#ifdef PORT_WEB
+    host_web_cards_written();
+#endif
 }
 
 static void load(int slot, const char *path) {
