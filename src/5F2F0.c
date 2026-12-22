@@ -45,10 +45,6 @@ void func_8006EAF0(UnkStruct_8003C590 *record) {
     func_8003C404(&copy->unk0);
 }
 
-#ifdef NON_MATCHING
-/* 7 differing words (us 7, eu 7, de 7): three registers rotated.  The original has the size
-   in $v0, the 5 in $v1 and the 20 in $a2, so the 20 was allocated last and was live at the
-   same time as the call's $a0 and $a1. */
 UnkStruct_8006EB80 *func_8006EB80(UnkStruct_8003C590 *record) {
     s16 size;
     UnkStruct_8006EB80 *obj;
@@ -91,6 +87,7 @@ UnkStruct_8006EB80 *func_8006EB80(UnkStruct_8003C590 *record) {
     obj->unk80 = 0x20;
     obj->unk7C = 0;
     obj->unk82 = 0x19;
+    obj->unk76 = 0x14; /* again, like unk72: the original keeps the 20 this far */
     obj->unk84 = 5;
     func_8003C14C(&obj->unk0, &record->unk0);
     obj->unk0.unk24 = func_8006E814;
@@ -116,9 +113,6 @@ UnkStruct_8006EB80 *func_8006EB80(UnkStruct_8003C590 *record) {
     }
     return obj;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/5F2F0", func_8006EB80);
-#endif
 
 void func_8006ED78(UnkStruct_80019C38 *arg0) {
     /* the chunk's data starts 4 bytes into the record */
