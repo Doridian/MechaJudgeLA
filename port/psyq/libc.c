@@ -26,6 +26,11 @@ void srand(u32 seed) {
     bios_seed = seed;
 }
 
+/* (what the wide picture's view gives back) */
+u32 port_rand_seed(void) {
+    return bios_seed;
+}
+
 /* The host's sprintf, but for a conversion's `l`: the game's long is the
    PlayStation's, 32 bits, so it is left out of the format. */
 s32 port_sprintf(char *buf, const char *fmt, ...) {

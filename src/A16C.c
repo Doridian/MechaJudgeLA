@@ -276,6 +276,11 @@ u8 func_80019D90(SVECTOR *arg0, s32 arg1) {
     if (x < 0) {
         x = -x;
     }
+#ifdef TARGET_PC
+    if (port_wide != 0) { /* (one player's view, wider) */
+        x = x * 160 / (160 + port_wide);
+    }
+#endif
     if (limit < x) {
         return 0;
     }
@@ -310,6 +315,11 @@ s32 func_80019E70(SVECTOR *arg0, s32 arg1) {
     if (x < 0) {
         x = -x;
     }
+#ifdef TARGET_PC
+    if (port_wide != 0) { /* (one player's view, wider) */
+        x = x * 160 / (160 + port_wide);
+    }
+#endif
     if (limit < x) {
         return 0;
     }

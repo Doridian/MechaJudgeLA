@@ -32,7 +32,7 @@
 #include "gte_watch.h"
 #include "libgpu_port.h"
 
-#define BITS 13
+#define BITS 15
 #define SAME 4 /* projections kept at one position */
 
 typedef struct Found {

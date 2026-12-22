@@ -39,6 +39,7 @@
 #include "text0.h"
 #ifdef TARGET_PC
 #include "port_game.h"
+#include "wide.h"
 #endif
 
 #if VERSION_US
@@ -111,7 +112,7 @@ s32 D_8009F284 = 0; /* what func_800197A8 is given as a mission starts */
 static u8 *D_8009B844_eu[] = {
     "W I N N E R",
     "L O S E R",
-    "LEVEL 10",
+    TEXT("LEVEL 10"),
     "Created",
     "Destroyed",
     "Claimed",
@@ -137,7 +138,7 @@ static u8 *D_8009B844_eu[] = {
 static u8 *D_8009B8A4_eu[] = {
     "G A G N A N T",
     "P E R D A N T",
-    "LEVEL 10",
+    TEXT("LEVEL 10"),
     "Cr\351ations",
     "Destructions",
     "Prises",
@@ -162,26 +163,26 @@ static u8 *D_8009B8A4_eu[] = {
 };
 static u8 *D_8009B904_eu[] = {
     "Continue",
-    "Volume Sound FX:\x13 000",
-    "Volume Music:\x13 000",
-    "Volume Voices:\x13 000",
+    TEXT("Volume Sound FX:\x13 000"),
+    TEXT("Volume Music:\x13 000"),
+    TEXT("Volume Voices:\x13 000"),
     "Sound mode:\x13 Stereo",
     "Sound mode:\x13 Mono",
     "Quit",
-    "Quit: \x13NO\x12/YES ?",
-    "Quit: NO/\x13YES\x12 ?",
+    TEXT("Quit: \x13NO\x12/YES ?"),
+    TEXT("Quit: NO/\x13YES\x12 ?"),
     "Valid Password",
 };
 static u8 *D_8009B92C_eu[] = {
     "Continuer",
-    "Volume son :\x13 000",
-    "Volume musique :\x13 000",
-    "Volume voix :\x13 000",
+    TEXT("Volume son :\x13 000"),
+    TEXT("Volume musique :\x13 000"),
+    TEXT("Volume voix :\x13 000"),
     "Mode : \x13 St\351r\351o",
     "Mode : \x13 Mono",
     "Quitter",
-    "Quitter : \x13NON\x12/OUI ?",
-    "Quitter : NON/\x13OUI\x12 ?",
+    TEXT("Quitter : \x13NON\x12/OUI ?"),
+    TEXT("Quitter : NON/\x13OUI\x12 ?"),
     "Mot de passe correct",
 };
 
@@ -190,7 +191,7 @@ static u8 *D_8009B92C_eu[] = {
 static u8 *D_8009AB5C[] = {
     "G E W I N N E R",
     "V E R L I E R E R",
-    "LEVEL 10",
+    TEXT("LEVEL 10"),
     "Gebaut",
     "Zerst\366rt",
     "Erobert",
@@ -219,14 +220,14 @@ static u8 **D_8009F2C0 = D_8009AB5C;
 /* The menu's. */
 static u8 *D_8009ABC0[] = {
     "Weiter",
-    "Lautst\344rke Effekte:\x13 000",
-    "Lautst\344rke Musik:\x13 000",
-    "Lautst\344rke Stimmen:\x13 000",
+    TEXT("Lautst\344rke Effekte:\x13 000"),
+    TEXT("Lautst\344rke Musik:\x13 000"),
+    TEXT("Lautst\344rke Stimmen:\x13 000"),
     "Sound-Modus:\x13 Stereo",
     "Sound-Modus:\x13 Mono",
     "Beenden",
-    "Beenden: \x13NEIN\x12/JA ?",
-    "Beenden: NEIN/\x13JA\x12 ?",
+    TEXT("Beenden: \x13NEIN\x12/JA ?"),
+    TEXT("Beenden: NEIN/\x13JA\x12 ?"),
     "G\374ltiges Pa\337wort",
 };
 static u8 **D_8009F2CC = D_8009ABC0;
@@ -244,7 +245,7 @@ static u8 *D_8009F62C_de = "Optionen:  \x12SELECT";
 static u8 *D_8009AB5C[] = {
     "W I N N E R",
     "L O S E R",
-    "LEVEL 10",
+    TEXT("LEVEL 10"),
     "Created",
     "Destroyed",
     "Destroyed",
@@ -273,14 +274,14 @@ static u8 **D_8009F2C0 = D_8009AB5C;
 /* The menu's. */
 static u8 *D_8009ABC0[] = {
     "Continue",
-    "Volume Sound FX:\x13 000",
-    "Volume Music:\x13 000",
-    "Volume Voices:\x13 000",
+    TEXT("Volume Sound FX:\x13 000"),
+    TEXT("Volume Music:\x13 000"),
+    TEXT("Volume Voices:\x13 000"),
     "Sound mode:\x13 Stereo",
     "Sound mode:\x13 Mono",
     "Quit",
-    "Quit: \x13NO\x12/YES ?",
-    "Quit: NO/\x13YES\x12 ?",
+    TEXT("Quit: \x13NO\x12/YES ?"),
+    TEXT("Quit: NO/\x13YES\x12 ?"),
     "Valid Password",
 };
 static u8 **D_8009F2CC = D_8009ABC0;
@@ -1557,6 +1558,27 @@ again:
     func_8004CC68();
 }
 
+#ifdef TARGET_PC
+/* What func_800271A4 draws of a player's view, for the port's wide picture:
+   the tiles and the actors that show in it found anew. */
+static void draw_wide(void) {
+    if (!port_wide_begin()) {
+        return;
+    }
+    func_80066C9C(0, D_8009FA58[0]);
+    port_wide_actors();
+    func_80066E98(0, D_8009FA58[0]);
+    func_80026F68(0, 1);
+    if (D_8009F9A0 == NULL || ((UnkStruct_80039C58 *) D_8009F9A0)->unk11F == 0) {
+        func_80047F30(D_8009FA58[0]);
+    }
+    if (D_8009FA84 > 0 && (D_8009FAA4 & 0x100)) {
+        func_80049100("D E M O", 145, 20, 1);
+    }
+    port_wide_end();
+}
+#endif
+
 /* A frame with one player. */
 void func_800271A4(void) {
     UnkStruct_800471C4 *own;
@@ -1614,6 +1636,9 @@ void func_800271A4(void) {
         if (!(flags & STOPPED)) {
             func_80026D5C();
         }
+#ifdef TARGET_PC
+        draw_wide();
+#endif
         func_80026E1C(0, D_8009FA58[0]);
         func_80026F68(0, 1);
         if (D_8009F9A0 == NULL || ((UnkStruct_80039C58 *) D_8009F9A0)->unk11F == 0) {

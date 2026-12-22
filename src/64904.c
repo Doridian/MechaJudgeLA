@@ -58,10 +58,10 @@ static UnkStruct_800754B8 D_800A3548;
 #endif
 /* Whether a four-cornered primitive is right of the screen or below it. */
 #define OFF_SCREEN(p) \
-    (((p)->x0 >= 320 || (p)->y0 >= SCREEN_H) && \
-     ((p)->x1 >= 320 || (p)->y1 >= SCREEN_H) && \
-     ((p)->x2 >= 320 || (p)->y2 >= SCREEN_H) && \
-     ((p)->x3 >= 320 || (p)->y3 >= SCREEN_H))
+    (((p)->x0 >= 320 + port_wide || (p)->y0 >= SCREEN_H) && \
+     ((p)->x1 >= 320 + port_wide || (p)->y1 >= SCREEN_H) && \
+     ((p)->x2 >= 320 + port_wide || (p)->y2 >= SCREEN_H) && \
+     ((p)->x3 >= 320 + port_wide || (p)->y3 >= SCREEN_H))
 
 void func_80074104(UnkStruct_800762B0 *list, UnkStruct_80044610 *pos) {
     UnkStruct_80044610 d;

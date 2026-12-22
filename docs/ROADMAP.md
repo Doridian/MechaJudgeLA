@@ -212,8 +212,8 @@ how it is built, the rules for `src/`, and how far it runs:
 - [ ] Every version runs: us, eu (50 Hz, both languages), de (50 Hz).
 - [ ] Frame for frame the emulator's (`make port-check`), deterministic
       from the start (committed references, digests).
-- [ ] Enhancements, each optional: widescreen (the HUD to the edges),
-      higher resolution, higher frame rates by interpolation, the
+- [x] Widescreen, optional: missions with one player, the HUD to the edges.
+- [ ] Enhancements, each optional: higher resolution, higher frame rates by interpolation, the
       PlayStation's artefacts (wobble, affine textures, dithering) off.
 - [ ] **The PlayStation's memory limits lifted**, as one of the
       enhancements: the game's heap, its pools and its drawing buffers as

@@ -299,7 +299,7 @@ add_custom_command(
 
 # ---- the host ----
 add_executable(mechajudgela
-    host/main.c host/exefill.c host/video.c host/video_gl.c host/precise.c host/audio.c
+    host/main.c host/exefill.c host/video.c host/video_gl.c host/wide.c host/precise.c host/audio.c
     host/timing.c host/spulog.c host/digest.c ${GEN}/digest.c ${GEN}/game_vars.c
     ${GEN}/exe_fill.c ${GEN}/missing.c $<TARGET_OBJECTS:game>)
 target_compile_options(mechajudgela PRIVATE -std=gnu11 ${PORT_C_FLAGS} -Wall -Wextra -Wno-unused-parameter)

@@ -188,7 +188,8 @@ port-test: port
 # (docs/PORT.md, "Tests"; needs Xvfb and xdotool)
 port-window-check: port
 	$(PYTHON) port/tools/window_check.py --exe build/port-$(VERSION)/mechajudgela \
-		--disc "disc/$(VERSION)/$(DISC_NAME_$(VERSION)).cue" --rate $(if $(filter us,$(VERSION)),59.94,50)
+		--disc "disc/$(VERSION)/$(DISC_NAME_$(VERSION)).cue" --rate $(if $(filter us,$(VERSION)),59.94,50) \
+		--attract tools/inputs/attract.$(VERSION).txt
 
 # what CI checks without a disc
 selftest: $(CDSECTOR_LIB) $(ASSET_LIBS)
