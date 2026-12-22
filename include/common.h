@@ -36,6 +36,16 @@ typedef double f64;
    blank's callback steps, a drive's sector) calls this on the port, which
    has no interrupts: it runs the next vertical blank (port/psyq/libetc.c). */
 void port_idle(void);
+/* The game's two clocks, which the vertical blank's callback steps
+   (D_8009FA2C 0, D_8009FA60 1), are read through here on the port, so that
+   make port-check's build (PORT_TIMING) can bring each read to when the
+   emulator's came (port/host/timing.c); otherwise it is the variable. */
+#ifdef PORT_TIMING
+volatile int32_t *port_clock(volatile int32_t *clock, int which);
+#define PORT_CLOCK(clock, which) (*port_clock(&(clock), which))
+#else
+#define PORT_CLOCK(clock, which) clock
+#endif
 #else
 #define port_idle()
 typedef u32 uintptr_t;

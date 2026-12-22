@@ -1,0 +1,159 @@
+# Controllers 1 and 2 for make port-check (us, NTSC: 60 frames a second), from
+# power-on with blank memory cards (tools/src/psx_run.c has the format):
+# every menu of the game, one button about every 80 frames, without
+# starting a mission.  The frames are the emulator's: the port follows
+# its timing (docs/PORT.md, "Checking the port against the emulator").
+#
+# length: 11360
+# frames: 400,900,1500,2200,3000,4000,5000,5800,6500,7400,8000,8800,9500,10200,11000
+#
+# the legal screen and the EA movie to its end, the intro for some seconds
+# the title
+1100 START
+1110 -
+1260 START
+1270 -
+# Crime War: its movie for a stretch; the skill, the name, back
+1740 CROSS
+1750 -
+2220 CROSS
+2230 -
+2460 UP
+2470 -
+2540 RIGHT
+2550 -
+2620 LEFT
+2630 -
+2700 UP
+2710 -
+2780 CROSS
+2790 -
+2860 RIGHT
+2870 -
+2940 DOWN
+2950 -
+3020 CROSS
+3030 -
+3100 TRIANGLE
+3110 -
+# Load game (the emulator BIOS never finds the card: docs/PORT.md)
+3260 UP
+3270 -
+3340 CROSS
+3350 -
+3660 TRIANGLE
+3670 -
+# Precinct Assault: its movie, the prices, the options, the zones, back
+3820 UP
+3830 -
+3900 UP
+3910 -
+3980 CROSS
+3990 -
+4460 CROSS
+4470 -
+4700 CROSS
+4710 -
+4860 CROSS
+4870 -
+5020 CROSS
+5030 -
+5100 DOWN
+5110 -
+5180 RIGHT
+5190 -
+5260 DOWN
+5270 -
+5340 LEFT
+5350 -
+5420 TRIANGLE
+5430 -
+5500 TRIANGLE
+5510 -
+# two players: Crime War, with the second pad
+5660 DOWN
+5670 -
+5740 CROSS
+5750 -
+5900 2:UP
+5910 -
+5980 2:RIGHT
+5990 -
+6060 2:LEFT
+6070 -
+6140 2:DOWN
+6150 -
+6220 TRIANGLE
+6230 -
+# Crime War alone: the map's menu: the options, the controller's, how to play
+6380 UP
+6390 -
+6460 CROSS
+6470 -
+6620 CROSS
+6630 -
+6860 DOWN
+6870 -
+6940 CROSS
+6950 -
+7100 DOWN
+7110 -
+7180 RIGHT
+7190 -
+7260 DOWN
+7270 -
+7340 LEFT
+7350 -
+7420 DOWN
+7430 -
+7500 RIGHT
+7510 -
+7580 DOWN
+7590 -
+7660 RIGHT
+7670 -
+7740 LEFT
+7750 -
+7820 DOWN
+7830 -
+7900 CROSS
+7910 -
+8060 RIGHT
+8070 -
+8140 DOWN
+8150 -
+8220 CROSS
+8230 -
+8380 DOWN
+8390 -
+8460 CROSS
+8470 -
+8620 DOWN
+8630 -
+8700 CROSS
+8710 -
+9180 CROSS
+9190 -
+# Save (no card found), the password, the end of the game: the credits
+9420 DOWN
+9430 -
+9500 CROSS
+9510 -
+9820 TRIANGLE
+9830 -
+9980 DOWN
+9990 -
+10060 CROSS
+10070 -
+10220 RIGHT
+10230 -
+10300 DOWN
+10310 -
+10380 TRIANGLE
+10390 -
+10540 DOWN
+10550 -
+10620 CROSS
+10630 -
+11020 START
+11030 -

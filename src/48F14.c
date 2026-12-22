@@ -36,10 +36,12 @@
 /* one per player (below), and one array, as 41EA0 has them */
 s32 D_8009F7C0[2];
 #elif VERSION_US
-/* one per player: a demo's run's unk2 << 16 (func_80059DB8); in eu and
-   de they are elsewhere, and func_80059DB8 reaches them with lui */
+/* one per player: a demo's run's unk2 << 16 (func_80059DB8).  In eu and
+   de another object's array (below) */
 s32 D_8009F7C0;
 s32 D_8009F7C4;
+#else
+extern s32 D_8009F7C0[2];
 #endif
 UnkStruct_80059BFC *D_8009F7D0; /* the demo (func_80059BFC) */
 static UnkStruct_8005A654 **D_8009F7D8; /* the strips func_8005A414 loads */
@@ -391,8 +393,6 @@ void func_8005920C(UnkStruct_80052D7C *obj, UnkStruct_8004D444 *def, s32 arg2) {
     obj->unk0.unk24 = (obj->unk0.unk24 & ~0x40000000) | 0xA20210;
 }
 
-#ifdef NON_MATCHING
-/* 2 differing words (us 2, eu 2, de 2): y's shift in $v0, then $v1 */
 void func_800592D0(UnkStruct_80047088 *obj) {
     UnkStruct_8009AA38 m;
     UnkStruct_8009AA38 view;
@@ -403,6 +403,7 @@ void func_800592D0(UnkStruct_80047088 *obj) {
     UnkStruct_80047088 *other;
     UnkStruct_8009FA90 *p;
     s32 y;
+    s32 n;
     s32 z;
     s32 c;
     s32 colour;
@@ -413,10 +414,14 @@ void func_800592D0(UnkStruct_80047088 *obj) {
             colour = obj->unkAC->unkBC;
             m.unk24.unk0 = obj->unk0.unk28.unk4.unk24.unk0;
             y = -(colour * 0x166) >> 16;
-            y = y * 16 + 0x27C0;
-            m.unk24.unk4 = obj->unk0.unk28.unk4.unk24.unk4 + y;
+            n = y << 4;
+            n += 0x27C0;
+            m.unk24.unk4 = obj->unk0.unk28.unk4.unk24.unk4 + n;
             m.unk24.unk8 = obj->unk0.unk28.unk4.unk24.unk8;
-            other = D_8009FA58[1 - obj->unkAC->unkC1];
+            /* fake: n used again, for which side it is: only a variable
+               with two uses in the block gets the height's $v1 */
+            n = obj->unkAC->unkC1;
+            other = D_8009FA58[1 - n];
             func_80018DC0((ratan2(other->unk0.unk28.unk4.unk24.unk0 - obj->unk0.unk28.unk4.unk24.unk0,
                                   other->unk0.unk28.unk4.unk24.unk8 - obj->unk0.unk28.unk4.unk24.unk8) << 12) >> 12,
                           0, 0, &m.unk0);
@@ -466,9 +471,6 @@ void func_800592D0(UnkStruct_80047088 *obj) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/48F14", func_800592D0);
-#endif
 
 void func_800596C4(UnkStruct_80047088 *obj) {
     UnkStruct_80044610 from;
@@ -657,18 +659,16 @@ void func_80059BFC(s32 players, s32 seed, char *name) {
 void func_80059DB0(char *name) {
 }
 
-/* eu and de: D_8009F7C0 and D_8009F7C4 are not $gp-relative (above) */
-#if VERSION_US || defined(TARGET_PC)
 s32 func_80059DB8(void) {
     UnkStruct_80059BFC *demo;
     UnkStruct_80059DB8 *run;
     UnkStruct_80059DB8_2 *run2;
     s32 i;
 
-#ifdef TARGET_PC
-    if (D_8009F7C0[0] != 0 || D_8009F7C0[1] != 0) {
-#else
+#if VERSION_US && !defined(TARGET_PC)
     if (D_8009F7C0 != 0 || D_8009F7C4 != 0) {
+#else
+    if (D_8009F7C0[0] != 0 || D_8009F7C0[1] != 0) {
 #endif
         return -1;
     }
@@ -683,7 +683,7 @@ s32 func_80059DB8(void) {
             demo->unk14[i] = run;
         }
         run->unk0--;
-#ifdef TARGET_PC
+#if !VERSION_US || defined(TARGET_PC)
         D_8009F7C0[i] = run->unk2 << 16;
 #else
         /* fake: indexes past D_8009F7C0 into D_8009F7C4, the next word.
@@ -701,9 +701,6 @@ s32 func_80059DB8(void) {
     run2->unk0--;
     return run2->unk1;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/48F14", func_80059DB8);
-#endif
 
 /* The original counts D_8009FA94's words from its start, with the player's
    number added first (addiu 0x21; sll 2; addu): not &unk84[player]. */

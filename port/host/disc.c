@@ -3,15 +3,21 @@
    sectors by their absolute position (150 = 00:02:00, the first track's
    start), the data track's ISO 9660 tree for files by name (CdSearchFile's,
    port/psyq/libcd.c), SYSTEM.CNF for the executable's name, which says the
-   version.  Nothing of the disc is in the port: the player gives it. */
+   version.  A zip is unpacked first, once, into the user's cache directory
+   (zip.c).  The image's sha1 is checked against the three original discs'
+   (fc.<v>.sha1, through the build's gen/disc_sums.h).  Nothing of the disc
+   is in the port: the player gives it. */
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <sys/stat.h>
 
+#include "disc_sums.h"
 #include "host.h"
 #include "port.h"
+#include "sha1.h"
 
 #define RAW 2352
 #define MAX_TRACKS 99
@@ -29,7 +35,11 @@ static Track tracks[MAX_TRACKS + 1];
 static int ntracks;
 static char exe_name[32];
 static char version[4];
-static char disc_err[2400]; /* why disc_try refused the image */
+static char disc_err[2400]; /* why the image was refused, for the player */
+static char *bin_path;      /* the first track's .bin */
+static char *opened;        /* the .cue or .bin opened */
+
+#define NEEDS "the disc's image: its .cue and .bin, or the zip they come in"
 
 static uint32_t msf(const char *s) {
     unsigned m = 0, sec = 0, f = 0;
@@ -47,11 +57,12 @@ static long file_size(FILE *f) {
     return n;
 }
 
-/* a .bin: a file, or in the page one of the files the player gave, which
-   stay in the browser's storage (web.c); its size in sectors, 0 if it
-   can't be opened */
+/* a .bin: its size in sectors, -1 if it can't be opened */
 static long bin_open(Track *tr, const char *path) {
     tr->f = fopen(path, "rb");
+    if (tr->f && !bin_path) {
+        bin_path = strdup(path);
+    }
     return tr->f ? file_size(tr->f) / RAW : -1;
 }
 
@@ -95,7 +106,7 @@ static int load_cue(const char *path) {
             char full[2048];
 
             if (!q || !e) {
-                snprintf(disc_err, sizeof(disc_err), "%s: a FILE line without a quoted name\n", path);
+                snprintf(disc_err, sizeof(disc_err), "%s isn't a disc's .cue (a FILE line without a quoted name)", path);
                 break;
             }
             *e = '\0';
@@ -105,14 +116,14 @@ static int load_cue(const char *path) {
             snprintf(full, sizeof(full), "%s%s", dir, q + 1);
             cur_sectors = bin_open(&cur, full);
             if (cur_sectors < 0) {
-                snprintf(disc_err, sizeof(disc_err), "can't open %s (the .cue's)\n", full);
+                snprintf(disc_err, sizeof(disc_err), "%s belongs to the .cue, and can't be opened: keep the .cue and its .bin together, with their names", full);
                 break;
             }
             have = 1;
         } else if (strncmp(p, "TRACK", 5) == 0) {
             t = atoi(p + 5);
             if (t < 1 || t > MAX_TRACKS || !have) {
-                snprintf(disc_err, sizeof(disc_err), "%s: track %d\n", path, t);
+                snprintf(disc_err, sizeof(disc_err), "%s isn't a disc's .cue (track %d)", path, t);
                 break;
             }
             tracks[t] = cur;
@@ -134,7 +145,7 @@ static int load_cue(const char *path) {
         return 0;
     }
     if (ntracks == 0) {
-        snprintf(disc_err, sizeof(disc_err), "%s: not a disc's .cue\n", path);
+        snprintf(disc_err, sizeof(disc_err), "%s isn't a disc's .cue", path);
     }
     return ntracks > 0;
 }
@@ -328,47 +339,98 @@ static void disc_close(void) {
             }
         }
     }
+    free(bin_path);
+    free(opened);
+    bin_path = opened = NULL;
     memset(tracks, 0, sizeof(tracks));
     ntracks = 0;
     exe_name[0] = version[0] = '\0';
 }
 
+/* the original discs (gen/disc_sums.h) */
+static const struct {
+    const char *version, *exe, *name, *sha1;
+} discs[] = {
+    { "us", "SLUS_007.39", "American (SLUS-00739)", DISC_SHA1_us },
+    { "eu", "SLES_014.49", "European (SLES-01449, English and French)", DISC_SHA1_eu },
+    { "de", "SLES_014.82", "German (SLES-01482)", DISC_SHA1_de },
+};
+#define NDISCS (int) (sizeof(discs) / sizeof(discs[0]))
+
+static const char *disc_name(const char *v) {
+    int i;
+
+    for (i = 0; i < NDISCS; i++) {
+        if (strcmp(discs[i].version, v) == 0) {
+            return discs[i].name;
+        }
+    }
+    return "?";
+}
+
+static int ends(const char *path, const char *ext) {
+    size_t n = strlen(path), m = strlen(ext);
+
+    return n > m && strcasecmp(path + n - m, ext) == 0;
+}
+
+static int wrong_version(const char *path, const char *v) {
+    char mine[80];
+
+    snprintf(mine, sizeof(mine), "%s", disc_name(PORT_VERSION_NAME));
+    snprintf(disc_err, sizeof(disc_err),
+             "%s is Future Cop's %s disc. This program is built for the %s one, and needs that disc", path,
+             disc_name(v), mine);
+    return 0;
+}
+
 /* the image (a .cue, or one .bin of the data track), then SYSTEM.CNF's BOOT
-   line: SLUS_007.39 is us, SLES_014.49 eu, SLES_014.82 de.  1 when it is Future Cop's
-   disc, of any version; else 0, nothing kept open, and
+   line: SLUS_007.39 is us, SLES_014.49 eu, SLES_014.82 de.  1 when it is
+   Future Cop's disc of this build's version; else 0, nothing kept open, and
    disc_err says why */
-static int disc_try(const char *path) {
-    size_t n = strlen(path);
+static int image_open(const char *path) {
+    static const uint8_t sync[12] = { 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0 };
+    uint8_t head[12] = { 0 };
     uint8_t *cnf;
     uint32_t size;
     const char *boot;
+    int i;
 
-    disc_close();
-    disc_err[0] = '\0';
-    if (n > 4 && (strcmp(path + n - 4, ".cue") == 0 || strcmp(path + n - 4, ".CUE") == 0)) {
+    if (ends(path, ".cue")) {
         if (!load_cue(path)) {
             if (!*disc_err) {
-                snprintf(disc_err, sizeof(disc_err), "%s: not a disc's .cue\n", path);
+                snprintf(disc_err, sizeof(disc_err), "can't open %s", path);
             }
-            disc_close();
             return 0;
         }
     } else {
         long sectors = bin_open(&tracks[1], path);
 
         if (sectors < 0) {
-            snprintf(disc_err, sizeof(disc_err), "can't open %s\n", path);
-            disc_close();
+            snprintf(disc_err, sizeof(disc_err), "can't open %s", path);
             return 0;
         }
         tracks[1].start = 150;
         tracks[1].count = (uint32_t) sectors;
         ntracks = 1;
     }
+    if (tracks[1].f && fseek(tracks[1].f, tracks[1].base, SEEK_SET) == 0 && fread(head, 1, 12, tracks[1].f) == 12 &&
+        memcmp(head, sync, 12) != 0) {
+        char id[6] = "";
+
+        if (fseek(tracks[1].f, 16 * 2048 + 1, SEEK_SET) == 0 && fread(id, 1, 5, tracks[1].f) == 5 &&
+            strcmp(id, "CD001") == 0) {
+            snprintf(disc_err, sizeof(disc_err),
+                     "%s has the disc's files only (an .iso), without the sectors its sound and movies need. "
+                     "This program needs %s", path, NEEDS);
+        } else {
+            snprintf(disc_err, sizeof(disc_err), "%s isn't a disc image this program reads. It needs %s", path, NEEDS);
+        }
+        return 0;
+    }
     cnf = host_disc_load("SYSTEM.CNF;1", &size);
     if (!cnf) {
-        snprintf(disc_err, sizeof(disc_err), "%s: no SYSTEM.CNF: not a PlayStation disc's data track\n", path);
-        disc_close();
+        snprintf(disc_err, sizeof(disc_err), "%s isn't a PlayStation game's disc, or isn't whole", path);
         return 0;
     }
     cnf[size] = '\0';
@@ -382,23 +444,245 @@ static int disc_try(const char *path) {
         }
     }
     free(cnf);
-    if (strcmp(exe_name, "SLUS_007.39") == 0) {
-        strcpy(version, "us");
-    } else if (strcmp(exe_name, "SLES_014.49") == 0) {
-        strcpy(version, "eu");
-    } else if (strcmp(exe_name, "SLES_014.82") == 0) {
-        strcpy(version, "de");
-    } else {
-        snprintf(disc_err, sizeof(disc_err),
-                 "%s: its executable is \"%s\": not Future Cop's (SLUS_007.39, SLES_014.49, SLES_014.82)\n", path, exe_name);
-        disc_close();
+    for (i = 0; i < NDISCS; i++) {
+        if (strcmp(exe_name, discs[i].exe) == 0) {
+            strcpy(version, discs[i].version);
+        }
+    }
+    if (!*version) {
+        snprintf(disc_err, sizeof(disc_err), "%s is another game's disc (%s), not Future Cop: L.A.P.D.'s", path,
+                 *exe_name ? exe_name : "no executable named");
         return 0;
+    }
+    if (strcmp(version, PORT_VERSION_NAME) != 0) {
+        return wrong_version(path, version);
+    }
+    opened = strdup(path);
+    return 1;
+}
+
+static void hex(char out[41], const uint8_t sum[20]) {
+    int i;
+
+    for (i = 0; i < 20; i++) {
+        snprintf(out + 2 * i, 3, "%02x", sum[i]);
+    }
+}
+
+/* the version whose disc has this sha1, NULL: none */
+static const char *known(const uint8_t sum[20]) {
+    char h[41];
+    int i;
+
+    hex(h, sum);
+    for (i = 0; i < NDISCS; i++) {
+        if (strcmp(h, discs[i].sha1) == 0) {
+            return discs[i].version;
+        }
+    }
+    return NULL;
+}
+
+static int changed(const char *path, const uint8_t sum[20]) {
+    char h[41], want[41] = "";
+    int i;
+
+    hex(h, sum);
+    for (i = 0; i < NDISCS; i++) {
+        if (strcmp(discs[i].version, PORT_VERSION_NAME) == 0) {
+            snprintf(want, sizeof(want), "%s", discs[i].sha1);
+        }
+    }
+    snprintf(disc_err, sizeof(disc_err),
+             "%s isn't the original disc's image: it is damaged, or changed. Its sha1 is %s, the %s disc's %s. "
+             "(--any-disc plays it all the same)", path, h, disc_name(PORT_VERSION_NAME), want);
+    return 0;
+}
+
+/* The image's sha1.  An image found right is noted (its path, size and
+   time) in disc-checked.txt in the cache directory, and not read whole
+   again while they stay the same. */
+static int image_check(void) {
+    char *list = host_path_in(host_cache_dir(), "disc-checked.txt");
+    char line[2400], mine[2400] = "";
+    char *full;
+    uint8_t sum[20];
+    uint8_t *buf;
+    struct stat st;
+    FILE *f;
+    Sha1 s;
+    size_t n;
+
+#ifdef _WIN32
+    full = _fullpath(NULL, bin_path, 0);
+#else
+    full = realpath(bin_path, NULL);
+#endif
+    if (full && stat(full, &st) == 0) {
+        snprintf(mine, sizeof(mine), "%s %lld %lld %s\n", PORT_VERSION_NAME, (long long) st.st_size,
+                 (long long) st.st_mtime, full);
+    }
+    free(full);
+    f = list ? fopen(list, "r") : NULL;
+    if (f) {
+        while (fgets(line, sizeof(line), f)) {
+            if (*mine && strcmp(line, mine) == 0) {
+                fclose(f);
+                free(list);
+                return 1;
+            }
+        }
+        fclose(f);
+    }
+    port_log("checking %s\n", bin_path);
+    buf = malloc(1 << 20);
+    f = fopen(bin_path, "rb");
+    if (!f || !buf) {
+        snprintf(disc_err, sizeof(disc_err), "can't read %s", bin_path);
+        free(buf);
+        free(list);
+        return 0;
+    }
+    sha1_init(&s);
+    while ((n = fread(buf, 1, 1 << 20, f)) != 0) {
+        sha1_add(&s, buf, n);
+    }
+    sha1_end(&s, sum);
+    fclose(f);
+    free(buf);
+    if (known(sum) == NULL || strcmp(known(sum), PORT_VERSION_NAME) != 0) {
+        free(list);
+        return changed(bin_path, sum);
+    }
+    if (list) {
+        host_make_dirs(list);
+        f = fopen(list, "a");
+        if (f) {
+            fputs(mine, f);
+            fclose(f);
+        }
+        free(list);
     }
     return 1;
 }
 
-void host_disc_open(const char *path) {
-    if (!disc_try(path)) {
-        port_fatal("%s", disc_err);
+/* a zip: its .bin unpacked into the cache directory as disc.<v>.bin, or
+   the one unpacked before when the zip's CRC and size are that one's
+   (disc.<v>.txt); its path, malloc'd, NULL: disc_err says why */
+static char *zip_disc(const char *path, int check) {
+    char *bin = host_path_in(host_cache_dir(), "disc." PORT_VERSION_NAME ".bin");
+    char *part = host_path_in(host_cache_dir(), "disc." PORT_VERSION_NAME ".part");
+    char *note = host_path_in(host_cache_dir(), "disc." PORT_VERSION_NAME ".txt");
+    char want[64], have[64] = "", why[1200];
+    uint32_t crc;
+    uint64_t size;
+    uint8_t sum[20];
+    struct stat st;
+    const char *v;
+    FILE *f;
+
+    if (!bin || !part || !note) {
+        snprintf(disc_err, sizeof(disc_err), "no directory to unpack %s in: unpack it, and give the .cue", path);
+        goto fail;
     }
+    if (!host_zip_find(path, &crc, &size, why, sizeof(why))) {
+        snprintf(disc_err, sizeof(disc_err), "%s", why);
+        goto fail;
+    }
+    f = fopen(note, "r");
+    if (f) {
+        if (!fgets(have, sizeof(have), f)) {
+            *have = '\0';
+        }
+        fclose(f);
+    }
+    /* (the note says too whether its sha1 was an original disc's) */
+    snprintf(want, sizeof(want), "%08x %llu", crc, (unsigned long long) size);
+    if (strncmp(have, want, strlen(want)) == 0 && stat(bin, &st) == 0 && (uint64_t) st.st_size == size &&
+        (!check || strstr(have, " original"))) {
+        free(part);
+        free(note);
+        return bin;
+    }
+    port_log("unpacking %s (%u MB) into %s\n", path, (unsigned) (size >> 20), bin);
+    host_make_dirs(part);
+    if (!host_zip_unpack(path, part, sum, why, sizeof(why))) {
+        snprintf(disc_err, sizeof(disc_err), "%s", why);
+        goto fail;
+    }
+    v = known(sum);
+    if (v && strcmp(v, PORT_VERSION_NAME) != 0) {
+        wrong_version(path, v);
+        remove(part);
+        goto fail;
+    }
+    if (!v && check) {
+        /* (what it is, if it isn't even the game's) */
+        if (image_open(part)) {
+            changed(path, sum);
+        } else {
+            char *at = strstr(disc_err, part);
+
+            if (at == disc_err) {
+                char rest[1200];
+
+                snprintf(rest, sizeof(rest), "%s", disc_err + strlen(part));
+                snprintf(disc_err, sizeof(disc_err), "%s%s", path, rest);
+            }
+        }
+        disc_close();
+        remove(part);
+        goto fail;
+    }
+    remove(note);
+    remove(bin);
+    if (rename(part, bin) != 0) {
+        snprintf(disc_err, sizeof(disc_err), "can't write %s", bin);
+        remove(part);
+        goto fail;
+    }
+    f = fopen(note, "w");
+    if (f) {
+        fprintf(f, "%s%s\n", want, v ? " original" : "");
+        fclose(f);
+    }
+    free(part);
+    free(note);
+    return bin;
+fail:
+    free(bin);
+    free(part);
+    free(note);
+    return NULL;
+}
+
+int host_disc_try(const char *path, int check) {
+    int ok;
+
+    disc_close();
+    disc_err[0] = '\0';
+    if (ends(path, ".zip")) {
+        char *bin = zip_disc(path, check);
+
+        ok = bin && image_open(bin);
+        free(bin);
+    } else if (ends(path, ".7z") || ends(path, ".rar") || ends(path, ".chd") || ends(path, ".ecm") ||
+               ends(path, ".pbp") || ends(path, ".cso")) {
+        snprintf(disc_err, sizeof(disc_err), "%s is packed in a way this program can't read. It needs %s", path, NEEDS);
+        ok = 0;
+    } else {
+        ok = image_open(path) && (!check || image_check());
+    }
+    if (!ok) {
+        disc_close();
+    }
+    return ok;
+}
+
+const char *host_disc_error(void) {
+    return disc_err;
+}
+
+const char *host_disc_path(void) {
+    return opened;
 }

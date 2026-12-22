@@ -1,0 +1,82 @@
+--- a/libpcsxcore/mdec.c
++++ b/libpcsxcore/mdec.c
+@@ -484,6 +484,33 @@
+ 	return v;
+ }
+ 
++/* MechaJudgeLA (tools/get_psx_core.sh): another MDEC's arithmetic in place of
++   this one's (tools/src/psx_run.c's $PSX_RUN_MDEC): table() gets the words
++   of a table's upload with its command, block() the run-level halfwords of
++   a macroblock and writes its pixels.  When pixels come, and how long they
++   take, stays this one's. */
++static void (*srcheck_mdec_table)(u32 cmd, const void *words, int n);
++static void (*srcheck_mdec_block)(u32 cmd, const u16 *rl, int n, void *image);
++void srcheck_set_mdec(void (*table)(u32 cmd, const void *words, int n),
++	void (*block)(u32 cmd, const u16 *rl, int n, void *image))
++{
++	srcheck_mdec_table = table;
++	srcheck_mdec_block = block;
++}
++
++static void macroblock(int *blk, u8 *image, int is15)
++{
++	const u16 *rl = mdec.rl;
++
++	mdec.rl = rl2blk(blk, mdec.rl);
++	if (srcheck_mdec_block)
++		srcheck_mdec_block(mdec.reg0, rl, mdec.rl - rl, image);
++	else if (is15)
++		yuv2rgb15(blk, (u16 *)image);
++	else
++		yuv2rgb24(blk, image);
++}
++
+ void psxDma0(u32 adr, u32 bcr, u32 chcr) {
+ 	u32 cmd = mdec.reg0, words_max = 0;
+ 	const void *mem;
+@@ -507,6 +534,9 @@
+ 		return;
+ 	}
+ 
++	if (srcheck_mdec_table && (cmd >> 29 == 2 || cmd >> 29 == 3))
++		srcheck_mdec_table(cmd, mem, size);
++
+ 	switch (cmd >> 28) {
+ 		case 0x3: // decode 15/24bpp
+ 			mdec.rl = mem;
+@@ -610,15 +640,13 @@
+ 		}
+ 
+ 		while(size >= SIZE_OF_16B_BLOCK) {
+-			mdec.rl = rl2blk(blk, mdec.rl);
+-			yuv2rgb15(blk, (u16 *)image);
++			macroblock(blk, image, 1);
+ 			image += SIZE_OF_16B_BLOCK;
+ 			size -= SIZE_OF_16B_BLOCK;
+ 		}
+ 
+ 		if(size != 0) {
+-			mdec.rl = rl2blk(blk, mdec.rl);
+-			yuv2rgb15(blk, (u16 *)mdec.block_buffer);
++			macroblock(blk, mdec.block_buffer, 1);
+ 			memcpy(image, mdec.block_buffer, size);
+ 			mdec.block_buffer_pos = mdec.block_buffer + size;
+ 		}
+@@ -639,15 +667,13 @@
+ 		}
+ 
+ 		while(size >= SIZE_OF_24B_BLOCK) {
+-			mdec.rl = rl2blk(blk, mdec.rl);
+-			yuv2rgb24(blk, image);
++			macroblock(blk, image, 0);
+ 			image += SIZE_OF_24B_BLOCK;
+ 			size -= SIZE_OF_24B_BLOCK;
+ 		}
+ 
+ 		if(size != 0) {
+-			mdec.rl = rl2blk(blk, mdec.rl);
+-			yuv2rgb24(blk, mdec.block_buffer);
++			macroblock(blk, mdec.block_buffer, 0);
+ 			memcpy(image, mdec.block_buffer, size);
+ 			mdec.block_buffer_pos = mdec.block_buffer + size;
+ 		}

@@ -13,6 +13,13 @@
 
 static u8 *buf[2];
 static s32 started;
+/* each pad's motors: PadSetAct()'s data, which the library reads anew at
+   each vertical blank, and PadSetActAlign()'s: which byte is each one's */
+static struct {
+    const u8 *data;
+    s32 len;
+    u8 align[2];
+} act[2] = { { NULL, 0, { 0xFF, 0xFF } }, { NULL, 0, { 0xFF, 0xFF } } };
 
 /* what a DualShock's two motors are, as PadInfoAct() gives them: the
    function (1), the sub-function (1 the fast one, 2 the slow), the bytes of
@@ -33,9 +40,38 @@ static s32 kind(s32 i) {
     return port_pad_analog(i, sticks) ? 7 : 4;
 }
 
+/* --timing: the emulator's LIBPAD has filled a buffer: `word` its first
+   four bytes, but the buttons are the port's own, which must be the same */
+static void timing_pad(s32 i, uint32_t word) {
+    u16 b = port_pad_buttons(i);
+
+    if (buf[i] == NULL) {
+        return;
+    }
+    if ((word & 0xFF) == 0 && word >> 16 != b) {
+        port_log("pad %d: the buttons are %04x, the emulator's %04x\n", (int) i + 1, b, (unsigned) (word >> 16));
+    }
+    buf[i][0] = (u8) word;
+    buf[i][1] = (u8) (word >> 8);
+    buf[i][2] = (u8) (word >> 16);
+    buf[i][3] = (u8) (word >> 24);
+}
+
+static void timing_pad1(uint32_t a0, uint32_t a1) {
+    (void) a1;
+    timing_pad(0, a0);
+}
+
+static void timing_pad2(uint32_t a0, uint32_t a1) {
+    (void) a1;
+    timing_pad(1, a0);
+}
+
 void PadInitDirect(u8 *pad1, u8 *pad2) {
     buf[0] = pad1;
     buf[1] = pad2;
+    port_timing_set_callback(PORT_T_PAD + 0, timing_pad1);
+    port_timing_set_callback(PORT_T_PAD + 1, timing_pad2);
 }
 
 /* PADENTRY's +0x20 and +0x40, which follow PadInitDirect() and precede
@@ -49,12 +85,24 @@ void func_80089E20(void) {
 }
 
 void port_libpad_vblank(void) {
-    s32 i;
+    s32 i, m;
+
+    if (port_timing_following()) {
+        return;
+    }
 
     for (i = 0; i < 2; i++) {
         uint8_t sticks[4];
+        u8 on[2] = { 0, 0 };
         u16 b;
         s32 k = kind(i);
+
+        for (m = 0; k == 7 && m < 2; m++) {
+            if (act[i].align[m] < act[i].len) {
+                on[m] = act[i].data[act[i].align[m]];
+            }
+        }
+        port_pad_motors(i, on[0] & 1, on[1]);
 
         if (buf[i] == NULL || !started) {
             continue;
@@ -120,14 +168,15 @@ s32 PadInfoAct(s32 port, s32 acno, s32 term) {
     return acno < 2 && term >= 1 && term <= 4 ? motors[acno][term - 1] : 0;
 }
 
-/* (the motors aren't driven yet: port/host/input.c has no rumble) */
 s32 PadSetActAlign(s32 port, u8 *data) {
-    (void) data;
-    return kind(port_of(port)) == 7;
+    if (kind(port_of(port)) != 7) {
+        return 0;
+    }
+    memcpy(act[port_of(port)].align, data, 2);
+    return 1;
 }
 
 void PadSetAct(s32 port, u8 *data, s32 len) {
-    (void) port;
-    (void) data;
-    (void) len;
+    act[port_of(port)].data = data;
+    act[port_of(port)].len = len;
 }

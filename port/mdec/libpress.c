@@ -13,6 +13,7 @@
 #include "psyq/libpress.h"
 
 #include "libpress_port.h"
+#include "port.h"
 #include "mdec.h"
 #include "vlc.h"
 
@@ -103,6 +104,8 @@ static void run_out(void) {
         if (out_req.done < out_req.words)
             break; /* waits for more input */
         out_req.active = 0;
+        if (port_timing_following())
+            break; /* (--timing: the callback comes when the emulator's did) */
         if (out_callback)
             out_callback();
     }
@@ -178,11 +181,17 @@ void DecDCTout(u32 *buf, s32 size) {
 }
 
 s32 DecDCTinSync(s32 mode) {
+    uint32_t v;
+
     (void)mode;
+    (void)port_timing_call(PORT_T_DECDCTINSYNC, 'R', -1, &v);
     return 0; /* the input is always taken at once */
 }
 
 s32 DecDCToutSync(s32 mode) {
+    uint32_t v;
+
+    (void)port_timing_call(PORT_T_DECDCTOUTSYNC, 'R', -1, &v);
     if (mode)
         return out_req.active;
     return 0; /* the PlayStation's would wait (and time out): nothing more comes here */
@@ -195,9 +204,18 @@ void (*DecDCTinCallback(void (*func)(void)))(void) {
     return old;
 }
 
+/* --timing: the emulator's call of DecDCToutCallback's function */
+static void timing_out_cb(uint32_t a0, uint32_t a1) {
+    (void)a0;
+    (void)a1;
+    if (out_callback)
+        out_callback();
+}
+
 void (*DecDCToutCallback(void (*func)(void)))(void) {
     void (*old)(void) = out_callback;
 
+    port_timing_set_callback(PORT_T_DECDCTOUT_CB, timing_out_cb);
     out_callback = func;
     return old;
 }

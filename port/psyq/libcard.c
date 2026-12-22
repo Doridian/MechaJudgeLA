@@ -126,8 +126,42 @@ void port_card_vblank(void) {
     DeliverEvent(HwCARD, ev);
 }
 
+/* --timing: an event of the emulator's (PORT_T_CARD_EVENT + 0 to 7), whose
+   handler ran then: the operation under way is over by it */
+static void timing_event(u32 desc, s32 spec) {
+    if (op.kind != OP_NONE) {
+        (void) finish();
+        op.kind = OP_NONE;
+    }
+    DeliverEvent(desc, (u32) spec);
+}
+
+#define TIMING_EVENT(name, desc, spec)               \
+    static void name(uint32_t a0, uint32_t a1) {     \
+        (void) a0;                                   \
+        (void) a1;                                   \
+        timing_event(desc, spec);                    \
+    }
+TIMING_EVENT(timing_sw_ioe, SwCARD, EvSpIOE)
+TIMING_EVENT(timing_sw_error, SwCARD, EvSpERROR)
+TIMING_EVENT(timing_sw_timout, SwCARD, EvSpTIMOUT)
+TIMING_EVENT(timing_sw_new, SwCARD, EvSpNEW)
+TIMING_EVENT(timing_hw_ioe, HwCARD, EvSpIOE)
+TIMING_EVENT(timing_hw_error, HwCARD, EvSpERROR)
+TIMING_EVENT(timing_hw_timout, HwCARD, EvSpTIMOUT)
+TIMING_EVENT(timing_hw_new, HwCARD, EvSpNEW)
+
 void InitCARD(s32 val) {
+    static void (*const event[8])(uint32_t, uint32_t) = {
+        timing_sw_ioe, timing_sw_error, timing_sw_timout, timing_sw_new,
+        timing_hw_ioe, timing_hw_error, timing_hw_timout, timing_hw_new,
+    };
+    int i;
+
     (void) val;
+    for (i = 0; i < 8; i++) {
+        port_timing_set_callback(PORT_T_CARD_EVENT + i, event[i]);
+    }
 }
 
 s32 StartCARD(void) {

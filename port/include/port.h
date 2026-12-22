@@ -34,6 +34,14 @@ void port_missing(const char *name) __attribute__((noreturn));
 /* the run can't go on: says why and exits */
 void port_fatal(const char *fmt, ...) __attribute__((format(printf, 1, 2), noreturn));
 
+/* ---- the PlayStation's memory limits (port/host/main.c: --more-memory) ----
+   0: exact, the game's heap, pools and buffers are the PlayStation's, and
+   so is what a full one leaves out (every test and recording); 1: they may
+   be larger.  The one option that changes the simulation, which stays a
+   function of the disc, the inputs, the cards and this.  Set before the
+   game's main is called, and never changed after. */
+extern int port_more_memory;
+
 /* ---- the disc (port/host/disc.c: a bin/cue image, its data track's ISO 9660) ---- */
 /* the version the disc is ("us", "eu", "de"), from its executable's name */
 const char *port_disc_version(void);
@@ -110,8 +118,7 @@ void port_card_changed(int slot);
    its buttons: active low, bit 0 SELECT ... bit 15 SQUARE */
 uint16_t port_pad_buttons(int port);
 /* whether a pad is plugged in port `port`: 1 always; 2 when something can
-   drive it (a script's 2: buttons or --input2, --pads, an online match, a
-   second game controller), else the BIOS reads no pad there, as the
+   drive it (a script's 2: buttons, a second game controller, --keyboard 2), else the BIOS reads no pad there, as the
    emulator's run without one */
 int port_pad_present(int port);
 
@@ -119,6 +126,9 @@ int port_pad_present(int port);
    mode, 0x53 the analog joystick; 0: the digital pad), its sticks in
    sticks[] as it sends them: RX RY LX LY, 0x80 centred */
 int port_pad_analog(int port, uint8_t sticks[4]);
+/* its two motors, at each vertical blank: the fast one on or off, the slow
+   one from 0 to 255 */
+void port_pad_motors(int port, int fast, int slow);
 
 /* one vertical blank, as VSync() runs it (port/psyq/libetc.c): the
    picture, the input, the pace, then what the interrupt does */
@@ -129,28 +139,31 @@ void port_vblank(void);
    keeps only the streams' pace (movies, XA, CD audio) */
 extern int port_drive_timing;
 
-/* ---- an emulator's timing followed ----
-   Where the libraries (libcd, libetc, libapi) can take a call's answer, or
-   when a callback comes, from an emulator's run in place of the port's own,
-   as FutureTankSR's --timing does (its port/host/timing.c), for a frame by
-   frame comparison.  Nothing here follows one yet: no call has an answer. */
+/* ---- an emulator's timing followed (port/host/timing.c) ----
+   With --timing (make port-check), the libraries take a call's answer, and
+   when a callback comes, from an emulator's run in place of the port's own. */
 enum {
-    PORT_T_VSYNC, PORT_T_CDREADSYNC, PORT_T_CDSYNC, PORT_T_CDREADY, PORT_T_CDREAD, PORT_T_CDCONTROL,
-    PORT_T_CDCONTROLF, PORT_T_CDCONTROLB, PORT_T_CDGETSECTOR, PORT_T_GETRCNT, PORT_T_TESTEVENT, PORT_T_CDREADY_CB,
-    PORT_T_CDSEARCHFILE, PORT_T_CDINIT, PORT_T_STREAM
+    PORT_T_VSYNC, PORT_T_DRAWSYNC, PORT_T_CDSYNC, PORT_T_CDREADY, PORT_T_CDCONTROL, PORT_T_CDCONTROLF,
+    PORT_T_CDCONTROLB, PORT_T_CDGETSECTOR, PORT_T_CDSEARCHFILE, PORT_T_CDINIT, PORT_T_DECDCTINSYNC,
+    PORT_T_DECDCTOUTSYNC, PORT_T_CLOCK, PORT_T_GAME_CLOCK,
+    /* callbacks, which the emulator's interrupts made */
+    PORT_T_VSYNC_CB, PORT_T_CDSYNC_CB, PORT_T_CDREADY_CB, PORT_T_DECDCTOUT_CB, PORT_T_SPU_TRANSFER_CB,
+    PORT_T_SPU_IRQ_CB, PORT_T_CARD_EVENT, PORT_T_CARD_EVENT_LAST = PORT_T_CARD_EVENT + 7,
+    PORT_T_PAD, PORT_T_PAD_LAST = PORT_T_PAD + 1,
+    /* calls that only bring the frame */
+    PORT_T_SYNC_ONLY, PORT_T_SETDISPMASK = PORT_T_SYNC_ONLY, PORT_T_PUTDISPENV, PORT_T_LOADIMAGE, PORT_T_DRAWOTAG,
+    PORT_TIMING_HOOKS
 };
-static inline int port_timing_following(void) { return 0; }
-static inline int port_timing_call(int hook, char kind, long key, uint32_t *value) {
-    (void) hook, (void) kind, (void) key, (void) value;
-    return 0;
-}
-static inline const uint32_t *port_timing_words(int hook, uint32_t *n) {
-    (void) hook;
-    *n = 0;
-    return NULL;
-}
-static inline void port_timing_set_callback(int hook, void (*fn)(uint32_t a0, uint32_t a1)) { (void) hook, (void) fn; }
-static inline void port_timing_vblank(uint32_t frame) { (void) frame; }
-static inline int port_timing_vsync_callback(uint32_t frame) { (void) frame; return -1; }
+/* whether one is followed */
+int port_timing_following(void);
+/* a call of the game's: 1 and *value what the emulator's returned (kind R,
+   or its first argument, kind E), 0 if there is none to follow */
+int port_timing_call(int hook, char kind, long key, uint32_t *value);
+/* the words the last call of the hook wrote; NULL: none */
+const uint32_t *port_timing_words(int hook, uint32_t *n);
+/* what makes a callback of the emulator's in the port */
+void port_timing_set_callback(int hook, void (*fn)(uint32_t a0, uint32_t a1));
+/* port_idle()'s turn: 1 when the emulator's timing gave it */
+int port_timing_idle(void);
 
 #endif /* PORT_H */

@@ -13,17 +13,15 @@ document has what is different here and what anyone changing `src/` needs.
 
 ## Where it is
 
-All three versions play the game's start: the legal screen, the EA
-movie, the intro (picture and sound), the title, the menus of the front
-end (their 3D background, movies, memory card check, zone map, weapons),
-with no report from AddressSanitizer or UBSan in the runs tried (us's
-most: scripted walks through the menus; eu and de one straight walk
-each). Starting a mission stops it at `func_80063428`, the first function
-of 550BC the loader needs, which has no C on main yet (exit code 3, "What
-is missing"). Nothing after that has run.
+All three versions play from the legal screen through the menus into
+every mission, Crime War's and Precinct Assault's, with one player and
+two, and on through winning, losing and the attract loop ("The
+missions" and "The demos against the emulator", below).
 
-It has not been compared frame by frame with an emulator: there is no
-`make port-check` yet.
+The menus are the original's, frame for frame: `make port-check` and
+`port-ram-check`, below. In missions the game is the original's (the
+demos', to their last frame); its pictures and sound there haven't been
+compared yet.
 
 ## Building and running
 
@@ -39,11 +37,111 @@ build/port-us/mechajudgela "disc/us/<the disc>.cue"
 libraries and their tests, no extract), `CMAKE_C_COMPILER`. It needs
 CMake, Ninja, clang (`exe_data.py` reads the C through clang's AST even
 when gcc compiles it) and SDL2 for the window. A build is for one version
-and checks the disc's.
+and checks the disc's. The OpenGL renderer needs libepoxy (`PORT_GL=OFF`
+leaves it out).
 
-Options of the program: `--help`. For tests: `--headless`, `--frames N`,
-`--hash` (each frame's picture as a hash), `--shots DIR`, `--wav FILE`,
-`--input FILE`, `--card1`/`--card2 FILE|none|blank`.
+`--help` lists the program's options. For tests: `--headless`, `--frames
+N`, `--hash` (each frame's picture as a hash), `--shots DIR`, `--wav
+FILE`, `--input FILE`, `--card1`/`--card2 FILE|none|blank`. A headless run
+reads no settings and touches none of the user's files; a run in a window
+does, so a script that opens one gives it a `HOME` of its own
+(`port/tools/window_check.py`).
+
+No option but `--more-memory` changes the game: the hashes are the same
+with any of the others.
+
+### The enhancements
+
+All are off by default, the game as it was. `--enhanced` (or `enhanced` in
+the settings) turns them all on: `--scale 0 --msaa 4 --perspective
+--no-wobble --bilinear --no-dither --more-memory`; `--original` turns them
+all off. An option after either changes that one alone (`--enhanced
+--no-bilinear`), and the command line comes after the settings.
+
+`--more-memory` lifts the PlayStation's memory limits
+(`port_more_memory`, port.h, set once before the game starts). A full heap
+decides what the game makes, so this is the one that may differ from the
+original; it must stay deterministic. A test or a recording (`--headless`,
+`--hash`, `--input`, `--record-input`, `--wav`, `--gpulog`) is exact whatever
+the settings or `--enhanced` say; only `--more-memory` itself, on the command
+line, changes that. The log's `memory:` line says which it is. So far this
+is only the setting: the heap and the buffers don't read it yet.
+
+### The disc
+
+The zip, the `.cue` or the `.bin`, as an argument. Without one, the disc
+played last; without that, the system's file dialog asks (zenity or
+kdialog on Linux), or a window takes the file dropped on it. A zip is
+unpacked once, into the cache directory. The `.bin`'s sha1 must be the
+original's (`fc.<v>.sha1`); a disc found right isn't read whole again
+while its size and time stay. A refusal says why: another version's disc,
+another game's, an `.iso`, a damaged or changed one. `--any-disc` plays a
+changed one. Headless, only a zip or `--check-disc` is checked.
+
+### Files
+
+| | Linux | Windows | macOS |
+| --- | --- | --- | --- |
+| `card1.mcd`, `disc.<v>.txt` (the disc played last) | `$XDG_DATA_HOME` or `~/.local/share`, `mechajudgela/` | `%APPDATA%\MechaJudgeLA` | `~/Library/Application Support/MechaJudgeLA` |
+| `settings.txt` | `$XDG_CONFIG_HOME` or `~/.config`, `mechajudgela/` | the same | the same |
+| a zip's disc unpacked, `disc-checked.txt` | `$XDG_CACHE_HOME` or `~/.cache`, `mechajudgela/` | `%LOCALAPPDATA%\MechaJudgeLA` | `~/Library/Caches/MechaJudgeLA` |
+
+`settings.txt` has the command line's options, one a line without their
+dashes (`scale 4`); the command line comes after it. The first run in a
+window writes one that is all comments. Windows and macOS have only been
+written for, not built.
+
+### Controls
+
+| Button | Key | Controller |
+| --- | --- | --- |
+| the arrows | the arrows | the d-pad; the sticks are a DualShock's |
+| cross, circle, square, triangle | X or Space, C, Z, S | A, B, X, Y |
+| L1, R1, L2, R2 | Q, W, A, D | the shoulders, the triggers |
+| start, select | Return, right Shift or Backspace | start, back |
+
+`--key BUTTON=KEY` changes them. The keyboard is pad 1 (`--keyboard 2`),
+the first controller pad 1 too, the second pad 2. The motors shake the
+controller (`--no-rumble`). F11 or Alt+Enter: fullscreen.
+
+### Pace
+
+The game makes 59.94 frames a second in us, 50 in eu and de, on any
+display (`port/host/pace.c`). A display within 1% of that is the clock
+itself, so that no picture is shown twice; on any other a timer is, and
+pictures the display or the machine is too slow for are left out, never
+frames of the game. The sound follows by at most half a percent
+(`port/host/drift.c`), about 40 ms behind. `--pace-stats` says what
+happened.
+
+### The renderers
+
+The software renderer always draws: the game reads its VRAM back, and
+`--hash` and `--shots` are its picture. `--renderer gl` has OpenGL 3.3
+(GLSL ES 3.00 too, for WebGL 2) draw the same beside it, for the window.
+At the original resolution the two are the same pixel for pixel
+(`--gl-check`, and the test `gl` on random primitives). The options, all
+off by default: `--scale N`, `--msaa N`, `--no-dither`, and above scale 1
+`--perspective`, `--no-wobble` and `--bilinear`. Those three need each
+polygon's vertices as the GTE projected them (`port/host/precise.c`).
+
+**Widescreen** isn't done; it needs a mission to look at. The renderer's
+side is there (`port/gpu/gl_wide.c`: a second picture with columns added
+at the sides, the 4:3 one untouched) but nothing turns it on. The game's
+side, all of it `TARGET_PC`:
+
+- what is behind the sides: 51FD8's `func_80063FF8` (whether a ball may
+  show: only the terrain's 5491C calls it), and the terrain's 5 by 5 tiles;
+- the vertices' "on the screen" flags: `func_8001047C` and
+  `func_800646BC` compare x with 320 or 160, and particles, 4214, 5F2F0
+  test 320 themselves;
+- more primitives than the buffer holds (`NEW_PRIM` drops them): larger on
+  the port;
+- the HUD to the edges, by which function made the primitive;
+- the split screen stays 4:3.
+
+These have to be seen not to reach the simulation: the check is a digest
+of the game's state with and without, not only the picture's hash.
 
 ### Input
 
@@ -76,9 +174,10 @@ operation ends at the next vertical blank, not within the call
 | --- | --- |
 | `psyq/` | libapi (heap, events), libetc (VSync, callbacks), libcd, libpad, libcard, libc's `rand` and `sprintf` |
 | `gte/`, `gpu/`, `spu/`, `mdec/`, `xa/` | the GTE and libgte, the GPU's front end with the software renderer and libgpu, the SPU and libspu, the MDEC and libpress, the disc's image with CD audio and XA |
-| `host/` | `main`, window, sound, input, cards, disc, and the executable's data |
+| `host/` | `main`, window, pace, sound, input, cards, disc, settings, and the executable's data |
 | `standins/` | C for what isn't C in `src/` |
-| `tools/` | `exe_data.py`, `missing.py` |
+| `tools/` | `exe_data.py`, `game_vars.py`, `missing.py`; `port_check.c`, `spu_check.c`, `ram_compare.py` |
+| `ref/` | the known differences; hashes only, nothing of the game |
 | `tests/` | the tests below |
 
 **The executable's data.** `src/` declares data that is still in the asm.
@@ -189,6 +288,102 @@ main loops call it only when less than a frame has passed, so the
 port draws a frame every vertical blank where the PlayStation often took two or
 three; the game's own clock (300 a second) takes care of the difference.
 
+## Checking the port against the emulator
+
+```
+make VERSION=<v> port-check       # every frame: the drawing, VRAM, the picture, the sound
+make VERSION=<v> port-ram-check   # the game's variables at the script's checkpoints
+```
+
+Both play a script (`PORT_SCRIPT`, `tools/inputs/<script>.<v>.txt`;
+`menus` by default) with the original disc in PCSX-ReARMed
+(`tools/src/psx_run.c`) and with the port, and compare. They need the
+disc, so CI doesn't run them. `menus` goes through the legal screen, the
+movies, the title and every menu without starting a mission, in eu in
+French, in some 11,400 frames.
+
+| Compared | With | How |
+| --- | --- | --- |
+| the drawing commands | `port_check --commands` | the GPU's words as one stream, frame by frame |
+| VRAM | `--vram` | what the emulator's GPU was fed, drawn by the port's software renderer |
+| the picture | always | the same, what is displayed |
+| the sound | `spu_check` | each write to the SPU's registers and each DMA transfer; not the samples that come out |
+| the variables | `ram_compare.py` | every variable the C has, field by field, a pointer only as NULL or not |
+
+`PORT_CHECK_FLAGS="--vram --commands --list 5 --dump DIR"` shows where they
+part. Frames 1 to 7 are left out: the emulator's own BIOS draws there.
+
+**The timing is the emulator's.** The port's work takes no time, so on its
+own it runs through a script faster than a PlayStation. `psx_run` traces
+the original: the library calls whose answers depend on time, the
+interrupts' callbacks, the pads' buffers as LIBPAD fills them, and the
+reads of the game's two clocks. The port's `--timing` follows that trace
+(`port/host/timing.c`): it gives those calls the emulator's answers, in the
+emulator's frame, and makes each callback at the same place in the game's
+work, counted in functions entered and left. That needs a build of its own
+(`PORT_TIMING=ON`, `build/port-check-<v>`). What the game reads of its
+clocks is compared, not replaced, and the last line, `timing: ...`, must
+say that no call was passed over, made too much, late or different.
+Everything else is the port's own, so any other difference is a bug.
+
+This also means that the check says nothing about the port's own timing.
+
+**At a vertical blank** an upload or a sound transfer can be under way: the
+emulator counts it to one frame and the port to the next. The checks carry
+such a remainder over to the next frame, where it has to come, and say how
+many frames had one.
+
+**The variables that differ for a reason** are in `port/ref/ram_known.txt`,
+each with its reason. `D_800A6E20`'s name is compared up to its tenth
+character. The ordering tables' links and unions that hold a pointer are
+left out.
+
+### The demos against the emulator
+
+`make VERSION=<v> port-demos` (`port/tools/port_demos.py`) runs the attract
+loop in PCSX-ReARMed and in the port, and compares every frame of the
+four demos: the clock, the buttons, both random generators, where the
+players are, their headings and health. The recordings hold the length of
+each frame, so the two play the same frames. The port is given what the
+emulator had in the memory never set and the cameras' seeds; with its own
+values the demos part from the PlayStation's sooner or later. All
+four are the same game to their last frame in all three versions.
+
+`--game-log FILE` writes those lines for any run of the port.
+
+### The missions
+
+`make VERSION=<v> port-missions` (`port/tools/missions.py`) goes through
+the menus to each of Crime War's nine missions and Precinct Assault's
+five, with one player and two, and drives and shoots; then again with the
+match won, and again with the first player killed, on through what comes
+after. gdb changes the mission and ends the match. It passes if every run
+gets to its end and a build with `PORT_SANITIZE=ON` reports nothing.
+
+### References
+
+`make VERSION=<v> port-ref-check` runs the script with the port alone, on
+its own timing, and compares every 50th frame's picture hash and a digest
+of the game's variables with `port/ref/menus.<v>.txt`. It says in seconds
+whether a change to the port changed what it does, not whether it is right:
+that is `port-check`'s. After a change that is meant to be seen there (a
+new field in a struct changes the digest too), `make port-ref` writes them
+anew. On the port's own timing the script's buttons come at other places in
+the menus than on the emulator's.
+
+### Where the emulator is wrong
+
+- **The MDEC's arithmetic.** PCSX's inverse DCT is an approximation with
+  its own rounding. psx-spx has the hardware's, which `port/mdec` does.
+  With `$PSX_RUN_MDEC=1` (`tools/pcsx_mdec.patch`) the emulator uses
+  `port/mdec`'s, so the movies' pictures are compared for everything but
+  the decoder's arithmetic: that is only checked by its own test.
+- **The memory card is never found.** Its built-in BIOS answers
+  `_card_load` with the software event only; the line for the hardware
+  one is commented out in its `psxbios.c`. The game waits for both, so it
+  says "Memory Card Not Found!" whatever is in the slot. The checks see
+  that path, the same on both, and nothing of loading or saving.
+
 ## What is missing
 
 - **Handwritten assembly**: `port/standins/handwritten.c` has C for
@@ -206,7 +401,7 @@ three; the game's own clock (300 a second) takes care of the difference.
 
 ## Tests
 
-`make port-test`; all but the last need no disc (`-DPORT_GAME=OFF`).
+`make port-test`; all but the last need no disc.
 
 - `gpu`, `spu`, `mdec`, `xa`: FutureTankSR's.
 - `gte`: results worked out by hand from psx-spx's description, and the
@@ -216,29 +411,39 @@ three; the game's own clock (300 a second) takes care of the difference.
   (`port/tests/r3000.c`) runs from the player's executable, on random and
   edge inputs: results, memory and GTE registers. The interpreter and the
   C share the port's GTE, so this checks the code around it.
+- `gl`: the OpenGL renderer against the software one, primitives of every
+  kind at random; skipped without OpenGL. Mesa's llvmpipe is let differ in
+  a few pixels that edges pass through exactly.
+- `pace`: the pace and the sound's drift on made-up displays (30 to 240
+  Hz) and devices.
+- `host`: SDL's virtual controllers, recorded input, zips, settings.
 
-### The demos against the emulator
+`make port-window-check` runs the port in a window on an Xvfb of its own
+(`$XVFB`, `$XDOTOOL`), with a `HOME` of its own and the sound to a file:
+pace, the same hashes as headless with every picture option, keys, the
+disc's errors. `--record-input FILE` writes a session as `--input` reads
+it. `gl_replay` puts a `--gpulog` recording through both renderers.
 
-`make VERSION=<v> port-demos` (`port/tools/port_demos.py`) runs the attract
-loop in PCSX-ReARMed and in the port, and compares every frame of the
-four demos: the clock, the buttons, both random generators, where the
-players are, their headings and health. The recordings hold the length of
-each frame, so the two play the same frames. The port is given what the
-emulator had in the memory never set and the cameras' seeds; with its own
-values the demos part from the PlayStation's sooner or later. All
-four are the same game to their last frame in all three versions.
+### CI
 
-`--game-log FILE` writes those lines for any run of the port.
+`-DPORT_COMPILE_ONLY=ON` builds the whole program without an extract: the
+few variables `src/` declares and no C defines are zeros, so it links and
+refuses to run. CI does that for us, eu and de with gcc and clang, and
+runs the tests above. A build that can be played still needs the player's
+executable (`exe_data.py`), or a snapshot of what it reads there, as
+FutureTankSR commits; it would change with every object's data, so not
+while `src/` still moves.
 
 ## Not done yet
 
-- eu and de beyond one walk through the menus; eu's French.
+- eu's English menus (its check is in French).
 - Listening: the sound has only been seen not to be silent.
-- `make port-check` against an emulator, digests, committed references.
-- The window, controllers and sound through SDL are FutureTankSR's code
-  and compile, but only headless runs have been tried.
-- The OpenGL renderer, enhancements, saves of the whole state (rollback),
-  WebAssembly.
-- A build without the disc for CI: `exe_data.py` still has FutureTankSR's
-  `--record` and `--snapshot`, but the tool that writes the snapshot isn't
-  here.
+- `make port-check` in missions, with the demo recordings (`make demo-check`
+  has their reference). The port's heap is twice the original's, and in a
+  crowded match it matters how much is free (docs/LAYOUT.md, "Test beds").
+- The memory card: loading and saving were never compared (above).
+- What only a person at a screen can say: that the picture is smooth and
+  doesn't tear, how the sound and a real controller's sticks and motors
+  feel, fullscreen under a window manager, the file dialogs.
+- `--perspective` and `--no-wobble` on a mission's 3D: the menus have none.
+- Widescreen, saves of the whole state (rollback), WebAssembly, packages.
