@@ -4,6 +4,7 @@
 #include "30BD0.h"
 #include "1ADB4.h"
 #include "2B10C.h"
+#include "2FD70.h"
 #include "34DB0.h"
 #include "356F8.h"
 #include "39C00.h"
@@ -18,23 +19,25 @@
 #include "3D084.h"
 #include "game/fixed.h"
 
-/* 30BD0's .sdata, still in the asm (14FA8's piece): declared as commons
-   so that they are reached through $gp, as the original does. */
-s32 D_8009F318; /* how many UnkStruct_80040E60 there are */
-/* (4214's .sbss piece) */
-s32 D_8009FAB0; /* how many particles there are (UnkStruct_80042764) */
+/* 2B10C's .sdata: one file with this one in the original */
+COMMON s32 D_8009F318;
+COMMON s32 D_8009F324;
+COMMON u8 D_8009F328;
+COMMON u8 D_8009F329;
 
-/* func_800410BC's settings, set by func_800413EC and func_80041428 for
-   one call (commons too: D_8009F324 to D_8009F329 in 14FA8's .sdata
-   piece, the rest in 4214's .sbss piece). */
-s32 D_8009F324; /* the inner radius: nearer is not hit */
-u8 D_8009F328;  /* 1: only ahead (func_80041428) */
-u8 D_8009F329;  /* 1: only near in height; 2: not below either (func_800413EC) */
-s32 D_8009F700; /* power per distance, 16.16 */
-s32 D_8009F704; /* the radius */
-s16 D_8009F710; /* how far ahead, a 16th */
-s16 D_8009F718; /* the direction's x, a 16th */
-s16 D_8009F71C; /* and its z */
+/* .sbss: func_800410BC's settings, with 2B10C's D_8009F324 to D_8009F329,
+   and 2FD70's two */
+static s32 D_8009F700; /* power per distance, 16.16 */
+static s32 D_8009F704; /* the radius */
+BSS_GLOBAL(D_8009F708);
+BSS_GLOBAL(D_8009F70C);
+BSS UnkStruct_8003FA34 *D_8009F708;
+BSS UnkStruct_800194DC *D_8009F70C; /* a pool of 0x100 UnkStruct_8003FA34 */
+static s16 D_8009F710; /* how far ahead, a 16th */
+static SVECTOR D_8009F718; /* the direction's x and z, a 16th */
+
+/* Commons */
+s32 D_8009FAB0; /* how many particles there are (UnkStruct_80042764) */
 
 void func_800403D0(UnkStruct_80040E60 *obj) {
     if (obj->unk66 & 0x100) {
@@ -405,7 +408,7 @@ void func_800410BC(UnkStruct_80044610 *pos, s32 power, s32 radius, UnkStruct_800
             if (D_8009F328) {
                 dx = ((actor->unk28.unk4.unk24.unk0 - pos->unk0) << 4) / (dist >> 8);
                 dz = ((actor->unk28.unk4.unk24.unk8 - pos->unk8) << 4) / (dist >> 8);
-                if ((D_8009F718 * dx >> 12) + (D_8009F71C * dz >> 12) < D_8009F710) {
+                if ((D_8009F718.vx * dx >> 12) + (D_8009F718.vz * dz >> 12) < D_8009F710) {
                     continue;
                 }
             }
@@ -438,10 +441,10 @@ void func_80041428(UnkStruct_80044610 *pos, s32 power, s32 radius, s32 inner, Un
     D_8009F710 = ahead >> 4;
     /* fake: the do-while (0), which keeps the stores in this order */
     do {
-        D_8009F718 = x;
+        D_8009F718.vx = x;
         D_8009F328 = 1;
         D_8009F324 = inner;
-        D_8009F71C = dir->unk8 >> 4;
+        D_8009F718.vz = dir->unk8 >> 4;
     } while (0);
     func_800410BC(pos, power, radius, src);
     D_8009F328 = 0;

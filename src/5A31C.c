@@ -19,11 +19,18 @@
 u32 D_8009F380 = 0x0808FF00;
 u32 D_8009F384 = 0x0CFF0C00;
 
-u8 D_8009F840;
-s32 D_8009F848;
+/* .sbss */
+static u8 D_8009F840; /* 1: the texts don't run */
+static s32 D_8009F844; /* (no code uses it) */
+static s32 D_8009F848; /* how many D_800A3340 has */
 
-s32 D_800A3320[8];
-UnkStruct_800A3340 D_800A3340[6];
+/* .bss */
+static s32 D_800A3320[8];
+static UnkStruct_800A3340 D_800A3340[6];
+
+/* Commons */
+s32 D_8009FAB4;
+s32 D_8009FACC;
 
 /* The size of x, as its sign's bits make it. */
 #define SIZE_OF(x) ((((x) >> 31) + (x)) ^ ((x) >> 31))

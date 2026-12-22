@@ -14,22 +14,15 @@
 #include "A874.h"
 #include "psyq/libgpu.h"
 
-/* 2B10C's .sdata, still in the asm (14FA8's piece): commons, reached
-   through $gp as the original does. */
-#ifdef TARGET_PC
-extern UnkStruct_8003FD74 *D_8009F30C;
-extern s32 D_8009F310;
-extern UnkStruct_8003C14C *D_8009F314;
-extern u8 D_8009F31C;
-#else
-UnkStruct_8003FD74 *D_8009F30C;
-s32 D_8009F310;
-UnkStruct_8003C14C *D_8009F314; /* a list of objects */
-u8 D_8009F31C;
-#endif
-/* (4214's .sbss piece) */
-UnkStruct_8003FA34 *D_8009F708;
-UnkStruct_800194DC *D_8009F70C; /* a pool of 0x100 UnkStruct_8003FA34 */
+/* 2B10C's .sdata and 30BD0's .sbss: one file with this one in the original */
+COMMON UnkStruct_8003FD74 *D_8009F30C;
+COMMON s32 D_8009F310;
+COMMON UnkStruct_8003C14C *D_8009F314; /* a list of objects */
+COMMON u8 D_8009F31C;
+COMMON UnkStruct_8003FA34 *D_8009F708;
+COMMON UnkStruct_800194DC *D_8009F70C;
+
+/* Commons */
 s32 D_8009F9B8[1];
 s32 D_8009FAA0;
 

@@ -31,7 +31,7 @@ extern UnkStruct_80017994 *D_8009F9E4;
 /* The matrix a new object starts with (2B10C's func_8003C14C). */
 extern UnkStruct_8009AA38 D_8009AA38;
 
-/* In the .sbss after 4214's (its owner not known yet). */
+/* Commons (14FA8's). */
 extern volatile s32 D_8009FA2C; /* a count of frames, read twice in a row (356F8's func_800462D0) */
 extern s16 D_8009FA44[2]; /* one per player: 300 as 1ADB4's func_80030C60 moves it */
 extern struct UnkStruct_80047088 *D_8009FA58[2]; /* one per player (356F8's func_80047554) */
@@ -193,8 +193,8 @@ extern s32 D_8009FA00; /* 4 or 5 (3803C's func_800486FC, func_800487CC); 4 and 0
 /* 0 when the frame A874's func_8001B4A8 last drew is shown: it waits for
    it before the next (set by func_8001B4A8, cleared elsewhere). */
 extern volatile u8 D_8009FA3C;
-/* Commons (every object reads them with lui/lw), in the .sbss after
-   4214's: their owners aren't known yet. */
+/* Commons of several objects: where each is declared without `extern`
+   (docs/DECOMPILING.md, "Data"). */
 extern s32 D_8009FA0C; /* 1: the screen is 640 wide (A16C's func_80019D90); 2 or more:
                          the second player's place counts too (2FD70's
                          func_8003FF7C) */
@@ -206,7 +206,9 @@ extern s32 D_8009FAA0; /* the texture page of the shadows (func_800164F4) */
 extern UnkStruct_8002AD58 *D_8009FA40; /* 3D084's list of the actors */
 extern s32 D_8009FAB4;
 /* What the texts 5A31C's func_80069D68 runs read and write: 32 counts
-   down (x 5), 32 numbers from 0 to 999 and 100 of the mission's own. */
+   down (x 5), 32 numbers from 0 to 999 and 100 of the mission's own.
+   (Commons, and no C defines them: the two objects that use them, 5A31C
+   and 670C4, both reach them by lui, so a third's.) */
 extern s32 *D_8009F9A4;
 extern s32 *D_8009F9F8;
 extern s32 *D_8009FAD4;
@@ -251,8 +253,6 @@ SIZE_CHECK(UnkStruct_8009FA94, 0xF4); /* (the part known) */
 
 /* The four places of UnkStruct_8009FA94's unkA0, in the order the opponent
    takes them: one order or the other (228E4's func_800336DC). */
-extern u8 D_8009AC50[];
-extern u8 D_8009AC54[];
 /* The opponent there is one of (228E4's kind 0x25), or NULL. */
 extern struct UnkStruct_800357C0 *D_8009F9EC;
 extern UnkStruct_8009FA94 *D_8009FA94;
@@ -260,7 +260,7 @@ extern s32 D_8009FA70; /* (48F14's func_80060A0C sets it to 120) */
 /* Above 0: the number of the demo 48F14's func_80059BFC loads
    ("%s_%c%d.dem"); it clears it if there is none. */
 extern s32 D_8009FA84;
-extern s32 D_8009FA18; /* (1AD98's func_8002A598 clears it) */
+extern s32 D_8009FA18; /* (1AD98's func_8002A598 clears it, by lui: another object's common) */
 extern s32 D_8009FA78[2]; /* one per player: the sound its menu plays (14FA8's func_80025E18) */
 extern u8 D_8009FA98[2]; /* one per player: & 2, other buttons (14FA8's func_800247A8) */
 extern s32 D_8009FA24; /* 1: the game is stopped (14FA8's func_800271A4): 190BC starts no music */

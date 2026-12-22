@@ -40,8 +40,8 @@ u8 D_8009FAC4;
 extern u8 D_8009F4E0; /* 74FE0's */
 extern s32 D_8009F9A8; /* 670C4's */
 
-extern char D_800A6FE0[2][9];
-
+/* Commons */
+char D_800A6FE0[2][9];
 u8 D_8009FA98[2];
 
 /* The memory card's file's name: the game's number, and "FCOPLAPD". */

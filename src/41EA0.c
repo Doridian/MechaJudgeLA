@@ -24,6 +24,20 @@
 /* (550BC's: keeps a place inside D_800A2950's bounds.) */
 s32 func_8006943C(UnkStruct_80044610 *pos);
 
+/* 64 steps of up to 2 each way, the last 32 the first 32's opposites.  No
+   code uses it, so it may be another object's: 3803C's data is before it,
+   and those between the two have none. */
+static s8 D_8009AC74[64][2] = {
+    { -1, -1 }, { 1, 0 }, { 2, 0 }, { -1, 1 }, { -1, -1 }, { 1, -1 }, { 2, -1 }, { 0, 1 },
+    { 0, 1 }, { -1, 0 }, { 1, -1 }, { 2, -2 }, { -1, 0 }, { 1, 1 }, { 1, -1 }, { 1, -2 },
+    { 0, -2 }, { 0, -1 }, { -1, 1 }, { 1, 1 }, { 1, 0 }, { -1, 1 }, { -1, -1 }, { -1, -2 },
+    { 0, 1 }, { 1, 0 }, { -1, -1 }, { -2, -2 }, { 1, -1 }, { -1, -1 }, { -2, -1 }, { 0, 1 },
+    { 1, 1 }, { -1, 0 }, { -2, 0 }, { 1, -1 }, { 1, 1 }, { -1, 1 }, { -2, 1 }, { 0, -1 },
+    { 0, -1 }, { 1, 0 }, { -1, 1 }, { -2, 2 }, { 1, 0 }, { -1, -1 }, { -1, 1 }, { -1, 2 },
+    { 0, 2 }, { 0, 1 }, { 1, -1 }, { -1, -1 }, { -1, 0 }, { 1, -1 }, { 1, 1 }, { 1, 2 },
+    { 0, -1 }, { -1, 0 }, { 1, 1 }, { 2, 2 }, { -1, 1 }, { 1, 1 }, { 2, 1 }, { 0, -1 },
+};
+
 s8 D_8009ACF4[2][10] = {
     { 16, 32, 16, 32, -1, -1, 8, 16, 1, 1 },
     { 16, 32, 8, 16, 8, 16, 0, 0, 1, 1 },
@@ -82,16 +96,24 @@ UnkStruct_8009AEC4 D_8009AEC4[] = {
     { D_8009AE84[7], 5 },
 };
 
-/* .sbss, as commons: the asm's .sbss piece places them */
-/* The buttons per player (in us 48F14 has them in the .sbss as two s32s:
-   see its func_80059DB8; in eu and de they are in the .bss). */
-extern s32 D_8009F7C0[2];
-#if VERSION_US && !defined(TARGET_PC)
-s32 D_8009F7C4; /* the second, $gp-relative */
+/* The buttons per player (func_80056924): a common in eu and de, but us has
+   it in this object's .sbss, where 48F14 reaches its two words as if they
+   were its own (its func_80059DB8). */
+#if VERSION_US
+BSS_GLOBAL(D_8009F7C0);
+#ifndef TARGET_PC
+__asm__(".globl D_8009F7C4; D_8009F7C4 = D_8009F7C0 + 4");
+#endif
+BSS s32 D_8009F7C0[2];
+static s32 D_8009F7C8[2]; /* (no code uses it) */
 #else
-#define D_8009F7C4 D_8009F7C0[1]
+s32 D_8009F7C0[2];
 #endif
 
+/* .bss */
+static u8 D_800A2290[2][8]; /* per player, eight random values from 7 to 14 (func_80056924) */
+
+/* Commons */
 s32 D_8009FA64; /* how far apart the two players are (func_80053730) */
 
 /* Sets up its unk25C, a model of its own: one frame, one size. */
@@ -2758,7 +2780,7 @@ void func_800576A8(u32 *buttons, s32 port) {
         out |= 0x200000;
     }
     if (D_8009FA0C == 1) {
-        held = D_8009F7C4;
+        held = D_8009F7C0[1];
         if (held & 0x8000000) {
             out |= 0x4000000;
         }

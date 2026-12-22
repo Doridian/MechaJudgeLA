@@ -10,6 +10,7 @@
 #include "CA7C.h"
 #include "EB18.h"
 #include "550BC.h"
+#include "51FD8.h"
 
 /* A model's normals turned: eu and de make them face down a little. */
 #if VERSION_EU
@@ -209,27 +210,34 @@ static s32 D_8009F5A0;
 #endif
 /* Unused, as D_8009F584. */
 static s32 D_8009F5A4;
+/* Where func_80019668 and func_800196C4 are in their tables (commons in eu
+   and de). */
+#if VERSION_US
+static s32 D_8009F5A8;
+static s32 D_8009F5AC;
+#else
+s32 D_8009F5A8;
+s32 D_8009F5AC;
+#endif
+/* func_80019828's table of 0x400 halfwords (A104's func_80019904 reads
+   it). */
+BSS_GLOBAL(D_8009F5B0);
+BSS u16 *D_8009F5B0;
 
-/* .bss: 4214's (no one else's uses them), but they stay in the asm:
-   maspsx doesn't align a 12-byte .lcomm in .bss to 8 as ASPSX does
-   (D_800A02E0, D_800A02F0). */
+/* .bss */
 
 /* A model's normals, turned. */
-extern SVECTOR D_8009FAE0[0x100];
+static SVECTOR D_8009FAE0[0x100];
 /* D_8009A228 turned (func_80013C80), and where func_80013F08 puts it for
    func_80013ECC. */
-extern UnkStruct_80044610 D_800A02E0;
-extern UnkStruct_80044610 D_800A02F0;
+static UnkStruct_80044610 D_800A02E0;
+static UnkStruct_80044610 D_800A02F0;
 /* The matrices of a model's parts (func_80013CB8). */
-extern UnkStruct_8009AA38 D_800A0300[8];
-/* the GPU primitives being built, 0x34 bytes each, and where they end */
-/* The reflections' CLUT << 16 | their texture page (libpad's bss as the
-   objects are cut: 5A31C reads it too). */
-extern u32 D_800A8EA4;
+static UnkStruct_8009AA38 D_800A0300[8];
 /* Two tables of 20 values from func_80019720 (func_800197A8), func_80019668's
    and func_800196C4's. */
-extern s32 D_800A0480[20];
-extern s32 D_800A04D0[20];
+static s32 D_800A0480[20];
+static s32 D_800A04D0[20];
 
 /* Commons, gp-relative here: they are wherever the link puts them (in eu
    and de not where us has them). */
@@ -239,12 +247,6 @@ UnkStruct_800194DC *D_8009F9D0; /* its pools */
 UnkStruct_800194DC *D_8009FA4C;
 UnkStruct_800194DC *D_8009FAAC;
 u8 *D_8009FA1C; /* 0x400 bytes from func_80013A14 */
-/* Where func_80019668 and func_800196C4 are in their tables. */
-s32 D_8009F5A8;
-s32 D_8009F5AC;
-/* func_80019828's table of 0x400 halfwords (A104's func_80019904 reads
-   it). */
-u16 *D_8009F5B0;
 
 /* A vector's word i, as an s32[3]'s (func_80016A64, func_80017058): the
    loads and stores of their eye are ordered so, not as a struct's. */
@@ -1431,7 +1433,7 @@ void func_80016A64(UnkStruct_8003CF6C *inst, s32 arg1, s32 groups) {
         AXIS(ctx.unk18, 2) = D_8009F9E4->unk0.unk8 - inst->unk4.unk24.unk8;
         func_8001006C(&ctx.unk18, &ctx.unk18, 1);
         func_80010820(&inst->unk4.unk0);
-        ctx.unk24 = D_800A8EA4;
+        ctx.unk24 = D_800A8E80[9];
         ctx.unk15 = (model->unkC.unk0 >> 28) & 2;
         ctx.unk18.unk0 >>= 2;
         ctx.unk18.unk4 >>= 2;
@@ -1554,7 +1556,7 @@ void func_80017058(UnkStruct_8003CF6C *inst, u32 *mask, s32 groups) {
         AXIS(ctx.unk18, 2) = D_8009F9E4->unk0.unk8 - inst->unk4.unk24.unk8;
         func_8001006C(&ctx.unk18, &ctx.unk18, 1);
         func_80010820(&inst->unk4.unk0);
-        ctx.unk24 = D_800A8EA4;
+        ctx.unk24 = D_800A8E80[9];
         ctx.unk15 = (model->unkC.unk0 >> 28) & 2;
         ctx.unk18.unk0 >>= 2;
         ctx.unk18.unk4 >>= 2;

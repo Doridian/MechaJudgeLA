@@ -27,25 +27,40 @@ s32 D_8009F33C = 1; /* the next voice's serial */
 u8 D_8009F340 = 0; /* 0: no sound starts (func_80044FEC) */
 s32 D_8009F344 = 0; /* D_8009FA2C when func_800462D0 last ran */
 
-/* .sbss, as commons: the asm's .sbss piece places them (the .bss is
-   extern, include/356F8.h) */
-s32 D_8009F720; /* how many of D_800A1160 are in use */
-UnkStruct_800A1160 *D_8009F724; /* the free ones */
-UnkStruct_800A1160 *D_8009F728; /* the first in use */
-UnkStruct_800A1160 *D_8009F72C; /* the last in use */
-s32 D_8009F730; /* func_800451B4 */
-s32 D_8009F734; /* func_800451EC: 1 one listener, 2 two */
-u8 D_8009F738; /* 1: voices at half volume (func_800452D4) */
-u8 D_8009F739;
-UnkStruct_800AACC8 *D_8009F73C; /* the free voices */
-s32 D_8009F740; /* how many */
-UnkStruct_800AACC8 *D_8009F744; /* the voices of kind 1 (and others) */
-s32 D_8009F748;
-UnkStruct_800AACC8 *D_8009F74C; /* of kind 0 */
-s32 D_8009F750;
-UnkStruct_800AACC8 *D_8009F754; /* of kind 2 */
-s32 D_8009F758;
-u8 D_8009F75C; /* how many of D_800A7938 func_80047344 filled */
+/* .sbss */
+static s32 D_8009F720; /* how many of D_800A1160 are in use */
+static UnkStruct_800A1160 *D_8009F724; /* the free ones */
+static UnkStruct_800A1160 *D_8009F728; /* the first in use */
+static UnkStruct_800A1160 *D_8009F72C; /* the last in use */
+static s32 D_8009F730; /* func_800451B4 */
+static s32 D_8009F734; /* func_800451EC: 1 one listener, 2 two */
+static u8 D_8009F738; /* 1: voices at half volume (func_800452D4) */
+static u8 D_8009F739;
+static UnkStruct_800AACC8 *D_8009F73C; /* the free voices */
+static s32 D_8009F740; /* how many */
+static UnkStruct_800AACC8 *D_8009F744; /* the voices of kind 1 (and others) */
+static s32 D_8009F748;
+static UnkStruct_800AACC8 *D_8009F74C; /* of kind 0 */
+static s32 D_8009F750;
+static UnkStruct_800AACC8 *D_8009F754; /* of kind 2 */
+static s32 D_8009F758;
+static u8 D_8009F75C; /* how many of D_800A7938 func_80047344 filled */
+
+/* .bss */
+static UnkStruct_8004749C D_800A10C0[4];
+static UnkStruct_800A10E0 D_800A10E0[2][3];
+static UnkStruct_800A1160 D_800A1160[30];
+static UnkStruct_800A1160 *D_800A1780[30];
+static UnkStruct_800A1800 D_800A1800;
+static UnkStruct_800A1810 D_800A1810[2];
+static u8 D_800A1830[0x46]; /* ids below 0x46: their banks */
+static u8 D_800A1880[0x46];
+static u8 D_800A18D0[0x46]; /* ids 0x46 to 0x81 (0x3C of it; from its place 0x41 to 0x50 bytes) */
+static UnkStruct_800A1920 D_800A1920[2];
+
+/* Commons */
+UnkStruct_800A7938 D_800A7938[0x6E];
+UnkStruct_800AACC8 D_800AACC8[24];
 
 void func_80044EF8(void) {
     s32 i;

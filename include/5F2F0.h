@@ -76,7 +76,6 @@ typedef struct UnkStruct_8006EEF8 {
 } UnkStruct_8006EEF8;
 SIZE_CHECK(UnkStruct_8006EEF8, 0x48);
 
-extern UnkStruct_8003BE2C D_800A3538;
 
 /* A tACT record of kind 0x59, 0x58 bytes (func_800703A8 keeps a copy,
    func_8007043C makes the object). */

@@ -20,13 +20,28 @@
 #include "A874.h"
 #include "A16C.h"
 
-/* 2B10C's .sdata, still in the asm (14FA8's piece): declared as commons
-   so that they are reached through $gp, as the original does. */
-UnkStruct_8003FD74 *D_8009F30C;
-s32 D_8009F310; /* which of D_800A7040's tables */
-UnkStruct_8003C14C *D_8009F314; /* the objects func_8003E984 made */
-u8 D_8009F31C; /* 1 while func_8003BAE4 runs */
-UnkStruct_8003C980 *D_8009F320;
+/* .sdata: 2FD70's and 30BD0's too, one file with this one in the original
+   (docs/LAYOUT.md, "Objects") */
+UnkStruct_8003FD74 *D_8009F30C = NULL;
+s32 D_8009F310 = 0; /* which of D_800A7040's tables */
+UnkStruct_8003C14C *D_8009F314 = NULL; /* the objects func_8003E984 made */
+s32 D_8009F318 = 0; /* how many UnkStruct_80040E60 there are (30BD0) */
+u8 D_8009F31C = 0; /* 1 while func_8003BAE4 runs */
+static UnkStruct_8003C980 *D_8009F320 = NULL;
+/* func_800410BC's settings, set by func_800413EC and func_80041428 for one
+   call (30BD0). */
+s32 D_8009F324 = 0; /* the inner radius: nearer is not hit */
+u8 D_8009F328 = 0; /* 1: only ahead (func_80041428) */
+u8 D_8009F329 = 0; /* 1: only near in height; 2: not below either (func_800413EC) */
+
+/* .bss */
+BSS UnkStruct_800A0C70 *D_800A0C70[0x100];
+BSS UnkStruct_8003C14C *D_800A1070[7];
+BSS UnkStruct_8009AA38 D_800A1090;
+
+/* Commons */
+UnkStruct_800A6578 D_800A6578[2][0x100];
+UnkStruct_8003C2A4 *D_800A7040[2][0x100];
 
 UnkStruct_8003A90C *func_8003A90C(UnkStruct_8003A90C *entry, s32 key) {
     UnkStruct_8003A90C *found;

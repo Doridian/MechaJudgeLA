@@ -11,8 +11,6 @@
 #include "A874.h"
 #include "A16C.h"
 
-/* Commons (every object reads them with lui/lw): their owners aren't known. */
-
 /* func_80049420's: the tFUN chunk's entries and how many. */
 static UnkStruct_80049420 *D_8009F770;
 #ifdef TARGET_PC
