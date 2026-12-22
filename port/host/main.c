@@ -262,10 +262,6 @@ static void options(int argc, char **argv, const char *from) {
             if (strcmp(a, "--help") == 0) {
                 usage(0);
             }
-            if (strcmp(a, "--timing-hooks") == 0) {
-                host_timing_list();
-                exit(0);
-            }
             if (a[0] != '-' && !disc) {
                 disc = a;
                 continue;
@@ -350,6 +346,10 @@ int main(int argc, char **argv) {
     for (i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--help") == 0) {
             usage(0);
+        }
+        if (strcmp(argv[i], "--timing-hooks") == 0) {
+            host_timing_list();
+            return 0;
         }
         if (strcmp(argv[i], "--headless") == 0) {
             host_headless = host_no_pace = 1;
