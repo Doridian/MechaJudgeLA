@@ -47,9 +47,10 @@ WAYS = {
 # (us's m1a1 with two has 1569 after frame 3113, and rightly: the camera swings past a wall beside it, whose edge goes
 # 60 pixels in that frame)
 LEAST, MEAN, WORST, OVER, UNMOVED, STRETCHED, LEAPT = 1000, 12, 2500, 0.01, 0.2, 1e-4, 1e-5
-# the demos play about 2.4 times as fast as a mission in the port, so what moves is further from both frames
-# (eu's helicopter close by, after 12358: 3833; wrong pairs, --break 2, give 26405)
-MEAN_DEMO, WORST_DEMO, OVER_DEMO = 25, 6000, 0.03
+# a demo's picture is two or three vertical blanks after the last, and up to seven, not one: what moves is that much
+# further from both frames (de's wide run has 19.3 and 1.9%; eu's helicopter close by, after 14250: 3833; wrong pairs,
+# --break 2, give 26405)
+MEAN_DEMO, WORST_DEMO, OVER_DEMO = 22, 4500, 0.025
 FRAMES = 6000
 
 
@@ -73,7 +74,7 @@ def play(port, cue, tmp, version, what, run, frames, more, broken):
         script.write_text(missions.script(version, False, 2 * (name in missions.PRECINCT) + players - 1, players, "play"))
     options = way + (["--interpolate", "--interp-check", "--interp-stats"] + (["--interp-break", str(broken)] if broken else [])
                      if more else [])
-    args = (f"--no-settings --any-disc --headless -q --frames {frames if name else 30000 if not way else 16000} --input '{script}' "
+    args = (f"--no-settings --any-disc --headless -q --frames {frames if name else missions.ATTRACT if not way else missions.ATTRACT_HALF} --input '{script}' "
             f"--card1 blank --card2 blank --hash --gl-hash --digest-log '{out['digest']}' --wav '{out['wav']}' "
             f"{' '.join(options)} '{cue}' > '{out['hash']}' 2> '{out['log']}' < /dev/null")
     if name:
@@ -107,6 +108,8 @@ def compare(a, b, demo):
     if not again or not half or not stats:
         return bad + ["no counts"], ""
     n, differ, at = map(int, again.groups())
+    ways = re.search(r"interp-check: (\d+) pictures in place of one that stays, (\d+) are the one before", log)
+    steps, stuck = map(int, ways.groups())
     mean, worst, worst_at, over, over_at, unmoved = float(half[1]), *map(int, half.groups()[1:])
     prims, stretched, stretched_at, leapt, leapt_at = map(int, stats.groups())
     if n < LEAST:
@@ -121,12 +124,17 @@ def compare(a, b, demo):
         bad.append(f"{over} pictures with much that is in neither frame, the first after {over_at}")
     if unmoved > n * UNMOVED:
         bad.append(f"{unmoved} of {n} pictures are but the next frame")
+    if demo and steps < n / 2:
+        bad.append(f"only {steps} pictures in place of one that stays")
+    if stuck > steps * UNMOVED:
+        bad.append(f"{stuck} of {steps} pictures in place of one that stays don't move")
     if stretched > prims * STRETCHED:
         bad.append(f"{stretched} primitives stretched, the first at {stretched_at}")
     if leapt > prims * LEAPT:
         bad.append(f"{leapt} leapt, the first at {leapt_at}")
     return bad, (f"{n} pictures, {mean} pixels in neither frame, at most {worst} ({worst_at}), {over} over 200, "
-                 f"{unmoved} unmoved, {stretched} stretched, {leapt} leapt")
+                 f"{unmoved} unmoved, {stretched} stretched, {leapt} leapt"
+                 + (f", {stuck} of {steps} stay" if steps else ""))
 
 
 def main():

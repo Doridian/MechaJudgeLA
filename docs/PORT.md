@@ -130,8 +130,11 @@ display does (`--fps N`: at most N a second, the frames counted), after
 FutureTankSR's. In play the port's game draws a new picture in every
 vertical blank, in all three versions (the PlayStation took two or three
 for one), so there is nothing to gain at the game's own rate: us needs a
-display above 60 Hz, eu and de one above 50. The attract loop's demos have
-them too. It needs `gl` and chooses it.
+display above 60 Hz, eu and de one above 50. The attract loop's demos are
+the exception: they keep the pace they were recorded at, a picture every two
+or three vertical blanks and up to seven, so the pictures between are spread
+over all of these, on a display of the game's own rate too
+(`port_interp_span()`). It needs `gl` and chooses it.
 
 The game has a frame drawn while the one before is shown (it projects a
 third meanwhile). The pictures between are made of the two in the wait for
@@ -181,7 +184,8 @@ later.
 and the attract loop, with and without, the picture's options taking turns:
 the game's variables, its picture, the renderer's picture of it and the
 sound have to be the same every frame. `--interp-check` draws each frame
-again unmoved, which has to give the frame, and looks for what is in the
+again unmoved, which has to give the frame (and, where a demo's picture stays,
+that something else is shown in each blank), and looks for what is in the
 picture half way and in neither frame within 8 pixels: a streak, a hole.
 `--interp-stats` counts primitives that stretch and models that leap.
 (What moves fast is in neither frame too, and rightly: a wall the camera
@@ -838,11 +842,32 @@ takes it out and puts it in.
 `make VERSION=<v> port-demos` (`port/tools/port_demos.py`) runs the attract
 loop in PCSX-ReARMed and in the port, and compares every frame of the
 four demos: the clock, the buttons, both random generators, where the
-players are, their headings and health. The recordings hold the length of
+players are, their headings and health; and each demo's length with its
+recording's. The recordings hold the length of
 each frame, so the two play the same frames. The port is given what the
 emulator had in the memory never set and the cameras' seeds; with its own
 values the demos part from the PlayStation's sooner or later. All
 four are the same game to their last frame in all three versions.
+
+**Their speed.** A demo's frame steps the game by the time the recording
+has for it, whatever passed. On the console the drawing took about as long;
+the port's takes none, so its demos would run 2.4 to 3.8 times too fast. The
+port waits instead (`port_frame_least()`, `port_demo_frame()` and
+`port_demo_hold()`, port_game.h): a demo takes the time of its recording, a
+minute, to two vertical blanks. The frame is made at once and its picture held
+back. The emulator, whose drawing costs less than the console's, still plays
+them a quarter to a third too fast (us: 2656, 2456, 2714 and 2502 vertical
+blanks of about 3600). With `--timing` the port has the emulator's blanks. A
+button ends a demo when a frame reads it, as on the console, so a press
+shorter than a frame (two to seven blanks) may be missed.
+
+Nothing else in the game takes its step from anything but the clock. What
+goes by frames, so faster in the port than on the console, as it did there
+when there was little to draw: how the walker's guns turn to their target
+(41EA0's `func_80057E40`, 24 of 4096 a frame), how a helicopter's climbing
+slows (228E4's `func_800324E0`), a hit shield's flash (48F14's
+`func_8005DFF0`, four frames), how often a trail has a new piece and particles
+look for the ground (5CCC4, 30BD0, 3B290: every 4th or 8th frame).
 
 `--game-log FILE` writes those lines for any run of the port.
 

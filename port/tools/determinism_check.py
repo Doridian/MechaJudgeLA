@@ -35,10 +35,11 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import missions
 import view_check
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-SCRIPTS = {"cw": (8000, 1), "pa": (8000, 3), "attract": (30000, None)}
+SCRIPTS = {"cw": (8000, 1), "pa": (8000, 3), "attract": (missions.ATTRACT, None)}
 PACED = 1500
 
 # libc's and libm's functions that are the same everywhere for what the game

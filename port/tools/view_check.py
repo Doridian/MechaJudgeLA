@@ -78,7 +78,7 @@ MORE = ["--more-memory"]
 # frames, the menu's item (None: the attract loop's script), players, options, the match ended at this frame's
 # clock, options of the run without a view too
 RUNS = {
-    "attract": (30000, None, 2, VIEWS + WIDE, False, []),
+    "attract": (missions.ATTRACT, None, 2, VIEWS + WIDE, False, []),
     "cw1": (7500, 0, 1, WIDE, False, []),
     "cw2": (8000, 1, 2, VIEWS, False, []),
     "pa2": (8000, 3, 2, VIEWS, False, []),

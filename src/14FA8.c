@@ -1537,7 +1537,12 @@ void func_8002703C(void) {
 again:
     D_8009FAA4 = now = D_8009FA60;
     elapsed = now - D_8009FA30;
+#ifdef TARGET_PC
+    /* (a demo's frame takes the time its recording gives it) */
+    if (elapsed < port_frame_least()) {
+#else
     if (elapsed < 5) {
+#endif
         port_idle();
         goto again;
     }
@@ -1566,6 +1571,9 @@ again:
             D_8009F9FC = 5;
         }
         D_8009FA60 = D_8009FAA4 = D_8009FA30 + D_8009F9FC;
+#ifdef TARGET_PC
+        port_demo_frame(elapsed, D_8009F9FC);
+#endif
     }
     D_8009FA30 = D_8009FAA4;
     func_8004DB74(D_8009F9FC);
@@ -2173,6 +2181,9 @@ void func_80028618(char *name) {
             func_80027D9C();
         }
         if (D_8009FA00 != STATE_SCORES) {
+#ifdef TARGET_PC
+            port_demo_hold();
+#endif
             port_step();
             D_8009FA3C = 1;
         }

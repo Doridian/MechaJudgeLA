@@ -10,7 +10,10 @@ game reads and never set (docs/PORT.md, "What was never set") and
 tools/demo_play.py's log of the four demos' frames.  Then it runs in the
 port, with the first (--unset), and its log (--game-log) is compared: the
 clock, the buttons, both random generators, where the players are, their
-headings and health.  All must be the same.  --keep keeps the files.
+headings and health.  All must be the same, and each demo has to take the port
+the time its recording says, to a vertical blank or two: a minute.  (The
+emulator draws faster than the console it was recorded on, and takes less.)
+--keep keeps the files.
 """
 import argparse
 import subprocess
@@ -23,6 +26,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import assets  # noqa: E402
 import demo_play  # noqa: E402
 import disc  # noqa: E402
+import missions  # noqa: E402
 import port_unset  # noqa: E402
 import shift_check  # noqa: E402
 
@@ -62,7 +66,7 @@ def main():
                              PSX_RUN_HOOKS=str(hooks), PSX_RUN_TRACE=str(trace))
         port_unset.values(s, sym, trace, values)
         log = base / "port.log"
-        subprocess.run(["nice", "-n", "10", str(port), "--headless", "--no-sound", "-q", "--frames", str(FRAMES),
+        subprocess.run(["nice", "-n", "10", str(port), "--headless", "--no-sound", "-q", "--frames", str(missions.ATTRACT),
                         "--input", str(script), "--card1", "blank", "--card2", "blank", "--unset", str(values),
                         "--game-log", str(log), str(cue)], check=True)
         mine = read_log(log)
@@ -70,8 +74,15 @@ def main():
     for i, (name, frames) in enumerate(frames_of.items()):
         ps, pc = seen.get(i, []), mine.get(i, [])
         diff = demo_play.differences(names, ps, pc)
+        # (from the first frame to the one that finds the recording at its end)
+        want = sum(time for time, _ in frames) / (5 if v == "us" else 6)
+        took, theirs = (log[-1][1] - log[0][1] if log else 0 for log in (pc, ps))
         if len(ps) == len(pc) == len(frames) + 1 and not diff:
-            print(f"{v} {name}: {len(frames)} frames, the same game")
+            times = f"{took} vertical blanks, {want:.1f} recorded, {theirs} in the emulator"
+            if abs(took - want) > 2:
+                failed.append(name)
+                times += ": not its recording's time"
+            print(f"{v} {name}: {len(frames)} frames, the same game; {times}")
             continue
         failed.append(name)
         print(f"{v} {name}: another game, {len(pc)} frames, {len(ps)} in the emulator: "

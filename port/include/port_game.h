@@ -15,6 +15,20 @@ s32 port_unset(const char *what, s32 fixed);
    blank, then in hex what tools/demo_play.py's records() has. */
 void port_game_frame(void);
 
+/* A mission's frame begins when this much of its clock (300 a second) has
+   passed since the last: 5, a vertical blank, as the game has it.  A demo's
+   frames take the time they had when it was recorded, which the game steps by
+   whatever has passed: on the PlayStation the drawing filled it.  Here they
+   wait for it, in whole vertical blanks; what these are more or less than it
+   goes to the next, so a demo is as long as its recording.  Not with --timing,
+   which has the emulator's blanks. */
+s32 port_frame_least(void);
+/* a demo's frame begins, `elapsed` after the last: its step is `step` */
+void port_demo_frame(s32 elapsed, s32 step);
+/* and its picture is finished: held back until the last has been shown for the
+   step (the next one is there meanwhile, for the pictures between them) */
+void port_demo_hold(void);
+
 /* A player (0 or 1) for the state's digest (port/net/state.c): where, the
    heading, the health; zeros while there is none.  And player 1 moved a
    little, for --test-nudge: 0 if there is none. */

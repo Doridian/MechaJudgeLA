@@ -15,7 +15,7 @@
 
 /* the vertical blanks a second (the sound's 735 or 882 samples each), and
    the pace a window keeps */
-#if defined(VERSION_EU) || defined(VERSION_DE)
+#if VERSION_EU || VERSION_DE /* (common.h has the others as 0) */
 #define PORT_VBLANK_HZ 50
 #define PORT_VBLANK_RATE 50.0
 #else
