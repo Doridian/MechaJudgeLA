@@ -26,9 +26,11 @@ D_8009FAD8
 # original stores what its stack had, the port 0.
 D_800A8EA8 +0x10:4%0x18
 
-# Where the heap starts: snmain.obj's (the original's start code) sets it
-# from the link; the port's InitHeap3 has its own memory.
+# Where the heap starts, and how big it is: snmain.obj's (the original's
+# start code) sets both, from the link and the size of the RAM; the port
+# doesn't run it, and its InitHeap3 has its own memory.
 D_8009EA04
+D_8009EA08
 
 # CdSearchFile's result, its name after the ";1": what the library's table
 # of the directory held before, past the terminator.  The position, the size

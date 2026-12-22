@@ -868,10 +868,12 @@ def main():
     # A variable without pointers whose data goes on past its type (a
     # structure ending in an array of 1, the rest of a font's characters:
     # text.h's UnkStruct_800625A0) gets all of it: its type and the tail
-    # in one object, the name an alias of it.
+    # in one object, the name an alias of it.  (Only a structure can end so:
+    # a number the C knows nothing after, as CA7C's D_8001002C, is its own
+    # bytes and not the whole of the code after it.)
     tails = {n: extent(n) for n in want
              if n not in aliases and psx_sizes.get(n) and extent(n) > psx_sizes[n] and syms[n][0] < BSS
-             and not want[n][1].endswith(']') and not types.has_ptr(want[n][1])}
+             and types.classify(want[n][1])[0] == 'rec' and not types.has_ptr(want[n][1])}
     # the gen TUs again: without the aliases' definitions, with their pointers
     for f in srcs:
         path = os.path.join(args.gen, 'tu', f)
@@ -881,8 +883,9 @@ def main():
         for m in sorted(tails):
             if want[m][0] == f:
                 # (Mach-O has no aliases: there the object takes the
-                # name's symbol, by an asm label)
-                lines.append('#ifdef __APPLE__\n'
+                # name's symbol, by an asm label; AddressSanitizer would
+                # take the alias for a variable of its type's size)
+                lines.append('#if defined(__APPLE__) || defined(__SANITIZE_ADDRESS__)\n'
                              'struct { __typeof__(%s) v; char tail[0x%X]; } port_store_%s __asm__(ASM_NAME("%s"));\n'
                              '#else\n'
                              'static struct { __typeof__(%s) v; char tail[0x%X]; } port_store_%s;\n'

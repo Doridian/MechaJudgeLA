@@ -167,6 +167,7 @@ void host_video_init(void) {
         if (!win) {
             port_log("the software renderer's picture is shown instead\n");
             host_renderer = HOST_SOFT;
+            host_view = 0; /* (which has the split screen only) */
         }
     }
     if (!win && !soft_window()) {

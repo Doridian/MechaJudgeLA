@@ -21,6 +21,8 @@
 //   mission   the same for a mission played (tools/inputs/mission1.<v>.txt):
 //             node's build, and the page with both renderers; and node's and
 //             the page without the PlayStation's memory limits (--more-memory)
+//   view      a match of two with each player's view alone (--view): the
+//             hashes the native build has for the split screen
 //   pace      the frames a second, and that the sound's queue doesn't run dry
 //   keys      the keyboard, a game controller (a made-up one) and the on-screen
 //             buttons reach the game's pads
@@ -33,7 +35,7 @@ import path from 'node:path';
 import { chromium } from 'playwright-core';
 import type { BrowserContext, Page } from 'playwright-core';
 
-const opt: Record<string, string> = { version: 'us', only: 'node,disc,same,mission,pace,keys,card', work: 'build/web-check', secs: '12' };
+const opt: Record<string, string> = { version: 'us', only: 'node,disc,same,mission,view,pace,keys,card', work: 'build/web-check', secs: '12' };
 for (let i = 2; i < process.argv.length; i += 2) opt[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
 /* an option that must be given */
 function given(name: string): string {
@@ -222,7 +224,7 @@ await open();
 check('disc', /Ready/.test(await status()) && await page.isVisible('#play'), 'kept for the next visit');
 
 const original = { renderer: 'soft', scale: '1', msaa: '0', perspective: '0', nowobble: '0', bilinear: '0', nodither: '0',
-                   morememory: '0' };
+                   view: 'split', morememory: '0' };
 
 // ---- a walk, as the native build's
 async function hashed(w: Walk, settings: Record<string, string>, args: string, what: string): Promise<void> {
@@ -243,8 +245,8 @@ async function hashed(w: Walk, settings: Record<string, string>, args: string, w
         errors.map(e => '\n      ' + e).join(''));
 }
 /* and WebGL's own picture beside the software renderer's */
-async function hashedGl(w: Walk): Promise<void> {
-  await hashed(w, { renderer: 'gl' }, '--gl-check', 'WebGL 2');
+async function hashedGl(w: Walk, settings: Record<string, string> = {}, what = 'WebGL 2'): Promise<void> {
+  await hashed(w, { renderer: 'gl', ...settings }, '--gl-check', what);
   await page.evaluate(() => loaded(Module._web_gl_check, 'web_gl_check')());
   await page.waitForTimeout(300);
   const said = log.find(l => /^gl-check: /.test(l)) ?? 'gl-check: no report';
@@ -269,6 +271,23 @@ if (only.includes('mission')) {
   await hashed(crowd, { ...original, morememory: '1' }, '', 'the software renderer');
   const memory = await page.evaluate(() => HEAPU8.length) / (1 << 20);
   check('same', log.some(l => /^mechajudgela .*--more-memory/.test(l)), `the settings' --more-memory given to the program: ${memory.toFixed(0)} MB`);
+}
+
+if (only.includes('view')) {
+  /* (up to the first player's map and menu, over and closed) */
+  const file = path.join(work, 'match.txt');
+  const match: Walk = { name: 'a match of two', file, frames: 5500, native: '', options: [],
+                        text: run('python3', [path.join(here, 'view_check.py'), V, '--script', 'pa2']) };
+  fs.writeFileSync(file, match.text);
+  native(match);
+  for (const view of ['1', '2']) {
+    await hashedGl(match, { ...original, renderer: 'gl', view }, `player ${view}'s view`);
+    const built = /^wide: (\d+) views/.exec(log.find(l => /^wide: /.test(l)) ?? '');
+    check('view', Number(built?.[1] ?? 0) > 1000 && log.some(l => l.startsWith('mechajudgela ') && l.includes(` --view ${view} `)),
+          `player ${view}'s: ${built?.[1] ?? 'no'} views built`);
+    await page.screenshot({ path: path.join(work, `page-view${view}.png`) });
+  }
+  await set(original);
 }
 
 if (only.includes('pace')) {

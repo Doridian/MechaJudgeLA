@@ -1038,7 +1038,7 @@ void func_8006680C(UnkStruct_80047088 *actor, UnkStruct_80044610 *pos) {
     UnkStruct_8006429C *tile;
 
     size = 0x20;
-    if (D_8009FA0C >= 2) {
+    if (D_8009FA0C >= 2 && !port_full) {
         size = 0x10;
     }
     half = (u32) size / 2;
@@ -1092,7 +1092,7 @@ void func_8006680C(UnkStruct_80047088 *actor, UnkStruct_80044610 *pos) {
     m2 = MAP_CELLS(size) / MAP_SCALE;
     to.unk0 = from.unk0 + m2;
     to.unk4 = from.unk4 + MAP_COLS * 0x2000;
-    func_8004ED18(&from, &to, actor->unkAC->unkC1);
+    func_8004ED18(&from, &to, HUD_SIDE(actor->unkAC->unkC1));
     func_800694C8(&mz, &mx, from.unk0, from.unk4);
     w = m2 * ((s32) D_800A2950.unk10 >> 8);
     w >>= 24;
@@ -1105,7 +1105,7 @@ void func_8006680C(UnkStruct_80047088 *actor, UnkStruct_80044610 *pos) {
     c = CLAMP_MAP(c);
     mx = c - h;
     r = 0;
-    if (actor->unkAC->unkC1 != 0) {
+    if (HUD_SIDE(actor->unkAC->unkC1) != 0) {
         r = 0x50;
     }
     func_8001C214(0x7FFF, (r + 0xD + mz) * 2, (mx + MAP_Y) * 2, w * 2, h * 2, 1);

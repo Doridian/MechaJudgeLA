@@ -98,7 +98,7 @@ ASSET_LIBS = build/tools/libvag.so build/tools/libmdec.so
 .PHONY: all setup toolchain check disc-check extract exe disc clean distclean selftest layout-check \
 	find-abs shift-check shift-build move-check demo-check stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
-	units-check offline-decomp-status assets assets-check movies-check views port port-test port-demos port-missions port-window-check port-check port-check-build port-ram-check \
+	units-check offline-decomp-status assets assets-check movies-check views port port-test port-demos port-missions port-view-check port-window-check port-check port-check-build port-ram-check \
 	port-ref port-ref-check port-exceptions port-exceptions-check web web-test assets-kept always
 
 all: disc
@@ -369,6 +369,10 @@ port-demos: disc port $(PSX_RUN)
 # every mission played, won and lost, with a build for it (PORT_SANITIZE=ON)
 port-missions: disc port
 	$(PYTHON) port/tools/missions.py $(VERSION)
+
+# what --view and --aspect draw leaves the game, its picture and the program's variables as they were
+port-view-check: disc port
+	$(PYTHON) port/tools/view_check.py $(VERSION) $(if $(KEEP),--keep $(KEEP))
 
 $(PSX_CORE): $(TOOLS_DIR)/get_psx_core.sh $(TOOLS_DIR)/pcsx_gpulog.patch $(TOOLS_DIR)/pcsx_spulog.patch \
 		$(TOOLS_DIR)/pcsx_mdec.patch

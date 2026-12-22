@@ -857,9 +857,9 @@ void func_80062C3C(void) {
 }
 
 #ifdef TARGET_PC
-/* The actors near player 0 for its wide view's tiles, as func_80062C3C
+/* The actors near a player for its view's tiles, as func_80062C3C
    finds them, but not into the grid. */
-void port_wide_actors(void) {
+void port_wide_actors(s32 player) {
     UnkStruct_8002AD58 *actor;
     s32 z;
     s32 x;
@@ -868,8 +868,8 @@ void port_wide_actors(void) {
     s32 n;
     s32 d;
 
-    D_8009F828[0] = 0;
-    for (n = 0; n < D_800A8F90.unk0 && D_8009F828[0] < LIMIT(0x100, NEAR_MORE); n++) {
+    D_8009F828[player] = 0;
+    for (n = 0; n < D_800A8F90.unk0 && D_8009F828[player] < LIMIT(0x100, NEAR_MORE); n++) {
         actor = NEAR_ACTORS[n];
         if (actor->unk8 <= 0) {
             continue;
@@ -879,14 +879,14 @@ void port_wide_actors(void) {
             s32 az = actor->unk28.unk34.unk8;
             s32 size = actor->unk28.unk40;
 
-            NEAREST(z, az, D_800A3190[0].unk0);
-            NEAREST(x, ax, D_800A3190[0].unk4);
+            NEAREST(z, az, D_800A3190[player].unk0);
+            NEAREST(x, ax, D_800A3190[player].unk4);
         }
-        i = (x >> 17) - D_8009F834[0][1];
-        j = (z >> 17) - D_8009F834[0][0];
+        i = (x >> 17) - D_8009F834[player][1];
+        j = (z >> 17) - D_8009F834[player][0];
         if ((u32) i < 5 && (u32) j < 5
-            && (D_800AB3B8[0][i * 5 + j].unk0 & (1 << (15 - (((x >> 13) & 0xC) + ((z >> 15) & 3)))))) {
-            D_8009F818[0][D_8009F828[0]++] = actor;
+            && (D_800AB3B8[player][i * 5 + j].unk0 & (1 << (15 - (((x >> 13) & 0xC) + ((z >> 15) & 3)))))) {
+            D_8009F818[player][D_8009F828[player]++] = actor;
         }
     }
 }
@@ -1525,7 +1525,7 @@ s32 func_80063FF8(SVECTOR *v, s32 radius) {
     if (depth + radius <= 0x600) {
         return 0;
     }
-    if (D_8009FA0C == 1) {
+    if (D_8009FA0C == 1 || port_full) {
         d = depth + (v->vz * 0x40 + radius * 0x10 + ((radius + radius * 2) >> 2));
         x = v->vx << 8;
     } else {

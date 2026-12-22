@@ -246,12 +246,12 @@ a matchbox-compatible signaling server.
 
 What is particular to this game:
 
-- [ ] **The two views as two full screens.** The game draws both players'
-      halves every frame; each machine draws only its own player's view,
-      at the full screen's size and aspect (widescreen too), with that
-      player's HUD. The simulation stays the same on both machines: only
-      what is drawn differs, so the digests still agree. The split screen
-      remains an option (`--view split`).
+- [x] **The two views as two full screens** (`--view 1|2`): each machine
+      shows its own player's view, at the full screen's size and aspect
+      (widescreen too), with that player's HUD, sound and motors. The
+      simulation stays the same on both machines: only what is shown and
+      heard differs, so the digests still agree (`make port-view-check`).
+      The split screen remains (`--view split`, the default).
 - [ ] The game's simulation deterministic across hosts given the same
       pads (the random number generator, timers, the CD's timing kept out
       of the simulation).

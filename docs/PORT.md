@@ -122,7 +122,10 @@ The software renderer always draws: the game reads its VRAM back, and
 `--hash` and `--shots` are its picture. `--renderer gl` has OpenGL 3.3
 (GLSL ES 3.00 too, for WebGL 2) draw the same beside it, for the window.
 At the original resolution the two are the same pixel for pixel
-(`--gl-check`, and the test `gl` on random primitives). The options, all
+(`--gl-check`, and the test `gl` on random primitives). At the others the
+test `gl` has uploads, fills, copies and rectangles be the software
+renderer's enlarged, copies keep what is finer than a pixel, and the wide
+picture's middle be the 4:3 one. The options, all
 off by default: `--scale N`, `--msaa N`, `--no-dither`, and above scale 1
 `--perspective`, `--no-wobble` and `--bilinear`. Those three need each
 polygon's vertices as the GTE projected them (`port/host/precise.c`).
@@ -130,8 +133,9 @@ polygon's vertices as the GTE projected them (`port/host/precise.c`).
 **Widescreen**: `--aspect 16:9` (or any shape up to 32:9), or `--aspect
 window`, which `--enhanced` has; `--original` is 4:3. It needs `gl` and
 chooses it. The view of a mission with one player is wide, the HUD at the
-edges in its own shapes. Menus, movies, loading screens, the pause map and
-the split screen are 4:3, in the middle.
+edges in its own shapes; so is a match of two's with `--view` (below).
+Menus, movies, loading screens, the pause map and the split screen are 4:3,
+in the middle.
 
 The game's culling reaches its simulation (the actors in its collision
 grid are those on the tiles that show; effects are refused when few
@@ -151,23 +155,54 @@ all of it `TARGET_PC`):
   New code that tests the screen's sides has to as well.
 - **The game's own functions** list the tiles, then `port_wide_actors`
   the actors, without the grid, and the same functions draw. What they may
-  not do there is anything outside the game's state: play a sound, read the
-  disc. None does (`--wav` is the same).
+  not do there is anything outside the game's state: read the disc, play a
+  sound (the SPU's registers aren't written meanwhile). None does (`--wav`
+  is the same).
 - **Primitives of its own**, sorted as the frame's are and drawn by
   `port/gpu/gl_wide.c` into a picture of its own, never into VRAM. Those
   made between `port_wide_hud(1)` and `(0)` go to the nearer edge.
 - What is random while drawing (shards of debris) may lie a little
   otherwise than in the 4:3 picture.
 
-The 5 by 5 tiles around a player reach the sides at 32:9 in what was
-looked at (us's first mission). A match online, each player seeing their
-own view over the whole screen, can be drawn the same way: a view built
-between `port_wide_begin` and `port_wide_end`, with that player's camera.
-That isn't written: `draw_wide` is player 0's, in games of one player.
+- **Nothing may be missing.** A variable `static` inside a function isn't in
+  the tables: `game_vars.py` stops the build at one that its `LEFT_OUT`
+  doesn't name with a reason. `--view-check` compares every variable of the
+  program, the libraries' and the host's too, before and after each view.
 
-The check is the game's state, picture and sound with and without
-(`--digest-log`, `--hash`, `--wav`): the attract loop's four demos and a
-scripted mission.
+The 5 by 5 tiles around a player reach the sides at 32:9 in what was
+looked at (us's first mission).
+
+**Two players, two screens**: `--view 1` or `--view 2` shows a match of two
+as that player's machine will online: that player's view over the whole
+picture, at `--aspect`'s shape, with the HUD of a game of one, instead of
+the split screen (`--view split`, the default). It needs `gl` and chooses
+it. The game doesn't know: it goes on building and drawing its two halves
+into VRAM (`--shots` and `--hash` show them), culls and simulates for both,
+and its variables are the same whichever is chosen.
+
+- The view is one more, made as the wide one is, just before the half it
+  stands for (14FA8's `draw_view`). `port_full` is 1 meanwhile: what tests
+  `D_8009FA0C` for the screen's width takes it as 320, `HUD_SIDE` puts the
+  second player's HUD where the first's is, and that player's score is
+  above.
+- The map and the menu are drawn so too, 4:3. Precinct Assault's results
+  go over the view.
+- **The sound** (`port/host/ear.c`). The game takes and gives up voices by
+  the nearer player's volume, and that is its state. So the voices stay, and
+  only what is written to the SPU is what this player hears: the distance
+  and the side from this player alone, nothing of the other's own sounds.
+  Speech without a place and music are both players'.
+- **The motors**: this player's pad alone.
+- Shared, as at one PlayStation: the volumes in the menu, Crime War's
+  stopping for both, the results, all menus.
+
+`make VERSION=<v> port-view-check` (`port/tools/view_check.py`) plays the
+attract loop and matches by a script, in which each player stops the game,
+with and without `--view` and `--aspect`: the variables, the game's picture
+and `--gl-check` have to be the same every frame, the sound too for
+`--aspect` alone (and not for `--view`), and `--view-check` to find nothing.
+Three of the matches are played with `--more-memory` too. In the page the view
+is a setting of WebGL 2's (`web-test`: `view`).
 
 ### Input
 
@@ -291,7 +326,7 @@ user's decision.
 | `host/` | `main`, window, pace, sound, input, cards, disc, settings, and the executable's data |
 | `standins/` | C for what isn't C in `src/` |
 | `web/` | the page: `shell.html`, its TypeScript, its part of the build |
-| `tools/` | `exe_data.py`, `game_vars.py`, `missing.py`; the tests' `window_check.py`, `web_check.mts`, `disc_free_check.py`, `port_check.c`, `spu_check.c`, `ram_compare.py` |
+| `tools/` | `exe_data.py`, `game_vars.py`, `missing.py`; the tests' `window_check.py`, `web_check.mts`, `disc_free_check.py`, `port_check.c`, `spu_check.c`, `ram_compare.py`, `view_check.py` |
 | `ref/` | the known differences; hashes only, nothing of the game |
 | `tests/` | the tests below |
 

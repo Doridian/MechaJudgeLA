@@ -248,6 +248,14 @@ void func_80047BE8(s32 x, s32 y, s32 len, s32 r, s32 g, s32 b, s32 blink) {
     func_8001C214(0x7FFF, x * 2, y * 2 - 0x18, 4, 2, 0);
 }
 
+/* Whose score is above in the HUD of one view over the whole screen: the
+   first player's, but for the port's --view the view's own. */
+#ifdef TARGET_PC
+#define OWN (port_full ? obj->unkAC->unkC1 : 0)
+#else
+#define OWN 0
+#endif
+
 void func_80047F30(UnkStruct_80047088 *obj) {
     char buf[0x20];
     UnkStruct_800471C4 *player;
@@ -284,9 +292,9 @@ void func_80047F30(UnkStruct_80047088 *obj) {
             name = D_8009F348[obj->unkAC->unkA4];
 #endif
 #if VERSION_US
-            if (obj->unkAC->unkC1 != 0) {
+            if (HUD_SIDE(obj->unkAC->unkC1) != 0) {
 #else
-            if (obj->unkAC->unkC1 == 1) {
+            if (HUD_SIDE(obj->unkAC->unkC1) == 1) {
 #endif
                 x = 0x94 - func_80049340(name) / 2;
             } else {
@@ -294,7 +302,7 @@ void func_80047F30(UnkStruct_80047088 *obj) {
             }
             func_80049100(name, x, Y(0x4A, 0x44), 8);
         }
-        if (D_8009FA0C >= 2 && obj->unkAC->unkC1 == 0) {
+        if (D_8009FA0C >= 2 && !port_full && obj->unkAC->unkC1 == 0) {
             func_8001C214(1, 0x13E, 0, 2, Y(0x1E0, 0x200), 0);
         }
         if (D_8009FA94->unk5C == 1) {
@@ -309,17 +317,17 @@ void func_80047F30(UnkStruct_80047088 *obj) {
                 wide = 6;
             }
             left = 0;
-            if (D_8009FA0C == 1) {
+            if (D_8009FA0C == 1 || port_full) {
                 left = 0x98;
             }
-            if (obj->unkAC->unkC1 == 0) {
+            if (HUD_SIDE(obj->unkAC->unkC1) == 0) {
                 func_8001C214(1, (0x87 - wide + left) * 2, Y(0x28, 0x1C), (wide + 0x16) * 2, 0x14, 1);
-                func_80049100(buf, 0x8A - wide + left, Y(0x14, 0xE), blink ? 9 : 1);
-                sprintf(buf, "%02ld/%02ld", D_8009FA94->unk6C[0][0], D_8009FA94->unk6C[0][1]);
+                func_80049100(buf, 0x8A - wide + left, Y(0x14, 0xE), blink ? 9 : 1 + 2 * OWN);
+                sprintf(buf, "%02ld/%02ld", D_8009FA94->unk6C[OWN][0], D_8009FA94->unk6C[OWN][1]);
                 func_8001C214(1, (left + 0x7F) * 2, Y(0x40, 0x34), 0x3C, 0x14, 1);
-                func_80049100(buf, left + 0x82, Y(0x20, 0x1A), 1);
-                if (D_8009FA0C == 1) {
-                    n = D_8009FA94->unk64[1];
+                func_80049100(buf, left + 0x82, Y(0x20, 0x1A), 1 + 2 * OWN);
+                if (D_8009FA0C == 1 || port_full) {
+                    n = D_8009FA94->unk64[1 - OWN];
                     sprintf(buf, "%03ld", n);
                     blink = 0;
                     if (n >= 30 && (D_8009FAA4 & 0x80) && D_8009FA94->unk84[0] + D_8009FA94->unk84[1] < 4) {
@@ -330,10 +338,10 @@ void func_80047F30(UnkStruct_80047088 *obj) {
                         wide = 6;
                     }
                     func_8001C214(1, (0x87 - wide + left) * 2, Y(0x58, 0x4C), (wide + 0x16) * 2, 0x14, 1);
-                    func_80049100(buf, 0x8A - wide + left, Y(0x2C, 0x26), blink ? 9 : 3);
-                    sprintf(buf, "%02ld/%02ld", D_8009FA94->unk6C[1][0], D_8009FA94->unk6C[1][1]);
+                    func_80049100(buf, 0x8A - wide + left, Y(0x2C, 0x26), blink ? 9 : 3 - 2 * OWN);
+                    sprintf(buf, "%02ld/%02ld", D_8009FA94->unk6C[1 - OWN][0], D_8009FA94->unk6C[1 - OWN][1]);
                     func_8001C214(1, (left + 0x7F) * 2, Y(0x70, 0x64), 0x3C, 0x14, 1);
-                    func_80049100(buf, left + 0x82, Y(0x38, 0x32), 3);
+                    func_80049100(buf, left + 0x82, Y(0x38, 0x32), 3 - 2 * OWN);
                     if (D_8009F9EC != NULL) {
                         sprintf(buf, "L%02d", D_8009FA94->unk4C + 1);
                         func_80049100(buf, 0x112, Y(0xD8, 0xEC), 8);
@@ -369,7 +377,7 @@ void func_800485AC(s32 arg0) {
 
     if (D_8009FAC8 != 0 && D_8009F9B0 == 0) {
         x = 0xF4;
-        if (D_8009FA0C != 1) {
+        if (D_8009FA0C != 1 && !port_full) {
             x = (arg0 == 0) << 7;
         }
         p = D_8009FA90 < D_8009F9C0 ? D_8009FA90++ : D_8009FA90;
@@ -381,7 +389,7 @@ void func_800485AC(s32 arg0) {
         setRGB0(&p->sprt, 0x80, 0x80, 0x80);
         setaddr(&p->sprt, 0);
         setlen(&p->sprt, 4);
-        if (D_8009FA0C == 1) {
+        if (D_8009FA0C == 1 || port_full) {
             p->sprt.u0 = 0;
             p->sprt.w = 0x40;
         } else {

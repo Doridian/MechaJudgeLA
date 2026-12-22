@@ -90,10 +90,15 @@ typedef struct PsxGlWideHint {
 } PsxGlWideHint;
 
 /* the picture's shape (width over height, as shown: 4:3 is 1.333...); 0 or
-   anything up to 4:3 turns the wide picture off (the default) */
-void psxgl_set_aspect(PsxGl *gl, double aspect);
+   anything up to 4:3 turns the wide picture off (the default), unless
+   always is set: the same with no columns more, for a list of its own */
+void psxgl_set_aspect(PsxGl *gl, double aspect, int always);
+int psxgl_has_wide(const PsxGl *gl);
 double psxgl_aspect(const PsxGl *gl);
-/* a draw call's start (world: the game's 3D view is in it) and end */
+/* a draw call's start (world: the game's 3D view is in it;
+   PSXGL_WORLD_NARROW: a list of its own which the wide image shows as it
+   is, black at the sides) and end */
+#define PSXGL_WORLD_NARROW 2
 void psxgl_wide_begin(PsxGl *gl, int world);
 void psxgl_wide_end(PsxGl *gl);
 /* The renderer of a list that is only for the wide picture (the world as a

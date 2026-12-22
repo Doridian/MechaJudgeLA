@@ -87,7 +87,14 @@ extern double host_gl_aspect;     /* --aspect: width over height, 0: the window'
 /* the wide picture (wide.c): its columns past each side of the 320, 0 for none;
    a list drawn into it alone, whose 4:3 one DrawOTag has next */
 int host_gl_wide_columns(void);
-void host_gl_wide_draw(const void *ot);
+void host_gl_wide_draw(const void *ot, int narrow); /* narrow: not past the 320 */
+/* --view: 1 or 2, the player of a game of two whose view is the whole
+   picture; 0: the split screen.  host_gl_view(): whether it can be shown;
+   host_gl_wide_own(): the next list isn't for the picture */
+extern int host_view;
+int host_gl_view(void);
+void host_gl_wide_own(void);
+extern int host_view_check; /* --view-check (wide.c) */
 extern int host_gl_check;         /* --gl-check: each frame compared with the software one's */
 extern long host_shot_every; /* --shot-every (main.c) */
 extern const char *host_gl_shots; /* --gl-shots: its pictures as BMPs */

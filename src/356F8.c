@@ -5,6 +5,9 @@
 #include "190BC.h"
 #include "4214.h"
 #include "A874.h"
+#ifdef TARGET_PC
+#include "wide.h"
+#endif
 
 /* x, between lo and hi (each argument evaluated more than once, which
    func_800460D4's code repeats) */
@@ -73,6 +76,19 @@ static UnkStruct_800A1920 D_800A1920[2];
 /* Commons */
 UnkStruct_800A7938 D_800A7938[0x6E];
 UnkStruct_800AACC8 D_800AACC8[24];
+
+#ifdef TARGET_PC
+/* Where `voice`'s sound is, for the port's --view (with two listeners). */
+void port_ear_at(UnkStruct_800AACC8 *voice, s32 x, s32 z, UnkStruct_80047088 *obj) {
+    if (D_8009F734 == 2) {
+        port_ear(voice->unkD, x, z, obj != NULL ? obj->unkAC->unkC1 : -1, D_800A1920, D_8009F330, D_8009F730);
+    } else {
+        port_ear_none(voice->unkD);
+    }
+}
+#else
+#define port_ear_at(voice, x, z, obj)
+#endif
 
 void func_80044EF8(void) {
     s32 i;
@@ -663,6 +679,7 @@ void func_800462D0(void) {
         if (count < 8 && p->unk4 != 0) {
             if (p->unk28 != NULL) {
                 func_800460D4(&p->unk14);
+                port_ear_at(p->unk28, p->unkC, p->unk10, NULL);
                 func_80047800(p->unk28, p->unk14.unk1, p->unk14.unk0, -1);
                 count++;
                 if (p->unk28->unk8 != p->unk4) {
@@ -677,6 +694,7 @@ void func_800462D0(void) {
                     voice->unk18 = p;
                     p->unk28 = voice;
                     func_800460D4(&p->unk14);
+                    port_ear_at(voice, p->unkC, p->unk10, NULL);
                     if (func_8004772C(b, voice, p->unk14.unk1, p->unk14.unk0, -1)) {
                         count++;
                     } else {
@@ -906,6 +924,9 @@ UnkStruct_800AACC8 *func_80046B04(s32 arg0, s32 arg1, s32 arg2, s32 bank) {
             D_8009F33C = 1;
         }
         voice->unk14 = NULL;
+#ifdef TARGET_PC
+        port_ear_none(voice->unkD);
+#endif
         func_80046870(voice);
     }
     return voice;
@@ -985,6 +1006,7 @@ UnkStruct_800AACC8 *func_80046E88(s32 id, s32 x, s32 z, s32 arg3, UnkStruct_800A
             }
             if (voice != NULL) {
                 func_800460D4(&sp18);
+                port_ear_at(voice, x, z, obj);
                 if (!func_8004772C(b, voice, sp18.unk1, sp18.unk0, arg3)) {
                     if (new != NULL) {
                         func_80046698(new);
@@ -1009,6 +1031,7 @@ UnkStruct_800AACC8 *func_80046F9C(s32 x, s32 z, u32 bank, UnkStruct_80047088 *ob
             voice = func_80046B04(sp18.unk0, b->unk13, arg4, bank);
             if (voice != NULL) {
                 func_800460D4(&sp18);
+                port_ear_at(voice, x, z, obj);
                 if (!func_8004772C(b, voice, sp18.unk1, sp18.unk0, -1)) {
                     func_80046698(voice);
                     voice = NULL;

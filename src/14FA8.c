@@ -1338,14 +1338,14 @@ void func_800267C8(UnkStruct_80047088 *actor, s32 player, s32 stopped, s32 arg3)
         D_8009F670[player] = 0;
     }
     w = 640;
-    if (D_8009FA0C == 2) {
+    if (D_8009FA0C == 2 && !port_full) {
         w = 320;
     }
     if (stopped && (D_8009FA2C & 0x100)) {
         s32 left = 20;
 
         text = D_8009F2D8;
-        if (player != 1) {
+        if (player != 1 || port_full) {
             left = (w - func_80049340(text)) / 2 - 20;
         }
         func_80049100(text, left, 16, 9);
@@ -1566,7 +1566,7 @@ static void draw_wide(void) {
         return;
     }
     func_80066C9C(0, D_8009FA58[0]);
-    port_wide_actors();
+    port_wide_actors(0);
     func_80066E98(0, D_8009FA58[0]);
     func_80026F68(0, 1);
     if (D_8009F9A0 == NULL || ((UnkStruct_80039C58 *) D_8009F9A0)->unk11F == 0) {
@@ -1667,6 +1667,39 @@ void func_800271A4(void) {
     }
 }
 
+#ifdef TARGET_PC
+/* What func_80027510 draws of a player's half (its map and menu too),
+   over the whole screen for the port's --view, as a game of one has it. */
+static void draw_view(s32 player, s32 flags) {
+    UnkStruct_80047088 *actor = D_8009FA58[player];
+    s32 menu = flags & (player == 0 ? MENU_1 : MENU_2);
+
+    if (!port_view_begin(player, menu == 0)) {
+        return;
+    }
+    func_80010030(160, SCREEN_H / 2, 0x200);
+    if (menu) {
+        func_80026DDC(actor, player, flags & STOPPED, D_8009FA94->unk5C == 1);
+    } else {
+        func_80066C9C(player, actor);
+        port_wide_actors(player);
+        func_80066E98(player, actor);
+        func_80047F30(actor);
+    }
+    func_80026F68(player, 1);
+    if (D_8009FA84 > 0 && (D_8009FAA4 & 0x100)) {
+        func_80049100("D E M O", 145, 20, 1);
+    }
+    if ((u32) D_8009FA50 >= 2 && !func_8001EF34(player) && D_8009FA84 == 0) {
+        func_80049100(D_8009F2D0, (640 - func_80049340(D_8009F2D0)) / 4, 180, D_8009FA2C & 0x80 ? 9 : 1);
+    }
+    port_wide_hud(1);
+    func_800485AC(player);
+    port_wide_hud(0);
+    port_wide_end();
+}
+#endif
+
 /* A frame with two, each with half the screen. */
 void func_80027510(void) {
     UnkStruct_80047088 *actor;
@@ -1743,6 +1776,9 @@ void func_80027510(void) {
         }
         func_80017B60(D_8009FA58[0]->unkAC->unkAC);
         func_80013C80();
+#ifdef TARGET_PC
+        draw_view(0, flags);
+#endif
         if (flags & MENU_1) {
             func_80026DDC(D_8009FA58[0], 0, flags & STOPPED, D_8009FA94->unk5C == 1);
             func_8001C214(1, 318, 0, 2, 2 * SCREEN_H, 0);
@@ -1779,6 +1815,9 @@ void func_80027510(void) {
             }
             func_80017B60(D_8009FA58[1]->unkAC->unkAC);
             func_80013C80();
+#ifdef TARGET_PC
+            draw_view(1, flags);
+#endif
             if (flags & MENU_2) {
                 func_80026DDC(D_8009FA58[1], 1, flags & STOPPED, D_8009FA94->unk5C == 1);
             } else {

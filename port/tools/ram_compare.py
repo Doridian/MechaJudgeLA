@@ -22,7 +22,7 @@ a variable, or only its bytes OFF to OFF+SIZE (SIZE 1 if left out), or
 those of each STRIDE bytes from OFF (a field of every element of an
 array); each entry with its reason in the # comment lines just above it
 (an entry without one is an error).  The exit status is 1 if any other
-byte differs.
+byte differs, and those variables are named again at the end.
 """
 import argparse
 import re
@@ -98,6 +98,7 @@ def main():
     allow = load_allow(args.allow) if args.allow else {}
     same = differ = known = 0
     total = bad = 0
+    unknown = []
     for name, addr, runs in load_vars(args.gen.rstrip('/') + '/digest.c'):
         base = addr & 0x1FFFFFFF
         n = nd = nbad = 0
@@ -124,6 +125,7 @@ def main():
             bad += nd
             if nbad:
                 differ += 1
+                unknown.append(name)
             else:
                 known += 1
             if not args.quiet:
@@ -133,6 +135,8 @@ def main():
             same += 1
     print('%d variables the same, %d differ%s (%d of %d bytes)' % (
         same, differ, ', %d known' % known if allow else '', bad, total))
+    if unknown:
+        print('not explained: ' + ' '.join(unknown))
     if not total:
         print('nothing was compared')
     return 1 if differ or not total else 0

@@ -38,12 +38,12 @@ void __msan_unpoison(const volatile void *addr, size_t size);
 static u32 *ram;
 #define WORD(address) (*word(address))
 
-/* (the wide view gives back what it reaches of the books: all of them are
-   too much to copy for each frame) */
+/* (a view beside the game's, wide or --view's, gives back what it reaches of
+   the books: all of them are too much to copy for each frame) */
 static u32 *word(u32 address) {
     u32 at = (address & (RAM_SIZE - 1)) / 4;
 
-    if (port_wide != 0) {
+    if (port_wide != 0 || port_full != 0) {
         port_wide_keep(&ram[at & ~(PORT_WIDE_KEPT / 4 - 1)]);
     }
     return &ram[at];

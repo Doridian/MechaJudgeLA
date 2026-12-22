@@ -17,6 +17,7 @@
 static PsxGpu a, b;
 static PsxSoft *soft;
 static uint32_t seed = 1;
+static int llvmpipe; /* (main) */
 
 static uint32_t rnd(uint32_t n) {
     seed ^= seed << 13;
@@ -53,7 +54,7 @@ static uint32_t page(void) {
 }
 
 static uint32_t clut(void) {
-    return rnd(64) | (300 + rnd(212)) << 6;
+    return (20 + rnd(29)) | (300 + rnd(212)) << 6; /* (256 colours right of either screen) */
 }
 
 static void polygon(int kind) {
@@ -130,6 +131,11 @@ static void state(void) {
     }
 }
 
+static void fresh_state(void) {
+    gp0(0xE1000008); /* (a page outside the drawing area) */
+    gp0(0xE2000000), gp0(0xE3000000), gp0(0xE4000000 | 319 | 239 << 10), gp0(0xE5000000), gp0(0xE6000000);
+}
+
 static long compare(PsxGl *gl, uint16_t *mine) {
     PsxRenderer r = psxgl_renderer(gl);
     long n = 0;
@@ -186,6 +192,237 @@ static int copies(PsxGl *gl) {
     return failed;
 }
 
+/* the display: w (320 or 640) by 240 of VRAM from (x, y) */
+static void show(int x, int y, int w) {
+    gp1(0x03000000);
+    gp1(0x05000000 | (uint32_t) y << 10 | (uint32_t) x);
+    gp1(0x06000000 | 0x260 | 0xC60 << 12);
+    gp1(0x07000000 | 0x10 | 0x100 << 10);
+    gp1(0x08000000 | (w == 640 ? 3 : 1));
+}
+
+/* the picture shown; NULL if it isn't w by h native pixels, s times as many */
+static const uint32_t *picture(PsxGl *gl, int w, int h, int s) {
+    int gw = 0, gh = 0;
+    const uint32_t *px = psxgl_display_rgba(gl, &gw, &gh);
+
+    if (px && (gw != w * s || gh != h * s)) {
+        printf("FAIL the picture is %dx%d, not %dx%d\n", gw, gh, w * s, h * s);
+        return NULL;
+    }
+    return px;
+}
+
+/* the pixels of the whole of VRAM as it is shown that aren't the software
+   renderer's, enlarged */
+static long enlarged(PsxGl *gl, int s) {
+    static uint32_t want[PSXGPU_DISPLAY_MAX_W * PSXGPU_DISPLAY_MAX_H];
+    static const int from[][2] = { { 0, 0 }, { 384, 0 }, { 0, 240 }, { 384, 240 }, { 0, 272 }, { 384, 272 } };
+    long n = 0;
+    int i, x, y;
+
+    for (i = 0; i < 6; i++) {
+        const uint32_t *px;
+        int w = 0, h = 0;
+
+        show(from[i][0], from[i][1], 640);
+        px = picture(gl, 640, 240, s);
+        if (!px || !psxsoft_display_rgba(soft, want, &w, &h) || w != 640 || h != 240) {
+            return -1;
+        }
+        for (y = 0; y < 240 * s; y++) {
+            for (x = 0; x < 640 * s; x++) {
+                n += ((px[y * 640 * s + x] ^ want[y / s * 640 + x / s]) & 0xFFFFFF) != 0;
+            }
+        }
+    }
+    return n;
+}
+
+static void fill(int x, int y, int w, int h) {
+    gp0(0x02000000 | color());
+    gp0(at(x, y));
+    gp0(at(w, h));
+}
+
+static void copy(int sx, int sy, int dx, int dy, int w, int h) {
+    gp0(0x80000000);
+    gp0(at(sx, sy));
+    gp0(at(dx, dy));
+    gp0(at(w, h));
+}
+
+/* What the GPU does in whole pixels (uploads, fills, copies, over VRAM's
+   edges and onto themselves too, and rectangles, textured from anywhere
+   that isn't drawn into) is the software renderer's, enlarged. */
+static int whole_pixels(PsxGl *gl, uint16_t *mine, int s) {
+    long n = 0, m = 0;
+    int round, i;
+
+    upload(0, 0, 1024, 512);
+    fresh_state();
+    for (round = 0; round < 4 && n == 0 && m == 0; round++) {
+        for (i = 0; i < 100; i++) {
+            if (rnd(5) == 0) {
+                state();
+            }
+            switch (rnd(8)) {
+                case 0: upload((int) rnd(1024), (int) rnd(512), 1 + (int) rnd(80), 1 + (int) rnd(40)); break;
+                case 1:
+                case 2: fill((int) rnd(1024), (int) rnd(512), (int) rnd(200), (int) rnd(100)); break;
+                case 3:
+                case 4:
+                    copy((int) rnd(1024), (int) rnd(512), (int) rnd(1024), (int) rnd(512), 1 + (int) rnd(200),
+                         1 + (int) rnd(100));
+                    break;
+                default: rect(0x60 | (int) rnd(32)); break;
+            }
+        }
+        n = enlarged(gl, s);
+        m = compare(gl, mine);
+    }
+    printf("%s uploads, fills, copies, rectangles at scale %d: %ld pixels differ, %ld in VRAM\n", n || m ? "FAIL" : "ok  ",
+           s, n, m);
+    return n || m;
+}
+
+/* what is finer than a pixel, copied */
+static int detail(PsxGl *gl, int s) {
+    size_t row = (size_t) (320 * s), size = row * (size_t) (240 * s) * 4;
+    uint32_t *was = malloc(size);
+    const uint32_t *px;
+    long n = 0, fine = 0;
+    size_t i;
+
+    upload(0, 0, 1024, 512);
+    fresh_state();
+    for (i = 0; i < 60; i++) {
+        polygon(0x20 | (int) rnd(32));
+    }
+    show(0, 0, 320);
+    px = picture(gl, 320, 240, s);
+    if (px && was) {
+        memcpy(was, px, size);
+        copy(0, 0, 640, 256, 320, 240);
+        show(640, 256, 320);
+        px = picture(gl, 320, 240, s);
+    }
+    for (i = 0; px && was && i < size / 4; i++) {
+        n += px[i] != was[i];
+        fine += was[i] != was[i / row / (size_t) s * (size_t) s * row + i % row / (size_t) s * (size_t) s];
+    }
+    i = px && was && n == 0 && (s == 1 || fine > 0);
+    printf("%s a copy of polygons at scale %d: %ld pixels differ (%ld finer than a pixel)\n", i ? "ok  " : "FAIL", s, n,
+           fine);
+    free(was);
+    return !i;
+}
+
+/* the wide picture's middle against the 4:3 one: the world, then what is put
+   over it, each kind of the GPU's writes mirrored.  Above scale 1 a polygon's
+   or a line's slanted edge may take a pixel more or less in one of the two
+   (their corners are fractions of images of other sizes); so it is only in
+   the kinds that are about them, and the others have to be the same. */
+static int wide_middle(PsxGl *gl, int s, double aspect, int top) {
+    static const char *const kinds[] = { "world", "uploads", "fills", "copies", "rectangles", "polygons and lines" };
+    int kind, i, x, y, off, w, failed = 0;
+
+    psxgl_set_aspect(gl, aspect, 1);
+    off = psxgl_wide_off(gl, 320);
+    w = 320 + 2 * off;
+    for (kind = 0; kind < 6; kind++) {
+        uint32_t *wide = malloc((size_t) (w * s) * (size_t) (240 * s) * 4);
+        const uint32_t *px;
+        long n = 0, sides = 0;
+
+        upload(0, 0, 1024, 512);
+        fresh_state();
+        gp0(0xE3000000 | (uint32_t) top << 10), gp0(0xE4000000 | 319 | (uint32_t) (top + 239) << 10);
+        gp0(0xE5000000 | (uint32_t) top << 11);
+        show(0, 256 - top, 320); /* (a new frame) */
+        show(0, top, 320);
+        gp0(0x02000000); /* (the wide picture's world begins on black) */
+        gp0(at(0, top));
+        gp0(at(320, 240));
+        psxgl_wide_begin(gl, 1);
+        for (i = 0; i < 60; i++) {
+            if (kind == 0 || kind == 5) {
+                polygon(0x20 | (int) rnd(32));
+            } else {
+                rect(0x60 | (int) rnd(32));
+            }
+        }
+        gp0(0x60FFFFFF); /* (something past the screen's edge) */
+        gp0(at(300, 100));
+        gp0(at(60, 40));
+        psxgl_wide_end(gl);
+        /* (what copies bring: polygons', finer than a pixel) */
+        gp0(0xE3000000 | 640 | 256 << 10), gp0(0xE4000000 | 959 | 495 << 10), gp0(0xE5000000 | 640 | 256 << 11);
+        for (i = 0; i < 40; i++) {
+            polygon(0x20 | (int) rnd(32));
+        }
+        fresh_state();
+        gp0(0xE3000000 | (uint32_t) top << 10), gp0(0xE4000000 | 319 | (uint32_t) (top + 239) << 10);
+        gp0(0xE5000000 | (uint32_t) top << 11);
+        psxgl_wide_begin(gl, 0);
+        for (i = 0; i < 40; i++) {
+            switch (kind) {
+                case 1: upload((int) rnd(300), top + (int) rnd(230), 1 + (int) rnd(80), 1 + (int) rnd(40)); break;
+                case 2: fill((int) rnd(300), top + (int) rnd(230), (int) rnd(200), (int) rnd(100)); break;
+                case 3:
+                    copy(640 + (int) rnd(100), 256 + (int) rnd(100), (int) rnd(300), top + (int) rnd(230),
+                         1 + (int) rnd(200), 1 + (int) rnd(100));
+                    break;
+                case 4: rect(0x60 | (int) rnd(32)); break;
+                case 5:
+                    polygon(0x20 | (int) rnd(32));
+                    line(0x40 | ((int) rnd(32) & 0x1A));
+                    break;
+            }
+        }
+        psxgl_wide_end(gl);
+        px = picture(gl, w, 240, s);
+        if (px && wide) {
+            int gw, gh;
+
+            memcpy(wide, px, (size_t) (w * s) * (size_t) (240 * s) * 4);
+            px = psxgl_display_rgba_narrow(gl, &gw, &gh);
+            for (y = 0; y < 240 * s; y++) {
+                for (x = 0; x < w * s; x++) {
+                    if (x >= off * s && x < (off + 320) * s) {
+                        n += wide[y * w * s + x] != px[y * 320 * s + x - off * s];
+                    } else {
+                        sides += (wide[y * w * s + x] & 0xFFFFFF) != 0;
+                    }
+                }
+            }
+        }
+        i = px && wide && n <= ((s > 1 || llvmpipe) && (kind == 0 || kind == 5) ? 100 * s : 0) && (off == 0 || sides > 0);
+        printf("%s the wide picture's middle at scale %d, %d columns, %s: %ld pixels differ\n", i ? "ok  " : "FAIL", s, w,
+               kinds[kind], n);
+        failed |= !i;
+        free(wide);
+    }
+    psxgl_set_aspect(gl, 0, 0);
+    return failed;
+}
+
+static int scales(PsxGl *gl, uint16_t *mine) {
+    int s, failed = 0;
+
+    for (s = 1; s <= 8; s++) {
+        psxgl_set_scale(gl, s);
+        if (psxgl_scale(gl) != s) {
+            break; /* (the biggest this machine has) */
+        }
+        failed += whole_pixels(gl, mine, s);
+        failed += detail(gl, s);
+        failed += wide_middle(gl, s, 16.0 / 9.0, 0);
+        failed += wide_middle(gl, s, 0, 256);
+    }
+    return failed;
+}
+
 int main(void) {
     static const char *const names[] = { "polygons", "rectangles", "lines", "fills, copies and uploads", "everything" };
     uint16_t *mine = malloc(1024 * 512 * 2);
@@ -193,7 +430,7 @@ int main(void) {
     PsxRenderer r;
     SDL_Window *win;
     PsxGl *gl;
-    int part, round, i, llvmpipe, failed = 0;
+    int part, round, i, failed = 0;
 
     SDL_SetMainReady();
     SDL_SetHint(SDL_HINT_VIDEODRIVER, "offscreen");
@@ -222,7 +459,7 @@ int main(void) {
         long bad = 0;
         int rounds = 0;
 
-        gp0(0xE1000000), gp0(0xE2000000), gp0(0xE3000000), gp0(0xE4000000 | 319 | 239 << 10), gp0(0xE5000000), gp0(0xE6000000);
+        fresh_state();
         for (round = 0; round < 40; round++) {
             long n;
 
@@ -265,6 +502,7 @@ int main(void) {
         failed += !i;
     }
     failed += copies(gl);
+    failed += scales(gl, mine);
     psxgl_destroy(gl);
     free(soft);
     free(mine);
