@@ -29,6 +29,7 @@ string(TOUPPER "VERSION_${PORT_VERSION}" PORT_VERSION_DEFINE)
 option(PORT_SDL "a window, sound and input (SDL2); off: headless only" ON)
 option(PORT_GL "the OpenGL 3.3 renderer (libepoxy; needs PORT_SDL)" ON)
 option(PORT_SANITIZE "AddressSanitizer and UndefinedBehaviorSanitizer, for the game and the host" OFF)
+option(PORT_TIMING "for make port-check: --timing at each of the game's functions and reads of its clocks" OFF)
 option(PORT_GAME "the game itself; off: the libraries and their tests only (no extract)" ON)
 option(PORT_COMPILE_ONLY "the game compiled and linked without an extract, to check that it does: it can't be played" OFF)
 
@@ -93,6 +94,7 @@ endfunction()
 port_test(gpu gpu/tests/test_gpu.c psx_gpu)
 port_test(spu spu/tests/test_spu.c psx_spu)
 port_test(mdec mdec/tests/test_mdec.c psx_mdec)
+target_sources(test_mdec PRIVATE ${PORT}/tests/no_timing.c)
 port_test(gte tests/test_gte.c psx_gte)
 port_test(xa xa/tests/test_xa.c psx_xa)
 
@@ -150,6 +152,13 @@ port_test(pace tests/test_pace.c port_host)
 port_test(host tests/test_host.c port_host)
 target_compile_options(port_host PRIVATE -std=gnu11 ${PORT_C_FLAGS} -Wall -Wextra -Wno-unused-parameter)
 
+# ---- the port's run against an emulator's (make port-check) ----
+add_executable(port_check tools/port_check.c)
+target_link_libraries(port_check PRIVATE psx_gpu)
+target_compile_options(port_check PRIVATE -std=gnu11 -O2 -Wall)
+add_executable(spu_check tools/spu_check.c)
+target_compile_options(spu_check PRIVATE -std=gnu11 -O2 -Wall)
+
 if(NOT PORT_GAME)
     return()
 endif()
@@ -193,7 +202,7 @@ foreach(src ${GAME_SRCS} ${STANDIN_SRCS})
     list(APPEND GAME_TUS ${GEN}/tu/${name})
 endforeach()
 add_custom_command(
-    OUTPUT ${GAME_TUS} ${GEN}/exe_fill.c ${GEN}/port_aliases.h
+    OUTPUT ${GAME_TUS} ${GEN}/exe_fill.c ${GEN}/digest.c ${GEN}/port_aliases.h
     COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/exe_data.py --root ${ROOT}
         --version ${PORT_VERSION} --gen ${GEN} --clang ${PORT_AST_CLANG} ${EXE_DATA_INPUT}
         --extra ${PORT}/standins --port-include ${PORT}/include --port-include ${PORT}/gte
@@ -219,10 +228,35 @@ else()
         -Wno-unknown-warning-option)
 endif()
 
-add_library(game OBJECT ${GAME_TUS})
+# each through gen/vars/<object>.c, which adds the table of every variable
+# it defines (port/tools/game_vars.py, for port/host/digest.c)
+set(GAME_VARS_TUS)
+foreach(tu ${GAME_TUS})
+    get_filename_component(name ${tu} NAME)
+    list(APPEND GAME_VARS_TUS ${GEN}/vars/${name})
+endforeach()
+add_custom_command(
+    OUTPUT ${GAME_VARS_TUS} ${GEN}/game_vars.c
+    COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/game_vars.py --gen ${GEN} --clang ${PORT_AST_CLANG}
+        --flag=-std=gnu89 --flag=-Wno-return-type --flag=-fsigned-char --flag=-DTARGET_PC --flag=-D${PORT_VERSION_DEFINE}=1
+        --flag=-DNON_MATCHING --flag=-DPORT_ALIASES --flag=-Dmain=func_80076A2C
+        --flag=-I${ROOT}/include --flag=-I${PORT}/include --flag=-I${PORT}/gte
+        --flag=-include --flag=${GEN}/port_aliases.h ${GAME_TUS}
+    DEPENDS ${GAME_TUS} ${GEN}/port_aliases.h ${PORT}/tools/game_vars.py
+    COMMENT "port/tools/game_vars.py: the game's variables"
+    VERBATIM)
+add_library(game OBJECT ${GAME_VARS_TUS})
 target_compile_definitions(game PRIVATE ${PORT_DEFS} NON_MATCHING PORT_ALIASES main=func_80076A2C)
 target_include_directories(game PRIVATE ${ROOT}/include ${PORT}/include ${PORT}/gte)
 target_compile_options(game PRIVATE ${GAME_FLAGS})
+if(PORT_TIMING)
+    target_compile_definitions(game PRIVATE PORT_TIMING)
+    # (the C that is src/'s: the original's handwritten functions aren't counted)
+    foreach(src ${GAME_SRCS})
+        get_filename_component(name ${src} NAME)
+        set_source_files_properties(${GEN}/vars/${name} PROPERTIES COMPILE_OPTIONS -finstrument-functions)
+    endforeach()
+endif()
 
 # ---- the handwritten functions' C against the original's instructions, from
 # the player's executable (skipped without one) ----
@@ -258,6 +292,7 @@ add_custom_command(
 # ---- the host ----
 add_executable(mechajudgela
     host/main.c host/exefill.c host/video.c host/video_gl.c host/precise.c host/audio.c
+    host/timing.c host/spulog.c host/digest.c ${GEN}/digest.c ${GEN}/game_vars.c
     ${GEN}/exe_fill.c ${GEN}/missing.c $<TARGET_OBJECTS:game>)
 target_compile_options(mechajudgela PRIVATE -std=gnu11 ${PORT_C_FLAGS} -Wall -Wextra -Wno-unused-parameter)
 if(PORT_COMPILE_ONLY)

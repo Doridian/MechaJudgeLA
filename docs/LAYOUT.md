@@ -416,6 +416,7 @@ two B demos are two-player input streams with known results.
 | `PSX_RUN_WATCH=<addr>` | `W frame pc old new` for each write to a word |
 | `PSX_RUN_REGS_AT=<pc>` | `R frame pc` and the 32 GPRs each time pc runs |
 | `PSX_RUN_TRACE`, `PSX_RUN_HOOKS` | an instruction trace, and named hooks |
+| `PSX_RUN_MDEC=1` | the MDEC's arithmetic by `port/mdec` (docs/PORT.md, "Where the emulator is wrong") |
 | `PSX_RUN_GPULOG`, `PSX_RUN_SPULOG` | GPU commands and SPU writes, with the core's patches |
 | `PSX_RUN_PLAY=<file>`, `PSX_RUN_PLAY_LOG=<file>` | demo recordings on the pads, frame for frame of the game's; words logged and RAM dumped at the game's frames (`tools/demo_play.py`) |
 | `PSX_RUN_RAM_AT`, `PSX_RUN_POKE`, `PSX_RUN_CARD1`, `PSX_BIOS` | RAM dumps at given frames, writes into RAM, a memory card image, a real BIOS |

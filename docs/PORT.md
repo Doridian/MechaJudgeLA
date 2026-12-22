@@ -22,8 +22,8 @@ each). Starting a mission stops it at `func_80063428`, the first function
 of 550BC the loader needs, which has no C on main yet (exit code 3, "What
 is missing"). Nothing after that has run.
 
-It has not been compared frame by frame with an emulator: there is no
-`make port-check` yet.
+Up to there it is the original's, frame for frame, in all three versions:
+`make port-check` and `port-ram-check`, below.
 
 ## Building and running
 
@@ -178,7 +178,8 @@ operation ends at the next vertical blank, not within the call
 | `gte/`, `gpu/`, `spu/`, `mdec/`, `xa/` | the GTE and libgte, the GPU's front end with the software renderer and libgpu, the SPU and libspu, the MDEC and libpress, the disc's image with CD audio and XA |
 | `host/` | `main`, window, pace, sound, input, cards, disc, settings, and the executable's data |
 | `standins/` | C for what isn't C in `src/` |
-| `tools/` | `exe_data.py`, `missing.py` |
+| `tools/` | `exe_data.py`, `game_vars.py`, `missing.py`; `port_check.c`, `spu_check.c`, `ram_compare.py` |
+| `ref/` | the known differences; hashes only, nothing of the game |
 | `tests/` | the tests below |
 
 **The executable's data.** `src/` declares data that is still in the asm.
@@ -247,6 +248,80 @@ main loops call it only when less than a frame has passed, so the
 port draws a frame every vertical blank where the PlayStation often took two or
 three; the game's own clock (300 a second) takes care of the difference.
 
+## Checking the port against the emulator
+
+```
+make VERSION=<v> port-check       # every frame: the drawing, VRAM, the picture, the sound
+make VERSION=<v> port-ram-check   # the game's variables at the script's checkpoints
+```
+
+Both play a script (`PORT_SCRIPT`, `tools/inputs/<script>.<v>.txt`;
+`menus` by default) with the original disc in PCSX-ReARMed
+(`tools/src/psx_run.c`) and with the port, and compare. They need the
+disc, so CI doesn't run them. `menus` goes through the legal screen, the
+movies, the title and every menu without starting a mission, in eu in
+French, in some 11,400 frames.
+
+| Compared | With | How |
+| --- | --- | --- |
+| the drawing commands | `port_check --commands` | the GPU's words as one stream, frame by frame |
+| VRAM | `--vram` | what the emulator's GPU was fed, drawn by the port's software renderer |
+| the picture | always | the same, what is displayed |
+| the sound | `spu_check` | each write to the SPU's registers and each DMA transfer; not the samples that come out |
+| the variables | `ram_compare.py` | every variable the C has, field by field, a pointer only as NULL or not |
+
+`PORT_CHECK_FLAGS="--vram --commands --list 5 --dump DIR"` shows where they
+part. Frames 1 to 7 are left out: the emulator's own BIOS draws there.
+
+**The timing is the emulator's.** The port's work takes no time, so on its
+own it runs through a script faster than a PlayStation. `psx_run` traces
+the original: the library calls whose answers depend on time, the
+interrupts' callbacks, the pads' buffers as LIBPAD fills them, and the
+reads of the game's two clocks. The port's `--timing` follows that trace
+(`port/host/timing.c`): it gives those calls the emulator's answers, in the
+emulator's frame, and makes each callback at the same place in the game's
+work, counted in functions entered and left. That needs a build of its own
+(`PORT_TIMING=ON`, `build/port-check-<v>`). What the game reads of its
+clocks is compared, not replaced, and the last line, `timing: ...`, must
+say that no call was passed over, made too much, late or different.
+Everything else is the port's own, so any other difference is a bug.
+
+This also means that the check says nothing about the port's own timing.
+
+**At a vertical blank** an upload or a sound transfer can be under way: the
+emulator counts it to one frame and the port to the next. The checks carry
+such a remainder over to the next frame, where it has to come, and say how
+many frames had one.
+
+**The variables that differ for a reason** are in `port/ref/ram_known.txt`,
+each with its reason. `D_800A6E20`'s name is compared up to its tenth
+character. The ordering tables' links and unions that hold a pointer are
+left out.
+
+### References
+
+`make VERSION=<v> port-ref-check` runs the script with the port alone, on
+its own timing, and compares every 50th frame's picture hash and a digest
+of the game's variables with `port/ref/menus.<v>.txt`. It says in seconds
+whether a change to the port changed what it does, not whether it is right:
+that is `port-check`'s. After a change that is meant to be seen there (a
+new field in a struct changes the digest too), `make port-ref` writes them
+anew. On the port's own timing the script's buttons come at other places in
+the menus than on the emulator's.
+
+### Where the emulator is wrong
+
+- **The MDEC's arithmetic.** PCSX's inverse DCT is an approximation with
+  its own rounding. psx-spx has the hardware's, which `port/mdec` does.
+  With `$PSX_RUN_MDEC=1` (`tools/pcsx_mdec.patch`) the emulator uses
+  `port/mdec`'s, so the movies' pictures are compared for everything but
+  the decoder's arithmetic: that is only checked by its own test.
+- **The memory card is never found.** Its built-in BIOS answers
+  `_card_load` with the software event only; the line for the hardware
+  one is commented out in its `psxbios.c`. The game waits for both, so it
+  says "Memory Card Not Found!" whatever is in the slot. The checks see
+  that path, the same on both, and nothing of loading or saving.
+
 ## What is missing
 
 - **Handwritten assembly**: `port/standins/handwritten.c` has C for
@@ -300,9 +375,12 @@ while `src/` still moves.
 ## Not done yet
 
 - A mission: 550BC first.
-- eu and de beyond one walk through the menus; eu's French.
+- eu's English menus (its check is in French).
 - Listening: the sound has only been seen not to be silent.
-- `make port-check` against an emulator, digests, committed references.
+- `make port-check` in missions, with the demo recordings (`make demo-check`
+  has their reference). The port's heap is twice the original's, and in a
+  crowded match it matters how much is free (docs/LAYOUT.md, "Test beds").
+- The memory card: loading and saving were never compared (above).
 - What only a person at a screen can say: that the picture is smooth and
   doesn't tear, how the sound and a real controller's sticks and motors
   feel, fullscreen under a window manager, the file dialogs.
