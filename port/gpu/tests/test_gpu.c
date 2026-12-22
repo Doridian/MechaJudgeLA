@@ -294,6 +294,13 @@ static void test_raster(void) {
     psxgpu_gp0_words(&rg, gt, 6);
     CHECK(*psxsoft_vram_at(&rs, 0, 0) == (15 | 15 << 5 | 15 << 10));  /* 128-4 */
     CHECK(*psxsoft_vram_at(&rs, 0, 1) == (16 | 16 << 5 | 16 << 10));  /* 128+2 */
+    /* and a line of one colour (psx-spx: lines are, "no matter if they are
+       mono or do use gouraud shading"); a rectangle isn't */
+    uint32_t dl[] = {0x40808080, 0x00000000, 0x00030000, 0x60808080, 0x00000004, 0x00020001};
+    psxgpu_gp0_words(&rg, dl, 6);
+    CHECK(*psxsoft_vram_at(&rs, 0, 0) == (15 | 15 << 5 | 15 << 10));
+    CHECK(*psxsoft_vram_at(&rs, 0, 1) == (16 | 16 << 5 | 16 << 10));
+    CHECK(*psxsoft_vram_at(&rs, 4, 0) == (16 | 16 << 5 | 16 << 10));
 }
 
 int main(void) {

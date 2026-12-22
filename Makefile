@@ -99,7 +99,7 @@ ASSET_LIBS = build/tools/libvag.so build/tools/libmdec.so
 	find-abs shift-check shift-build move-check demo-check stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
 	units-check offline-decomp-status assets assets-check movies-check views port port-test port-window-check port-check port-check-build port-ram-check \
-	port-ref port-ref-check assets-kept always
+	port-ref port-ref-check port-exceptions port-exceptions-check assets-kept always
 
 all: disc
 
@@ -385,9 +385,41 @@ port-check: port-check-build $(PORT_EMU_LOG)
 	nice -n 10 $(PORT_EXE) --headless -q --frames $(PORT_FRAMES) --input $(PORT_INPUT) \
 		--timing $(PORT_TRACE) --timing-skip $(PORT_CHECK_DIR)/skip.txt --gpulog $(PORT_CHECK_DIR)/port.log --spulog $(PORT_CHECK_DIR)/port.spulog \
 		$(PORT_RUN_FLAGS) disc/$(VERSION)/*.cue
-	status=0; $(PORT_CHECK_BUILD)/port_check --frames 8-$(PORT_FRAMES) $(PORT_CHECK_FLAGS) $(PORT_EMU_LOG) $(PORT_CHECK_DIR)/port.log || status=1; \
+	status=0; $(PORT_CHECK_BUILD)/port_check --frames 8-$(PORT_FRAMES) $(PORT_EXCEPTIONS) $(PORT_CHECK_FLAGS) $(PORT_EMU_LOG) $(PORT_CHECK_DIR)/port.log || status=1; \
 	$(PORT_CHECK_BUILD)/spu_check --frames 8-$(PORT_FRAMES) $(PORT_CHECK_DIR)/emu.spulog $(PORT_CHECK_DIR)/port.spulog || status=1; \
 	exit $$status
+
+# The pixels PCSX-ReARMed's GPU plugin draws wrong: where it and the port
+# differ and Mednafen's GPU draws the port's (tools/src/gpu_oracle.c), a list
+# for port_check (--exceptions).  port-exceptions writes it from the
+# emulator's recording, port-exceptions-check says that it is still that and
+# that Mednafen draws no pixel as the emulator's plugin.
+PORT_EXC_FILE    = port/ref/$(PORT_SCRIPT).$(VERSION).pixels.txt
+PORT_EXCEPTIONS  = $(if $(wildcard $(PORT_EXC_FILE)),--exceptions $(PORT_EXC_FILE))
+GPU_ORACLE       = build/tools/gpu_oracle
+GPU_ORACLE_MED   = build/tools/gpu_oracle.src/mednafen/src/psx
+GPU_ORACLE_FLAGS = -O2 -w -I $(TOOLS_DIR)/src/mednafen_shim -I $(GPU_ORACLE_MED)
+
+$(GPU_ORACLE_MED)/gpu_core.cpp: $(TOOLS_DIR)/get_gpu_oracle.sh
+	$(TOOLS_DIR)/get_gpu_oracle.sh
+
+$(GPU_ORACLE): $(TOOLS_DIR)/src/gpu_oracle.c $(TOOLS_DIR)/src/gpu_oracle_mednafen.cpp $(TOOLS_DIR)/src/mednafen_shim/psx.h \
+		port/gpu/gpu.c port/gpu/gpu_soft.c port/gpu/gpu.h port/gpu/gpu_soft.h $(GPU_ORACLE_MED)/gpu_core.cpp
+	@mkdir -p $@.o
+	for f in $(GPU_ORACLE_MED)/gpu_core $(GPU_ORACLE_MED)/gpu_polygon $(GPU_ORACLE_MED)/gpu_line $(GPU_ORACLE_MED)/gpu_sprite \
+		$(TOOLS_DIR)/src/gpu_oracle_mednafen; do $(CXX) $(GPU_ORACLE_FLAGS) -c -o $@.o/$$(basename $$f).o $$f.cpp || exit 1; done
+	$(CC) -std=c11 -O2 -Wall -o $@ $(TOOLS_DIR)/src/gpu_oracle.c port/gpu/gpu.c port/gpu/gpu_soft.c $@.o/*.o -lstdc++ -lm
+
+port-exceptions: $(GPU_ORACLE) $(PORT_EMU_LOG)
+	$(GPU_ORACLE) --frames 8-$(PORT_FRAMES) $(PORT_EMU_LOG)
+	{ echo "# make VERSION=$(VERSION) PORT_SCRIPT=$(PORT_SCRIPT) port-exceptions: the pixels the emulator's GPU plugin draws wrong"; \
+	  echo "# (FRAME X,Y HASH-OF-THE-TWO-VALUES; docs/PORT.md, \"Where the emulator is wrong\")"; \
+	  $(GPU_ORACLE) --frames 8-$(PORT_FRAMES) --exceptions $(PORT_EMU_LOG); } > $(PORT_EXC_FILE)
+
+port-exceptions-check: $(GPU_ORACLE) $(PORT_EMU_LOG)
+	$(GPU_ORACLE) --frames 8-$(PORT_FRAMES) $(PORT_EMU_LOG)
+	$(GPU_ORACLE) --frames 8-$(PORT_FRAMES) --exceptions $(PORT_EMU_LOG) > $(PORT_CHECK_DIR)/pixels.txt
+	grep -v '^#' $(PORT_EXC_FILE) | cmp - $(PORT_CHECK_DIR)/pixels.txt
 
 # The game's variables against the emulator's RAM at the script's
 # checkpoints (its "# frames:" line), the port on the emulator's timing as
