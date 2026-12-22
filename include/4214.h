@@ -153,6 +153,8 @@ _Static_assert(__builtin_offsetof(UnkStruct_8001C148, unk8) == __builtin_offseto
 /* A corner's texture coordinates, and the clut or the page after them. */
 #define SET_UV(p, n, _uv) (*(u32 *) &(p)->u##n = (_uv))
 #define SET_COLOUR(p, _colour) (*(u32 *) &(p)->r0 = (_colour))
+/* The same, of a corner (n: 0 to 3) of a Gouraud primitive. */
+#define SET_COLOUR_N(p, n, _colour) (*(u32 *) &(p)->r##n = (_colour))
 
 typedef union UnkStruct_8009FA90 {
     DR_TPAGE tpage;
@@ -191,7 +193,7 @@ extern UnkStruct_8009FA90 *D_8009FA90;
         p = D_8009FA90++
 
 extern s32 D_8009F9B0; /* 0: 3803C's func_800485AC draws */
-extern s32 D_8009F9B8[1]; /* (an array: 5CCC4's func_8006CB58 loads it after its stores into the primitive, which a scalar's load would pass) the texture page 5CCC4's spheres and rings are drawn with (2FD70's func_8003F854: 0x13E) */
+extern s32 D_8009F9B8; /* the texture page 5CCC4's spheres and rings are drawn with (2FD70's func_8003F854: 0x13E) */
 extern s32 D_8009F9B4; /* 14FA8's func_80029748 fills it (3803C's func_800486FC) */
 extern s32 D_8009F9FC; /* how long the frame took (228E4's func_800357C0 counts down by it) */
 extern s32 D_8009FA00; /* 4 or 5 (3803C's func_800486FC, func_800487CC); 4 and 0xD: what

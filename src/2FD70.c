@@ -23,7 +23,7 @@ COMMON UnkStruct_8003FA34 *D_8009F708;
 COMMON UnkStruct_800194DC *D_8009F70C;
 
 /* Commons */
-s32 D_8009F9B8[1];
+s32 D_8009F9B8;
 s32 D_8009FAA0;
 
 /* Each frame: steps every object (2B10C's func_8003F2AC), stops those that
@@ -196,7 +196,7 @@ void func_8003FAD4(void) {
     func_80019584(D_8009F70C);
     pixels[0] = 0xC210C210;
     pixels[1] = 0xC210C210;
-    D_8009F9B8[0] = 0x13E;
+    D_8009F9B8 = 0x13E;
     D_8009FAA0 = 0x15E;
     rect.x = 0x380;
     rect.y = 0x100;

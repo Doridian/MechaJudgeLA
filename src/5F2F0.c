@@ -1084,9 +1084,6 @@ void func_80071B40(UnkStruct_8007377C *arc, s32 dt) {
     }
 }
 
-#ifdef NON_MATCHING
-/* 3 differing words (us 3, eu 3, de 3): quad 2's tag is stored two words later, whatever
-   the order of the last six statements (all tried) */
 void func_80071FA4(UnkStruct_8007377C *arc, UnkStruct_80044610 *pos) {
     UnkStruct_8009AA38 m;
     UnkStruct_80044610 d;
@@ -1283,8 +1280,8 @@ void func_80071FA4(UnkStruct_8007377C *arc, UnkStruct_80044610 *pos) {
                 p->gt4.r2 = arc->unk10[s].unkC;
                 p->gt4.g2 = arc->unk10[s].unkD;
                 p->gt4.b2 = arc->unk10[s].unkE;
-                p->gt4w.unkC = 0;
-                SET_UV(&p->gt4, 1, (D_8009F9B8[0] << 16) | 1);
+                SET_UV(&p->gt4, 0, 0);
+                SET_UV(&p->gt4, 1, (D_8009F9B8 << 16) | 1);
                 setaddr(&p->gt4, z);
                 *(u16 *) &p->gt4.u2 = 0x101;
                 *(u16 *) &p->gt4.u3 = 0x100;
@@ -1316,8 +1313,8 @@ void func_80071FA4(UnkStruct_8007377C *arc, UnkStruct_80044610 *pos) {
                 p->gt4.r2 = 0;
                 p->gt4.g2 = 0;
                 p->gt4.b2 = 0;
-                p->gt4w.unkC = 0;
-                SET_UV(&p->gt4, 1, (D_8009F9B8[0] << 16) | 1);
+                SET_UV(&p->gt4, 0, 0);
+                SET_UV(&p->gt4, 1, (D_8009F9B8 << 16) | 1);
                 *(u16 *) &p->gt4.u2 = 0x101;
                 setaddr(&p->gt4, z);
                 *(u16 *) &p->gt4.u3 = 0x100;
@@ -1325,9 +1322,6 @@ void func_80071FA4(UnkStruct_8007377C *arc, UnkStruct_80044610 *pos) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80071FA4);
-#endif
 
 void func_80072F7C(UnkStruct_8007377C *arc, UnkStruct_80044610 *pos) {
     UnkStruct_80072F7C pts;
