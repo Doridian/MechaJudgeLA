@@ -98,7 +98,7 @@ ASSET_LIBS = build/tools/libvag.so build/tools/libmdec.so
 .PHONY: all setup toolchain check disc-check extract exe disc clean distclean selftest layout-check \
 	find-abs shift-check shift-build move-check demo-check stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
-	units-check offline-decomp-status assets assets-check movies-check views port port-test port-window-check port-check port-check-build port-ram-check \
+	units-check offline-decomp-status assets assets-check movies-check views port port-test port-demos port-missions port-window-check port-check port-check-build port-ram-check \
 	port-ref port-ref-check assets-kept always
 
 all: disc
@@ -332,6 +332,14 @@ move-check: $(PSX_RUN) assets/disc/layout.yaml
 # in the attract loop (tools/demo_play.py, docs/ASSETS.md "Demos").
 demo-check: disc $(PSX_RUN)
 	$(PYTHON) $(TOOLS_DIR)/demo_play.py $(VERSION)
+
+# the attract loop's demos in the port and in the emulator, frame by frame
+port-demos: disc port $(PSX_RUN)
+	$(PYTHON) port/tools/port_demos.py $(VERSION) $(if $(KEEP),--keep $(KEEP))
+
+# every mission played, won and lost, with a build for it (PORT_SANITIZE=ON)
+port-missions: disc port
+	$(PYTHON) port/tools/missions.py $(VERSION)
 
 $(PSX_CORE): $(TOOLS_DIR)/get_psx_core.sh $(TOOLS_DIR)/pcsx_gpulog.patch $(TOOLS_DIR)/pcsx_spulog.patch \
 		$(TOOLS_DIR)/pcsx_mdec.patch

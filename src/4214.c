@@ -198,15 +198,9 @@ static s32 D_8009F598;
 static s32 D_8009F59C;
 static s32 D_8009F5A0;
 /* The block's size at first, and what a block's place in it is a multiple
-   of, its size included.  (The port's: the game's structures are larger
-   where a pointer is 8 bytes, and need a multiple of 8.) */
-#ifdef TARGET_PC
-#define HEAP_SIZE 0x2B4000
-#define BLOCK_ALIGN 8
-#else
+   of, its size included. */
 #define HEAP_SIZE 0x15A000
 #define BLOCK_ALIGN 4
-#endif
 /* Unused, as D_8009F584. */
 static s32 D_8009F5A4;
 
@@ -1766,7 +1760,7 @@ s32 func_80017994(void) {
     UnkStruct_80017994 *node;
     UnkStruct_80017994 *tail;
 
-    node = func_80017EBC(sizeof(UnkStruct_80017994), 2);
+    node = ALLOC(UnkStruct_80017994, 2);
     COPY_MATRIX((s32 *) &node->unk28, (s32 *) &D_8009AA38);
     COPY_MATRIX((s32 *) &node->unk58, (s32 *) &D_8009AA38);
     node->unk88 = D_8009F58C++;
@@ -1800,6 +1794,8 @@ void func_80017B60(s32 id) {
     D_8009F9E4 = func_80017B28(id);
 }
 
+/* The port has its own (port/standins/game_heap.c). */
+#ifndef TARGET_PC
 s32 func_80017B88(void) {
     return D_8009F594 >= D_8009F5A0;
 }
@@ -2062,6 +2058,8 @@ void func_800181D4(void *block) {
 s32 func_80018460(s32 *block) {
     return ((intptr_t *) block)[-1];
 }
+
+#endif
 
 void func_8001846C(s32 angle, s32 *arg1, s32 *arg2) {
     s32 i;
@@ -2486,6 +2484,7 @@ void func_80019470(UnkStruct_800188D0 *m, UnkStruct_800188D0 *out) {
     out->unk0[2].unk8 = m->unk0[2].unk8;
 }
 
+#ifndef TARGET_PC
 UnkStruct_800194DC *func_800194DC(s32 count, s32 size, s32 arg2) {
     UnkStruct_800194DC *pool;
     void **block;
@@ -2532,6 +2531,8 @@ void func_800195D0(UnkStruct_800194DC *pool, void *block) {
     pool->unk10 = block;
     pool->unkC++;
 }
+
+#endif
 
 s32 func_800195F0(u32 value) {
     s32 count;

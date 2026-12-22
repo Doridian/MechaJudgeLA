@@ -974,6 +974,8 @@ s32 func_8001E110(char *name, s32 list, void **data, s32 *size, s32 arg4) {
     return func_8001E004(index, *data, size);
 }
 
+/* The port has its own (port/standins/game_heap.c). */
+#ifndef TARGET_PC
 void *func_8001E240(s32 size, s32 arg1) {
     s32 *block;
 
@@ -1007,3 +1009,4 @@ s32 func_8001E304(void *block) {
     }
     return size;
 }
+#endif

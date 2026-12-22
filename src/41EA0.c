@@ -7,6 +7,7 @@
 #include "game/player.h"
 #include "game/fixed.h"
 #include "1ADB4.h"
+#include "280BC.h"
 #include "2B10C.h"
 #include "2FD70.h"
 #include "356F8.h"
@@ -20,6 +21,9 @@
 #include "A874.h"
 #include "EB18.h"
 #include "text0.h"
+#ifdef TARGET_PC
+#include "port_game.h"
+#endif
 
 /* (550BC's: keeps a place inside D_800A2950's bounds.) */
 s32 func_8006943C(UnkStruct_80044610 *pos);
@@ -1960,8 +1964,9 @@ s32 func_800549F0(UnkStruct_80047088 *obj, s32 dt, s32 steps, u32 buttons) {
 }
 
 /* A frame of its motion: its change from one of its two ways to be (unkAD)
-   to the other, and the frame of the one it is in. */
-void func_80055988(UnkStruct_80047088 *obj, s32 dt, s32 arg2, s32 *flags) {
+   to the other, and the frame of the one it is in.  How much it was hurt by
+   a fall. */
+s32 func_80055988(UnkStruct_80047088 *obj, s32 dt, s32 arg2, s32 *flags) {
     UnkStruct_800471C4 *p;
     UnkStruct_80052D7C *mate;
     u32 buttons;
@@ -2059,11 +2064,10 @@ void func_80055988(UnkStruct_80047088 *obj, s32 dt, s32 arg2, s32 *flags) {
     if ((buttons & 0x300000) == 0x300000) {
         buttons &= ~0x300000;
     }
-    if (p->unkAD != 1) {
-        func_800549F0(obj, dt, arg2, buttons);
-    } else {
-        func_80053A74(obj, dt, arg2, buttons);
+    if (p->unkAD == 1) {
+        return func_80053A74(obj, dt, arg2, buttons);
     }
+    return func_800549F0(obj, dt, arg2, buttons);
 }
 
 void func_80055E10(UnkStruct_80047088 *obj, s32 dt) {
@@ -2292,8 +2296,8 @@ void func_80056634(void) {
     s32 heading;
     s32 i;
 
-    heading = ((UnkStruct_80056634 *) D_8009F9A0)->unkEE;
-    e = &D_8009AD08[((UnkStruct_80056634 *) D_8009F9A0)->unk11E - 1];
+    heading = ((UnkStruct_80039C58 *) D_8009F9A0)->unkA0.unk4E;
+    e = &D_8009AD08[(s8) ((UnkStruct_80039C58 *) D_8009F9A0)->unk11E - 1];
     for (i = 0; i < 2; i++) {
         if (D_8009FA58[i] != NULL) {
             func_8005612C(&D_8009F9A0->unk28.unk4.unk24, heading, heading + e->unk0, e->unk2, e->unk4, &e->unk8, &pos,
@@ -2430,8 +2434,8 @@ void func_800569EC(UnkStruct_80047088 *obj, s32 dt, s32 n) {
     }
     index = 0;
     if (D_8009F9A0 != NULL) {
-        heading = ((UnkStruct_80056634 *) D_8009F9A0)->unkEE;
-        mode = ((UnkStruct_80056634 *) D_8009F9A0)->unk11E - 1;
+        heading = ((UnkStruct_80039C58 *) D_8009F9A0)->unkA0.unk4E;
+        mode = (s8) ((UnkStruct_80039C58 *) D_8009F9A0)->unk11E - 1;
         pos = D_8009F9A0->unk28.unk4.unk24;
         eye = pos;
     } else {
@@ -2845,7 +2849,10 @@ void func_800579D4(UnkStruct_80047088 *obj, UnkStruct_8004D444 *def, s32 arg2) {
     s32 index;
     s32 i;
 
-    p = obj->unkAC = func_80017EBC(sizeof(UnkStruct_800471C4), 2);
+    p = obj->unkAC = ALLOC(UnkStruct_800471C4, 2);
+#ifdef TARGET_PC
+    obj->unkB7 = port_unset("halves", 0); /* (never set: 48F14's func_800588D4) */
+#endif
     for (i = 0; i < 16; i++) {
         p->unk0[i] = 0;
     }

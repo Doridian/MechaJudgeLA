@@ -124,7 +124,7 @@ void func_80049690(void) {
     D_8009F788 = 0;
     D_8009F778 = NULL;
     D_8009F780 = NULL;
-    D_8009F784 = func_800194DC(0x180, sizeof(UnkStruct_800498F0), 2);
+    D_8009F784 = ALLOC_POOL(0x180, UnkStruct_800498F0, 2);
     D_8009F77C = NULL;
 }
 
@@ -136,7 +136,7 @@ void func_800496D0(s32 width, s32 height) {
     count = width * height;
     D_8009F790 = height;
     D_8009F78C = width;
-    D_8009F780 = cells = func_80017EBC(count * sizeof(UnkStruct_800498F0 *), 2);
+    D_8009F780 = cells = ALLOC_POINTERS(count, UnkStruct_800498F0, 2);
     for (i = count - 1; i >= 0; i--) {
         cells[i] = NULL;
     }

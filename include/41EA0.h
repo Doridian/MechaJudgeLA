@@ -26,17 +26,6 @@ typedef struct UnkStruct_80057914 {
 } UnkStruct_80057914;
 SIZE_CHECK(UnkStruct_80057914, 0x28);
 
-/* What 4214's D_8009F9A0 is when the views follow it: the part known. */
-typedef struct UnkStruct_80056634 {
-    UnkStruct_8002AD58 unk0;
-    u8 unkA0[0x4E];
-    s16 unkEE; /* its heading */
-    u8 unkF0[0x2E];
-    s8 unk11E; /* 1 and up: the entry of D_8009AD08 before it, or of D_8009AEC4 */
-    u8 unk11F;
-} UnkStruct_80056634;
-SIZE_CHECK(UnkStruct_80056634, 0x120); /* (the part known) */
-
 /* Field by field, not as a struct. */
 #define COPY_ROTATION_FIELDS(dst, src)       \
     (dst).unk0[0].unk0 = (src).unk0[0].unk0; \
@@ -109,7 +98,7 @@ u8 func_800538C8(UnkStruct_800471C4 *p, u32 *buttons, s32 *y, s32 *x);
 s32 func_80053A74(UnkStruct_80047088 *obj, s32 dt, s32 steps, u32 buttons);
 void func_80054590(UnkStruct_80047088 *obj, s32 speed, s32 side, UnkStruct_80044610 *out, s32 diag);
 s32 func_800549F0(UnkStruct_80047088 *obj, s32 dt, s32 steps, u32 buttons);
-void func_80055988(UnkStruct_80047088 *obj, s32 dt, s32 arg2, s32 *flags);
+s32 func_80055988(UnkStruct_80047088 *obj, s32 dt, s32 arg2, s32 *flags);
 void func_80055E10(UnkStruct_80047088 *obj, s32 dt); /* (dt unused; 48F14's func_800588D4 passes it) */
 s32 func_80055EE8(UnkStruct_80044610 *from, UnkStruct_80044610 *to);
 s32 func_8005605C(s32 from, s32 to, s32 n);

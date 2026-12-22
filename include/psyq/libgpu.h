@@ -33,7 +33,8 @@ typedef u32 OTTag;
 
 /* a primitive's tag, then its first colour and its GPU code */
 #ifdef TARGET_PC
-typedef struct P_TAG {
+/* (packed: no padding after its code, where a primitive's first corner is) */
+typedef struct __attribute__((packed, aligned(4))) P_TAG {
     void *addr;
     uintptr_t len;
     u8 r0, g0, b0, code;

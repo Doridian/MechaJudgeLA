@@ -773,11 +773,11 @@ UnkStruct_800762B0 *func_800762B0(UnkStruct_800767E4 *record) {
     s16 total;
     u16 flags;
 
-    obj = func_80017EBC(sizeof(UnkStruct_800762B0), 1);
+    obj = ALLOC(UnkStruct_800762B0, 1);
     if (obj == NULL) {
         return NULL;
     }
-    if (func_8003BE2C(&obj->unk64, sizeof(UnkStruct_800754B8), 0x28) != 1) {
+    if (func_8003BE2C(&obj->unk64, SIZES_OF(UnkStruct_800754B8), 0x28) != 1) {
         func_800181D4(obj);
         return NULL;
     }
@@ -854,7 +854,7 @@ void func_800767E4(UnkStruct_800767E4 *record) {
     if (func_8003C2A4(&record->unk0) != 0) {
         return;
     }
-    copy = func_80017EBC(sizeof(UnkStruct_800767E4), 2);
+    copy = ALLOC(UnkStruct_800767E4, 2);
     if (copy == NULL) {
         return;
     }

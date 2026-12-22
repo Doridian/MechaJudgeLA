@@ -65,9 +65,9 @@ SIZE_CHECK(UnkStruct_8004D9EC, 0xC);
 typedef struct UnkStruct_8004CD6C {
     s32 unk0;
     s32 unk4;
-    UnkStruct_8002AD58 *unk8[1];
+    UnkStruct_8002AD58 *unk8[0x12C]; /* (unk4 is at most that) */
 } UnkStruct_8004CD6C;
-SIZE_CHECK(UnkStruct_8004CD6C, 0xC); /* (the part known: unk8 goes on) */
+SIZE_CHECK(UnkStruct_8004CD6C, 0x4B8);
 
 /* What D_8009F7B0 points to (func_8004F09C): an origin, then a grid. */
 typedef struct UnkStruct_8004F09C {
