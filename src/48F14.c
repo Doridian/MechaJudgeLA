@@ -105,6 +105,13 @@ static UnkStruct_8003BE2C D_800A22A0; /* the pool of UnkStruct_8005B934s */
 static UnkStruct_8003BE2C D_800A22B0; /* of UnkStruct_8005CA04s */
 static UnkStruct_8005B3D4 D_800A22C0;
 static UnkStruct_8005D3FC *D_800A22F0[4]; /* the shields */
+#ifdef TARGET_PC
+static UnkStruct_8005D3FC *more_shields[32];
+#define SHIELDS LIMIT(D_800A22F0, more_shields)
+#else
+#define SHIELDS D_800A22F0
+#endif
+#define SHIELD_COUNT LIMIT(4, 32)
 static UnkStruct_800A2300 D_800A2300[16];
 
 /* Commons */
@@ -267,6 +274,10 @@ void func_80058C3C(UnkStruct_80019CA0 *chunks, UnkStruct_80044610 *pos, UnkStruc
     rec.unk24 = chunks;
     rec.unk3C = 0;
     rec.unk48 = 0;
+#ifdef TARGET_PC
+    rec.unk49 = 0; /* (never set, though func_80036940 reads them) */
+    rec.unk4A = 0;
+#endif
     rec.unk40 = NULL;
     rec.unk44 = &obj->unk0;
     rec.unk0.unk20 = 0;
@@ -708,7 +719,11 @@ s32 func_80059DB8(void) {
 /* The original counts D_8009FA94's words from its start, with the player's
    number added first (addiu 0x21; sll 2; addu): not &unk84[player]. */
 #define WORDS ((s32 *) D_8009FA94)
+#ifdef TARGET_PC
+#define WORD_AT(field) (OFFSETOF(UnkStruct_8009FA94, field) / sizeof(s32))
+#else
 #define WORD_AT(field) ((uintptr_t) ((UnkStruct_8009FA94 *) 0)->field / sizeof(s32))
+#endif
 
 s32 func_80059E9C(UnkStruct_800471C4 *counts, s32 which) {
     s32 *p;
@@ -1322,7 +1337,7 @@ void func_8005B6A8(UnkStruct_800762B0 *obj, UnkStruct_8005B934 *elem) {
         if (!(elem->unk2A & 8) && piece->unk12 <= 0) {
             func_8005B5A0(elem, elem->unk4, piece);
             for (i = 0; i < D_800A8F90.unk0; i++) {
-                actor = D_800A8F90.unk8[i];
+                actor = NEAR_ACTORS[i];
                 if (actor->unk8 > 0) {
                     if ((elem->unk8->unk14 != actor->unk14 && !(actor->unk24 & 0x80) && elem->unk8->unk18 != actor->unk18 &&
                          actor->unk16 != 2 && actor->unk16 != 7 && actor->unk16 != 0xF) ||
@@ -1704,7 +1719,7 @@ void func_8005C344(UnkStruct_8003C14C *made, UnkStruct_8005CA04 *node) {
     }
     if (!(node->unk28 & 8) && first != last) {
         for (i = 0; i < D_800A8F90.unk0; i++) {
-            actor = D_800A8F90.unk8[i];
+            actor = NEAR_ACTORS[i];
             if (node->unk8->unk14 != actor->unk14 && actor->unk8 > 0) {
                 limit = 0x14000;
                 r = (s16) actor->unk28.unk46 + last->unk10;
@@ -2010,51 +2025,51 @@ UnkStruct_8005D3FC *func_8005D3FC(UnkStruct_8002AD58 *actor, s32 which) {
     s32 j;
     s32 i;
 
-    for (j = 0; j < 4; j++) {
-        if (D_800A22F0[j] == NULL) {
-            D_800A22F0[j] = ALLOC(UnkStruct_8005D3FC, 2);
+    for (j = 0; j < SHIELD_COUNT; j++) {
+        if (SHIELDS[j] == NULL) {
+            SHIELDS[j] = ALLOC(UnkStruct_8005D3FC, 2);
             if (actor->unk16 == 1) {
                 if (((UnkStruct_80047088 *) actor)->unkAC->unk84[3 + which] > 0) {
-                    D_800A22F0[j]->unk0 = func_8006C84C(0x100, 9);
-                    D_800A22F0[j]->unk1AB[0] = 0x7F;
-                    D_800A22F0[j]->unk1AB[1] = 0x60;
-                    D_800A22F0[j]->unk1AB[2] = 0;
-                    D_800A22F0[j]->unk1A8[0] = 0x40;
-                    D_800A22F0[j]->unk1A8[1] = 0x40;
-                    D_800A22F0[j]->unk1A8[2] = 0x60;
+                    SHIELDS[j]->unk0 = func_8006C84C(0x100, 9);
+                    SHIELDS[j]->unk1AB[0] = 0x7F;
+                    SHIELDS[j]->unk1AB[1] = 0x60;
+                    SHIELDS[j]->unk1AB[2] = 0;
+                    SHIELDS[j]->unk1A8[0] = 0x40;
+                    SHIELDS[j]->unk1A8[1] = 0x40;
+                    SHIELDS[j]->unk1A8[2] = 0x60;
                 } else {
-                    D_800A22F0[j]->unk0 = func_8006C84C(0x100, 9);
-                    D_800A22F0[j]->unk1AB[0] = 0x60;
-                    D_800A22F0[j]->unk1AB[1] = 0x30;
-                    D_800A22F0[j]->unk1AB[2] = 0;
-                    D_800A22F0[j]->unk1A8[0] = 0x40;
-                    D_800A22F0[j]->unk1A8[1] = 0x40;
-                    D_800A22F0[j]->unk1A8[2] = 0x40;
+                    SHIELDS[j]->unk0 = func_8006C84C(0x100, 9);
+                    SHIELDS[j]->unk1AB[0] = 0x60;
+                    SHIELDS[j]->unk1AB[1] = 0x30;
+                    SHIELDS[j]->unk1AB[2] = 0;
+                    SHIELDS[j]->unk1A8[0] = 0x40;
+                    SHIELDS[j]->unk1A8[1] = 0x40;
+                    SHIELDS[j]->unk1A8[2] = 0x40;
                 }
             } else {
-                D_800A22F0[j]->unk0 = func_8006C84C(0x200, 0xD);
-                D_800A22F0[j]->unk1AB[0] = 0x7F;
-                D_800A22F0[j]->unk1AB[1] = 0x7F;
-                D_800A22F0[j]->unk1AB[2] = 0x7F;
-                D_800A22F0[j]->unk1A8[0] = 0x60;
-                D_800A22F0[j]->unk1A8[1] = 0x30;
-                D_800A22F0[j]->unk1A8[2] = 0;
+                SHIELDS[j]->unk0 = func_8006C84C(0x200, 0xD);
+                SHIELDS[j]->unk1AB[0] = 0x7F;
+                SHIELDS[j]->unk1AB[1] = 0x7F;
+                SHIELDS[j]->unk1AB[2] = 0x7F;
+                SHIELDS[j]->unk1A8[0] = 0x60;
+                SHIELDS[j]->unk1A8[1] = 0x30;
+                SHIELDS[j]->unk1A8[2] = 0;
             }
-            D_800A22F0[j]->unk4 = actor;
-            D_800A22F0[j]->unk8 = actor->unk8;
-            D_800A22F0[j]->unk52 = 0;
-            D_800A22F0[j]->unkC = 0;
-            D_800A22F0[j]->unk4C = actor->unk28.unk46 * 2;
-            D_800A22F0[j]->unk48 = 0;
-            D_800A22F0[j]->unk4A = 0;
-            D_800A22F0[j]->unk50 = 0;
-            D_800A22F0[j]->unk14 = 0;
-            D_800A22F0[j]->unk54 = which;
-            D_800A22F0[j]->unk1AE = 0;
+            SHIELDS[j]->unk4 = actor;
+            SHIELDS[j]->unk8 = actor->unk8;
+            SHIELDS[j]->unk52 = 0;
+            SHIELDS[j]->unkC = 0;
+            SHIELDS[j]->unk4C = actor->unk28.unk46 * 2;
+            SHIELDS[j]->unk48 = 0;
+            SHIELDS[j]->unk4A = 0;
+            SHIELDS[j]->unk50 = 0;
+            SHIELDS[j]->unk14 = 0;
+            SHIELDS[j]->unk54 = which;
+            SHIELDS[j]->unk1AE = 0;
             for (i = 0; i < 12; i++) {
-                func_8005CEA8(&D_800A22F0[j]->unk58[i]);
+                func_8005CEA8(&SHIELDS[j]->unk58[i]);
             }
-            return D_800A22F0[j];
+            return SHIELDS[j];
         }
     }
     return NULL;
@@ -2067,9 +2082,9 @@ u8 func_8005D690(UnkStruct_8002AD58 *actor, UnkStruct_800607B8 *def, UnkStruct_8
 
     ret = 0;
     shield = NULL;
-    for (i = 0; i < 4; i++) {
-        if (D_800A22F0[i] != NULL && D_800A22F0[i]->unk4 == actor) {
-            shield = D_800A22F0[i];
+    for (i = 0; i < SHIELD_COUNT; i++) {
+        if (SHIELDS[i] != NULL && SHIELDS[i]->unk4 == actor) {
+            shield = SHIELDS[i];
             break;
         }
     }
@@ -2212,7 +2227,7 @@ u8 func_8005D8F4(UnkStruct_8005D3FC *shield, s32 dt) {
             shield->unk52 &= ~1;
         }
         for (i = 0; i < D_800A8F90.unk0; i++) {
-            actor = D_800A8F90.unk8[i];
+            actor = NEAR_ACTORS[i];
             side = actor->unk18;
             if (actor->unk8 > 0 && side != shield->unk4->unk18 && !(actor->unk24 & 0x1000084)) {
                 limit = shield->unk4E << 4;
@@ -2304,10 +2319,10 @@ void func_8005E0AC(s32 dt) {
     func_8005B3D4(dt);
     func_8005BD20(&D_800A22A0, dt);
     func_8005C0C0(&D_800A22B0, dt);
-    for (i = 0; i < 4; i++) {
-        if (D_800A22F0[i] != NULL && func_8005D8F4(D_800A22F0[i], dt) != 1) {
-            func_8005E074(D_800A22F0[i]);
-            D_800A22F0[i] = NULL;
+    for (i = 0; i < SHIELD_COUNT; i++) {
+        if (SHIELDS[i] != NULL && func_8005D8F4(SHIELDS[i], dt) != 1) {
+            func_8005E074(SHIELDS[i]);
+            SHIELDS[i] = NULL;
         }
     }
 }
@@ -2315,9 +2330,9 @@ void func_8005E0AC(s32 dt) {
 void func_8005E160(UnkStruct_80044610 *pos) {
     s32 i;
 
-    for (i = 0; i < 4; i++) {
-        if (D_800A22F0[i] != NULL) {
-            func_8005DFF0(D_800A22F0[i]);
+    for (i = 0; i < SHIELD_COUNT; i++) {
+        if (SHIELDS[i] != NULL) {
+            func_8005DFF0(SHIELDS[i]);
         }
     }
 }
@@ -2328,8 +2343,8 @@ void func_8005E1BC(void) {
     D_800A22C0.unk28 = -1;
     func_8003BE2C(&D_800A22A0, SIZES_OF(UnkStruct_8005B934), 10);
     func_8003BE2C(&D_800A22B0, SIZES_OF(UnkStruct_8005CA04), 10);
-    for (i = 3; i >= 0; i--) {
-        D_800A22F0[i] = NULL;
+    for (i = SHIELD_COUNT - 1; i >= 0; i--) {
+        SHIELDS[i] = NULL;
     }
     D_8009F374 = NULL;
 }
@@ -2339,9 +2354,9 @@ void func_8005E22C(void) {
 
     func_8003BDEC(&D_800A22A0);
     func_8003BDEC(&D_800A22B0);
-    for (i = 0; i < 4; i++) {
-        if (D_800A22F0[i] != NULL) {
-            func_8005E074(D_800A22F0[i]);
+    for (i = 0; i < SHIELD_COUNT; i++) {
+        if (SHIELDS[i] != NULL) {
+            func_8005E074(SHIELDS[i]);
         }
     }
 }
@@ -2715,7 +2730,11 @@ void func_8005F018(UnkStruct_800600E8 *arg0, UnkStruct_8002AD58 *actor, UnkStruc
             yaw[1] >>= 2;
             pitch[1] >>= 2;
             to.unk0 = MUL_FIXED16((pitch[1] * yaw[0]) >> 12, r);
+#ifdef TARGET_PC
+            to.unk4 = MUL_FIXED16_LOST(pitch[1] * yaw[0], r);
+#else
             to.unk4 = MUL_FIXED16((pitch[1] * yaw[1]) >> 12, r);
+#endif
             to.unk8 = MUL_FIXED16(pitch[0], r);
             d.unk0 = from->unk0 - target->unk28.unk34.unk0;
             d.unk4 = from->unk4 - target->unk28.unk34.unk4;

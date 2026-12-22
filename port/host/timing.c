@@ -77,6 +77,9 @@ static const struct {
     { PORT_T_LOADIMAGE, "LoadImage", "LoadImage", "ES" },
     /* (its entry: psx_run's $PSX_RUN_RAM_AT, --digest-at's point too) */
     { PORT_T_DRAWOTAG, "DrawOTag", "DrawOTag", "ES" },
+    /* (119FC's func_800222CC works a voice's volume out, then sets it: the
+       vertical blank's callback can come between the two) */
+    { PORT_T_SPUVOICE, "SpuNSetVoiceAttr", "SpuNSetVoiceAttr", "ES" },
     /* the callbacks the game sets.  VSyncCallback's: EB18's (the clocks),
        its card's, the movies' */
     { PORT_T_VSYNC_CB, "VSyncCallback", "func_8001EFF8", "I" },
@@ -135,12 +138,14 @@ static uint32_t log_from = 1, log_to; /* $PORT_TIMING_LOG=A-B: each call in fram
 static void (*deliver[PORT_TIMING_HOOKS])(uint32_t a0, uint32_t a1);
 static uint32_t last_words[PORT_TIMING_HOOKS], last_nwords[PORT_TIMING_HOOKS];
 
-/* where the port is: the main line (0), or in a callback (1) */
+/* where the port is: the main line (0), or in a callback (1), or in one
+   that came during another (2 and on) */
+#define LEVELS 8
 static struct {
     size_t next; /* the emulator's next event */
     size_t end;
     uint32_t used; /* of a clock's N reads in a row at `next`, those made */
-} line[2];
+} line[LEVELS];
 static int level;
 static uint32_t steps; /* functions entered or left since the main line's last event */
 static size_t idle_at; /* port_timing_idle(): where the last was */
@@ -193,6 +198,10 @@ static void summary(void) {
             matched, delivered, skipped, extra, late, clocks_differ, line[0].next, nev);
 }
 
+int host_timing_status(void) {
+    return skipped || extra || late || clocks_differ ? 4 : 0;
+}
+
 static int gpu_call(int call, uint32_t *value) {
     static const struct {
         int hook;
@@ -203,6 +212,10 @@ static int gpu_call(int call, uint32_t *value) {
         [LIBGPU_T_DRAWOTAG] = { PORT_T_DRAWOTAG, 'E' },
     };
     return port_timing_call(hook[call].hook, hook[call].kind, -1, value);
+}
+
+static void spu_voice_call(void) {
+    (void) port_timing_call(PORT_T_SPUVOICE, 'E', -1, NULL);
 }
 
 static void spu_transfer_cb(uint32_t a0, uint32_t a1) {
@@ -233,7 +246,7 @@ void host_timing_load(const char *path) {
     FILE *f = fopen(path, "r");
     char text[1024];
     size_t cap = 0, wcap = 0, nw = 0;
-    size_t open = 0; /* the callback read (an index + 1) */
+    size_t open[LEVELS]; /* the callbacks being read */
     int depth = 0;
 
     if (!f) {
@@ -271,14 +284,10 @@ void host_timing_load(const char *path) {
             continue;
         }
         if (kind == 'O') {
-            if (depth > 0 && --depth == 0) {
-                ev[open - 1].end = (uint32_t) nev;
-                open = 0;
+            if (depth > 0) {
+                ev[open[--depth]].end = (uint32_t) nev;
             }
             continue;
-        }
-        if (kind == 'I' && depth++ > 0) {
-            continue; /* (a callback that calls another: its calls are the first's) */
         }
         if (kind == 'L' || kind == 'W') {
             (void) sscanf(text + used, "%lu %lx %lu", &a, &b, &n);
@@ -302,12 +311,15 @@ void host_timing_load(const char *path) {
         e->sync = strchr(hooks[h].flags, 'S') != NULL;
         e->end = (uint32_t) nev;
         if (kind == 'I') {
-            open = nev;
+            if (depth == LEVELS - 1) {
+                port_fatal("%s: more than %d callbacks in one another\n", path, LEVELS - 1);
+            }
+            open[depth++] = nev - 1;
         }
     }
     fclose(f);
-    if (open) {
-        ev[open - 1].end = (uint32_t) nev;
+    while (depth > 0) {
+        ev[open[--depth]].end = (uint32_t) nev;
     }
     active = 1;
     line[0].next = 0;
@@ -317,6 +329,7 @@ void host_timing_load(const char *path) {
     }
     libgpu_port_set_timing(gpu_call);
     libspu_port_callbacks_by_host();
+    libspu_port_set_voice_call(spu_voice_call);
     port_timing_set_callback(PORT_T_SPU_TRANSFER_CB, spu_transfer_cb);
     port_timing_set_callback(PORT_T_SPU_IRQ_CB, spu_irq_cb);
     atexit(summary);
@@ -341,8 +354,11 @@ static void sync_to(uint32_t frame) {
     }
 }
 
-/* one of the emulator's callbacks, event i of the main line */
+static size_t pass(size_t upto);
+
+/* one of the emulator's callbacks, event i of the line the port is on */
 static void callback(size_t i) {
+    size_t n;
     const Event *e = &ev[i];
 
     sync_to(e->frame);
@@ -350,44 +366,47 @@ static void callback(size_t i) {
         fprintf(stderr, "timing: frame %u: the callback %s (%u)\n", port_vblanks + 1, hook_name(e->hook), e->a);
     }
     if (!deliver[e->hook]) {
+        skipped++;
         report("%s: the port has no such callback set\n", hook_name(e->hook));
         return;
     }
     delivered++;
-    level = 1;
-    line[1].next = i + 1;
-    line[1].end = e->end;
-    line[1].used = 0;
+    level++;
+    line[level].next = i + 1;
+    line[level].end = e->end;
+    line[level].used = 0;
     deliver[e->hook](e->a, e->b);
-    for (i = line[1].next; i < line[1].end; i++) {
-        if (!ev[i].sync && !(i == line[1].next && line[1].used)) {
-            skipped++;
-            report("%s: the emulator's went on to %s %c\n", hook_name(e->hook), hook_name(ev[i].hook), ev[i].kind);
-            break;
-        }
+    /* (those that came during it, after its last call) */
+    i = line[level].next;
+    n = pass(e->end);
+    if (n) {
+        skipped += n;
+        report("%s: the emulator's went on to %s %c\n", hook_name(e->hook), hook_name(ev[i].hook), ev[i].kind);
     }
-    level = 0;
-    steps = 0;
+    level--;
+    if (level == 0) {
+        steps = 0;
+    }
 }
 
-/* the main line's next event passed over up to event `upto`, its callbacks
+/* the line's next event passed over up to event `upto`, its callbacks
    made; *n counts the calls among them */
 static size_t pass(size_t upto) {
     size_t n = 0;
 
-    while (line[0].next < upto) {
-        size_t i = line[0].next;
+    while (line[level].next < upto) {
+        size_t i = line[level].next;
         const Event *e = &ev[i];
 
         if (e->kind == 'I') {
-            line[0].next = e->end;
-            line[0].used = 0;
+            line[level].next = e->end;
+            line[level].used = 0;
             callback(i);
             continue;
         }
-        n += !e->sync && line[0].used == 0;
-        line[0].next = i + 1;
-        line[0].used = 0;
+        n += !e->sync && line[level].used == 0;
+        line[level].next = i + 1;
+        line[level].used = 0;
     }
     return n;
 }
@@ -425,17 +444,8 @@ static size_t find(int hook, char kind, int sync_only) {
 /* the event found: everything before it, then its frame */
 static const Event *arrive(size_t i) {
     int hook = ev[i].hook;
-    size_t n = 0;
+    size_t n = pass(i);
 
-    if (level == 0) {
-        n = pass(i);
-        line[0].next = i;
-    } else {
-        for (; line[1].next < i; line[1].next++) {
-            n += !ev[line[1].next].sync && line[1].used == 0;
-            line[1].used = 0;
-        }
-    }
     if (n) {
         report("%zu of the emulator's calls and reads passed over, to its %s in frame %u\n", n, hook_name(hook),
                ev[i].frame);
@@ -463,7 +473,8 @@ int port_timing_call(int hook, char kind, long key, uint32_t *value) {
                 o ? hook_name(o->hook) : "-", o ? o->kind : '-', o ? o->a : 0, i == line[level].end ? ": none" : "");
     }
     if (i == line[level].end) {
-        if (hook < PORT_T_SYNC_ONLY) {
+        /* (in the trace's last frame it may be past its end) */
+        if (hook < PORT_T_SYNC_ONLY && (level || port_vblanks + 1 < ev[nev - 1].frame)) {
             extra++;
             report("the port's %s: the emulator made no such call here\n", hook_name(hook));
         }
@@ -505,8 +516,10 @@ volatile int32_t *port_clock(volatile int32_t *clock, int which) {
         if (logged()) {
             fprintf(stderr, "timing: frame %u: the port's %s: none\n", port_vblanks + 1, hook_name(hook));
         }
-        extra++;
-        report("the port reads the %s: the emulator didn't here\n", hook_name(hook));
+        if (level || port_vblanks + 1 < ev[nev - 1].frame) {
+            extra++;
+            report("the port reads the %s: the emulator didn't here\n", hook_name(hook));
+        }
         return clock;
     }
     if (i > line[level].next || ev[i].frame > port_vblanks + 1) {
@@ -537,11 +550,39 @@ volatile int32_t *port_clock(volatile int32_t *clock, int which) {
     return clock;
 }
 
+/* the functions in src/ that only the port has (tools/port_hooks.py):
+   OFFSET NAME, the offset from host_timing_load() */
+static long skips[256];
+static size_t nskips;
+
+void host_timing_skip(const char *path) {
+    FILE *f = fopen(path, "r");
+    char text[256];
+
+    if (!f) {
+        port_fatal("%s: can't read it\n", path);
+    }
+    while (fgets(text, sizeof(text), f)) {
+        if (nskips == sizeof(skips) / sizeof(skips[0])) {
+            port_fatal("%s: too many functions\n", path);
+        }
+        skips[nskips++] = strtol(text, NULL, 10);
+    }
+    fclose(f);
+}
+
 /* A function of the game's entered or left: the callbacks the emulator's
    main line had before it. */
-static void step(void) {
+static void step(void *fn) {
+    size_t i;
+
     if (!active || level != 0) {
         return;
+    }
+    for (i = 0; i < nskips; i++) {
+        if ((char *) fn - (char *) host_timing_load == skips[i]) {
+            return;
+        }
     }
     steps++;
     while (line[0].next < nev && ev[line[0].next].kind == 'I' && ev[line[0].next].n < steps) {
@@ -554,15 +595,13 @@ void __cyg_profile_func_enter(void *fn, void *from);
 void __cyg_profile_func_exit(void *fn, void *from);
 
 void __cyg_profile_func_enter(void *fn, void *from) {
-    (void) fn;
     (void) from;
-    step();
+    step(fn);
 }
 
 void __cyg_profile_func_exit(void *fn, void *from) {
-    (void) fn;
     (void) from;
-    step();
+    step(fn);
 }
 
 /* A busy wait's turn (port_idle()): the emulator's next callback, past the
@@ -574,7 +613,7 @@ int port_timing_idle(void) {
     if (!active || line[0].next >= nev) {
         return 0;
     }
-    if (level == 1) {
+    if (level > 0) {
         return 1; /* (a callback's waits are for its own calls' answers) */
     }
     if (idle_at == line[0].next) {

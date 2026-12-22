@@ -1070,7 +1070,8 @@ static void fill_common(const PsxGl *gl, GlVtx *t, const PsxPrim *p, int flags) 
     t->tw[0] = st->tw_mask_x, t->tw[1] = st->tw_mask_y, t->tw[2] = st->tw_ofs_x, t->tw[3] = st->tw_ofs_y;
 }
 
-static int prim_flags(const PsxGl *gl, const PsxPrim *p, int dither_ok) {
+/* line: a line is dithered whether it is shaded or not */
+static int prim_flags(const PsxGl *gl, const PsxPrim *p, int dither_ok, int line) {
     int f = 0, textured = p->flags & PSXPRIM_TEXTURED, raw = p->flags & PSXPRIM_RAW;
     if (textured)
         f |= VF_TEXTURED;
@@ -1078,7 +1079,7 @@ static int prim_flags(const PsxGl *gl, const PsxPrim *p, int dither_ok) {
         f |= VF_RAW;
     if (p->flags & PSXPRIM_SEMI)
         f |= VF_SEMI;
-    if (dither_ok && p->st.dither && ((p->flags & PSXPRIM_SHADED) || (textured && !raw)))
+    if (dither_ok && p->st.dither && (line || (p->flags & PSXPRIM_SHADED) || (textured && !raw)))
         f |= VF_DITHER;
     if (p->st.mask_set)
         f |= VF_MASKSET;
@@ -1220,7 +1221,7 @@ static void poly_into(PsxGl *gl, GlBatch *b, const PsxPrim *p) {
     }
     if (b->hi && (p->flags & PSXPRIM_TEXTURED))
         need_texture(gl, &p->st, umin, umax, vmin, vmax);
-    int flags = prim_flags(gl, p, 1);
+    int flags = prim_flags(gl, p, 1, 0);
     tri(gl, b, p, v[0], v[1], v[2], flags, precise, pr);
     if (n == 4)
         tri(gl, b, p, v[1], v[2], v[3], flags, precise, pr);
@@ -1350,7 +1351,7 @@ static void rect_into(PsxGl *gl, GlBatch *bt, const PsxPrim *p) {
     }
     if (textured && bt->hi)
         rect_texture(gl, p);
-    int flags = prim_flags(gl, p, 0);
+    int flags = prim_flags(gl, p, 0, 0);
     int r = p->v[0].r, g = p->v[0].g, b = p->v[0].b;
     GlVtx *out = batch_room(gl, bt, p, box, (p->flags & PSXPRIM_SEMI) != 0, 6);
     snap_quad(gl, bt, out, p, box, flags, x0, y0, u, v, r, g, b, du, dv);
@@ -1398,7 +1399,7 @@ static void line_into(PsxGl *gl, GlBatch *bt, const PsxPrim *p) {
         p0 = p1;
         p1 = t;
     }
-    int flags = prim_flags(gl, p, 1) & ~VF_TEXTURED;
+    int flags = prim_flags(gl, p, 1, 1) & ~VF_TEXTURED;
     if (gl->scale > 1) {
         /* a quad one native pixel wide along the segment, the ends half a
            pixel past the end points' centres; the colours' plane along it */
@@ -1472,12 +1473,10 @@ static void line_into(PsxGl *gl, GlBatch *bt, const PsxPrim *p) {
                     n++;
                 } else {
                     Box box = {x, y, x, y};
-                    int r = p0.r, g = p0.g, b = p0.b, f = flags;
+                    int r = p0.r, g = p0.g, b = p0.b;
                     if (shaded)
                         r = (int)(cr >> 12) & 0xFF, g = (int)(cg >> 12) & 0xFF, b = (int)(cb >> 12) & 0xFF;
-                    else /* a flat line's colour is cut to 5 bits undithered */
-                        f &= ~VF_DITHER;
-                    snap_quad(gl, bt, out, p, box, f, x, y, 0, 0, r, g, b, 0, 0);
+                    snap_quad(gl, bt, out, p, box, flags, x, y, 0, 0, r, g, b, 0, 0);
                     out += 6;
                 }
             }

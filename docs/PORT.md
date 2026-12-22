@@ -18,10 +18,10 @@ every mission, Crime War's and Precinct Assault's, with one player and
 two, and on through winning, losing and the attract loop ("The
 missions" and "The demos against the emulator", below).
 
-The menus are the original's, frame for frame: `make port-check` and
-`port-ram-check`, below. In missions the game is the original's (the
-demos', to their last frame); its pictures and sound there haven't been
-compared yet.
+The menus, Crime War's first mission and the attract loop's four demos are
+the original's, frame for frame, in the drawing, the picture and what the
+SPU is told: `make port-check` and `port-ram-check`, below. The other
+missions have run, but haven't been compared.
 
 ## Building and running
 
@@ -64,8 +64,9 @@ decides what the game makes, so this is the one that may differ from the
 original; it must stay deterministic. A test or a recording (`--headless`,
 `--hash`, `--input`, `--record-input`, `--wav`, `--gpulog`) is exact whatever
 the settings or `--enhanced` say; only `--more-memory` itself, on the command
-line, changes that. The log's `memory:` line says which it is. So far this
-is only the setting: the heap and the buffers don't read it yet.
+line, changes that. The log's `memory:` line says which it is. What it
+lifts is in "Without the PlayStation's limits", below. The attract loop's
+demos were recorded with the limits, so there they may play another game.
 
 ### The disc
 
@@ -144,8 +145,10 @@ builds its own (`port/host/wide.c`, called from 14FA8's `func_800271A4`,
 all of it `TARGET_PC`):
 
 - **Kept and given back.** `port_wide_begin` copies every variable of the
-  game's (`gen/game_vars.c`), its heap, the scratchpad, the GTE and
-  `rand()`'s seed; `port_wide_end` puts them back. In between `port_wide`
+  game's (`gen/game_vars.c`), its heap and the actors' pools, the
+  scratchpad, the GTE and `rand()`'s seed; `port_wide_end` puts them back,
+  and the pages of the heap's books that were reached (`port_wide_keep`).
+  Memory a variable only points to isn't kept unless `wide.c` is told of it. In between `port_wide`
   is the columns at each side, else 0, and the tests of what shows (51FD8's
   `func_80063FF8`, A16C's `func_80019D90` and `func_80019E70`, the corners'
   flags in `port/standins/handwritten.c`, the comparisons with 320) add it.
@@ -287,7 +290,9 @@ port's: node's build (and its sound), and the page with the software
 renderer, with WebGL 2 and with every enhancement. (The hash is of the
 PlayStation's picture memory: it says that the game and the GPU's front end agree,
 not what WebGL put on the screen; `--gl-check` compares that.) The same
-without the enhancements for a mission played, `mission1.<v>.txt`. Also the
+without the enhancements for a mission played, `mission1.<v>.txt`, and
+that mission with `--more-memory` (WebAssembly's memory grows to about
+490 MB for it). Also the
 disc's kinds and refusals, the pace, the sound's queue, the keyboard, a
 made-up game controller, the on-screen buttons, and a game saved.
 It took a quarter to half an hour beside other work, and its pace check
@@ -363,6 +368,13 @@ One approach per kind of obstacle:
 A change for the port only is `#ifdef TARGET_PC`; `make check` must still
 say OK.
 
+`MUL_FIXED16`'s asm destroys `lo` without telling GCC, so C that matches can
+still say something else than the original does: where GCC has another
+product waiting in `lo`, the original reads the wrong one. It is so for the
+height of a beam's end, twice (`MUL_FIXED16_LOST`, `include/game/fixed.h`),
+and nowhere else in us's code. New C with two products side by side has to
+be read in the disassembly for it.
+
 ### The disc's files
 
 A pointer needs 8 bytes and the file has 4, so a loader that stores one
@@ -396,6 +408,42 @@ the game goes on reading an actor that has gone, and finds the next one in
 its block, as there. A block that isn't of the pools has 64 zero bytes
 after it, for the few loops that read past an end.
 
+### Without the PlayStation's limits
+
+With `--more-memory` the books are those of a PlayStation with 128 MB, 64
+of them the game's heap, and what else says no when it is full is larger
+too: `LIMIT(n, more)` (`include/common.h`) is `n` in the original and in
+exact mode, `more` without the limits. It stays deterministic: the same
+code, only the numbers differ.
+
+| What | There | Full, it | Lifted |
+| --- | --- | --- | --- |
+| the heap (4214) | 0x15A000 bytes at most | gives nothing: no shot, effect or actor | 64 MB |
+| the heap in 193 pieces or more (`func_80017B88`) | | effects make half | never |
+| the actors' pools | 130, 100, 325 | goes on to the heap | 8 times |
+| the other pools: 2FD70's list of actors 256, 39C00's quads on the ground 384, 73BA8's models 250, the stream's (190BC) 640 | | leaves it out, or lets the oldest go | 8 times |
+| a frame's primitives (A874) | 2200 and 1024 | the last is written over | 8 times |
+| emitters, particles (30BD0), pieces of wrecks (3B290) | 351, 700, 200 | no more are made | 8 times |
+| actors near a player (3D084) | 200, 254 or 300 | looks less far; within 10 of it nobody can shoot | 4096 |
+| actors that may touch (51FD8) | 255, and 256 for each player | writes over what is after the table (the port leaves them out, and says once a game that it isn't the console's any more) | 4096 |
+| actors to stand on (51FD8) | 24 | the next can't be | 1024 |
+| sounds with a place (356F8) | 30 | the next isn't heard | 120 (the index is an s8) |
+| shields (48F14) | 4 | the next has none | 32 |
+| messages that wait (3D084) | 16 | the next is lost | 31 |
+
+Left as they are:
+
+- the game's rules: Precinct Assault's 20 units of each kind (228E4), the
+  most particles one emitter may ask for (700);
+- the hardware's: 24 voices, 8 sounds with a place heard at once;
+- what a mission's file fills, which can't be more than the disc has: 32
+  paths, 110 sounds, 16 weapons' records, 256 effects (their number is a
+  u8), 6 players' weapons.
+
+`port/tests/test_heap.c` fills the heap in both modes, and
+`port/tools/missions.py --more-memory` plays the missions without the
+limits.
+
 ### What was never set
 
 A few fields and variables are read before anything has set them. The
@@ -408,6 +456,8 @@ value, so that every host plays the same game:
 | what hit an actor last, before anything has (1ADB4's `func_8002A5F4`: `unk8C`), read when it dies of something without an owner | the same: now and then the number of a player, and it bursts as if he had run it over | 0: nobody |
 | a walker's angle as it first turns (1ADB4's `func_8002AF94`: `unk15C`) | the same; 0 for 86 of the 109 in us's demos | 0 |
 | a player's odd half frame (48F14's `func_800588D4`: `unkB7`) | the same, any byte | 0 |
+| the side of a wreck that flies off (1ADB4's `func_80031690`: `unk1C`), read when a player looks for something to aim at | the stack's | 0 |
+| two bytes of one kind of shot (48F14's `func_80058C3C`: `unk49`, `unk4A`), the first of which can make it burst into four | the stack's | 0 |
 | the nearest wall's first distance (550BC's `func_80067914`: `best`) | its caller's `xline`, or that one's caller's `$s1` | `xline`, or 0: the last wall found stays |
 
 The seed of a demo's cameras is another thing the port can't have the
@@ -416,10 +466,9 @@ was. All but the walls' go through `port_unset()`, the seed too, and
 `--unset FILE` gives them other values.
 
 `PORT_MSAN=ON` (clang, with `PORT_SDL=OFF`) builds with MemorySanitizer,
-which finds such reads and goes on (`MSAN_OPTIONS=halt_on_error=0`). In
-de's attract loop it reports these and a few that don't matter: the
-health and the last hit of a wreck (kind 4, which ignores both messages
-they send), parts of effects' pictures, an argument nobody uses.
+which finds such reads and goes on (`MSAN_OPTIONS=halt_on_error=0`).
+`port/msan_ignore.txt` has the functions with reads that change nothing,
+which would be reported every frame.
 
 ### Busy waits
 
@@ -443,12 +492,14 @@ Both play a script (`PORT_SCRIPT`, `tools/inputs/<script>.<v>.txt`;
 (`tools/src/psx_run.c`) and with the port, and compare. They need the
 disc, so CI doesn't run them. `menus` goes through the legal screen, the
 movies, the title and every menu without starting a mission, in eu in
-French, in some 11,400 frames.
+French, in some 11,400 frames. `PORT_SCRIPT=mission1` plays Crime War's
+first mission, `PORT_SCRIPT=attract` the attract loop with its four demos
+(two of them in split screen; its recordings take some 2.5 GB).
 
 | Compared | With | How |
 | --- | --- | --- |
 | the drawing commands | `port_check --commands` | the GPU's words as one stream, frame by frame |
-| VRAM | `--vram` | what the emulator's GPU was fed, drawn by the port's software renderer |
+| VRAM | `--vram` | all of it at the end of each frame: the emulator's own GPU plugin's against the software renderer's |
 | the picture | always | the same, what is displayed |
 | the sound | `spu_check` | each write to the SPU's registers and each DMA transfer; not the samples that come out |
 | the variables | `ram_compare.py` | every variable the C has, field by field, a pointer only as NULL or not |
@@ -466,15 +517,35 @@ emulator's frame, and makes each callback at the same place in the game's
 work, counted in functions entered and left. That needs a build of its own
 (`PORT_TIMING=ON`, `build/port-check-<v>`). What the game reads of its
 clocks is compared, not replaced, and the last line, `timing: ...`, must
-say that no call was passed over, made too much, late or different.
+say that no call was passed over, made too much, late or different: the
+port exits with 4 otherwise, and the check fails.
 Everything else is the port's own, so any other difference is a bug.
 
 This also means that the check says nothing about the port's own timing.
+
+**What was never set** (above) is the emulator's too: `port_unset.py` takes
+it from the same trace, for the port's `--unset`.
+
+The pads come from the trace too: buttons changed in the script alone don't
+reach the port here.
+
+**A check has to be seen to fail.** Each of these was, on purpose: a word or
+a register write changed in a recording, a recording cut short, a press or
+a call taken from the trace, a digit changed in a reference, a known
+variable not listed, the renderer without dithering. The shell of the
+Makefile has `pipefail`: `diff | head && fail || echo ok` says ok when
+`diff` finds something.
 
 **At a vertical blank** an upload or a sound transfer can be under way: the
 emulator counts it to one frame and the port to the next. The checks carry
 such a remainder over to the next frame, where it has to come, and say how
 many frames had one.
+
+**The sound's writes that differ for a reason** are in
+`port/ref/<script>.<version>.sound.txt`, by frame and register. There is
+one: in eu's attract loop a sound outlives the bank its instrument was in,
+and its volume is worked out once from memory that is another block's by
+then.
 
 **The variables that differ for a reason** are in `port/ref/ram_known.txt`,
 each with its reason. `D_800A6E20`'s name is compared up to its tenth
@@ -499,9 +570,11 @@ four are the same game to their last frame in all three versions.
 `make VERSION=<v> port-missions` (`port/tools/missions.py`) goes through
 the menus to each of Crime War's nine missions and Precinct Assault's
 five, with one player and two, and drives and shoots; then again with the
-match won, and again with the first player killed, on through what comes
-after. gdb changes the mission and ends the match. It passes if every run
-gets to its end and a build with `PORT_SANITIZE=ON` reports nothing.
+match won, brought to its end (Precinct Assault's results, then the next
+level), stopped (the options, the volumes), and with the first player
+killed, on through what comes after. gdb changes the mission and ends the
+match. It passes if every run gets to its end and a build with
+`PORT_SANITIZE=ON` reports nothing. `--french` plays eu in French.
 
 ### References
 
@@ -513,6 +586,16 @@ that is `port-check`'s. After a change that is meant to be seen there (a
 new field in a struct changes the digest too), `make port-ref` writes them
 anew. On the port's own timing the script's buttons come at other places in
 the menus than on the emulator's.
+
+### When the two renderers differ
+
+With the same drawing commands but other pixels, one of the renderers is
+wrong, and a third says which: `build/tools/gpu_oracle EMU.log`
+(`tools/src/gpu_oracle.c`) draws the emulator's recording with Mednafen's
+GPU too (fetched by `tools/get_gpu_oracle.sh`, a test tool only). `make
+port-exceptions` lists the pixels where the emulator's plugin is the wrong
+one; none is so far. It was the port that was: a line of one colour is
+dithered like a shaded one (psx-spx, "Dithering").
 
 ### Where the emulator is wrong
 
@@ -564,7 +647,8 @@ the menus than on the emulator's.
 `make port-window-check` runs the port in a window on an Xvfb of its own
 (`$XVFB`, `$XDOTOOL`), with a `HOME` of its own and the sound to a file:
 pace, the same hashes as headless with every picture option, a demo with
-the wide picture while the window changes its shape, keys, the disc's
+the wide picture (while the window changes its shape, and with
+`--more-memory`), keys, the disc's
 errors. `--record-input FILE` writes a session as `--input` reads
 it. `gl_replay` puts a `--gpulog` recording through both renderers.
 
@@ -585,9 +669,8 @@ while `src/` still moves.
 - Listening: the sound has only been seen not to be silent.
 - The page in Firefox and Safari, on a phone, and on a real GPU: its test is
   Chromium with WebGL on the CPU.
-- `make port-check` in missions, with the demo recordings (`make demo-check`
-  has their reference). The port's heap is twice the original's, and in a
-  crowded match it matters how much is free (docs/LAYOUT.md, "Test beds").
+- `make port-check` in more missions: so far Crime War's first and the four
+  demos (one player and two, Crime War and Precinct Assault).
 - The memory card: loading and saving were never compared (above).
 - What only a person at a screen can say: that the picture is smooth and
   doesn't tear, how the sound and a real controller's sticks and motors

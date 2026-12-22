@@ -13,7 +13,6 @@ clock, the buttons, both random generators, where the players are, their
 headings and health.  All must be the same.  --keep keeps the files.
 """
 import argparse
-import bisect
 import subprocess
 import sys
 import tempfile
@@ -24,58 +23,10 @@ sys.path.insert(0, str(ROOT / "tools"))
 import assets  # noqa: E402
 import demo_play  # noqa: E402
 import disc  # noqa: E402
+import port_unset  # noqa: E402
 import shift_check  # noqa: E402
 
 FRAMES = demo_play.FRAMES["watch"]
-
-
-def signed(v, bits):
-    v &= (1 << bits) - 1
-    return v - (1 << bits) if v >> (bits - 1) else v
-
-
-def field(s, struct, *names):
-    return demo_play.offset(s, struct, *names)
-
-
-def write_hooks(sym, path):
-    hooks = [("func_800197A8", "seed", "E"), ("func_80056924", "cameras", "E"), ("func_8004F330", "path", "R@4x16"),
-             ("func_800579D4", "player", "R@4x48"), ("func_8002AF94", "turner", "R@5x88"),
-             ("func_8002A5F4", "actor", "R@4x36")]
-    path.write_text("".join(f"{sym[f]:x} {name} {flags}\n" for f, name, flags in hooks))
-
-
-def unset(s, sym, trace, path):
-    """The lines for --unset, from the trace of the emulator's run."""
-    walk, player, turner = "UnkStruct_8005027C", "UnkStruct_80047088", "UnkStruct_8002C3F0"
-    starts = sorted(a for name, a in sym.items() if name.startswith("func_"))
-    start = sym["func_80050E0C"]
-    end = starts[bisect.bisect_right(starts, start)]
-    lines, seed, new = [], 0, False
-
-    def at(words, offset, bits):
-        return signed(words[offset // 4] >> (offset % 4 * 8), bits)
-
-    for line in trace.read_text().splitlines():
-        _, kind, name, *rest = line.split()
-        if kind == "E" and name == "seed":
-            seed = int(rest[0])
-        elif kind == "E" and name == "cameras":
-            lines.append(f"frames {seed}")
-        elif kind == "R" and name == "path":
-            new = start <= int(rest[1], 16) < end
-        elif kind == "M":
-            words = [int(w) & 0xFFFFFFFF for w in rest[1:]]
-            if name == "path" and new:
-                lines.append(f"path3A {at(words, field(s, walk, 'unk3A'), 16)}")
-                lines.append(f"path2E {at(words, field(s, walk, 'unk2E'), 16)}")
-            elif name == "player":
-                lines.append(f"halves {at(words, field(s, player, 'unkB7'), 8)}")
-            elif name == "actor":
-                lines.append(f"hit {at(words, field(s, 'UnkStruct_8002AD58', 'unk8C'), 32)}")
-            elif name == "turner":
-                lines.append(f"turn {at(words, field(s, turner, 'unk15C'), 16)}")
-    path.write_text("\n".join(lines) + "\n")
 
 
 def read_log(path):
@@ -106,10 +57,10 @@ def main():
         base = a.keep.resolve() if a.keep else Path(tmp)
         base.mkdir(parents=True, exist_ok=True)
         hooks, trace, values = base / "hooks.txt", base / "trace.txt", base / "unset.txt"
-        write_hooks(sym, hooks)
+        hooks.write_text(port_unset.hooks(sym))
         seen = demo_play.run(cue, FRAMES, script, base, demo_play.play_file(sym, frames_of, "watch"),
                              PSX_RUN_HOOKS=str(hooks), PSX_RUN_TRACE=str(trace))
-        unset(s, sym, trace, values)
+        port_unset.values(s, sym, trace, values)
         log = base / "port.log"
         subprocess.run(["nice", "-n", "10", str(port), "--headless", "--no-sound", "-q", "--frames", str(FRAMES),
                         "--input", str(script), "--card1", "blank", "--card2", "blank", "--unset", str(values),

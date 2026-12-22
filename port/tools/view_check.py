@@ -3,6 +3,7 @@
 game (docs/PORT.md, "Two players, two screens" and "Widescreen").
 
   view_check.py <version> [--port EXE] [--only RUN[,RUN...]] [-j N] [--keep DIR]
+  view_check.py <version> --script RUN    (its pads, for web_check.mts)
 
 Each run is played as the PlayStation's picture has it, then with --view 1,
 --view 2 and --aspect, and compared:
@@ -17,7 +18,9 @@ Each run is played as the PlayStation's picture has it, then with --view 1,
 
 The runs: the attract loop, whose last two demos are of two players, and
 matches played by a script, in which each player stops the game for its map
-and its menu.  Precinct Assault's is ended (by gdb) for its results.
+and its menu.  Precinct Assault's is ended (by gdb) for its results.  One
+of each kind is played without the PlayStation's memory limits too, against
+the same without a view.
 """
 import argparse
 import bisect
@@ -36,7 +39,8 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 # the variables a view may leave changed, and why
 KEPT_OUT = {
     **dict.fromkeys(["st", "count34", "count1C", "ready", "columns", "full", "narrow", "hud", "nhud", "kept",
-                     "kept_room", "heap_bytes", "prims34", "prims1C", "table", "before", "told", "open.0"],
+                     "kept_room", "heap_bytes", "prims34", "prims1C", "table", "pages",
+                     "npages", "pages_room", "before", "told", "open.0"],
                     "wide.c's own: the view, until it is drawn"),
     **dict.fromkeys([f"__compound_literal.{n}" for n in range(10)],
                     "the menu's texts (14FA8's TEXT()s) with the volumes in them: the game writes the same there "
@@ -54,7 +58,7 @@ SECOND = 600  # frames later
 
 def match(version, item, players):
     lines = {}
-    for line in missions.script(version, item, players).splitlines():
+    for line in missions.script(version, False, item, players, "play").splitlines():
         at, what = line.split(" ", 1)
         lines[int(at)] = what
     for player in range(players):
@@ -70,13 +74,18 @@ def match(version, item, players):
 
 VIEWS = [["--view", "1", "--aspect", "16:9"], ["--view", "2"], ["--view", "2", "--aspect", "21:9"]]
 WIDE = [["--aspect", "16:9"]]
-# frames, the menu's item (None: the attract loop's script), players, options, the match ended at this frame's clock
+MORE = ["--more-memory"]
+# frames, the menu's item (None: the attract loop's script), players, options, the match ended at this frame's
+# clock, options of the run without a view too
 RUNS = {
-    "attract": (30000, None, 2, VIEWS + WIDE, False),
-    "cw1": (7500, 0, 1, WIDE, False),
-    "cw2": (8000, 1, 2, VIEWS, False),
-    "pa2": (8000, 3, 2, VIEWS, False),
-    "pa2-results": (6500, 3, 2, VIEWS, True),
+    "attract": (30000, None, 2, VIEWS + WIDE, False, []),
+    "cw1": (7500, 0, 1, WIDE, False, []),
+    "cw2": (8000, 1, 2, VIEWS, False, []),
+    "pa2": (8000, 3, 2, VIEWS, False, []),
+    "pa2-results": (6500, 3, 2, VIEWS, True, []),
+    "cw1-more": (7500, 0, 1, WIDE, False, MORE),
+    "cw2-more": (8000, 1, 2, VIEWS, False, MORE),
+    "pa2-more": (8000, 3, 2, VIEWS, False, MORE),
 }
 END = """set pagination off
 set confirm off
@@ -91,14 +100,14 @@ run {args}
 
 
 def play(port, cue, tmp, version, name, options, pictures):
-    frames, item, players, _, end = RUNS[name]
+    frames, item, _, _, end, always = RUNS[name]
     what = name + "".join(options).replace("--", ".").replace(":", "x")
     script = ROOT / f"tools/inputs/attract.{version}.txt"
     if item is not None:
         script = tmp / f"{name}.txt"
     out = {x: tmp / f"{what}.{x}" for x in ("digest", "hash", "wav", "log", "gdb")}
     args = (f"--no-settings --any-disc --headless -q --frames {frames} --input '{script}' --card1 blank --card2 blank "
-            f"--hash --digest-log '{out['digest']}' --wav '{out['wav']}' {' '.join(options)} "
+            f"--hash --digest-log '{out['digest']}' --wav '{out['wav']}' {' '.join(always + options)} "
             + ("--gl-check --view-check --pace-stats " if options else "")
             + (f"--{'gl-' if options else ''}shots '{tmp / what}' " if pictures else "")
             + f"'{cue}' > '{out['hash']}' 2> '{out['log']}' < /dev/null")
@@ -172,7 +181,11 @@ def main():
     ap.add_argument("--only", help="these runs: " + ", ".join(RUNS))
     ap.add_argument("-j", type=int, default=6)
     ap.add_argument("--keep", type=Path, help="keep the runs' files in this directory, and pictures of them")
+    ap.add_argument("--script", choices=[n for n in RUNS if RUNS[n][1] is not None], help="print this run's pads")
     a = ap.parse_args()
+    if a.script:
+        print(match(a.version, RUNS[a.script][1], RUNS[a.script][2]), end="")
+        return
     port = (a.port or ROOT / f"build/port-{a.version}/mechajudgela").resolve()
     cue = ROOT / f"build/{a.version}/fc.{a.version}.cue"
     names = a.only.split(",") if a.only else list(RUNS)

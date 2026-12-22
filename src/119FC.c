@@ -305,6 +305,9 @@ s32 func_80021898(UnkStruct_80021CB0 *bank, u8 *data, void (*callback)(s32), s32
             transfer.unk10 = arg;
         } else {
             transfer.unkC = func_80021888;
+#ifdef TARGET_PC
+            transfer.unk10 = 0; /* (never set, never used) */
+#endif
             D_8009F628 = 0;
         }
         func_800212F8(&transfer);

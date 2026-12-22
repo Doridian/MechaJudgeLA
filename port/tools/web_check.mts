@@ -19,7 +19,8 @@
 //             and every enhancement; and WebGL's picture compared with the
 //             software renderer's (the hashes are always the latter's)
 //   mission   the same for a mission played (tools/inputs/mission1.<v>.txt):
-//             node's build, and the page with both renderers
+//             node's build, and the page with both renderers; and node's and
+//             the page without the PlayStation's memory limits (--more-memory)
 //   pace      the frames a second, and that the sound's queue doesn't run dry
 //   keys      the keyboard, a game controller (a made-up one) and the on-screen
 //             buttons reach the game's pads
@@ -60,10 +61,10 @@ function check(name: string, ok: boolean, what: string): void {
 
 const here = path.dirname(new URL(import.meta.url).pathname);
 /* a walk: its script, its frames, and what the native build gives */
-interface Walk { name: string; file: string; text: string; frames: number; native: string }
+interface Walk { name: string; file: string; text: string; frames: number; native: string; options: string[] }
 function script(name: string, length: RegExp): Walk {
   const file = path.resolve(here, `../../tools/inputs/${name}.${V}.txt`), text = fs.readFileSync(file, 'utf8');
-  return { name, file, text, frames: Number(there(length.exec(text), 'length in ' + file)[1]), native: '' };
+  return { name, file, text, frames: Number(there(length.exec(text), 'length in ' + file)[1]), native: '', options: [] };
 }
 const menus = script('menus', /^# length: (\d+)/m);
 const disc = path.resolve(given('disc'));
@@ -77,7 +78,7 @@ function run(cmd: string, args: string[]): string {
   return r.stdout;
 }
 const args = (w: Walk, wav: string): string[] =>
-  ['--headless', '--hash', '--frames', String(w.frames), '--input', w.file, '--wav', path.join(work, wav), disc];
+  ['--headless', '--hash', '--frames', String(w.frames), '--input', w.file, '--wav', path.join(work, wav), ...w.options, disc];
 function native(w: Walk): void {
   w.native = run(nativeProgram, args(w, 'native.wav'));
   check('native', w.native.split('\n').length === w.frames + 1,
@@ -97,6 +98,12 @@ const mission = script('mission1', /^# frames: (?:\d+,)*(\d+)$/m);
 if (only.includes('mission')) {
   native(mission);
   node(mission);
+}
+/* (and that WebAssembly has the memory for it) */
+const crowd: Walk = { ...mission, name: 'mission1 with --more-memory', options: ['--more-memory'] };
+if (only.includes('mission')) {
+  native(crowd);
+  node(crowd);
 }
 
 // ---- the page
@@ -259,6 +266,9 @@ if (only.includes('same')) {
 if (only.includes('mission')) {
   await hashed(mission, original, '', 'the software renderer');
   await hashedGl(mission);
+  await hashed(crowd, { ...original, morememory: '1' }, '', 'the software renderer');
+  const memory = await page.evaluate(() => HEAPU8.length) / (1 << 20);
+  check('same', log.some(l => /^mechajudgela .*--more-memory/.test(l)), `the settings' --more-memory given to the program: ${memory.toFixed(0)} MB`);
 }
 
 if (only.includes('pace')) {

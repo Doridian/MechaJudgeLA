@@ -378,7 +378,7 @@ void func_8006A524(UnkStruct_80047088 *obj, UnkStruct_8002AD58 *from, UnkStruct_
     left = 2;
     k = (u32) func_80019668() % D_800A8F90.unk0;
     for (i = 0; i < D_800A8F90.unk0; i++) {
-        actor = D_800A8F90.unk8[k];
+        actor = NEAR_ACTORS[k];
         if (actor->unk8 > 0 && actor != from && actor->unk18 != side && !(actor->unk24 & 1)) {
             d.unk0 = actor->unk28.unk34.unk0 - from->unk28.unk34.unk0;
             d.unk4 = actor->unk28.unk34.unk4 - from->unk28.unk34.unk4;
@@ -705,7 +705,11 @@ void func_8006B23C(UnkStruct_80047088 *obj, s32 which, s32 arg2) {
         a1[1] >>= 2;
         a2[1] >>= 2;
         to.unk0 = MUL_FIXED16((a2[1] * a1[0]) >> 12, radius);
+#ifdef TARGET_PC
+        to.unk4 = MUL_FIXED16_LOST(a2[1] * a1[0], radius);
+#else
         to.unk4 = MUL_FIXED16((a2[1] * a1[1]) >> 12, radius);
+#endif
         to.unk8 = MUL_FIXED16(a2[0], radius);
         d.unk0 = pos.unk0 - target->unk28.unk34.unk0;
         d.unk4 = pos.unk4 - target->unk28.unk34.unk4;
@@ -1029,7 +1033,7 @@ UnkStruct_8002AD58 *func_8006C224(UnkStruct_8002AD58 *actor, UnkStruct_8002AD58 
     nearest = range;
     best = NULL;
     for (i = 0; i < D_800A8F90.unk0; i++) {
-        other = D_800A8F90.unk8[i];
+        other = NEAR_ACTORS[i];
         if (other->unk18 != actor->unk18 && other->unk8 > 0 && other != not && other != actor
             && !(other->unk24 & 0x20005)) {
             dist = func_8004E5F0(actor, other, range, cosmin);

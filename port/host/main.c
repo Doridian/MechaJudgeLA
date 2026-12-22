@@ -122,7 +122,7 @@ void port_host_vblank(void) {
     if (host_quit_requested() || (max_frames > 0 && port_vblanks >= (uint32_t) max_frames)) {
         libgpu_port_log_close();
         port_log("%u frames\n", port_vblanks);
-        exit(0);
+        exit(host_timing_status());
     }
 }
 
@@ -185,6 +185,7 @@ static void usage(int code) {
           "  --unset FILE         values for what the game reads and never set (port_demos.py)\n"
           "  --game-log FILE      a line for each frame of a match (port_demos.py)\n"
           "  --timing FILE        an emulator's timing followed (make port-check)\n"
+          "  --timing-skip FILE   the functions the emulator didn't count (make port-check)\n"
           "  --timing-hooks       what the emulator's trace is to have, for psx_run\n"
           "  --check-disc         the disc's sha1 checked, headless too\n"
           "  --pace-stats         what the pace and the sound did, at the end\n"
@@ -352,6 +353,14 @@ static void options(int argc, char **argv, const char *from) {
         } else if (strcmp(a, "--digest-at") == 0 && !from) {
             host_digest_at(v);
             test_run = 1;
+        } else if (strcmp(a, "--unset") == 0 && !from) {
+            port_unset_path = v;
+            test_run = 1;
+        } else if (strcmp(a, "--game-log") == 0 && !from) {
+            port_game_log_path = v;
+            test_run = 1;
+        } else if (strcmp(a, "--timing-skip") == 0 && !from) {
+            host_timing_skip(v);
         } else if (strcmp(a, "--timing") == 0 && !from) {
             timing_path = v;
             test_run = 1;

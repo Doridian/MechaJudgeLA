@@ -391,16 +391,49 @@ static size_t cmd_size(const Frame *f, size_t i) {
 typedef struct Cmds {
     uint64_t *h;
     size_t n, cap;
+    Frame part;     /* the command the vertical blank cut (an upload): its words so far, then the next frame's */
+    uint32_t depth; /* the texture page's colours: 0 4 bits, 1 8 bits, else 15 (psx-spx: no CLUT then) */
 } Cmds;
 
-static void add_cmds(Cmds *c, const Frame *f) {
-    for (size_t i = 0; i < f->gp0_n;) {
+/* the word of a command with its CLUT, 0 if it has none; a polygon's own
+   texture page is noted */
+static size_t clut_word(Cmds *c, const Frame *f, size_t i, size_t n) {
+    uint32_t op = f->gp0[i] >> 24;
+    if (op == 0xE1)
+        c->depth = f->gp0[i] >> 7 & 3;
+    if (op >= 0x20 && op < 0x40 && (op & 4)) {
+        size_t next = 2 + ((op & 0x10) ? 3 : 2); /* the second vertex's: the page */
+        if (next < n && i + next < f->gp0_n)
+            c->depth = f->gp0[i + next] >> 23 & 3;
+        return 2;
+    }
+    return op >= 0x60 && op < 0x80 && (op & 4) ? 2 : 0;
+}
+
+static void add_cmds(Cmds *c, const Frame *fr) {
+    Frame *f = &c->part;
+    size_t i;
+    if (f->gp0_n + fr->gp0_n > f->gp0_cap) {
+        f->gp0_cap = (f->gp0_n + fr->gp0_n) * 2;
+        f->gp0 = realloc(f->gp0, f->gp0_cap * 4);
+        if (!f->gp0)
+            die("out of memory%s", "");
+    }
+    if (fr->gp0_n)
+        memcpy(f->gp0 + f->gp0_n, fr->gp0, fr->gp0_n * 4);
+    f->gp0_n += fr->gp0_n;
+    for (i = 0; i < f->gp0_n;) {
         size_t n = cmd_size(f, i);
+        if (n > f->gp0_n - i)
+            break;
         uint32_t op = f->gp0[i] >> 24;
         if (op != 0) {
             uint64_t h = 0xCBF29CE484222325ull;
+            size_t clut = clut_word(c, f, i, n);
             for (size_t k = 0; k < n && i + k < f->gp0_n; k++) {
                 uint32_t w = f->gp0[i + k] & (n < 16 ? cmd_mask(op, (int) k) : 0xFFFFFFFF);
+                if (clut && k == clut && c->depth >= 2)
+                    w &= 0xFFFF;
                 h = fnv(h, &w, 4);
             }
             if (c->n == c->cap) {
@@ -413,6 +446,9 @@ static void add_cmds(Cmds *c, const Frame *f) {
         }
         i += n;
     }
+    f->gp0_n -= i;
+    if (f->gp0_n)
+        memmove(f->gp0, f->gp0 + i, f->gp0_n * 4);
 }
 
 /* the commands both sides have by now taken off; 0 when the next differ */
@@ -756,10 +792,10 @@ int main(int argc, char **argv) {
         uint64_t cmds = fnv(0xCBF29CE484222325ull, ec.h + before, (ec.n - before) * sizeof *ec.h);
         add_cmds(&pc, &port.fr);
         int cmds_ok = match_cmds(&ec, &pc);
-        if (cmds_ok && (ec.n || pc.n)) {
+        if (cmds_ok && (ec.n || pc.n || ec.part.gp0_n != pc.part.gp0_n)) {
             carries++;
             if (++carried > 2)
-                cmds_ok = 0, carried = 0, ec.n = pc.n = 0;
+                cmds_ok = 0, carried = 0, ec.n = pc.n = ec.part.gp0_n = pc.part.gp0_n = 0;
         } else
             carried = 0;
         same_cmds += cmds_ok;
@@ -823,5 +859,9 @@ int main(int argc, char **argv) {
         printf("the emulator's digest is %s's (%u of its lines)\n", ref, ref_lines);
     if (write_ref && ref_f && fclose(ref_f) != 0)
         die("%s: can't write it", write_ref);
+    if (!frames || (to != ~0u && frames < to - from + 1)) {
+        printf("only %u of the frames to compare are in both logs\n", frames);
+        return 1;
+    }
     return first || ref_bad ? 1 : 0;
 }

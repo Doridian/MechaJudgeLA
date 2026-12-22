@@ -1834,7 +1834,7 @@ void func_800371FC(UnkStruct_80037708 *obj, s32 dt) {
             side = obj->unkC8->unk18;
         }
         for (i = 0; i < D_800A8F90.unk0; i++) {
-            actor = D_800A8F90.unk8[i];
+            actor = NEAR_ACTORS[i];
             if (actor->unk8 > 0 && actor->unk16 != 0xB && actor->unk18 != side && !(actor->unk24 & 1)) {
                 d.unk0 = actor->unk28.unk34.unk0 - obj->unk0.unk28.unk4.unk24.unk0;
                 d.unk4 = actor->unk28.unk34.unk4 - obj->unk0.unk28.unk4.unk24.unk4;
