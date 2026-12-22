@@ -303,7 +303,7 @@ static void options(int argc, char **argv, const char *from) {
         if (host_cards_option(argc, argv, &i)) {
             continue; /* (cards.c's) */
         }
-        if (!from && net_option(argc, argv, &i)) {
+        if (from ? net_setting(argc, argv, &i) : net_option(argc, argv, &i)) {
             continue; /* (net/netplay.c's) */
         }
         if (!from) {

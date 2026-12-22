@@ -4,6 +4,8 @@
 
 /* one of its options at argv[*i] (main.c's): 1, and *i at its last word */
 int net_option(int argc, char **argv, int *i);
+/* those that may be in the settings' file */
+int net_setting(int argc, char **argv, int *i);
 /* whether this run is a match's (the options read) */
 int net_on(void);
 /* this machine's player: 0 the host, 1 the guest */

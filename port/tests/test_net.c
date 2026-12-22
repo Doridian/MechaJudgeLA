@@ -73,8 +73,9 @@ static uint32_t match(const char *link, uint32_t nudge) {
             uint8_t b[NS_PACKET_MAX > NL_MESSAGE_MAX ? NS_PACKET_MAX : NL_MESSAGE_MAX];
             NsPad pads[NS_MAXP];
             size_t n;
+            int who;
 
-            while ((n = nl_receive(x->link, b)) != 0) {
+            while ((n = nl_receive(x->link, b, &who)) != 0) {
                 ns_receive(x->session, 1 - i, b, n);
             }
             if (x->frame < FRAMES) {

@@ -4,8 +4,10 @@
 
   net_check.py <version> [--port EXE] [--other EXE] [--only CHECK[,CHECK...]] [--keep DIR]
 
-Each check starts a host and a guest, headless, on 127.0.0.1.  Their pads
-are missions.py's, each player's its own machine's.  --other is the guest's
+Each check starts a host and a guest, headless, on 127.0.0.1: over the
+loopback's UDP, or where it says WebRTC over that, with a signaling server
+of this check's own (signal_server.py, 127.0.0.1); no other machine is
+spoken to.  Their pads are missions.py's, each player's its own machine's.  --other is the guest's
 program where a check says so: another compiler's build of the same source.
 
   match      Crime War and Precinct Assault: both to the last frame, every
@@ -22,7 +24,14 @@ program where a check says so: another compiler's build of the same source.
              exit status 4 and a report that names what differs
   leave      the guest stops early: the host has to say so and stop (5)
   lost       the guest is killed: the host has to say so and stop (1)
-  refuse     a guest of another build: both have to refuse and say why (1)
+  refuse     a guest of another build: both have to refuse and say why (1);
+             a guest with another version of the game
+  rtc        match's games over WebRTC, one with --net-sim's bad link
+  rtc-mixed  mixed's over WebRTC
+  room       a third player with the code hears that there are two already;
+             two guests don't take each other for the host; two hosts with a
+             code; one who had the code and left; no server given (none may
+             be built in), one that isn't there, one that goes away
 """
 import argparse
 import os
@@ -41,6 +50,35 @@ GOOD = "20,5,1,0"
 BAD = "30,25,15,10"
 
 
+class Server:
+    """signal_server.py on a free port of 127.0.0.1, for as long as it is wanted."""
+
+    def __enter__(self):
+        self.process = subprocess.Popen([sys.executable, str(ROOT / "port/tools/signal_server.py"), "--port", "0"],
+                                        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True)
+        m = re.match(r"listening on (\d+)", self.process.stdout.readline())
+        if not m:
+            sys.exit("net_check.py: the signaling server didn't start")
+        self.url = f"ws://127.0.0.1:{m[1]}"
+        return self
+
+    def __exit__(self, *_):
+        self.stop()
+
+    def stop(self):
+        self.process.kill()
+        self.process.wait()
+
+    def link(self, code):
+        return ["--net-server", self.url, "--net-code", code]
+
+
+def loopback():
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:  # a port that is free
+        s.bind(("127.0.0.1", 0))
+        return ["--net-loopback", str(s.getsockname()[1])]
+
+
 class Check:
     def __init__(self, a, tmp):
         self.version, self.port, self.other, self.tmp = a.version, a.port, a.other, tmp
@@ -57,25 +95,24 @@ class Check:
     def path(self, name, role, kind):
         return self.tmp / f"{name}.{role}.{kind}"
 
-    def start(self, name, role, script, frames, port, exe, extra):
+    def start(self, name, role, script, frames, link, exe, extra):
         args = [str(exe), "--headless", "--no-sound", "--frames", str(frames), "--input", str(self.tmp / f"{script}.txt"),
-                "--netplay", role, "--net-loopback", str(port), "--net-log", str(self.path(name, role, "net")),
+                "--netplay", role, *link, "--net-log", str(self.path(name, role, "net")),
                 "--state-log", str(self.path(name, role, "state")), "--net-report", str(self.path(name, role, "report")),
                 *extra, str(self.cue)]
         out = open(self.path(name, role, "log"), "w")
         return subprocess.Popen(["nice", "-n", "10"] + args, stdin=subprocess.DEVNULL, stdout=out,
                                 stderr=subprocess.STDOUT)
 
-    def play(self, name, script, frames, host=(), join=(), exes=None, join_frames=None, kill_at=None, timeout=900):
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:  # a port that is free
-            s.bind(("127.0.0.1", 0))
-            port = s.getsockname()[1]
+    def play(self, name, script, frames, host=(), join=(), exes=None, join_frames=None, kill_at=None, timeout=900,
+             link=None):
+        link = link or loopback()
         for role in ("host", "join"):
             for kind in ("net", "state", "report", "log"):
                 self.path(name, role, kind).unlink(missing_ok=True)
         exes = exes or (self.port, self.port)
-        both = [self.start(name, "host", script, frames, port, exes[0], host),
-                self.start(name, "join", script, join_frames or frames, port, exes[1], join)]
+        both = [self.start(name, "host", script, frames, link, exes[0], host),
+                self.start(name, "join", script, join_frames or frames, link, exes[1], join)]
         codes = []
         try:
             if kill_at:
@@ -131,10 +168,15 @@ class Check:
     # ---- the checks ----
 
     def match(self):
+        self.games("match", None)
+
+    def games(self, what, server):
         for script in ("cw", "pa"):
-            name, frames = f"match-{script}", 8000
+            name, frames = f"{what}-{script}", 8000
+            sim = ["--net-sim", BAD] if server and script == "pa" else []
             codes, logs = self.play(name, script, frames, ["--record-input", str(self.tmp / f"{name}.pads"),
-                                                          "--game-log", str(self.tmp / f"{name}.game")])
+                                                          "--game-log", str(self.tmp / f"{name}.game"), *sim], sim,
+                                    link=server and server.link(script + "42"))
             bad = self.same(name, frames, codes, logs)
             if not bad:
                 places = self.in_match(name)
@@ -156,14 +198,22 @@ class Check:
                 bad.append(f"only {lost} messages lost: the link wasn't bad")
             self.say(name, not bad, "; ".join(bad) or f"{frames} frames the same, {lost[0]} and {lost[1]} messages lost")
 
-    def mixed(self):
+    def rtc(self):
+        with Server() as server:
+            self.games("rtc", server)
+
+    def rtc_mixed(self):
+        with Server() as server:
+            self.mixed("rtc-mixed", server.link("MIXED"))
+
+    def mixed(self, name="mixed", link=None):
         if not self.other:
-            self.say("mixed", False, "needs --other")
+            self.say(name, False, "needs --other")
             return
-        name, frames = "mixed", 6000
+        frames = 6000
         codes, logs = self.play(name, "pa", frames, ["--more-memory", "--net-delay", "5"],
                                 ["--enhanced", "--scale", "2", "--view", "2", "--aspect", "16:9", "--net-delay", "1"],
-                                (self.port, self.other))
+                                (self.port, self.other), link=link)
         bad = self.same(name, frames, codes, logs)
         for log in logs:
             if "memory: without the PlayStation's limits" not in log or "input delay 5" not in log:
@@ -219,7 +269,102 @@ class Check:
         self.say("refuse", good, f"exit statuses {codes}: {logs[0].splitlines()[-1]}")
 
 
-ALL = ["match", "link", "mixed", "paced", "desync", "leave", "lost", "refuse"]
+        self.version_refused()
+
+    def version_refused(self):
+        """(a guest made here: its hello has another version's name)"""
+        link = loopback()
+        p = self.start("version", "host", "cw", 1000, link, self.port, [])
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.settimeout(0.1)
+            s.connect(("127.0.0.1", int(link[1])))
+            hello = bytearray(48)
+            hello[:4], hello[5], hello[8:10] = b"MJHI", 1, b"zz"
+            for _ in range(300):
+                if p.poll() is not None:
+                    break
+                try:
+                    s.send(hello)
+                    s.recv(2048)
+                except OSError:  # (it isn't there yet, or said nothing)
+                    time.sleep(0.05)
+        if p.poll() is None:
+            p.kill()
+        code = p.wait()
+        log = self.path("version", "host", "log").read_text(errors="replace")
+        self.say("version", code == 1 and f"theirs is zz, yours is {self.version}" in log,
+                 f"exit status {code}: {log.splitlines()[-1]}")
+
+    def words(self, name, p, code, *words):
+        """Whether the program p ends with that status, having said the words."""
+        try:
+            got = p.wait(60)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            got = p.wait()
+        log = self.path(name, p.role, "log").read_text(errors="replace")
+        good = got == code and all(w in log for w in words)
+        self.say(name, good, f"exit status {got}: {log.splitlines()[-1] if log else 'nothing said'}")
+        return good
+
+    def one(self, name, role, link, frames=1000, extra=()):
+        p = self.start(name, role, "cw", frames, link, self.port, list(extra))
+        p.role = role
+        return p
+
+    def said(self, name, role, text, timeout=30):
+        end = time.time() + timeout
+        while time.time() < end:
+            if text in self.path(name, role, "log").read_text(errors="replace"):
+                return True
+            time.sleep(0.05)
+        return False
+
+    def room(self):
+        self.words("no-server", self.one("no-server", "host", ["--net-code", "ABCD"]), 1,
+                   "no signaling server is set, and none is built in")
+        with Server() as server:
+            link = server.link("ROOM3")
+            self.words("no-code", self.one("no-code", "join", link[:2]), 1, "--net-code CODE")
+            # two guests, and no host: each waits.  One leaves; then the host comes
+            early = self.one("early", "join", link, 1000000)
+            guest = self.one("full-guest", "join", link, 1000000)
+            time.sleep(2)
+            waits = guest.poll() is None and early.poll() is None
+            early.kill()
+            early.wait()
+            host = self.one("full-host", "host", link, 1000000)
+            begun = self.said("full-host", "host", "it begins") and self.said("full-guest", "join", "it begins")
+            self.say("two-guests", waits and begun, "they wait for the host; one goes, and the other plays")
+            self.words("full", self.one("full", "join", link), 1, "has two players already")
+            self.words("two-hosts", self.one("two-hosts", "host", link), 1, "two players already")
+            time.sleep(1)
+            self.say("full-match", host.poll() is None and guest.poll() is None, "the match goes on")
+            # (nothing of a match goes through the server)
+            server.stop()
+            n = self.path("full-host", "host", "net").stat().st_size
+            time.sleep(1)
+            more = self.path("full-host", "host", "net").stat().st_size
+            self.say("server-gone", host.poll() is None and guest.poll() is None and more > n, "the match goes on")
+            for p in (host, guest):
+                p.kill()
+                p.wait()
+            self.words("not-there", self.one("not-there", "join", link), 1, "the signaling server ws://127.0.0.1:")
+        with Server() as server:
+            host = self.one("server-left", "host", server.link("ALONE"))
+            self.said("server-left", "host", "the code")
+            time.sleep(1)
+            server.stop()
+            self.words("server-left", host, 1, "the signaling server ws://127.0.0.1:")
+            host.wait()
+        with Server() as server:
+            link = server.link("TWICE")
+            hosts = [self.one(f"hosts-{i}", "host", link) for i in (1, 2)]
+            for i, p in enumerate(hosts, 1):
+                self.words(f"hosts-{i}", p, 1, "somebody hosts with this code already")
+
+
+ALL = ["match", "link", "mixed", "paced", "desync", "leave", "lost", "refuse", "rtc", "rtc-mixed", "room"]
 
 
 def main():
@@ -239,7 +384,7 @@ def main():
         for name in a.only.split(","):
             if name not in ALL:
                 ap.error(f"no check {name}")
-            getattr(check, name)()
+            getattr(check, name.replace("-", "_"))()
     print(f"{a.version}: " + (f"FAILED: {', '.join(check.failed)}" if check.failed else "all through"))
     sys.exit(bool(check.failed))
 

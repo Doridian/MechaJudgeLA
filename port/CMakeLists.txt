@@ -209,7 +209,8 @@ endif()
 port_test(pace tests/test_pace.c port_host)
 if(NOT EMSCRIPTEN AND NOT WIN32) # (its link is UDP between two of this machine's)
     port_test(net tests/test_net.c)
-    target_sources(test_net PRIVATE ${PORT}/net/session.c ${PORT}/net/link.c)
+    target_sources(test_net PRIVATE ${PORT}/net/session.c ${PORT}/net/link.c ${PORT}/net/rtc.c)
+    target_link_libraries(test_net PRIVATE psyq_headers)
 endif()
 port_test(host tests/test_host.c port_host)
 target_compile_options(port_host PRIVATE -std=gnu11 ${PORT_C_FLAGS} -Wall -Wextra -Wno-unused-parameter)
@@ -392,7 +393,7 @@ add_custom_command(OUTPUT ${GEN}/build_id.h
 
 # ---- the host ----
 add_executable(mechajudgela
-    net/netplay.c net/session.c net/link.c net/state.c ${GEN}/build_id.h
+    net/netplay.c net/session.c net/link.c net/state.c net/rtc.c net/json.c net/nice_detach.c ${GEN}/build_id.h
     host/main.c host/exefill.c host/video.c host/video_gl.c host/wide.c host/ear.c host/precise.c host/audio.c
     host/timing.c host/spulog.c host/digest.c ${GEN}/digest.c ${GEN}/game_vars.c
     ${GEN}/exe_fill.c ${GEN}/missing.c $<TARGET_OBJECTS:game>)
@@ -411,3 +412,5 @@ endif()
 if(EMSCRIPTEN)
     port_web(mechajudgela)
 endif()
+include(net/transport.cmake)
+port_transport(mechajudgela)

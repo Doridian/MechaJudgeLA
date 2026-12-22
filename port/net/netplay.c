@@ -13,6 +13,7 @@
    by part, and say which parts differ.
 
    After FutureTankSR's port/host/netplay.c (the same author: NOTICES.md). */
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -25,20 +26,26 @@
 #include "session.h"
 #include "state.h"
 
-#define PROTOCOL 1
+#define PROTOCOL 2
 #define DEFAULT_DELAY 3
 #define SILENCE 10.0 /* seconds without a word: the other is gone */
 #define RESEND 0.016
+#define WAIT_MS 8
+#define CODE_MAX 24
 
 /* the messages besides the session's: their first four bytes */
 #define M_HELLO "MJHI"
-#define M_NO "MJNO"   /* refused; why, as text */
+#define M_NO "MJNO"   /* refused; why: a NO_... */
 #define M_BYE "MJBY"
 #define M_STATE "MJDS" /* a frame's digests, part by part */
+
+enum { NO_OTHER_GAME, NO_FULL };
 
 static struct {
     int on, host;
     int port; /* --net-loopback */
+    NetRoom room;
+    char code[CODE_MAX + 1];
     int simulated;
     NetSim sim;
     int delay;
@@ -48,7 +55,8 @@ static struct {
 static NetLink *link_to;
 static NetSession *session;
 static int me;           /* this machine's player: 0 the host, 1 the guest */
-static int met, met_us;  /* the other's hello has come; it has ours */
+static int other = -1;   /* who of the link's others the other player is: its hello has come */
+static int met_us;       /* it has ours */
 static int gone;         /* the other said goodbye */
 static double last_sent, last_heard;
 static FILE *net_log;
@@ -65,12 +73,6 @@ static double now_s(void) {
 
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (double) ts.tv_sec + (double) ts.tv_nsec * 1e-9;
-}
-
-static void nap(void) {
-    struct timespec ts = { 0, 300000 };
-
-    nanosleep(&ts, NULL);
 }
 
 static void put32(uint8_t *p, uint32_t v) {
@@ -96,9 +98,59 @@ static long number(const char *opt_name, const char *v, long min, long max) {
     return n;
 }
 
+/* a code as players write it: letters and digits, in either case */
+static void code_option(const char *v) {
+    size_t i, n = strlen(v);
+
+    for (i = 0; i < n && n <= CODE_MAX && isalnum((unsigned char) v[i]); i++) {
+        opt.code[i] = (char) toupper((unsigned char) v[i]);
+    }
+    if (n < 4 || i < n) {
+        port_fatal("--net-code %s: 4 to %d letters and digits\n", v, CODE_MAX);
+    }
+}
+
+int net_setting(int argc, char **argv, int *i) {
+    const char *a = argv[*i], *v = *i + 1 < argc ? argv[*i + 1] : NULL;
+
+    if (strcmp(a, "--net-relay") == 0) {
+        opt.room.relay = 1;
+        return 1;
+    }
+    if (!v) {
+        return 0;
+    }
+    if (strcmp(a, "--net-server") == 0) {
+        opt.room.server = v;
+    } else if (strcmp(a, "--net-ice") == 0) {
+        if (strcmp(v, "none") == 0) {
+            opt.room.nice = 0;
+        } else if (opt.room.nice == NL_ICE_MAX) {
+            port_fatal("--net-ice: %d servers at most\n", NL_ICE_MAX);
+        } else if (strncmp(v, "stun:", 5) != 0 && strncmp(v, "turn:", 5) != 0 && strncmp(v, "turns:", 6) != 0) {
+            port_fatal("--net-ice %s: stun:HOST:PORT or turn:USER:PASSWORD@HOST:PORT\n", v);
+        } else {
+            opt.room.ice[opt.room.nice++] = v;
+        }
+    } else if (strcmp(a, "--net-delay") == 0) {
+        opt.delay = (int) number(a, v, 0, 30);
+    } else {
+        return 0;
+    }
+    ++*i;
+    return 1;
+}
+
 int net_option(int argc, char **argv, int *i) {
     const char *a = argv[*i], *v = *i + 1 < argc ? argv[*i + 1] : NULL;
 
+    if (net_setting(argc, argv, i)) {
+        return 1;
+    }
+    if (strcmp(a, "--net-rtc-log") == 0) {
+        opt.room.log = 1;
+        return 1;
+    }
     if (!v) {
         return 0;
     }
@@ -108,6 +160,8 @@ int net_option(int argc, char **argv, int *i) {
         if (!opt.host && strcmp(v, "join") != 0) {
             port_fatal("--netplay %s: host or join\n", v);
         }
+    } else if (strcmp(a, "--net-code") == 0) {
+        code_option(v);
     } else if (strcmp(a, "--net-loopback") == 0) {
         opt.port = (int) number(a, v, 1, 65535);
     } else if (strcmp(a, "--net-sim") == 0) {
@@ -115,8 +169,6 @@ int net_option(int argc, char **argv, int *i) {
             port_fatal("--net-sim %s: LATENCY,JITTER,LOSS[,TWICE[,SEED]] (ms, ms, %%, %%)\n", v);
         }
         opt.simulated = 1;
-    } else if (strcmp(a, "--net-delay") == 0) {
-        opt.delay = (int) number(a, v, 0, 30);
     } else if (strcmp(a, "--net-log") == 0) {
         opt.log = v;
     } else if (strcmp(a, "--net-report") == 0) {
@@ -208,7 +260,7 @@ static void hello_make(void) {
     memcpy(hello, M_HELLO, 4);
     hello[4] = PROTOCOL;
     hello[5] = (uint8_t) me;
-    hello[6] = (uint8_t) met;
+    hello[6] = (uint8_t) (other >= 0);
     hello[7] = (uint8_t) opt.delay;
     memcpy(hello + 8, PORT_VERSION_NAME, 2);
     hello[10] = (uint8_t) port_more_memory;
@@ -240,25 +292,56 @@ static const char *hello_differs(const uint8_t *h) {
     if (memcmp(h + 32, hello + 32, 8) != 0) {
         return "the other player's disc has another executable on it: both need an unchanged disc";
     }
-    if (h[5] == me) {
-        return me == 0 ? "the other player is hosting too: one of the two has to join"
-                       : "the other player is joining too: one of the two has to host";
+    if (h[5] == me) { /* (two who join are no match, but they may wait for the same host) */
+        return "somebody hosts with this code already: join them, or host with another code";
     }
     return NULL;
 }
 
-static void hello_came(const uint8_t *h) {
-    const char *why = hello_differs(h);
+/* everyone who may be the other player hears from this one */
+static void hello_send(void) {
+    int i;
 
+    if (other >= 0) {
+        nl_send(link_to, hello, HELLO);
+        return;
+    }
+    for (i = 0; i < nl_others(link_to); i++) {
+        nl_send_to(link_to, i, hello, HELLO);
+    }
+}
+
+static void refuse(int who, int why) {
+    uint8_t b[5];
+
+    memcpy(b, M_NO, 4);
+    b[4] = (uint8_t) why;
+    nl_send_to(link_to, who, b, sizeof(b));
+}
+
+static void hello_came(int who, const uint8_t *h) {
+    const char *why;
+
+    if (other >= 0 && who != other) { /* (a third one in the room) */
+        if (h[5] != me || me == 0) {
+            refuse(who, NO_FULL);
+        }
+        return;
+    }
+    if (h[5] == me && me == 1) {
+        return;
+    }
+    why = hello_differs(h);
     if (why) {
         /* (it finds the same from this one's) */
+        nl_choose(link_to, other = who);
         nl_send(link_to, hello, HELLO);
-        send_message(M_NO, why, strlen(why));
+        refuse(who, NO_OTHER_GAME);
         stop(1, why);
     }
     met_us |= h[6] & 1;
-    if (!met) {
-        met = 1;
+    if (other < 0) {
+        nl_choose(link_to, other = who);
         if (me == 1) { /* (the host's choices) */
             opt.delay = h[7];
             port_more_memory = h[10] != 0;
@@ -363,14 +446,20 @@ static void split_send(void) {
 static void pump(void) {
     uint8_t b[NL_MESSAGE_MAX + 1];
     size_t n;
+    int who;
 
-    while (link_to && (n = nl_receive(link_to, b)) != 0) {
-        last_heard = now_s();
+    while (link_to && (n = nl_receive(link_to, b, &who)) != 0) {
+        if (who == other) {
+            last_heard = now_s();
+        }
         if (n == HELLO && memcmp(b, M_HELLO, 4) == 0) {
-            hello_came(b);
-        } else if (n >= 4 && memcmp(b, M_NO, 4) == 0) {
+            hello_came(who, b);
+        } else if (n == 5 && memcmp(b, M_NO, 4) == 0 && (other < 0 || who == other) && !session) {
             /* (its hello says the same, seen from here; if that was lost:) */
-            stop(1, "the other player's machine refused the match: another version or build of the game");
+            stop(1, b[4] == NO_FULL ? "the match with this code has two players already"
+                                    : "the other player's machine refused the match: another version or build of the game");
+        } else if (who != other) {
+            /* (nothing else is anyone's but the other player's) */
         } else if (n == 4 && memcmp(b, M_BYE, 4) == 0) {
             gone = 1;
         } else if (n >= 4 && memcmp(b, M_STATE, 4) == 0) {
@@ -436,7 +525,7 @@ static void differs(uint32_t now) {
             sent = now_s();
         }
         pump();
-        nap();
+        nl_wait(link_to, WAIT_MS);
     }
     split_send(); /* (that we have all of the other's, once more) */
     report_to(stderr, now);
@@ -476,10 +565,10 @@ static void wait_turn(double since) {
             exit(0);
         }
     }
-    if (t - (last_heard > since ? last_heard : since) > SILENCE && met) {
+    if (other >= 0 && (nl_gone(link_to, other) || t - (last_heard > since ? last_heard : since) > SILENCE)) {
         stop(1, "the connection to the other player is lost");
     }
-    nap();
+    nl_wait(link_to, WAIT_MS);
 }
 
 static void log_frame(uint32_t f, const NsPad *p, uint64_t h) {
@@ -563,35 +652,94 @@ static void leaving(void) {
     goodbye(); /* (whatever ended this run: the other needn't wait) */
 }
 
-void net_init(void) {
-    char err[200];
-    double t0, sent = 0;
+/* a code that reads well aloud: no I, O, 0 or 1 */
+static void code_make(void) {
+    static const char of[] = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    uint64_t v = (uint64_t) time(NULL) * 0x9E3779B97F4A7C15ull ^ (uint64_t) (now_s() * 1e9) ^ (uintptr_t) &v;
+    FILE *f = fopen("/dev/urandom", "rb");
+    int i;
 
-    if (!opt.on) {
-        return;
+    if (f) {
+        (void) !fread(&v, 1, sizeof(v), f);
+        fclose(f);
     }
-    me = net_player();
-    if (!opt.port) {
-        port_fatal("--netplay: the only link so far is --net-loopback PORT, between two processes of one machine\n");
+    for (i = 0; i < 6; i++, v >>= 5) {
+        opt.code[i] = of[v & 31];
     }
-    link_to = nl_loopback(opt.host, opt.port, opt.simulated ? &opt.sim : NULL, err, sizeof(err));
+}
+
+static void link_open(void) {
+    NetSim *sim = opt.simulated ? &opt.sim : NULL;
+    static char name[64];
+    char err[600];
+
+    if (opt.port) {
+        link_to = nl_loopback(opt.host, opt.port, sim, err, sizeof(err));
+        port_log("online match: player %d, waiting for the other (127.0.0.1:%d)\n", me + 1, opt.port);
+    } else {
+        if (!opt.room.server) {
+            port_fatal("online match: no signaling server is set, and none is built in: --net-server ws://HOST:PORT "
+                       "(docs/NETPLAY.md, \"The signaling server\")\n");
+        }
+        if (!opt.code[0]) {
+            if (!opt.host) {
+                port_fatal("online match: --net-code CODE: the one the host was given\n");
+            }
+            code_make();
+        }
+        if (opt.room.relay && opt.room.nice == 0) {
+            port_fatal("--net-relay: needs a TURN server (--net-ice turn:USER:PASSWORD@HOST:PORT)\n");
+        }
+        /* (not the version: who has another is to hear so) */
+        snprintf(name, sizeof(name), "mechajudgela-%s", opt.code);
+        opt.room.name = name;
+        link_to = nl_room(&opt.room, sim, err, sizeof(err));
+        port_log("online match: player %d, waiting for the other; the code: %s\n", me + 1, opt.code);
+    }
     if (!link_to) {
         port_fatal("online match: %s\n", err);
     }
-    atexit(leaving);
-    port_log("online match: player %d, waiting for the other (127.0.0.1:%d)\n", me + 1, opt.port);
+}
+
+/* until there is another player this one can play with */
+static void meet(void) {
+    double t0 = now_s(), sent = 0;
+    int failed = 0, i;
+
     hello_make();
-    t0 = now_s();
-    while (!met || !met_us) {
+    while (other < 0 || !met_us) {
         if (now_s() - sent > 0.1) {
-            nl_send(link_to, hello, HELLO);
+            hello_send();
             sent = now_s();
         }
         wait_turn(t0);
         if (gone) {
             stop(5, "the other player left before the match");
         }
+        if (other < 0 && nl_broken(link_to)) {
+            char why[400];
+
+            snprintf(why, sizeof(why), "the signaling server %s: %s", opt.room.server, nl_broken(link_to));
+            stop(1, why);
+        }
+        for (i = failed; other < 0 && i < nl_others(link_to); i++) {
+            if (nl_gone(link_to, i) && i == failed) {
+                failed++;
+                port_log("online match: one who had the code left, or can't be reached directly (--net-ice: a STUN or "
+                         "TURN server)\n");
+            }
+        }
     }
+}
+
+void net_init(void) {
+    if (!opt.on) {
+        return;
+    }
+    me = net_player();
+    atexit(leaving);
+    link_open();
+    meet();
     session = ns_new(2, me, opt.delay);
     if (!session) {
         port_fatal("out of memory\n");
@@ -630,7 +778,7 @@ void net_finish(void) {
         if (acked != 0 && ns_compared(session) >= port_vblanks) {
             break;
         }
-        nap();
+        nl_wait(link_to, WAIT_MS);
     }
     nl_counts(link_to, &came, &lost);
     port_log("online match: %lu digests compared, %lu frames waited for (%.2f s, the longest %.3f), %lu messages, %lu "
@@ -641,7 +789,7 @@ void net_finish(void) {
                 send_packet();
             }
             pump();
-            nap();
+            nl_wait(link_to, WAIT_MS);
         }
     }
     goodbye();
