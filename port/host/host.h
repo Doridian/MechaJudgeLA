@@ -89,6 +89,7 @@ extern double host_gl_aspect;     /* --aspect: width over height, 0: the window'
 int host_gl_wide_columns(void);
 void host_gl_wide_draw(const void *ot);
 extern int host_gl_check;         /* --gl-check: each frame compared with the software one's */
+extern long host_shot_every; /* --shot-every (main.c) */
 extern const char *host_gl_shots; /* --gl-shots: its pictures as BMPs */
 struct PsxSoft;
 /* the window (SDL_Window *, NULL: none could be made) with the renderer

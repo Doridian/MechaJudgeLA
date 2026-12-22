@@ -255,7 +255,7 @@ void host_gl_frame(const PsxSoft *soft) {
         return;
     }
     his = psxgl_display_rgba(gl, &gw, &gh);
-    if (host_gl_shots && port_vblanks % 60 == 0 && his && gw > 0 && gh > 0) {
+    if (host_gl_shots && port_vblanks % host_shot_every == 0 && his && gw > 0 && gh > 0) {
         uint32_t *px = malloc(sizeof(*px) * (size_t) gw * (size_t) gh);
         char path[1024];
 
