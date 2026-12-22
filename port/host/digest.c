@@ -79,9 +79,8 @@ static void resolve(void) {
         }
         host_addr[i] = find_host(port_digest_vars[i].name, need);
         if (!host_addr[i]) {
-            port_log("digest: %s isn't one of the game's variables (game_vars.py's), left out\n",
-                     port_digest_vars[i].name);
-            continue;
+            /* (nor would a view beside the game's give it back: wide.c) */
+            port_fatal("digest: %s isn't one of the game's variables (game_vars.py's)\n", port_digest_vars[i].name);
         }
         for (r = port_digest_vars[i].runs; r->size; r++) {
             canon_size += r->size;
