@@ -17,6 +17,15 @@ D_8009FA4C
 D_8009FA9C
 D_8009FAAC
 
+# $sp, kept while a function runs with its stack in the scratchpad (14FA8's
+# func_80026D1C to func_80026E5C): the port calls it as any other.
+D_8009FAD8
+
+# The argument for a transfer's callback, which 13B14's func_80023CA4 and
+# 119FC's func_80021898 leave unset where the callback takes none: the
+# original stores what its stack had, the port 0.
+D_800A8EA8 +0x10:4%0x18
+
 # Where the heap starts: snmain.obj's (the original's start code) sets it
 # from the link; the port's InitHeap3 has its own memory.
 D_8009EA04

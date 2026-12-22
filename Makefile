@@ -99,7 +99,7 @@ ASSET_LIBS = build/tools/libvag.so build/tools/libmdec.so
 	find-abs shift-check shift-build move-check demo-check stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
 	units-check offline-decomp-status assets assets-check movies-check views port port-test port-demos port-missions port-window-check port-check port-check-build port-ram-check \
-	port-ref port-ref-check web web-test assets-kept always
+	port-ref port-ref-check port-exceptions port-exceptions-check web web-test assets-kept always
 
 all: disc
 
@@ -399,11 +399,16 @@ PORT_CHECK_DIR  = $(BUILD_DIR)/port-check-$(PORT_SCRIPT)
 PORT_EMU_LOG    = $(PORT_CHECK_DIR)/emu.$(PORT_FRAMES).log
 PORT_TRACE      = $(PORT_CHECK_DIR)/emu.$(PORT_FRAMES).trace
 PORT_HOOKS      = $(PORT_CHECK_DIR)/hooks.txt
+# (the sound's writes that differ for a known reason, with it)
+PORT_SOUND_FILE = port/ref/$(PORT_SCRIPT).$(VERSION).sound.txt
+PORT_SOUND_KNOWN = $(if $(wildcard $(PORT_SOUND_FILE)),--known $(PORT_SOUND_FILE))
 
 # (rewritten only when what it holds changes, so that the recording stays)
 $(PORT_HOOKS): port-check-build always
 	@mkdir -p $(PORT_CHECK_DIR)
-	$(PORT_EXE) --timing-hooks | $(PYTHON) $(TOOLS_DIR)/port_hooks.py $(VERSION) $(ELF) > $@.new
+	$(PORT_EXE) --timing-hooks | $(PYTHON) $(TOOLS_DIR)/port_hooks.py $(VERSION) $(ELF) $(PORT_EXE) $(PORT_CHECK_DIR)/skip.txt \
+		$(patsubst src/%.c,$(PORT_CHECK_BUILD)/CMakeFiles/game.dir/gen/vars/%.c.o,$(wildcard src/*.c)) > $@.new
+	$(PYTHON) port/tools/port_unset.py hooks $(ELF) >> $@.new
 	@if cmp -s $@.new $@; then rm $@.new; else mv $@.new $@; fi
 
 $(PORT_EMU_LOG): $(CUE) $(PORT_INPUT) $(PORT_HOOKS) $(PSX_RUN)
@@ -418,12 +423,46 @@ port-check-build: exe
 	cmake --build $(PORT_CHECK_BUILD)
 
 port-check: port-check-build $(PORT_EMU_LOG)
+	$(PYTHON) port/tools/port_unset.py values $(ELF) $(PORT_TRACE) $(PORT_CHECK_DIR)/unset.txt
 	nice -n 10 $(PORT_EXE) --headless -q --frames $(PORT_FRAMES) --input $(PORT_INPUT) \
-		--timing $(PORT_TRACE) --gpulog $(PORT_CHECK_DIR)/port.log --spulog $(PORT_CHECK_DIR)/port.spulog \
+		--unset $(PORT_CHECK_DIR)/unset.txt --timing $(PORT_TRACE) --timing-skip $(PORT_CHECK_DIR)/skip.txt --gpulog $(PORT_CHECK_DIR)/port.log --spulog $(PORT_CHECK_DIR)/port.spulog \
 		$(PORT_RUN_FLAGS) disc/$(VERSION)/*.cue
-	status=0; $(PORT_CHECK_BUILD)/port_check --frames 8-$(PORT_FRAMES) $(PORT_CHECK_FLAGS) $(PORT_EMU_LOG) $(PORT_CHECK_DIR)/port.log || status=1; \
-	$(PORT_CHECK_BUILD)/spu_check --frames 8-$(PORT_FRAMES) $(PORT_CHECK_DIR)/emu.spulog $(PORT_CHECK_DIR)/port.spulog || status=1; \
+	status=0; $(PORT_CHECK_BUILD)/port_check --frames 8-$(PORT_FRAMES) $(PORT_EXCEPTIONS) $(PORT_CHECK_FLAGS) $(PORT_EMU_LOG) $(PORT_CHECK_DIR)/port.log || status=1; \
+	$(PORT_CHECK_BUILD)/spu_check --frames 8-$(PORT_FRAMES) $(PORT_SOUND_KNOWN) $(PORT_CHECK_DIR)/emu.spulog $(PORT_CHECK_DIR)/port.spulog || status=1; \
 	exit $$status
+
+# The pixels PCSX-ReARMed's GPU plugin draws wrong: where it and the port
+# differ and Mednafen's GPU draws the port's (tools/src/gpu_oracle.c), a list
+# for port_check (--exceptions).  port-exceptions writes it from the
+# emulator's recording, port-exceptions-check says that it is still that and
+# that Mednafen draws no pixel as the emulator's plugin.
+PORT_EXC_FILE    = port/ref/$(PORT_SCRIPT).$(VERSION).pixels.txt
+PORT_EXCEPTIONS  = $(if $(wildcard $(PORT_EXC_FILE)),--exceptions $(PORT_EXC_FILE))
+GPU_ORACLE       = build/tools/gpu_oracle
+GPU_ORACLE_MED   = build/tools/gpu_oracle.src/mednafen/src/psx
+GPU_ORACLE_FLAGS = -O2 -w -I $(TOOLS_DIR)/src/mednafen_shim -I $(GPU_ORACLE_MED)
+
+$(GPU_ORACLE_MED)/gpu_core.cpp: $(TOOLS_DIR)/get_gpu_oracle.sh
+	$(TOOLS_DIR)/get_gpu_oracle.sh
+
+$(GPU_ORACLE): $(TOOLS_DIR)/src/gpu_oracle.c $(TOOLS_DIR)/src/gpu_oracle_mednafen.cpp $(TOOLS_DIR)/src/mednafen_shim/psx.h \
+		port/gpu/gpu.c port/gpu/gpu_soft.c port/gpu/gpu.h port/gpu/gpu_soft.h $(GPU_ORACLE_MED)/gpu_core.cpp
+	@mkdir -p $@.o
+	for f in $(GPU_ORACLE_MED)/gpu_core $(GPU_ORACLE_MED)/gpu_polygon $(GPU_ORACLE_MED)/gpu_line $(GPU_ORACLE_MED)/gpu_sprite \
+		$(TOOLS_DIR)/src/gpu_oracle_mednafen; do $(CXX) $(GPU_ORACLE_FLAGS) -c -o $@.o/$$(basename $$f).o $$f.cpp || exit 1; done
+	$(CC) -std=c11 -O2 -Wall -o $@ $(TOOLS_DIR)/src/gpu_oracle.c port/gpu/gpu.c port/gpu/gpu_soft.c $@.o/*.o -lstdc++ -lm
+
+port-exceptions: $(GPU_ORACLE) $(PORT_EMU_LOG)
+	$(GPU_ORACLE) --frames 8-$(PORT_FRAMES) $(PORT_EMU_LOG)
+	{ echo "# make VERSION=$(VERSION) PORT_SCRIPT=$(PORT_SCRIPT) port-exceptions: the pixels the emulator's GPU plugin draws wrong"; \
+	  echo "# (FRAME X,Y HASH-OF-THE-TWO-VALUES; docs/PORT.md, \"Where the emulator is wrong\")"; \
+	  $(GPU_ORACLE) --frames 8-$(PORT_FRAMES) --exceptions $(PORT_EMU_LOG); } > $(PORT_EXC_FILE)
+
+port-exceptions-check: $(GPU_ORACLE) $(PORT_EMU_LOG)
+	$(GPU_ORACLE) --frames 8-$(PORT_FRAMES) $(PORT_EMU_LOG)
+	$(GPU_ORACLE) --frames 8-$(PORT_FRAMES) --exceptions $(PORT_EMU_LOG) > $(PORT_CHECK_DIR)/pixels.txt
+	sed '/^#/d' $(wildcard $(PORT_EXC_FILE)) < /dev/null > $(PORT_CHECK_DIR)/pixels.want
+	cmp $(PORT_CHECK_DIR)/pixels.want $(PORT_CHECK_DIR)/pixels.txt
 
 # The game's variables against the emulator's RAM at the script's
 # checkpoints (its "# frames:" line), the port on the emulator's timing as
@@ -435,11 +474,13 @@ PORT_RAM_DIR     = $(PORT_CHECK_DIR)/ram
 PORT_RAM_KNOWN   = port/ref/ram_known.txt
 
 port-ram-check: port-check-build $(PORT_HOOKS) $(PSX_RUN)
+	@test -n "$(PORT_RAM_FRAMES)" || { echo "$(PORT_INPUT) has no '# frames:' line"; exit 1; }
 	@mkdir -p $(PORT_RAM_DIR)
 	PSX_RUN_MDEC=1 PSX_RUN_TRACE=$(PORT_RAM_DIR)/emu.trace PSX_RUN_HOOKS=$(PORT_HOOKS) PSX_RUN_RAM_AT=DrawOTag \
 		nice -n 10 $(PSX_RUN) $(PSX_CORE) $(CUE) $(PORT_RAM_DIR) $(PORT_RAM_FRAMES) $(PORT_INPUT) >/dev/null
+	$(PYTHON) port/tools/port_unset.py values $(ELF) $(PORT_RAM_DIR)/emu.trace $(PORT_RAM_DIR)/unset.txt
 	nice -n 10 $(PORT_EXE) --headless -q --no-sound --frames $$(tail -n 1 $(PORT_RAM_DIR)/emu.trace | cut -d' ' -f1) \
-		--input $(PORT_INPUT) --timing $(PORT_RAM_DIR)/emu.trace --digest-log $(PORT_RAM_DIR)/port \
+		--input $(PORT_INPUT) --unset $(PORT_RAM_DIR)/unset.txt --timing $(PORT_RAM_DIR)/emu.trace --timing-skip $(PORT_CHECK_DIR)/skip.txt --digest-log $(PORT_RAM_DIR)/port \
 		--digest-at $(PORT_RAM_FRAMES) disc/$(VERSION)/*.cue
 	status=0; for f in $(subst $(comma), ,$(PORT_RAM_FRAMES)); do \
 		printf 'frame %s: ' $$f; \

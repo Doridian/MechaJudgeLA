@@ -18,10 +18,10 @@ every mission, Crime War's and Precinct Assault's, with one player and
 two, and on through winning, losing and the attract loop ("The
 missions" and "The demos against the emulator", below).
 
-The menus are the original's, frame for frame: `make port-check` and
-`port-ram-check`, below. In missions the game is the original's (the
-demos', to their last frame); its pictures and sound there haven't been
-compared yet.
+The menus, Crime War's first mission and the attract loop's four demos are
+the original's, frame for frame, in the drawing, the picture and what the
+SPU is told: `make port-check` and `port-ram-check`, below. The other
+missions have run, but haven't been compared.
 
 ## Building and running
 
@@ -330,6 +330,13 @@ One approach per kind of obstacle:
 A change for the port only is `#ifdef TARGET_PC`; `make check` must still
 say OK.
 
+`MUL_FIXED16`'s asm destroys `lo` without telling GCC, so C that matches can
+still say something else than the original does: where GCC has another
+product waiting in `lo`, the original reads the wrong one. It is so for the
+height of a beam's end, twice (`MUL_FIXED16_LOST`, `include/game/fixed.h`),
+and nowhere else in us's code. New C with two products side by side has to
+be read in the disassembly for it.
+
 ### The disc's files
 
 A pointer needs 8 bytes and the file has 4, so a loader that stores one
@@ -410,12 +417,14 @@ Both play a script (`PORT_SCRIPT`, `tools/inputs/<script>.<v>.txt`;
 (`tools/src/psx_run.c`) and with the port, and compare. They need the
 disc, so CI doesn't run them. `menus` goes through the legal screen, the
 movies, the title and every menu without starting a mission, in eu in
-French, in some 11,400 frames.
+French, in some 11,400 frames. `PORT_SCRIPT=mission1` plays Crime War's
+first mission, `PORT_SCRIPT=attract` the attract loop with its four demos
+(two of them in split screen; its recordings take some 2.5 GB).
 
 | Compared | With | How |
 | --- | --- | --- |
 | the drawing commands | `port_check --commands` | the GPU's words as one stream, frame by frame |
-| VRAM | `--vram` | what the emulator's GPU was fed, drawn by the port's software renderer |
+| VRAM | `--vram` | all of it at the end of each frame: the emulator's own GPU plugin's against the software renderer's |
 | the picture | always | the same, what is displayed |
 | the sound | `spu_check` | each write to the SPU's registers and each DMA transfer; not the samples that come out |
 | the variables | `ram_compare.py` | every variable the C has, field by field, a pointer only as NULL or not |
@@ -433,15 +442,35 @@ emulator's frame, and makes each callback at the same place in the game's
 work, counted in functions entered and left. That needs a build of its own
 (`PORT_TIMING=ON`, `build/port-check-<v>`). What the game reads of its
 clocks is compared, not replaced, and the last line, `timing: ...`, must
-say that no call was passed over, made too much, late or different.
+say that no call was passed over, made too much, late or different: the
+port exits with 4 otherwise, and the check fails.
 Everything else is the port's own, so any other difference is a bug.
 
 This also means that the check says nothing about the port's own timing.
+
+**What was never set** (above) is the emulator's too: `port_unset.py` takes
+it from the same trace, for the port's `--unset`.
+
+The pads come from the trace too: buttons changed in the script alone don't
+reach the port here.
+
+**A check has to be seen to fail.** Each of these was, on purpose: a word or
+a register write changed in a recording, a recording cut short, a press or
+a call taken from the trace, a digit changed in a reference, a known
+variable not listed, the renderer without dithering. The shell of the
+Makefile has `pipefail`: `diff | head && fail || echo ok` says ok when
+`diff` finds something.
 
 **At a vertical blank** an upload or a sound transfer can be under way: the
 emulator counts it to one frame and the port to the next. The checks carry
 such a remainder over to the next frame, where it has to come, and say how
 many frames had one.
+
+**The sound's writes that differ for a reason** are in
+`port/ref/<script>.<version>.sound.txt`, by frame and register. There is
+one: in eu's attract loop a sound outlives the bank its instrument was in,
+and its volume is worked out once from memory that is another block's by
+then.
 
 **The variables that differ for a reason** are in `port/ref/ram_known.txt`,
 each with its reason. `D_800A6E20`'s name is compared up to its tenth
@@ -480,6 +509,16 @@ that is `port-check`'s. After a change that is meant to be seen there (a
 new field in a struct changes the digest too), `make port-ref` writes them
 anew. On the port's own timing the script's buttons come at other places in
 the menus than on the emulator's.
+
+### When the two renderers differ
+
+With the same drawing commands but other pixels, one of the renderers is
+wrong, and a third says which: `build/tools/gpu_oracle EMU.log`
+(`tools/src/gpu_oracle.c`) draws the emulator's recording with Mednafen's
+GPU too (fetched by `tools/get_gpu_oracle.sh`, a test tool only). `make
+port-exceptions` lists the pixels where the emulator's plugin is the wrong
+one; none is so far. It was the port that was: a line of one colour is
+dithered like a shaded one (psx-spx, "Dithering").
 
 ### Where the emulator is wrong
 
@@ -552,9 +591,8 @@ while `src/` still moves.
 - Listening: the sound has only been seen not to be silent.
 - The page in Firefox and Safari, on a phone, and on a real GPU: its test is
   Chromium with WebGL on the CPU.
-- `make port-check` in missions, with the demo recordings (`make demo-check`
-  has their reference). The port's heap is twice the original's, and in a
-  crowded match it matters how much is free (docs/LAYOUT.md, "Test beds").
+- `make port-check` in more missions: so far Crime War's first and the four
+  demos (one player and two, Crime War and Precinct Assault).
 - The memory card: loading and saving were never compared (above).
 - What only a person at a screen can say: that the picture is smooth and
   doesn't tear, how the sound and a real controller's sticks and motors

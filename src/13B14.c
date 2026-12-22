@@ -355,6 +355,9 @@ u8 func_80023CA4(u8 *data, u32 size, s32 first) {
         transfer.unk4 = size;
         transfer.unk8 = data;
         transfer.unkC = func_80023C94;
+#ifdef TARGET_PC
+        transfer.unk10 = 0; /* (never set, never used) */
+#endif
         D_8009F650 = 0;
         func_800212F8(&transfer);
         while (D_8009F650 == 0 && timeout-- > 0) {

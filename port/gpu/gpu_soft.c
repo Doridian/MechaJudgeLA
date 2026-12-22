@@ -11,8 +11,8 @@
  *    plane from the leftmost vertex in fixed point;
  *  - lines: every pixel of the major axis, both ends included;
  *  - rectangles: clipped, never dithered, textures stepped a texel a pixel;
- *  - dithering (E1 bit 9) on gouraud and modulated-textured polygons and
- *    gouraud lines; colours cut from 8 to 5 bits after it;
+ *  - dithering (E1 bit 9) on gouraud and modulated-textured polygons and on
+ *    every line, of one colour too; colours cut from 8 to 5 bits after it;
  *  - texels of 0x0000 are transparent; a textured pixel is semi-transparent
  *    only when its texel's bit 15 is set, and keeps that bit;
  *  - the mask bit: pixels with bit 15 set kept when E6 bit 1, bit 15 set on
@@ -520,20 +520,15 @@ static void soft_line(void *ctx, const PsxPrim *p) {
     uint32_t cr = (uint32_t)(p0.r << 12) | (1 << 11);
     uint32_t cg = (uint32_t)(p0.g << 12) | (1 << 11);
     uint32_t cb = (uint32_t)(p0.b << 12) | (1 << 11);
-    int dither_on = shaded && st->dither;
     if (s->pack)
         pack_drawn(s, st, p0.x < p1.x ? p0.x : p1.x, p0.y < p1.y ? p0.y : p1.y, p0.x > p1.x ? p0.x : p1.x,
                    p0.y > p1.y ? p0.y : p1.y);
     for (int i = 0; i <= k; i++) {
         int x = (int)(cx >> 32) & 2047, y = (int)(cy >> 32) & 2047;
-        uint16_t c;
-        if (shaded) {
-            int dv = dither_on ? dither_matrix[y & 3][x & 3] : 0;
-            c = (uint16_t)(to5((int)(cr >> 12) & 0xFF, dv) | to5((int)(cg >> 12) & 0xFF, dv) << 5 |
-                           to5((int)(cb >> 12) & 0xFF, dv) << 10);
-        } else {
-            c = (uint16_t)((p0.r >> 3) | (p0.g >> 3) << 5 | (p0.b >> 3) << 10);
-        }
+        int r = p0.r, g = p0.g, b = p0.b, dv = st->dither ? dither_matrix[y & 3][x & 3] : 0;
+        if (shaded)
+            r = (int)(cr >> 12) & 0xFF, g = (int)(cg >> 12) & 0xFF, b = (int)(cb >> 12) & 0xFF;
+        uint16_t c = (uint16_t)(to5(r, dv) | to5(g, dv) << 5 | to5(b, dv) << 10);
         if (x >= st->clip_x0 && x <= st->clip_x1 && y >= st->clip_y0 && y <= st->clip_y1)
             plot(s, st, x, y, c, semi, 0);
         cx += sx;

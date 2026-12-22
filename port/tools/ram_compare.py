@@ -133,7 +133,9 @@ def main():
             same += 1
     print('%d variables the same, %d differ%s (%d of %d bytes)' % (
         same, differ, ', %d known' % known if allow else '', bad, total))
-    return 1 if differ else 0
+    if not total:
+        print('nothing was compared')
+    return 1 if differ or not total else 0
 
 
 if __name__ == '__main__':

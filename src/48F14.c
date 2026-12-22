@@ -2715,7 +2715,11 @@ void func_8005F018(UnkStruct_800600E8 *arg0, UnkStruct_8002AD58 *actor, UnkStruc
             yaw[1] >>= 2;
             pitch[1] >>= 2;
             to.unk0 = MUL_FIXED16((pitch[1] * yaw[0]) >> 12, r);
+#ifdef TARGET_PC
+            to.unk4 = MUL_FIXED16_LOST(pitch[1] * yaw[0], r);
+#else
             to.unk4 = MUL_FIXED16((pitch[1] * yaw[1]) >> 12, r);
+#endif
             to.unk8 = MUL_FIXED16(pitch[0], r);
             d.unk0 = from->unk0 - target->unk28.unk34.unk0;
             d.unk4 = from->unk4 - target->unk28.unk34.unk4;

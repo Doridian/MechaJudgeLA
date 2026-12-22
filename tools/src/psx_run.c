@@ -62,9 +62,11 @@
  * code is a line FRAME L NAME VALUE PC N and each store FRAME W NAME VALUE
  * PC N, N the times in a row the same instruction met the same value with
  * nothing else traced in between (a busy wait).
- * With lines `fn ADDR` (the entries of the program's own functions), a
+ * With lines `fn ADDR END` (the program's own functions), a
  * callback's N is how many of them the main line entered or left (`jr $ra`)
  * since the last line of its own: where in its work the interrupt came.
+ * Flag Q: the hook's lines are for another reader than --timing (the port's
+ * port_unset.py), and no line of the main line's for the N above.
  * `callers LO HI` restricts E, R and M to the calls from [LO, HI).  The
  * port's --timing follows it (docs/PORT.md).  With $PSX_RUN_RAM_AT set to
  * one of those functions' names (E), each FRAME's <frame>.ram is instead
@@ -483,6 +485,7 @@ static struct hook {
     char name[64];
     int entry, ret, intr, mem;
     int clock;                  /* a variable: its loads and stores */
+    int quiet;                  /* (its lines are no events of the main line) */
     int mem_reg, mem_words; /* @RxW: W words at register R's address, at the return */
 } hooks[MAX_HOOKS];
 static int nhooks;
@@ -493,7 +496,8 @@ static struct pending {
 } pending[MAX_PENDING];
 static const uint8_t *trace_ram;
 static int npending;
-static uint32_t fn_map[0x200000 / 4 / 32]; /* `fn` lines */
+static uint32_t fn_map[0x200000 / 4 / 32]; /* `fn` lines: the entries, */
+static uint32_t body_map[0x200000 / 4 / 32]; /* and all of the functions' words */
 static int nfns, in_callback;
 static unsigned fn_steps; /* entries and returns since the main line's last event */
 
@@ -622,7 +626,7 @@ static int nsoftcalls;
 
 static void trace_step(uint32_t pc) {
     uint32_t op, i = (pc & 0x1FFFFF) >> 2;
-    if (in_callback || pc - callers_lo >= callers_hi - callers_lo)
+    if (in_callback || !(body_map[i >> 5] >> (i & 31) & 1))
         return;
     if (fn_map[i >> 5] >> (i & 31) & 1)
         fn_steps++;
@@ -692,7 +696,8 @@ static void trace_hook(unsigned int pc, unsigned int cycle, const unsigned int *
                 break;
             }
             fprintf(trace, "%u R %s %u %x\n", trace_frame, hooks[p->hook].name, gpr[2], pc);
-            traced();
+            if (!hooks[p->hook].quiet)
+                traced();
             const struct hook *hk = &hooks[p->hook];
             /* what it wrote: $a1 words at $a0 (M), or W at register R's (@RxW) */
             uint32_t at = hk->mem ? p->a[0] : hk->mem_reg ? p->a[hk->mem_reg - 4] : 0;
@@ -725,7 +730,7 @@ static void trace_hook(unsigned int pc, unsigned int cycle, const unsigned int *
         if (hooks[h].entry)
             poll_flush();
         if (hooks[h].entry)
-            fprintf(trace, "%u E %s %u %u\n", trace_frame, hooks[h].name, gpr[4], gpr[5]), traced();
+            fprintf(trace, "%u E %s %u %u\n", trace_frame, hooks[h].name, gpr[4], gpr[5]), hooks[h].quiet ? (void)0 : traced();
         if (h == ram_at_hook)
             while (ram_at_next < ram_at_n && ram_at_frames[ram_at_next] < trace_frame)
                 write_file(ram_at_dir, ram_at_frames[ram_at_next++], "ram", trace_ram, 0x200000, NULL);
@@ -786,9 +791,11 @@ static void read_hooks(const char *path) {
             callers_lo = lo, callers_hi = hi;
             continue;
         }
-        if (sscanf(line, "fn %x", &lo) == 1) {
+        if (sscanf(line, "fn %x %x", &lo, &hi) == 2) {
             uint32_t i = (lo & 0x1FFFFF) >> 2;
             fn_map[i >> 5] |= 1u << (i & 31);
+            for (; i < (hi & 0x1FFFFF) >> 2; i++)
+                body_map[i >> 5] |= 1u << (i & 31);
             nfns++;
             continue;
         }
@@ -804,6 +811,7 @@ static void read_hooks(const char *path) {
         h->intr = strchr(flags, 'I') != NULL;
         h->mem = strchr(flags, 'M') != NULL;
         h->clock = strchr(flags, 'C') != NULL;
+        h->quiet = strchr(flags, 'Q') != NULL;
         const char *at = strchr(flags, '@');
         if (at && (sscanf(at, "@%dx%d", &h->mem_reg, &h->mem_words) != 2 || h->mem_reg < 4 || h->mem_reg > 7))
             die("%s: bad flags %s (@RxW: R 4-7)", path, flags);

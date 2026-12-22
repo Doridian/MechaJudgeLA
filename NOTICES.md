@@ -18,6 +18,8 @@ artwork, names, or trademarks.
 | Emscripten (the page's build: its runtime is in the page's module) | installed by the builder, not in the repository | MIT / NCSA |
 | TypeScript, Playwright, @types/node (the page's compiler and test) | installed by `npm ci` into `node_modules/`, not in the repository | Apache-2.0, Apache-2.0, MIT |
 | libepoxy (optional: the port's OpenGL renderer) | linked from the system, not in the repository | MIT |
+| Mednafen 1.32.1's GPU (`make port-exceptions`: a third opinion on the renderer) | downloaded by `tools/get_gpu_oracle.sh` into `build/`, not in the repository and no part of the port | GPL-2.0-or-later |
+| FutureTankSR's `gpu_oracle.c`, `gpu_oracle_mednafen.cpp`, `mednafen_shim/`, `get_av_oracles.sh` | `tools/src/`, `tools/get_gpu_oracle.sh` | AGPL-3.0, same author |
 | GCC 2.7.2 / 2.8.x PSX builds (decompals/old-gcc), maspsx, GNU binutils | downloaded by `tools/bootstrap_toolchain.sh` into `.toolchain/`, not in the repository | their own licenses |
 | splat and its Python dependencies | installed into `.venv/` by `make setup` | their own licenses |
 | psxrecomp (optional analysis submodule) | `psxrecomp/`, when checked out | its own license, at `psxrecomp/LICENSE` |
