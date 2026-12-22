@@ -1026,8 +1026,13 @@ UnkStruct_80012E1C *func_80063428(void) {
     D_8009F808 = ALLOC_POINTERS(0x68, UnkStruct_8006429C, 2);
     memset(D_8009F808, 0, func_80018460((s32 *) D_8009F808));
 #ifdef TARGET_PC
-    /* (361C's four tables of pointers, larger than the points here) */
-    D_8009FA08 = port_alloc(4 * sizeof(UnkStruct_80012E1C), 17 * 17 * 3 * PSX_SIZEOF(UnkStruct_8009FA08), 2);
+    /* (361C's four tables of pointers too: larger than the points here with
+       64-bit pointers, smaller with 32-bit ones) */
+    i = 17 * 17 * 3 * sizeof(UnkStruct_8009FA08);
+    if (i < (s32) (4 * sizeof(UnkStruct_80012E1C))) {
+        i = 4 * sizeof(UnkStruct_80012E1C);
+    }
+    D_8009FA08 = port_alloc(i, 17 * 17 * 3 * PSX_SIZEOF(UnkStruct_8009FA08), 2);
 #else
     D_8009FA08 = func_80017EBC(17 * 17 * 3 * sizeof(UnkStruct_8009FA08), 2);
 #endif

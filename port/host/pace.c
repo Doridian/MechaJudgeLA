@@ -16,6 +16,7 @@
 #include <time.h>
 
 #include "host.h"
+#include "web.h"
 
 int host_pace_stats;
 
@@ -42,6 +43,9 @@ static double now_s(void) {
 }
 
 static void sleep_until(double t) {
+#ifdef PORT_WEB
+    host_web_sleep_until(t);
+#else
     double d;
 
     while ((d = t - now_s()) > 0) {
@@ -51,6 +55,7 @@ static void sleep_until(double t) {
         ts.tv_nsec = (long) ((d - (double) ts.tv_sec) * 1e9);
         nanosleep(&ts, NULL);
     }
+#endif
 }
 
 static void report(void) {

@@ -15,6 +15,7 @@
 #include "drift.h"
 #include "host.h"
 #include "libspu_port.h"
+#include "web.h"
 
 #define RATE 44100
 #define FRAME (RATE / PORT_VBLANK_HZ)
@@ -23,6 +24,9 @@
 #include <SDL.h>
 static SDL_AudioDeviceID dev;
 static Drift *drift;
+#ifdef PORT_WEB
+static int web_sound; /* the page plays it (web_sound.c), not SDL */
+#endif
 static Feed feed = { RATE * 0.040, RATE * 0.120, RATE * 0.010, 0, 0, 0, 0, 0, 0, 0, 0 };
 #endif
 
@@ -127,6 +131,12 @@ void host_audio_init(const char *wav_path) {
     if (!host_headless && !host_no_sound) {
         SDL_AudioSpec want;
 
+#ifdef PORT_WEB
+        web_sound = host_web_sound_open();
+        if (web_sound) {
+            return;
+        }
+#endif
         if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) {
             port_log("no sound: %s\n", SDL_GetError());
             return;
@@ -172,6 +182,11 @@ void port_vsync_hooks(void) {
         wav_frames += FRAME;
     }
 #ifdef PORT_HAVE_SDL
+#ifdef PORT_WEB
+    if (web_sound) {
+        host_web_sound(buf, FRAME);
+    }
+#endif
     if (dev != 0) {
         play(buf);
     }

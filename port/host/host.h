@@ -45,6 +45,8 @@ void host_disc_find(const char *path, int check);
    0, and why in err, when it can't be */
 int host_zip_find(const char *path, uint32_t *crc, uint64_t *size, char *err, size_t errlen);
 int host_zip_unpack(const char *path, const char *out, uint8_t sha1[20], char *err, size_t errlen);
+/* the version whose original disc has this sha1, NULL: none */
+const char *host_disc_known(const uint8_t sum[20]);
 /* a file of the disc's, malloc'd; NULL if it isn't there */
 uint8_t *host_disc_load(const char *name, uint32_t *size);
 
@@ -95,6 +97,8 @@ void *host_gl_init(struct PsxSoft *soft);
 void host_gl_present(void);
 /* after each frame, for --gl-check and --gl-shots */
 void host_gl_frame(const struct PsxSoft *soft);
+/* --gl-check's counts so far, on stderr (at the exit too, but in the page) */
+void host_gl_check_report(void);
 /* the precise GTE path (precise.c), for --perspective and --no-wobble */
 struct PsxGl;
 void host_precise_attach(struct PsxGl *gl);
@@ -131,6 +135,8 @@ extern int host_sound_buffer;     /* --sound-buffer: the device's, in samples */
 int host_cards_option(int argc, char **argv, int *i);
 void host_cards_init(void);
 void host_cards_frame(void);
+/* at the next frame: slot 0 or 1's card out, in, none, blank or a file */
+void host_card_change(int slot, const char *spec);
 
 /* ---- what the SPU is fed (spulog.c, --spulog) ---- */
 void host_spulog_open(const char *path);
