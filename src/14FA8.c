@@ -105,13 +105,21 @@ SIZE_CHECK(UnkStruct_80025370, 0xC);
 /* .data and .sdata */
 s32 D_8009F284 = 0; /* what func_800197A8 is given as a mission starts */
 
+/* A text the game writes numbers and colours into: on the PC a literal
+   can't be written. */
+#ifdef TARGET_PC
+#define WRITTEN(text) ((u8[]) { text })
+#else
+#define WRITTEN(text) text
+#endif
+
 #if VERSION_EU
 /* The results' texts, English and French (func_80027F80's layouts say where
    each goes), then the menu's; func_80024A24 chooses. */
 static u8 *D_8009B844_eu[] = {
     "W I N N E R",
     "L O S E R",
-    "LEVEL 10",
+    WRITTEN("LEVEL 10"),
     "Created",
     "Destroyed",
     "Claimed",
@@ -137,7 +145,7 @@ static u8 *D_8009B844_eu[] = {
 static u8 *D_8009B8A4_eu[] = {
     "G A G N A N T",
     "P E R D A N T",
-    "LEVEL 10",
+    WRITTEN("LEVEL 10"),
     "Cr\351ations",
     "Destructions",
     "Prises",
@@ -162,26 +170,26 @@ static u8 *D_8009B8A4_eu[] = {
 };
 static u8 *D_8009B904_eu[] = {
     "Continue",
-    "Volume Sound FX:\x13 000",
-    "Volume Music:\x13 000",
-    "Volume Voices:\x13 000",
+    WRITTEN("Volume Sound FX:\x13 000"),
+    WRITTEN("Volume Music:\x13 000"),
+    WRITTEN("Volume Voices:\x13 000"),
     "Sound mode:\x13 Stereo",
     "Sound mode:\x13 Mono",
     "Quit",
-    "Quit: \x13NO\x12/YES ?",
-    "Quit: NO/\x13YES\x12 ?",
+    WRITTEN("Quit: \x13NO\x12/YES ?"),
+    WRITTEN("Quit: NO/\x13YES\x12 ?"),
     "Valid Password",
 };
 static u8 *D_8009B92C_eu[] = {
     "Continuer",
-    "Volume son :\x13 000",
-    "Volume musique :\x13 000",
-    "Volume voix :\x13 000",
+    WRITTEN("Volume son :\x13 000"),
+    WRITTEN("Volume musique :\x13 000"),
+    WRITTEN("Volume voix :\x13 000"),
     "Mode : \x13 St\351r\351o",
     "Mode : \x13 Mono",
     "Quitter",
-    "Quitter : \x13NON\x12/OUI ?",
-    "Quitter : NON/\x13OUI\x12 ?",
+    WRITTEN("Quitter : \x13NON\x12/OUI ?"),
+    WRITTEN("Quitter : NON/\x13OUI\x12 ?"),
     "Mot de passe correct",
 };
 
@@ -190,7 +198,7 @@ static u8 *D_8009B92C_eu[] = {
 static u8 *D_8009AB5C[] = {
     "G E W I N N E R",
     "V E R L I E R E R",
-    "LEVEL 10",
+    WRITTEN("LEVEL 10"),
     "Gebaut",
     "Zerst\366rt",
     "Erobert",
@@ -219,14 +227,14 @@ static u8 **D_8009F2C0 = D_8009AB5C;
 /* The menu's. */
 static u8 *D_8009ABC0[] = {
     "Weiter",
-    "Lautst\344rke Effekte:\x13 000",
-    "Lautst\344rke Musik:\x13 000",
-    "Lautst\344rke Stimmen:\x13 000",
+    WRITTEN("Lautst\344rke Effekte:\x13 000"),
+    WRITTEN("Lautst\344rke Musik:\x13 000"),
+    WRITTEN("Lautst\344rke Stimmen:\x13 000"),
     "Sound-Modus:\x13 Stereo",
     "Sound-Modus:\x13 Mono",
     "Beenden",
-    "Beenden: \x13NEIN\x12/JA ?",
-    "Beenden: NEIN/\x13JA\x12 ?",
+    WRITTEN("Beenden: \x13NEIN\x12/JA ?"),
+    WRITTEN("Beenden: NEIN/\x13JA\x12 ?"),
     "G\374ltiges Pa\337wort",
 };
 static u8 **D_8009F2CC = D_8009ABC0;
@@ -244,7 +252,7 @@ static u8 *D_8009F62C_de = "Optionen:  \x12SELECT";
 static u8 *D_8009AB5C[] = {
     "W I N N E R",
     "L O S E R",
-    "LEVEL 10",
+    WRITTEN("LEVEL 10"),
     "Created",
     "Destroyed",
     "Destroyed",
@@ -273,14 +281,14 @@ static u8 **D_8009F2C0 = D_8009AB5C;
 /* The menu's. */
 static u8 *D_8009ABC0[] = {
     "Continue",
-    "Volume Sound FX:\x13 000",
-    "Volume Music:\x13 000",
-    "Volume Voices:\x13 000",
+    WRITTEN("Volume Sound FX:\x13 000"),
+    WRITTEN("Volume Music:\x13 000"),
+    WRITTEN("Volume Voices:\x13 000"),
     "Sound mode:\x13 Stereo",
     "Sound mode:\x13 Mono",
     "Quit",
-    "Quit: \x13NO\x12/YES ?",
-    "Quit: NO/\x13YES\x12 ?",
+    WRITTEN("Quit: \x13NO\x12/YES ?"),
+    WRITTEN("Quit: NO/\x13YES\x12 ?"),
     "Valid Password",
 };
 static u8 **D_8009F2CC = D_8009ABC0;

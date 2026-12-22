@@ -215,6 +215,7 @@ One approach per kind of obstacle:
 | `%ld` | the port's `sprintf` drops the `l` (a PlayStation long is 32 bits) |
 | the game's heap | `ALLOC` and its like (`include/4214.h`), "The game's memory", below |
 | a struct standing in for another kind's | the kind's own struct: with pointers in them, their fields are elsewhere on the port |
+| a text the game writes into (14FA8's volumes) | `WRITTEN("...")`: a literal can't be written on the port |
 | reading what was never set | `port_unset()`, "What was never set", below |
 
 A change for the port only is `#ifdef TARGET_PC`; `make check` must still
@@ -356,9 +357,11 @@ four are the same game to their last frame in all three versions.
 `make VERSION=<v> port-missions` (`port/tools/missions.py`) goes through
 the menus to each of Crime War's nine missions and Precinct Assault's
 five, with one player and two, and drives and shoots; then again with the
-match won, and again with the first player killed, on through what comes
-after. gdb changes the mission and ends the match. It passes if every run
-gets to its end and a build with `PORT_SANITIZE=ON` reports nothing.
+match won, brought to its end (Precinct Assault's results, then the next
+level), stopped (the options, the volumes), and with the first player
+killed, on through what comes after. gdb changes the mission and ends the
+match. It passes if every run gets to its end and a build with
+`PORT_SANITIZE=ON` reports nothing. `--french` plays eu in French.
 
 ### References
 

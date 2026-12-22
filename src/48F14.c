@@ -705,7 +705,11 @@ s32 func_80059DB8(void) {
 /* The original counts D_8009FA94's words from its start, with the player's
    number added first (addiu 0x21; sll 2; addu): not &unk84[player]. */
 #define WORDS ((s32 *) D_8009FA94)
+#ifdef TARGET_PC
+#define WORD_AT(field) (OFFSETOF(UnkStruct_8009FA94, field) / sizeof(s32))
+#else
 #define WORD_AT(field) ((uintptr_t) ((UnkStruct_8009FA94 *) 0)->field / sizeof(s32))
+#endif
 
 s32 func_80059E9C(UnkStruct_800471C4 *counts, s32 which) {
     s32 *p;
