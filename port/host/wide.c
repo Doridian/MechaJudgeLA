@@ -22,8 +22,10 @@
 
 s32 port_wide;
 
-#define N34 0x4000 /* (the game's frame has 0x900 or so) */
-#define N1C 0x2000
+/* (the game's frame has 0x898 and 0x400 at most, eight times that without its
+   memory limits: A874's func_8001B2C8) */
+#define N34 LIMIT(0x4000, 0x10000)
+#define N1C LIMIT(0x2000, 0x8000)
 #define DEPTHS 0x4000
 #define RANGES 64
 
@@ -47,7 +49,7 @@ static int count34, count1C; /* the wide view's, waiting for port_wide_draw() */
 static int ready;
 static int columns; /* of the view that waits */
 static struct {
-    unsigned long views, most34, most1C;
+    unsigned long views, most34, most1C, pages;
     size_t bytes;
 } st;
 
@@ -79,6 +81,8 @@ static size_t each(int back, int size_only) {
     const PortGameVar *v;
     size_t at = 0;
     PsxGte *gte = port_gte();
+    void *pools;
+    u32 pools_size;
     u32 seed;
 
 #define PIECE(address, bytes)                                                 \
@@ -96,9 +100,12 @@ static size_t each(int back, int size_only) {
 
     for (t = port_game_var_tables; *t; t++) {
         for (v = *t; v->addr; v++) {
-            PIECE(v->addr, v->addr == port_heap_arena() ? heap_bytes : v->size);
+            PIECE(v->addr, v->size);
         }
     }
+    PIECE(port_heap_arena(), heap_bytes);
+    pools = port_heap_pools(&pools_size);
+    PIECE(pools, pools_size);
     PIECE(SCRATCHPAD, sizeof(port_scratchpad));
     PIECE(gte, sizeof(*gte));
     seed = port_rand_seed();
@@ -110,9 +117,35 @@ static size_t each(int back, int size_only) {
     return at;
 }
 
+typedef struct Page {
+    uint8_t *at;
+    uint8_t was[PORT_WIDE_KEPT];
+} Page;
+static Page *pages; /* the heap's books' */
+static int npages, pages_room;
+
+void port_wide_keep(void *page) {
+    int i;
+
+    for (i = 0; i < npages; i++) {
+        if (pages[i].at == page) {
+            return;
+        }
+    }
+    if (npages == pages_room) {
+        pages_room = pages_room * 2 + 16;
+        pages = realloc(pages, sizeof(*pages) * (size_t) pages_room);
+        if (!pages) {
+            port_fatal("out of memory\n");
+        }
+    }
+    pages[npages].at = page;
+    memcpy(pages[npages++].was, page, PORT_WIDE_KEPT);
+}
+
 static void report(void) {
-    fprintf(stderr, "wide: %lu views, at most %lu and %lu primitives; %zu bytes kept for each\n", st.views, st.most34,
-            st.most1C, st.bytes);
+    fprintf(stderr, "wide: %lu views, at most %lu and %lu primitives; %zu bytes kept for each, and %lu pages of the heap's books\n",
+            st.views, st.most34, st.most1C, st.bytes, st.pages);
 }
 
 s32 port_wide_begin(void) {
@@ -185,6 +218,13 @@ void port_wide_end(void) {
     }
     each(1, 0);
     port_wide = 0;
+    if ((unsigned long) npages > st.pages) {
+        st.pages = (unsigned long) npages;
+    }
+    while (npages > 0) {
+        npages--;
+        memcpy(pages[npages].at, pages[npages].was, PORT_WIDE_KEPT);
+    }
     ready = 1;
 }
 

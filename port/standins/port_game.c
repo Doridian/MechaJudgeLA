@@ -67,6 +67,11 @@ s32 port_unset(const char *what, s32 fixed) {
     return fixed;
 }
 
+/* (with -q too: a comparison with the console that fails should show it) */
+void port_not_the_consoles(const char *why) {
+    fprintf(stderr, "not the console's game from here: %s\n", why);
+}
+
 void port_game_frame(void) {
     static FILE *f;
     static int match;

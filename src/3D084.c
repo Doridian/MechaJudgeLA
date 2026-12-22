@@ -29,6 +29,12 @@
 static s32 D_8009F7A0; /* the last actor's unk8 */
 static s32 D_8009F7A4;
 static u32 D_8009F7A8; /* which of D_800A2090 wait */
+#ifdef TARGET_PC
+static UnkStruct_8004D9EC more_waiting[31];
+#define WAITING LIMIT(D_800A2090, more_waiting)
+#else
+#define WAITING D_800A2090
+#endif
 static u8 D_8009F7AC;
 static UnkStruct_8004F09C *D_8009F7B0;
 
@@ -152,6 +158,9 @@ void func_8004CAE4(void) {
     } else {
         table->unk4 = 0xC8;
     }
+#ifdef TARGET_PC
+    table->unk4 = LIMIT(table->unk4, NEAR_MORE);
+#endif
 }
 
 /* D_800A6F60's 17th to 19th colours pulse with D_8009FAA4. */
@@ -208,7 +217,7 @@ void func_8004CD6C(s32 msg, uintptr_t arg2, s32 arg3) {
     UnkStruct_8002AD58 *actor;
     s32 n;
 
-    cursor = D_800A8F90.unk8;
+    cursor = NEAR_ACTORS;
     for (n = D_800A8F90.unk0; n > 0; n--) {
         actor = *cursor++;
         if (actor->unk8 > 0) {
@@ -222,7 +231,7 @@ void func_8004CE04(void) {
     s32 i;
 
     for (i = 0; i < D_800A8F90.unk0; i++) {
-        actor = D_800A8F90.unk8[i];
+        actor = NEAR_ACTORS[i];
         if (actor->unk8 <= 0) {
             continue;
         }
@@ -248,7 +257,7 @@ void func_8004CECC(void) {
     s32 arg;
 
     for (n = 0; n < D_800A8F90.unk0; n++) {
-        actor = D_800A8F90.unk8[n];
+        actor = NEAR_ACTORS[n];
         if (actor->unk8 <= 0) {
             continue;
         }
@@ -651,10 +660,10 @@ s32 func_8004D9EC(UnkStruct_8002AD58 *actor, s32 what, s32 arg) {
     s32 bit;
     s32 result;
 
-    if (D_8009F7A8 == 0xFFFF) {
+    if (D_8009F7A8 == LIMIT(0xFFFF, 0x7FFFFFFF)) {
         return 0;
     }
-    msg = D_800A2090;
+    msg = WAITING;
     bit = 1;
     while (D_8009F7A8 & bit) {
         bit <<= 1;
@@ -729,7 +738,7 @@ void func_8004DB74(s32 elapsed) {
         return;
     }
     pending = D_8009F7A8;
-    msg = D_800A2090;
+    msg = WAITING;
     i = 0;
     bit = 1;
     do {
@@ -808,6 +817,10 @@ void func_8004DEE0(UnkStruct_8002AD58 *actor) {
     }
 }
 
+#ifdef TARGET_PC
+UnkStruct_8002AD58 *port_near_actors[NEAR_MORE];
+#endif
+
 /* Lists in D_800A8F90 the actors near the first player (or D_8009F9A0),
    closest first by radius: the list full, it starts again 0x4000 closer
    (down to 0x20000).  Near ones get 0x20000000; within 0x22000, their
@@ -844,7 +857,7 @@ again:
         check = 1;
         D_8009F7A4 = D_8009FAA4 + 300;
     }
-    cursor = D_800A8F90.unk8;
+    cursor = NEAR_ACTORS;
     n = 0;
     for (actor = D_8009FA40; actor != NULL; actor = actor->unk0) {
         if (actor->unk8 == 0) {
@@ -949,7 +962,7 @@ again:
         check = 1;
         D_8009F7A4 = D_8009FAA4 + 300;
     }
-    cursor = D_800A8F90.unk8;
+    cursor = NEAR_ACTORS;
     n = 0;
     for (actor = D_8009FA40; actor != NULL; actor = actor->unk0) {
         if (actor->unk8 == 0) {
@@ -1107,7 +1120,7 @@ UnkStruct_8002AD58 *func_8004E80C(UnkStruct_8002AD58 *actor, s32 which, s32 key,
         level = -1;
     }
     for (i = 0; i < D_800A8F90.unk0; i++) {
-        other = D_800A8F90.unk8[i];
+        other = NEAR_ACTORS[i];
         if (other->unk8 <= 0 || other->unk8 == id || other == actor || (other->unk24 & 1)) {
             continue;
         }
@@ -1185,7 +1198,7 @@ UnkStruct_8002AD58 *func_8004E80C(UnkStruct_8002AD58 *actor, s32 which, s32 key,
     if (count > 0) {
         count = (u32) func_80019668() % count;
         for (i = 0; i < D_800A8F90.unk0; i++) {
-            other = D_800A8F90.unk8[i];
+            other = NEAR_ACTORS[i];
             if (other->unk8 <= 0 || other->unk8 == id) {
                 continue;
             }
@@ -1235,7 +1248,7 @@ void func_8004EC74(void) {
     UnkStruct_8002AD58 *actor;
     s32 n;
 
-    cursor = D_800A8F90.unk8;
+    cursor = NEAR_ACTORS;
     for (n = D_800A8F90.unk0; n > 0; n--) {
         actor = *cursor++;
         if (actor->unk8 > 0 && actor->unk88 != 0) {
@@ -1281,7 +1294,7 @@ void func_8004EDC8(UnkStruct_80047088 *obj) {
         size = 0x5C;
     }
 #endif
-    cursor = D_800A8F90.unk8;
+    cursor = NEAR_ACTORS;
     p = &(D_8009FA90 < D_8009F9C0 ? D_8009FA90++ : D_8009FA90)->tpage;
     p->code[0] = 0xE100069E;
     setaddr(p, 0);

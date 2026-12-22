@@ -164,4 +164,13 @@ extern s64 port_scratchpad[0x80];
 #define ASM_NAME(name) name
 #endif
 
+/* How many of something there can be: the PlayStation's number, or, on the
+   port without its memory limits (--more-memory), `more`. */
+#ifdef TARGET_PC
+extern int port_more_memory;
+#define LIMIT(n, more) (port_more_memory ? (more) : (n))
+#else
+#define LIMIT(n, more) (n)
+#endif
+
 #endif /* COMMON_H */

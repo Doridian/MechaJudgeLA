@@ -3,6 +3,7 @@
 // what web_check.mts adds itself.
 
 declare var Module: MechaModule;
+declare var HEAPU8: Uint8Array;
 declare const statusEl: HTMLElement;
 declare const ORIGINAL: Record<string, string>;
 declare function loaded<T>(f: T | undefined, name: string): T;

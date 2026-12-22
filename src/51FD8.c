@@ -15,6 +15,9 @@
 #include "A16C.h"
 #include "A874.h"
 #include "text0.h"
+#ifdef TARGET_PC
+#include "port_game.h"
+#endif
 
 /* .sbss: 5491C and 550BC reach D_8009F808 and D_8009F80C too, $gp-relative,
    and 550BC D_8009F834: they were one file with this one in the original,
@@ -27,7 +30,13 @@ BSS UnkStruct_8009F80C *D_8009F80C; /* the grid of them */
 static UnkStruct_80019C38 *D_8009F810;  /* the entry D_8009F80C is in */
 static s32 D_8009F814;                  /* how many of D_800A2990 are used, and one */
 static UnkStruct_8002AD58 **D_8009F818[2]; /* the actors near each player, 0x100 at most */
-static u8 *D_8009F820;                  /* a grid: the last of D_800A2990 in each cell */
+/* A cell: an index in D_800A2990 (0: empty). */
+#ifdef TARGET_PC
+typedef u16 GridCell;
+#else
+typedef u8 GridCell;
+#endif
+static GridCell *D_8009F820;                  /* a grid: the last of D_800A2990 in each cell */
 static s32 D_8009F828[2];               /* how many D_8009F818 has */
 static void *D_8009F830;
 BSS u8 D_8009F834[2][2]; /* the first sector of each player's of D_800AB3B8, z and x */
@@ -50,6 +59,19 @@ BSS s32 D_800A3280[8];
 BSS UnkStruct_800A2600 D_800A32A0[8];
 BSS s32 D_800A3300[8];
 
+/* The grid's actors (the first isn't used: 0 is an empty cell), and those
+   that can be stood on. */
+#ifdef TARGET_PC
+#define MORE_FLOORS 0x400
+static UnkStruct_800A2990 more_grid_actors[NEAR_MORE + 1];
+static UnkStruct_800A31A0 more_floors[MORE_FLOORS];
+#define GRID_ACTORS LIMIT(D_800A2990, more_grid_actors)
+#define FLOORS LIMIT(D_800A31A0, more_floors)
+#else
+#define GRID_ACTORS D_800A2990
+#define FLOORS D_800A31A0
+#endif
+
 /* Commons */
 UnkStruct_800A6F38 D_800A6F38;
 UnkStruct_800A8DC0 D_800A8DC0[2];
@@ -62,12 +84,26 @@ UnkStruct_8009FA08 *D_8009FA08; /* where the ground's vertices go, and a sphere'
 
 #define SWAP(a, b) ((a) ^= (b), (b) ^= (a), (a) ^= (b))
 
+#ifdef TARGET_PC
+static s32 grid_said; /* this game's was said */
+
+static void grid_full(void) {
+    if (!grid_said) {
+        grid_said = 1;
+        port_not_the_consoles("more than 255 actors that may touch: the PlayStation writes past its table (51FD8)");
+    }
+}
+#endif
+
 void func_800617D8(void) {
     s32 i;
 
+#ifdef TARGET_PC
+    grid_said = 0;
+#endif
     D_8009F820 = NULL;
     for (i = 0; i < 2; i++) {
-        D_8009F818[i] = ALLOC_POINTERS(0x100, UnkStruct_8002AD58, 2);
+        D_8009F818[i] = ALLOC_POINTERS(LIMIT(0x100, NEAR_MORE), UnkStruct_8002AD58, 2);
     }
     D_8009F830 = func_80017EBC(0x400, 2);
     for (i = 1; i >= 0; i--) {
@@ -490,13 +526,13 @@ void func_80062504(UnkStruct_800A2990 *acell, UnkStruct_800A2990 *bcell) {
 void func_80062614(void) {
     UnkStruct_800A2990 *entry;
     UnkStruct_800A2990 *entries;
-    u8 *cell;
+    GridCell *cell;
     s32 width;
     s32 i;
     s32 j;
-    u8 last;
+    GridCell last;
 
-    entries = D_800A2990;
+    entries = GRID_ACTORS;
     cell = D_8009F820;
     width = D_800A2970.unk8;
     for (j = D_800A2970.unkC - 1; j > 0; j--) {
@@ -562,8 +598,8 @@ void func_80062874(void) {
     UnkStruct_800A2990 *entry;
     UnkStruct_80064460 *cells;
     UnkStruct_80064460 *cells1;
-    u8 *cell;
-    u8 below;
+    GridCell *cell;
+    GridCell below;
     s32 used;
     s32 height;
     s32 firstz;
@@ -589,7 +625,7 @@ void func_80062874(void) {
     s32 d;
     s32 j;
 
-    cursor = D_800A8F90.unk8;
+    cursor = NEAR_ACTORS;
     z0 = D_800A3190[0].unk0;
     x0 = D_800A3190[0].unk4;
     z1 = D_800A3190[1].unk0;
@@ -629,7 +665,7 @@ void func_80062874(void) {
                     bit = 1 << (15 - i);
                     if (mask & bit) {
                         near0 = 1;
-                        if (count0 >= 0x100) {
+                        if (count0 >= LIMIT(0x100, NEAR_MORE)) {
                             continue;
                         }
                         slot = D_8009F818[0];
@@ -660,7 +696,7 @@ void func_80062874(void) {
                     } else {
                         near1 = 0;
                     }
-                    if (count1 >= 0x100) {
+                    if (count1 >= LIMIT(0x100, NEAR_MORE)) {
                         continue;
                     }
                     slot = D_8009F818[1];
@@ -675,17 +711,25 @@ void func_80062874(void) {
             if (i >= 0 && i < width) {
                 j = (ax >> 15) - firstx;
                 if (j >= 0 && j < height) {
+#ifdef TARGET_PC
+                    /* (nothing checks it on the PlayStation: the actors after
+                       the 255th go over what is after D_800A2990) */
+                    if (used >= LIMIT(ARRAY_COUNT(D_800A2990), ARRAY_COUNT(more_grid_actors))) {
+                        grid_full();
+                        continue;
+                    }
+#endif
                     i += j * width;
                     cell = D_8009F820 + i;
                     below = *cell;
                     *cell = used;
-                    entry = &D_800A2990[used];
+                    entry = &GRID_ACTORS[used];
                     used++;
                     entry->unk0 = actor;
                     if (below == 0) {
                         entry->unk4 = NULL;
                     } else {
-                        entry->unk4 = &D_800A2990[below];
+                        entry->unk4 = &GRID_ACTORS[below];
                     }
                 }
             }
@@ -704,8 +748,8 @@ void func_80062C3C(void) {
     UnkStruct_8002AD58 *actor;
     UnkStruct_800A2990 *entry;
     UnkStruct_80064460 *cells;
-    u8 *cell;
-    u8 below;
+    GridCell *cell;
+    GridCell below;
     s32 used;
     s32 count;
     s32 n;
@@ -729,7 +773,7 @@ void func_80062C3C(void) {
     s32 d;
     s32 j;
 
-    cursor = D_800A8F90.unk8;
+    cursor = NEAR_ACTORS;
     z0 = D_800A3190[0].unk0;
     x0 = D_800A3190[0].unk4;
     cells = D_800AB3B8[0];
@@ -768,7 +812,7 @@ void func_80062C3C(void) {
                     bit = 1 << (15 - i);
                     if (mask & bit) {
                         near = 1;
-                        if (count >= 0x100) {
+                        if (count >= LIMIT(0x100, NEAR_MORE)) {
                             continue;
                         }
                         slot = list;
@@ -784,17 +828,25 @@ void func_80062C3C(void) {
             if (i >= 0 && i < width) {
                 j = (ax >> 15) - firstx;
                 if (j >= 0 && j < height) {
+#ifdef TARGET_PC
+                    /* (nothing checks it on the PlayStation: the actors after
+                       the 255th go over what is after D_800A2990) */
+                    if (used >= LIMIT(ARRAY_COUNT(D_800A2990), ARRAY_COUNT(more_grid_actors))) {
+                        grid_full();
+                        continue;
+                    }
+#endif
                     i += j * width;
                     cell = D_8009F820 + i;
                     below = *cell;
                     *cell = used;
-                    entry = &D_800A2990[used];
+                    entry = &GRID_ACTORS[used];
                     used++;
                     entry->unk0 = actor;
                     if (below == 0) {
                         entry->unk4 = NULL;
                     } else {
-                        entry->unk4 = &D_800A2990[below];
+                        entry->unk4 = &GRID_ACTORS[below];
                     }
                 }
             }
@@ -817,8 +869,8 @@ void port_wide_actors(void) {
     s32 d;
 
     D_8009F828[0] = 0;
-    for (n = 0; n < D_800A8F90.unk0 && D_8009F828[0] < 0x100; n++) {
-        actor = D_800A8F90.unk8[n];
+    for (n = 0; n < D_800A8F90.unk0 && D_8009F828[0] < LIMIT(0x100, NEAR_MORE); n++) {
+        actor = NEAR_ACTORS[n];
         if (actor->unk8 <= 0) {
             continue;
         }
@@ -905,10 +957,17 @@ void func_80062FB4(void) {
     D_800A2970.unk4 = x;
     D_800A2970.unk8 = width;
     D_800A2970.unkC = height;
+#ifdef TARGET_PC
+    for (; i != 0; i--, p += 2) {
+        p[0] = 0;
+        p[1] = 0;
+    }
+#else
     while (i != 0) {
         *p++ = 0;
         i--;
     }
+#endif
     if (D_8009FA0C == 1) {
         func_80062C3C();
     } else {
@@ -929,11 +988,11 @@ void func_80063134(void) {
 s32 func_8006314C(UnkStruct_8002AD58 *obj, u8 arg1) {
     s32 n = D_8009F838;
 
-    if (n == ARRAY_COUNT(D_800A31A0)) {
+    if (n == LIMIT(ARRAY_COUNT(D_800A31A0), MORE_FLOORS)) {
         return 0;
     }
-    D_800A31A0[n].unk4 = arg1;
-    D_800A31A0[n].unk0 = obj;
+    FLOORS[n].unk4 = arg1;
+    FLOORS[n].unk0 = obj;
     D_8009F838++;
     return 1;
 }
@@ -942,12 +1001,12 @@ void func_80063194(UnkStruct_8002AD58 *obj) {
     s32 i;
 
     for (i = 0; i < D_8009F838; i++) {
-        if (D_800A31A0[i].unk0 == obj) {
+        if (FLOORS[i].unk0 == obj) {
             D_8009F838--;
             if (i < D_8009F838) {
-                D_800A31A0[i] = D_800A31A0[D_8009F838];
+                FLOORS[i] = FLOORS[D_8009F838];
             } else {
-                D_800A31A0[i].unk0 = NULL;
+                FLOORS[i].unk0 = NULL;
             }
             return;
         }
@@ -970,7 +1029,7 @@ UnkStruct_8002AD58 *func_8006320C(UnkStruct_80044610 *pos, UnkStruct_80044610 *u
     s32 a;
 
     for (i = 0; i < D_8009F838; i++) {
-        actor = D_800A31A0[i].unk0;
+        actor = FLOORS[i].unk0;
         if (!(actor->unk24 & 0x20000000)) {
             continue;
         }
@@ -1002,7 +1061,7 @@ UnkStruct_8002AD58 *func_8006320C(UnkStruct_80044610 *pos, UnkStruct_80044610 *u
                     if (up != NULL) {
                         *up = model->unk4.unk0.unk0[1];
                     }
-                    *value = D_800A31A0[i].unk4;
+                    *value = FLOORS[i].unk4;
                     return actor;
                 }
             }
@@ -1449,7 +1508,8 @@ void func_80063DC8(UnkStruct_80019C38 *entry) {
     D_800A2950.unk14 = MULU_FIXED16_K(0x360000, 0x80000000 / (u32) ((D_800A2950.unkC - D_800A2950.unk8) >> 1));
     D_800A2970.unk10 = (D_8009F80C->unk4 - 1) * 4;
     D_800A2970.unk14 = (D_8009F80C->unk8 - 1) * 4;
-    D_8009F820 = func_80017EBC((D_8009F80C->unk4 - 1) * (D_8009F80C->unk8 - 1) * 16, 2);
+    D_8009F820 = ALLOC_SIZES((D_8009F80C->unk4 - 1) * (D_8009F80C->unk8 - 1) * 16 * sizeof(GridCell),
+                             (D_8009F80C->unk4 - 1) * (D_8009F80C->unk8 - 1) * 16, 2);
     func_800496D0(D_8009F80C->unk4 - 1, D_8009F80C->unk8 - 1);
     func_800834C4(D_8009F80C->unk4 - 1, D_8009F80C->unk8 - 1);
 }
