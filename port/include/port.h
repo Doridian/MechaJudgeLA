@@ -31,6 +31,8 @@ void port_stub(const char *name);
 /* a function of the game's that has no C yet (gen/missing.c): says which and
    exits with 3 */
 void port_missing(const char *name) __attribute__((noreturn));
+/* rand()'s seed (port/psyq/libc.c); srand() sets it */
+uint32_t port_rand_seed(void);
 /* the run can't go on: says why and exits */
 void port_fatal(const char *fmt, ...) __attribute__((format(printf, 1, 2), noreturn));
 

@@ -39,7 +39,7 @@
 #define GTE_NCLIP 0x4B400006 /* which way round SXY0 to SXY2 are */
 
 /* the screen's halves func_8001047C and func_800646BC keep to */
-#define SCREEN_WIDTH() (D_8009FA0C == 1 ? 0x140 : 0xA0)
+#define SCREEN_WIDTH() (D_8009FA0C == 1 ? 0x140 + 2 * port_wide : 0xA0)
 #if VERSION_US
 #define SCREEN_HEIGHT 0xF0
 #else
@@ -151,7 +151,7 @@ STANDIN s32 func_8001047C(SVECTOR *in, UnkStruct_8001047C *out, u8 *flags, s32 n
         out->unk0 = xy;
         out->unk4 = z;
         out->unk6 = z >> 16;
-        *flags = (z < 0x400) | ((s32) (xy & 0xFFFF) < width) << 6 | ((s32) (xy >> 16) < SCREEN_HEIGHT) << 7;
+        *flags = (z < 0x400) | ((s32) ((xy + port_wide) & 0xFFFF) < width) << 6 | ((s32) (xy >> 16) < SCREEN_HEIGHT) << 7;
     }
     return all;
 }
@@ -433,7 +433,7 @@ STANDIN void func_800646BC(UnkStruct_8006429C *tile, UnkStruct_8009FA08 *verts, 
                     if (depth <= 0x600) {
                         continue;
                     }
-                    side = (s32) (xy & 0xFFFF) < width ? 0x32 : 0x38;
+                    side = (s32) ((xy + port_wide) & 0xFFFF) < width ? 0x32 : 0x38;
                     side &= xy >> 16 < SCREEN_HEIGHT ? 0xE : 0x2C;
                     out->unk7 = side;
                 }

@@ -212,5 +212,8 @@ void func_80063DC8(UnkStruct_80019C38 *entry);
 /* Whether a ball at v (in the view, 16ths), radius around, may show on the
    screen. */
 s32 func_80063FF8(SVECTOR *v, s32 radius);
+#ifdef TARGET_PC
+void port_wide_actors(void);
+#endif
 
 #endif /* OBJ_51FD8_H */

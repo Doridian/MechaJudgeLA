@@ -81,6 +81,11 @@ extern int host_gl_no_dither;     /* --no-dither */
 extern int host_gl_perspective;   /* --perspective */
 extern int host_gl_no_wobble;     /* --no-wobble */
 extern int host_gl_bilinear;      /* --bilinear */
+extern double host_gl_aspect;     /* --aspect: width over height, 0: the window's */
+/* the wide picture (wide.c): its columns past each side of the 320, 0 for none;
+   a list drawn into it alone, whose 4:3 one DrawOTag has next */
+int host_gl_wide_columns(void);
+void host_gl_wide_draw(const void *ot);
 extern int host_gl_check;         /* --gl-check: each frame compared with the software one's */
 extern const char *host_gl_shots; /* --gl-shots: its pictures as BMPs */
 struct PsxSoft;

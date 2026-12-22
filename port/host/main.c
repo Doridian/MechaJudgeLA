@@ -130,8 +130,8 @@ static void usage(int code) {
     fputs("MechaJudgeLA, a port of Future Cop: L.A.P.D.\n"
           "usage: mechajudgela [options] [DISC]\n"
           "DISC: the zip, .cue or .bin; without one, the disc played last, or it asks\n"
-          "  --enhanced           every enhancement: --scale 0 --msaa 4 --perspective\n"
-          "                       --no-wobble --bilinear --no-dither --more-memory\n"
+          "  --enhanced           every enhancement: --scale 0 --aspect window --msaa 4\n"
+          "                       --perspective --no-wobble --bilinear --no-dither --more-memory\n"
           "  --original           none of them (the default); options after either change it\n"
           "Game:\n"
           "  --more-memory        without the PlayStation's memory limits: nothing left out for\n"
@@ -142,6 +142,8 @@ static void usage(int code) {
           "  --renderer soft|gl   the software renderer (the default) or OpenGL 3.3's;\n"
           "                       the options below need gl, and choose it:\n"
           "  --scale N            the resolution, 1 to 8 times the PlayStation's; 0: the window's\n"
+          "  --aspect W:H|window  a wide picture in missions with one player: 16:9, ... or the\n"
+          "                       window's shape (4:3)\n"
           "  --msaa N             edges smoothed, 2 to 8 samples (above scale 1)\n"
           "  --perspective        textures without the PlayStation's warping (above scale 1)\n"
           "  --no-wobble          corners not cut to whole pixels (above scale 1)\n"
@@ -222,6 +224,7 @@ static const struct {
 /* --enhanced and --original: every enhancement on or off together (the next
    one's place is here too) */
 static void enhancements(int on) {
+    host_gl_aspect = on ? 0 : 4.0 / 3.0;
     host_renderer = on ? HOST_GL : HOST_SOFT;
     host_gl_scale = on ? 0 : 1;
     host_gl_msaa = on ? 4 : 0;
@@ -279,6 +282,20 @@ static void options(int argc, char **argv, const char *from) {
         } else if (strcmp(a, "--scale") == 0) {
             host_gl_scale = (int) number(a, v, 0, 8);
             host_renderer = HOST_GL;
+        } else if (strcmp(a, "--aspect") == 0) {
+            int w, h;
+            char end;
+
+            if (strcmp(v, "window") == 0) {
+                host_gl_aspect = 0;
+            } else if (sscanf(v, "%d:%d%c", &w, &h, &end) == 2 && w > 0 && h > 0 && w * 3 >= h * 4) {
+                host_gl_aspect = (double) w / h;
+            } else {
+                port_fatal("--aspect %s: 4:3 or wider (16:9, 21:9), or window\n", v);
+            }
+            if (host_gl_aspect == 0 || w * 3 > h * 4) {
+                host_renderer = HOST_GL;
+            }
         } else if (strcmp(a, "--msaa") == 0) {
             host_gl_msaa = (int) number(a, v, 0, 16);
             host_renderer = HOST_GL;

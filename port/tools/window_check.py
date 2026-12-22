@@ -13,6 +13,9 @@ Needs Xvfb and xdotool (in the PATH, or $XVFB and $XDOTOOL).  Checks:
             at the start may be: the machine's first frames)
   same      a run in the window gives the frame hashes a headless one does,
             with either renderer and every picture option
+  aspect    the attract loop into its first demo with a wide picture: the
+            frame hashes and the game's state (--digest-log) are those of
+            a run without, and the wide view was drawn
   keys      keys pressed (xdotool) reach the pad; the run recorded with
             --record-input, played again headless, gives the same hashes
   memory    --more-memory, --enhanced and the settings: who has the last word,
@@ -92,10 +95,11 @@ def main():
     ap.add_argument('--exe', required=True)
     ap.add_argument('--disc', required=True)
     ap.add_argument('--zip', help='the zip the disc came in')
+    ap.add_argument('--attract', help='tools/inputs/attract.<v>.txt')
     ap.add_argument('--work', default=os.path.join(ROOT, 'build', 'window-check'))
     ap.add_argument('--frames', type=int, default=600)
     ap.add_argument('--rate', type=float, default=59.94, help='the game\'s frames a second')
-    ap.add_argument('--only', nargs='*', default=['pace', 'same', 'keys', 'memory', 'disc'])
+    ap.add_argument('--only', nargs='*', default=['pace', 'same', 'aspect', 'keys', 'memory', 'disc'])
     a = ap.parse_args()
     xvfb = os.environ.get('XVFB') or shutil.which('Xvfb')
     xdotool = os.environ.get('XDOTOOL') or shutil.which('xdotool')
@@ -145,6 +149,33 @@ def main():
                       ['--scale', '3', '--msaa', '4', '--perspective', '--no-wobble', '--bilinear', '--no-dither'], ['--enhanced']):
                 r = run(d, '--fast', *base, *o)
                 check('same', r.stdout == want, 'window, ' + ' '.join(o))
+
+    if 'aspect' in a.only and a.attract:
+        def digest(f):
+            return open(os.path.join(work, f), 'rb').read()
+
+        with Display(xvfb, work) as d:
+            base = ['--hash', '--input', os.path.abspath(a.attract), '--frames', '10000']
+            want = run(d, '--headless', *base, '--digest-log', os.path.join(work, 'want.dig'), timeout=600).stdout
+            dig = os.path.join(work, 'got.dig')
+            for o in (['--aspect', '16:9'], ['--enhanced', '--no-more-memory', '--scale', '1', '--msaa', '1']):
+                p = subprocess.Popen([exe, '--no-dialogs', '--no-settings', '--fast', *base, '--pace-stats', '--digest-log',
+                                      dig, *o, disc], env=d.env, stdout=open(os.path.join(work, 'aspect.hash'), 'w'),
+                                     stderr=open(os.path.join(work, 'aspect.log'), 'w'))
+                sizes = 0
+                if o[0] == '--enhanced': # (the picture's shape the window's: it changes all along)
+                    win = subprocess.run([xdotool, 'search', '--sync', '--name', 'MechaJudgeLA'], env=d.env,
+                                         capture_output=True, text=True).stdout.split('\n')[0]
+                    while p.poll() is None:
+                        w, h = ((1280, 540), (640, 480), (1280, 720), (500, 700))[sizes % 4]
+                        subprocess.run([xdotool, 'windowsize', win, str(w), str(h)], env=d.env, capture_output=True)
+                        sizes += 1
+                        time.sleep(0.7)
+                p.wait(timeout=600)
+                m = re.search(r'wide: (\d+) views', digest('aspect.log').decode())
+                check('aspect', digest('aspect.hash').decode() == want and digest('got.dig') == digest('want.dig') and m
+                      and int(m.group(1)) > 100,
+                      'window, %s: %s' % (' '.join(o), m.group(0) + (', %d sizes' % sizes if sizes else '') if m else 'no wide view'))
 
     if 'keys' in a.only:
         rec, shots = os.path.join(work, 'rec.txt'), os.path.join(work, 'keys.hash')

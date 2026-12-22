@@ -558,6 +558,23 @@ void port_heap_keep(void *block, s32 size) {
 #endif
 }
 
+void *port_heap_arena(void) {
+    return arena;
+}
+
+/* (up to the last block's end, and the header of the free one after it) */
+u32 port_heap_used(void) {
+    u32 at, used = 0;
+
+    for (at = 0; at < ARENA_BYTES && BLOCK(at)->room != 0; at += BLOCK(at)->room) {
+        if (BLOCK(at)->used) {
+            used = at + BLOCK(at)->room;
+        }
+    }
+    used += sizeof(HostBlock);
+    return used < ARENA_BYTES ? used : ARENA_BYTES;
+}
+
 /* ==== the game's functions ==== */
 
 void *port_alloc(s32 host, s32 psx, s32 kind) {
