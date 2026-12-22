@@ -169,23 +169,13 @@ void func_80037B28(s32 msg, UnkStruct_800382B4 *obj, s32 dt) {
 }
 
 /* A model's matrix from its path's heading alone. */
-static inline void upright(UnkStruct_800382B4 *obj, s32 c, s32 s) {
+static inline void upright(UnkStruct_800382B4 *obj) {
 #define M obj->unk0.unk28.unk4.unk0
-    s32 n;
-
     M.unk0[0].unk4 = M.unk0[1].unk0 = M.unk0[1].unk8 = M.unk0[2].unk4 = 0;
     M.unk0[1].unk4 = 0x10000;
-    M.unk0[2].unk8 = c;
-    M.unk0[0].unk0 = c;
-    M.unk0[2].unk0 = s;
-    n = s;
-    /* fake: keeps the copy from its negation, and s and c live past it; the
-       do .. while (0) keeps its store the last */
-    __asm__("" : "=r"(n) : "0"(n), "r"(s), "r"(c));
-    n = -n;
-    do {
-        M.unk0[0].unk8 = n;
-    } while (0);
+    M.unk0[0].unk0 = M.unk0[2].unk8 = obj->unkDC.unk64.unk8;
+    M.unk0[2].unk0 = obj->unkDC.unk64.unk0;
+    M.unk0[0].unk8 = -obj->unkDC.unk64.unk0;
 #undef M
 }
 
@@ -197,7 +187,7 @@ void func_80037EB4(UnkStruct_800382B4 *obj) {
     if (obj->unkDC.unk3C.unk0 & 0x200) {
         if (obj->unkDC.unk3C.unk0 & 0x100) {
             obj->unk0.unk28.unk4.unk24.unk4 = func_80066F78(&obj->unk0.unk28.unk4.unk24, 0, 0, 0);
-            upright(obj, obj->unkDC.unk64.unk8, obj->unkDC.unk64.unk0);
+            upright(obj);
         } else {
             func_80066F78(&obj->unk0.unk28.unk4.unk24, &up, 0, 0);
             up.unk0 = (up.unk0 + obj->unk0.unk28.unk4.unk0.unk0[1].unk0 * 3) >> 2;
@@ -206,7 +196,7 @@ void func_80037EB4(UnkStruct_800382B4 *obj) {
             func_800192AC(&up, &obj->unkDC.unk64, &obj->unk0.unk28.unk4.unk0);
         }
     } else if (obj->unkDC.unk3C.unk0 & 0x100) {
-        upright(obj, obj->unkDC.unk64.unk8, obj->unkDC.unk64.unk0);
+        upright(obj);
     } else {
         rx = obj->unkDC.unk54;
         rz = obj->unkDC.unk5A;
