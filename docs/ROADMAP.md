@@ -207,7 +207,7 @@ how it is built, the rules for `src/`, and how far it runs:
 - [ ] Enhancements, each optional: widescreen (the HUD to the edges),
       higher resolution, higher frame rates by interpolation, the
       PlayStation's artefacts (wobble, affine textures, dithering) off.
-- [ ] **The PlayStation's memory limits lifted**, as one of the
+- [x] **The PlayStation's memory limits lifted** (`--more-memory`), as one of the
       enhancements: the game's heap, its pools and its drawing buffers as
       large as the PC allows, so that nothing is left out or cut short for
       want of memory. This changes the game itself (a full heap decides
