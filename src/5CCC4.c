@@ -379,17 +379,17 @@ void func_8006CB58(UnkStruct_8006C84C *sphere, UnkStruct_8009AA38 *m, s32 size, 
                         z = verts[face->unk1[3]].out.unk4;
                     }
                     p = D_8009F9F0 < D_8009FA28 ? D_8009F9F0++ : D_8009F9F0;
-                    setlen(&p->gt4w, 12);
-                    p->gt4w.unk4 = p->gt4w.unk1C = (upper & 0xFFFFFF) | 0x3E000000;
-                    p->gt4w.unk10 = p->gt4w.unk28 = lower;
-                    p->gt4w.unk8 = verts[face->unk1[0]].out.unk0;
-                    p->gt4w.unk14 = verts[face->unk1[1]].out.unk0;
-                    p->gt4w.unk2C = verts[face->unk1[2]].out.unk0;
-                    p->gt4w.unk20 = verts[face->unk1[3]].out.unk0;
-                    p->gt4w.unkC = 0;
-                    p->gt4w.unk18 = (D_8009F9B8[0] << 16) | 1;
-                    p->gt4w.unk24 = 0x101;
-                    p->gt4w.unk30 = 0x100;
+                    setlen(&p->gt4, 12);
+                    SET_COLOUR_N(&p->gt4, 0, SET_COLOUR_N(&p->gt4, 2, (upper & 0xFFFFFF) | 0x3E000000));
+                    SET_COLOUR_N(&p->gt4, 1, SET_COLOUR_N(&p->gt4, 3, lower));
+                    SET_XY(&p->gt4, 0, verts[face->unk1[0]].out.unk0);
+                    SET_XY(&p->gt4, 1, verts[face->unk1[1]].out.unk0);
+                    SET_XY(&p->gt4, 3, verts[face->unk1[2]].out.unk0);
+                    SET_XY(&p->gt4, 2, verts[face->unk1[3]].out.unk0);
+                    SET_UV(&p->gt4, 0, 0);
+                    SET_UV(&p->gt4, 1, (D_8009F9B8 << 16) | 1);
+                    *(u16 *) &p->gt4.u2 = 0x101;
+                    *(u16 *) &p->gt4.u3 = 0x100;
                 } else {
                     flag = flags[face->unk1[0]] | flags[face->unk1[1]] | flags[face->unk1[2]];
                     if ((flag & 1) || flag != 0xC0) {
@@ -401,17 +401,17 @@ void func_8006CB58(UnkStruct_8006C84C *sphere, UnkStruct_8009AA38 *m, s32 size, 
                         z = verts[face->unk1[2]].out.unk4;
                     }
                     p = D_8009F9F0 < D_8009FA28 ? D_8009F9F0++ : D_8009F9F0;
-                    setlen(&p->gt4w, 9);
-                    p->gt4w.unk4 = (upper & 0xFFFFFF) | 0x36000000;
-                    p->gt4w.unk10 = p->gt4w.unk1C = lower;
-                    p->gt4w.unk8 = verts[face->unk1[0]].out.unk0;
-                    p->gt4w.unk14 = verts[face->unk1[1]].out.unk0;
-                    p->gt4w.unk20 = verts[face->unk1[2]].out.unk0;
-                    p->gt4w.unkC = 0;
-                    p->gt4w.unk18 = (D_8009F9B8[0] << 16) | 0x101;
-                    p->gt4w.unk24 = 1;
+                    setlen(&p->gt4, 9);
+                    SET_COLOUR_N(&p->gt4, 0, (upper & 0xFFFFFF) | 0x36000000);
+                    SET_COLOUR_N(&p->gt4, 1, SET_COLOUR_N(&p->gt4, 2, lower));
+                    SET_XY(&p->gt4, 0, verts[face->unk1[0]].out.unk0);
+                    SET_XY(&p->gt4, 1, verts[face->unk1[1]].out.unk0);
+                    SET_XY(&p->gt4, 2, verts[face->unk1[2]].out.unk0);
+                    SET_UV(&p->gt4, 0, 0);
+                    SET_UV(&p->gt4, 1, (D_8009F9B8 << 16) | 0x101);
+                    *(u16 *) &p->gt4.u2 = 1;
                 }
-                setaddr(&p->gt4w, z - 0x100);
+                setaddr(&p->gt4, z - 0x100);
             }
         }
     }
@@ -785,46 +785,46 @@ void func_8006DC24(UnkStruct_8006EB80 *obj, UnkStruct_80044610 *pos) {
                 }
                 z -= 0x100;
                 p = D_8009F9F0 < D_8009FA28 ? D_8009F9F0++ : D_8009F9F0;
-                setlen(&p->gt4w, 12);
-                p->gt4w.unk4 = p->gt4w.unk1C = inner;
-                p->gt4w.unk10 = p->gt4w.unk28 = outer;
+                setlen(&p->gt4, 12);
+                SET_COLOUR_N(&p->gt4, 0, SET_COLOUR_N(&p->gt4, 2, inner));
+                SET_COLOUR_N(&p->gt4, 1, SET_COLOUR_N(&p->gt4, 3, outer));
                 {
                     s32 xy0 = screen[0].unk0;
                     s32 xy1 = screen[1].unk0;
                     s32 xy2 = screen[2].unk0;
                     s32 xy3 = screen[3].unk0;
 
-                    p->gt4w.unk8 = xy0;
-                    p->gt4w.unk14 = xy1;
-                    p->gt4w.unk20 = xy3;
-                    p->gt4w.unk2C = xy2;
+                    SET_XY(&p->gt4, 0, xy0);
+                    SET_XY(&p->gt4, 1, xy1);
+                    SET_XY(&p->gt4, 2, xy3);
+                    SET_XY(&p->gt4, 3, xy2);
                 }
-                p->gt4w.unkC = 0;
-                p->gt4w.unk18 = (D_8009F9B8[0] << 16) | 1;
-                p->gt4w.unk24 = 0x101;
-                p->gt4w.unk30 = 0x100;
-                setaddr(&p->gt4w, z);
+                SET_UV(&p->gt4, 0, 0);
+                SET_UV(&p->gt4, 1, (D_8009F9B8 << 16) | 1);
+                *(u16 *) &p->gt4.u2 = 0x101;
+                *(u16 *) &p->gt4.u3 = 0x100;
+                setaddr(&p->gt4, z);
                 if (obj->unk98 & 0x10) {
                     p = D_8009F9F0 < D_8009FA28 ? D_8009F9F0++ : D_8009F9F0;
-                    setlen(&p->gt4w, 12);
-                    p->gt4w.unk4 = p->gt4w.unk1C = inner;
-                    p->gt4w.unk10 = p->gt4w.unk28 = outer;
+                    setlen(&p->gt4, 12);
+                    SET_COLOUR_N(&p->gt4, 0, SET_COLOUR_N(&p->gt4, 2, inner));
+                    SET_COLOUR_N(&p->gt4, 1, SET_COLOUR_N(&p->gt4, 3, outer));
                     {
                         s32 xy1 = screen[1].unk0;
                         s32 xy2 = screen[2].unk0;
                         s32 xy4 = screen[4].unk0;
                         s32 xy5 = screen[5].unk0;
 
-                        p->gt4w.unk8 = xy5;
-                        p->gt4w.unk14 = xy2;
-                        p->gt4w.unk20 = xy4;
-                        p->gt4w.unk2C = xy1;
+                        SET_XY(&p->gt4, 0, xy5);
+                        SET_XY(&p->gt4, 1, xy2);
+                        SET_XY(&p->gt4, 2, xy4);
+                        SET_XY(&p->gt4, 3, xy1);
                     }
-                    p->gt4w.unkC = 0;
-                    p->gt4w.unk18 = (D_8009F9B8[0] << 16) | 1;
-                    p->gt4w.unk24 = 0x101;
-                    p->gt4w.unk30 = 0x100;
-                    setaddr(&p->gt4w, z);
+                    SET_UV(&p->gt4, 0, 0);
+                    SET_UV(&p->gt4, 1, (D_8009F9B8 << 16) | 1);
+                    *(u16 *) &p->gt4.u2 = 0x101;
+                    *(u16 *) &p->gt4.u3 = 0x100;
+                    setaddr(&p->gt4, z);
                 }
             }
         }

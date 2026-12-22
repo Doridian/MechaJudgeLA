@@ -23,9 +23,8 @@ adapting, not copying blind.
 docs/ROADMAP.md has the phases and the end goals: all three releases
 matching from one tree, every object typed, the port, and online
 two-player matches with each player at full screen (no split screen).
-Phase 4, decompilation, is done but for three near misses (their C is
-beside their asm); the work now is the port and online matches (phases 6
-and 7). docs/DECOMPILING.md is the method and has the compiler (Sony's GCC
+Phase 4, decompilation, is done: only EA's handwritten asm is left. The
+work now is the port and online matches (phases 6 and 7). docs/DECOMPILING.md is the method and has the compiler (Sony's GCC
 2.7.2-970404, `-O2 -G8`, one setting for the whole game). Upstream's 522
 matching functions (`src/game/<address>.c`, `config/us/matching_units.json`)
 stay verified as their own lane; the game's 435 of them are in

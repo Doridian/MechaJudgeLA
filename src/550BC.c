@@ -1113,50 +1113,47 @@ void func_8006680C(UnkStruct_80047088 *actor, UnkStruct_80044610 *pos) {
 }
 
 /* Where a player looks at the ground's height, and which tiles show. */
-#ifdef NON_MATCHING
-/* 32 differing words (us 32, eu 32, de 32): the registers of the two sums' intermediates.
-   The original's first factor, first value and second factor share $v0 (one variable, set
-   three times), and the camera's y and the first product share $a2; the second product and
-   value are locals of their own.  `at` is computed first, in $a1. */
 void func_80066C9C(s32 player, UnkStruct_80047088 *actor) {
-    s32 z;
-    s32 v;
-    s32 x;
     s32 scale;
     s32 ground;
     UnkStruct_800A3190 *at;
+    s32 z;
     s32 t;
     s32 q;
+    s32 x;
+    s32 sum;
+    UnkStruct_800A3190 *all;
+    s32 sum2;
+    s32 v;
 
     func_80017B60(actor->unkAC->unkAC);
     func_80010820(&D_8009F9E4->unk28.unk0);
     v = actor->unk0.unk28.unk4.unk24.unk4;
     ground = MAX0(v);
-    scale = DIV_FIXED16(D_8009F9E4->unk58.unk24.unk4 - ground, D_8009F9E4->unk58.unk0.unk0[2].unk4);
-    at = D_800A3190;
-    at += player;
+    q = D_8009F9E4->unk58.unk24.unk4;
+    scale = DIV_FIXED16(q - ground, D_8009F9E4->unk58.unk0.unk0[2].unk4);
+    all = D_800A3190;
+    at = &all[player];
     t = D_8009F9E4->unk58.unk0.unk0[2].unk8;
     q = MUL_FIXED16_K(scale, t);
-    t = D_8009F9E4->unk58.unk24.unk8;
-    t -= q;
-    at->unk0 = t;
-    z = at->unk0;
+    sum = D_8009F9E4->unk58.unk24.unk8 - q;
+    at->unk0 = sum;
     t = D_8009F9E4->unk58.unk0.unk0[2].unk0;
-    t = MUL_FIXED16_K(scale, t);
-    x = D_8009F9E4->unk58.unk24.unk0;
-    x -= t;
-    at->unk4 = x;
+    t = MUL_FIXED16(scale, t);
+    /* fake: never used; set only once, sum is folded into the shift for z, where the original
+       copies it to $s1 and shifts it there */
+    sum = ground;
+    sum2 = D_8009F9E4->unk58.unk24.unk0 - t;
+    z = at->unk0 >> 17;
+    at->unk4 = sum2;
     x = at->unk4;
-    z >>= 17;
+    x >>= 17;
     z -= 2;
-    x = (x >> 17) - 2;
+    x -= 2;
     func_80064460(z, x, D_800AB3B8[player]);
     D_8009F834[player][0] = z;
     D_8009F834[player][1] = x;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/550BC", func_80066C9C);
-#endif
 
 /* Draws what a player sees. */
 void func_80066E98(s32 player, UnkStruct_80047088 *actor) {

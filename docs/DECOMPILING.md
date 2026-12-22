@@ -137,14 +137,13 @@ defines (after a build).  They are:
   text0's handwritten code and in no C object's part of any section
   (CA7C's C uses them).
 - `D_8009EA04` and `D_8009EA08`, libsn's.
-- `D_800AB389`, which is `D_800AB388`'s second byte, in a near miss's asm.
 
 The rest of `asm/data/` is the libraries' data, and the words that align
 one object's part of a section to 8 after another's.  The code that stays:
 the libraries; the handwritten objects text0, A104, A7CC, 2FD30, 34A60,
 48ED4, 548D8 and 54EBC; 4214's `func_80013ECC`, 14FA8's six that switch
-stacks (`func_80026D1C` to `func_80026E5C`), 550BC's `func_800648BC` and
-670C4's `func_800768C4` with `D_80076A0C`; and three near misses (below).
+stacks (`func_80026D1C` to `func_80026E5C`), 550BC's `func_800648BC`; and
+670C4's `func_800768C4` with `D_80076A0C`.  No near miss is left.
 
 ## Headers
 
@@ -283,11 +282,29 @@ code goes beside it under `#ifdef TARGET_PC`.
   that combine removed later (3D084's `func_8004F09C`).
 - **A `$gp`-relative global in us can be another object's array in eu and de**
   (48F14's `D_8009F7C0`): declare it per version.
+- **A scalar's load moves above a struct's store**, but not above a store
+  through a plain pointer: the scheduler takes a global scalar and a field
+  at a varying address for different memory.  So whether a global is `s32`
+  or `s32[1]`, and whether a primitive is filled through its fields or
+  through `u32 *` (Psy-Q's macros), shows in the order (5F2F0's
+  `func_80071FA4`).
+- **A store made twice** (`obj->unk76 = 0x14;` again further down) leaves no
+  instruction, as cse drops the second, but its value stays live up to
+  there and gets another register (5F2F0's `func_8006EB80`: `$a2`, past the
+  call's `$a0` and `$a1`).
+- **A value copied, then shifted in the copy** (`move $s1, $v0; sra $s1,
+  $s1, 17`) where the C gives one `sra $s1, $v0, 17`: the value's variable
+  is set again later, or combine would have made one of the two (550BC's
+  `func_80066C9C`, with a fake).
 - **When hand variants stall**, search: a template of the function with
   alternatives and permutable statements, enumerated or climbed at about a
   thousand variants a second, found most of the last near misses
   (`scratch/a26/ev.py` and `cl.py` of the main checkout).  Check that a
   result still means the same: a short distance is often a wrong program.
+  `scratch/a38/clm.py` found the last one: it inserts, moves and deletes
+  statements, evaluates them to throw out the wrong programs, and compares
+  the compiler's asm with the original's without assembling it.  Then
+  delete what the match doesn't need.
 - **`--use-comm-section` and `.comm`**: an uninitialised global is a
   common, not the object's data (above, "Data").
 

@@ -45,10 +45,6 @@ void func_8006EAF0(UnkStruct_8003C590 *record) {
     func_8003C404(&copy->unk0);
 }
 
-#ifdef NON_MATCHING
-/* 7 differing words (us 7, eu 7, de 7): three registers rotated.  The original has the size
-   in $v0, the 5 in $v1 and the 20 in $a2, so the 20 was allocated last and was live at the
-   same time as the call's $a0 and $a1. */
 UnkStruct_8006EB80 *func_8006EB80(UnkStruct_8003C590 *record) {
     s16 size;
     UnkStruct_8006EB80 *obj;
@@ -91,6 +87,9 @@ UnkStruct_8006EB80 *func_8006EB80(UnkStruct_8003C590 *record) {
     obj->unk80 = 0x20;
     obj->unk7C = 0;
     obj->unk82 = 0x19;
+    /* fake: set again, as unk72 is; it leaves no instruction, but keeps the 20 in a register
+       until the call, as the original does */
+    obj->unk76 = 0x14;
     obj->unk84 = 5;
     func_8003C14C(&obj->unk0, &record->unk0);
     obj->unk0.unk24 = func_8006E814;
@@ -116,9 +115,6 @@ UnkStruct_8006EB80 *func_8006EB80(UnkStruct_8003C590 *record) {
     }
     return obj;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/5F2F0", func_8006EB80);
-#endif
 
 void func_8006ED78(UnkStruct_80019C38 *arg0) {
     /* the chunk's data starts 4 bytes into the record */
@@ -1086,9 +1082,6 @@ void func_80071B40(UnkStruct_8007377C *arc, s32 dt) {
     }
 }
 
-#ifdef NON_MATCHING
-/* 3 differing words (us 3, eu 3, de 3): quad 2's tag is stored two words later, whatever
-   the order of the last six statements (all tried) */
 void func_80071FA4(UnkStruct_8007377C *arc, UnkStruct_80044610 *pos) {
     UnkStruct_8009AA38 m;
     UnkStruct_80044610 d;
@@ -1285,8 +1278,8 @@ void func_80071FA4(UnkStruct_8007377C *arc, UnkStruct_80044610 *pos) {
                 p->gt4.r2 = arc->unk10[s].unkC;
                 p->gt4.g2 = arc->unk10[s].unkD;
                 p->gt4.b2 = arc->unk10[s].unkE;
-                p->gt4w.unkC = 0;
-                SET_UV(&p->gt4, 1, (D_8009F9B8[0] << 16) | 1);
+                SET_UV(&p->gt4, 0, 0);
+                SET_UV(&p->gt4, 1, (D_8009F9B8 << 16) | 1);
                 setaddr(&p->gt4, z);
                 *(u16 *) &p->gt4.u2 = 0x101;
                 *(u16 *) &p->gt4.u3 = 0x100;
@@ -1318,8 +1311,8 @@ void func_80071FA4(UnkStruct_8007377C *arc, UnkStruct_80044610 *pos) {
                 p->gt4.r2 = 0;
                 p->gt4.g2 = 0;
                 p->gt4.b2 = 0;
-                p->gt4w.unkC = 0;
-                SET_UV(&p->gt4, 1, (D_8009F9B8[0] << 16) | 1);
+                SET_UV(&p->gt4, 0, 0);
+                SET_UV(&p->gt4, 1, (D_8009F9B8 << 16) | 1);
                 *(u16 *) &p->gt4.u2 = 0x101;
                 setaddr(&p->gt4, z);
                 *(u16 *) &p->gt4.u3 = 0x100;
@@ -1327,9 +1320,6 @@ void func_80071FA4(UnkStruct_8007377C *arc, UnkStruct_80044610 *pos) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/5F2F0", func_80071FA4);
-#endif
 
 void func_80072F7C(UnkStruct_8007377C *arc, UnkStruct_80044610 *pos) {
     UnkStruct_80072F7C pts;
