@@ -39,7 +39,7 @@ void func_8004C884(UnkStruct_8004C920 *record) {
     if (func_8003C2A4(&record->unk0) != 0) {
         return;
     }
-    copy = func_80017EBC(sizeof(UnkStruct_8004C920), 2);
+    copy = ALLOC(UnkStruct_8004C920, 2);
     if (copy == NULL) {
         return;
     }
@@ -51,7 +51,7 @@ UnkStruct_8003C14C *func_8004C920(UnkStruct_8004C920 *record) {
     UnkStruct_800188D0 m;
     UnkStruct_8004C324 *obj;
 
-    obj = func_80017EBC(sizeof(UnkStruct_8004C324), 1);
+    obj = ALLOC(UnkStruct_8004C324, 1);
     if (obj == NULL) {
         return NULL;
     }
@@ -164,6 +164,13 @@ void func_8004CC68(void) {
     D_800A6F60[19] = level << 11;
 }
 
+#ifdef TARGET_PC
+/* The mission's end: the last actors go.  func_80061020 counts in the
+   players and the opponent, some freed by then, and in the spawners, which
+   nobody reads any more: it isn't called. */
+static s32 host_ending;
+#endif
+
 void func_8004CCDC(void) {
     UnkStruct_8002AD58 *actor;
     struct UnkStruct_80047088 **p;
@@ -175,7 +182,13 @@ void func_8004CCDC(void) {
             func_8004D958(actor);
         }
     }
+#ifdef TARGET_PC
+    host_ending = 1;
+#endif
     func_8004D598();
+#ifdef TARGET_PC
+    host_ending = 0;
+#endif
     D_8009F7A0 = 0;
     for (i = 1, p = &D_8009FA58[1]; i >= 0; i--) {
         *p-- = NULL;
@@ -410,7 +423,7 @@ void func_8004D3D4(UnkStruct_8002AD58 *actor) {
 UnkStruct_8002AD58 *func_8004D3FC(s32 size) {
     UnkStruct_8002AD58 *actor;
 
-    actor = func_80017EBC(size, 3);
+    actor = ALLOC_BOTH(size, 3);
     actor->unk8 = ++D_8009F7A0;
     func_8004D3D4(actor);
     return actor;
@@ -420,7 +433,7 @@ UnkStruct_8002AD58 *func_8004D444(UnkStruct_8004D444 *def) {
     UnkStruct_8002AD58 *actor;
     s32 (*handler)(s32, UnkStruct_8002AD58 *, uintptr_t, s32);
 
-    actor = func_80017EBC(def->unk0(1, NULL, 0, 0), 3);
+    actor = ALLOC_BOTH(def->unk0(1, NULL, 0, 0), 3);
     handler = def->unk0;
     actor->unk4 = handler;
     actor->unk8 = ++D_8009F7A0;
@@ -437,7 +450,7 @@ s32 func_8004D4F8(UnkStruct_8004D444 *def) {
     UnkStruct_8002AD58 *actor;
     s32 (*handler)(s32, UnkStruct_8002AD58 *, uintptr_t, s32);
 
-    actor = func_80017EBC(def->unk0(1, NULL, 0, 0), 3);
+    actor = ALLOC_BOTH(def->unk0(1, NULL, 0, 0), 3);
     handler = def->unk0;
     actor->unk4 = handler;
     actor->unk8 = ++D_8009F7A0;
@@ -452,6 +465,9 @@ void func_8004D598(void) {
     UnkStruct_8002AD58 *actor;
     UnkStruct_8002AD58 *next;
     UnkStruct_8002AD58 *prev;
+#ifdef TARGET_PC
+    s32 keep;
+#endif
 
     prev = NULL;
     next = D_8009FA40;
@@ -459,7 +475,11 @@ void func_8004D598(void) {
         actor = next;
         next = next->unk0;
         if (actor->unk8 == 0) {
+#ifdef TARGET_PC
+            if ((actor->unk24 & 0x10000000) && !host_ending) {
+#else
             if (actor->unk24 & 0x10000000) {
+#endif
                 func_80061020(actor);
             }
             actor->unk4(5, actor, 0, 0);
@@ -474,7 +494,17 @@ void func_8004D598(void) {
             }
             D_8009FA88 = prev;
         release:
+#ifdef TARGET_PC
+            keep = actor->unk16 == 1 ? sizeof(UnkStruct_80047088) : sizeof(*actor);
+#endif
             func_800181D4(actor);
+#ifdef TARGET_PC
+            /* Who points to an actor finds out that it went by its unk8, still
+               0 in the freed block or another's by then; and D_8009FA58 still
+               has the players at a mission's end, their unkAC NULL by then
+               (30BD0's func_80042470 reads it). */
+            port_heap_keep(actor, keep);
+#endif
         } else {
             prev = actor;
         }

@@ -282,7 +282,7 @@ s32 func_8002ACB4(UnkStruct_8002AD58 *obj, u8 arg1) {
 s32 func_8002AD58(s32 msg, UnkStruct_8002AD58 *obj, uintptr_t arg2, s32 arg3) {
     switch (msg) {
         case 1:
-            return sizeof(UnkStruct_8002AD58);
+            return SIZES_OF(UnkStruct_8002AD58);
         case 2:
             func_8002A5F4(obj, (UnkStruct_8004D444 *) arg2);
             /* fall through */
@@ -941,7 +941,7 @@ s32 func_8002C3F0(s32 msg, UnkStruct_8002C3F0 *obj, uintptr_t arg2, s32 arg3) {
 
     switch (msg) {
         case 1:
-            return sizeof(UnkStruct_8002C3F0);
+            return SIZES_OF(UnkStruct_8002C3F0);
         case 2:
             func_8002AF94(msg, obj, (UnkStruct_8004D444 *) arg2, arg3);
             return 0;
@@ -1391,7 +1391,7 @@ s32 func_8002D664(s32 msg, UnkStruct_8002D664 *obj, uintptr_t arg2, s32 arg3) {
 
     switch (msg) {
         case 1:
-            return sizeof(UnkStruct_8002D664);
+            return SIZES_OF(UnkStruct_8002D664);
         case 2:
             func_8002C584(obj, (UnkStruct_8004D444 *) arg2, arg3);
             return 0;
@@ -1487,7 +1487,7 @@ s32 func_8002DAA4(UnkStruct_8002DB9C *obj, UnkStruct_8004D444 *def, s32 arg2) {
 s32 func_8002DB9C(s32 msg, UnkStruct_8002DB9C *obj, uintptr_t arg2, s32 arg3) {
     switch (msg) {
         case 1:
-            return sizeof(UnkStruct_8002DB9C);
+            return SIZES_OF(UnkStruct_8002DB9C);
         case 2:
             return func_8002DAA4(obj, (UnkStruct_8004D444 *) arg2, arg3);
         case 9:
@@ -1572,7 +1572,7 @@ s32 func_8002DEA8(s32 msg, UnkStruct_8002DEA8 *obj, uintptr_t arg2, s32 arg3) {
 
     switch (msg) {
         case 1:
-            return sizeof(UnkStruct_8002DEA8);
+            return SIZES_OF(UnkStruct_8002DEA8);
         case 2:
             return func_8002DC94(obj, (UnkStruct_8004D444 *) arg2, arg3);
         case 0xA:
@@ -1958,7 +1958,7 @@ s32 func_8002E630(UnkStruct_8002ED7C *obj, s32 dt) {
 s32 func_8002ED7C(s32 msg, UnkStruct_8002ED7C *obj, uintptr_t arg2, s32 arg3) {
     switch (msg) {
         case 1:
-            return sizeof(UnkStruct_8002ED7C);
+            return SIZES_OF(UnkStruct_8002ED7C);
         case 2:
             func_8002AD58(msg, &obj->unk0, arg2, arg3);
             return func_8002DFC4(obj, (UnkStruct_8004D444 *) arg2);
@@ -2255,7 +2255,7 @@ s32 func_8002F30C(UnkStruct_8002F7C8 *obj, s32 dt, s32 arg2) {
 s32 func_8002F7C8(s32 msg, UnkStruct_8002F7C8 *obj, uintptr_t arg2, s32 arg3) {
     switch ((u32) msg) {
         case 1:
-            return sizeof(UnkStruct_8002F7C8);
+            return SIZES_OF(UnkStruct_8002F7C8);
         case 2:
             return func_8002EED8(obj, (UnkStruct_8004D444 *) arg2, arg3);
         case 6:
@@ -2504,7 +2504,7 @@ s32 func_8003015C(s32 msg, UnkStruct_8003015C *obj, uintptr_t arg2, s32 arg3) {
 
     switch (msg) {
         case 1:
-            return sizeof(UnkStruct_8003015C);
+            return SIZES_OF(UnkStruct_8003015C);
         case 2:
             func_8002FA20(obj, (UnkStruct_8004D444 *) arg2, arg3);
             return 0;
@@ -2685,7 +2685,7 @@ s32 func_80030960(s32 msg, UnkStruct_80030960 *obj, uintptr_t arg2, s32 arg3) {
 
     switch (msg) {
         case 1:
-            return sizeof(UnkStruct_80030960);
+            return SIZES_OF(UnkStruct_80030960);
         case 2:
             func_800302E8(obj, arg2, arg3);
             return 0;
@@ -2750,7 +2750,7 @@ s32 func_80030AD4(UnkStruct_80030D3C *obj, UnkStruct_8004D444 *def, s32 arg2) {
 
 s32 func_80030C60(UnkStruct_80030D3C *obj, UnkStruct_8002AD58 *other, s32 arg2) {
     if (other->unk16 == 0x12) {
-        other = &((UnkStruct_80035B7C *) other)->unkB4->unk0;
+        other = &((UnkStruct_80052D7C *) other)->unkB4->unk0;
     }
     other->unk28.unk4.unk24 = obj->unkA0;
     func_80010750(&other->unk28.unk4);
@@ -2767,7 +2767,7 @@ s32 func_80030C60(UnkStruct_80030D3C *obj, UnkStruct_8002AD58 *other, s32 arg2) 
 s32 func_80030D3C(s32 msg, UnkStruct_80030D3C *obj, uintptr_t arg2, s32 arg3) {
     switch (msg) {
         case 1:
-            return sizeof(UnkStruct_80030D3C);
+            return SIZES_OF(UnkStruct_80030D3C);
         case 2:
             return func_80030AD4(obj, (UnkStruct_8004D444 *) arg2, arg3);
         case 0xA:
@@ -2987,7 +2987,7 @@ s32 func_8003151C(s32 msg, UnkStruct_8003151C *obj, uintptr_t arg2, s32 arg3) {
 
     switch (msg) {
         case 1:
-            return sizeof(UnkStruct_8003151C);
+            return SIZES_OF(UnkStruct_8003151C);
         case 2:
             return func_80030DE0(obj, (UnkStruct_8004D444 *) arg2, arg3);
         case 0xA:
@@ -3100,7 +3100,7 @@ void func_800317BC(UnkStruct_8002AD58 *obj, UnkStruct_8004D444 *def, s32 arg2) {
 s32 func_8003190C(s32 msg, UnkStruct_8002AD58 *obj, uintptr_t arg2, s32 arg3) {
     switch ((u32) msg) {
         case 1:
-            return sizeof(UnkStruct_8002AD58);
+            return SIZES_OF(UnkStruct_8002AD58);
         case 2:
             func_800317BC(obj, (UnkStruct_8004D444 *) arg2, arg3);
         case 4:
@@ -3132,7 +3132,7 @@ void func_800319D4(UnkStruct_80019C38 *entry) {
     s32 k;
 
     rec = (UnkStruct_800319D4_2 *) (func_80019C38(entry->unk0, entry->unk20, 0x74414354, entry->unk1C) - 4);
-    box = func_80017EBC(sizeof(UnkStruct_800319D4), 3);
+    box = ALLOC(UnkStruct_800319D4, 3);
     box->unk24 = D_8009F6F8;
     D_8009F6F8 = box;
     box->unk18 = entry->unk24;

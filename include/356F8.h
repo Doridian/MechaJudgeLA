@@ -101,21 +101,10 @@ typedef struct UnkStruct_8004749C {
 } UnkStruct_8004749C;
 SIZE_CHECK(UnkStruct_8004749C, 0x8);
 
-/* What D_800A1800 points to (func_80044FF8): the part known. */
-typedef struct UnkStruct_80044FF8 {
-    u8 unk0[8];
-    s32 unk8; /* checked against D_800A1800's unk8 (func_80045164) */
-    u8 unkC[0x44];
-    s32 unk50; /* x (func_800450A4) */
-    u8 unk54[4];
-    s32 unk58; /* z */
-} UnkStruct_80044FF8;
-SIZE_CHECK(UnkStruct_80044FF8, 0x5C); /* (the part known) */
-
 /* D_800A1800. */
 typedef struct UnkStruct_800A1800 {
     s32 unk0; /* -1: none */
-    UnkStruct_80044FF8 *unk4;
+    UnkStruct_8002AD58 *unk4;
     s32 unk8; /* unk4's unk8 when it was set */
 } UnkStruct_800A1800;
 SIZE_CHECK(UnkStruct_800A1800, 0xC);
@@ -175,11 +164,11 @@ extern UnkStruct_800AACC8 D_800AACC8[24];
 void func_80044EF8(void);
 void func_80044F8C(void);
 void func_80044FEC(void);
-void func_80044FF8(s32 arg0, UnkStruct_80044FF8 *arg1);
+void func_80044FF8(s32 arg0, UnkStruct_8002AD58 *arg1);
 u8 func_80045028(s32 arg0);
 s8 func_80045050(void);
 u8 func_800450A4(s32 arg0, UnkStruct_800458E8 *arg1);
-UnkStruct_80044FF8 *func_80045164(s32 arg0);
+UnkStruct_8002AD58 *func_80045164(s32 arg0);
 void func_800451B4(s32 arg0);
 s32 func_800451E0(void);
 void func_800451EC(s32 arg0);

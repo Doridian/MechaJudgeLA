@@ -302,7 +302,7 @@ s32 func_800382B4(s32 msg, UnkStruct_800382B4 *obj, uintptr_t arg2, s32 arg3) {
 
     switch (msg) {
         case 1:
-            return sizeof(UnkStruct_800382B4);
+            return SIZES_OF(UnkStruct_800382B4);
         case 2:
             func_800378BC(msg, obj, (UnkStruct_8004D444 *) arg2, arg3);
             return 0;
@@ -646,7 +646,7 @@ s32 func_80039298(s32 msg, UnkStruct_80039298 *obj, uintptr_t arg2, s32 arg3) {
 
     switch (msg) {
         case 1:
-            return sizeof(UnkStruct_80039298);
+            return SIZES_OF(UnkStruct_80039298);
         case 2:
             func_80038754(obj, (UnkStruct_8004D444 *) arg2, arg3);
             return 0;
@@ -765,7 +765,7 @@ void func_80039504(s32 msg, UnkStruct_800382B4 *obj, UnkStruct_8004D444 *def, s3
 s32 func_800395A8(s32 msg, UnkStruct_800382B4 *obj, uintptr_t arg2, s32 arg3) {
     switch (msg) {
         case 1:
-            return sizeof(UnkStruct_800382B4);
+            return SIZES_OF(UnkStruct_800382B4);
         case 2:
             func_80039504(msg, obj, (UnkStruct_8004D444 *) arg2, arg3);
             return 0;
@@ -833,7 +833,7 @@ s32 func_800398EC(s32 msg, UnkStruct_800382B4 *obj, uintptr_t arg2, s32 arg3) {
 
     switch (msg) {
         case 1:
-            return sizeof(UnkStruct_800382B4) + 3 * sizeof(UnkStruct_80039298 *);
+            return SIZES_OF(UnkStruct_800382B4) + 3 * SIZES_OF_POINTER;
         case 2:
             return func_800397AC(msg, obj, arg2, arg3);
         case 3:
@@ -909,7 +909,7 @@ s32 func_80039C58(s32 msg, UnkStruct_80039C58 *obj, uintptr_t arg2, s32 arg3) {
 
     switch (msg) {
         case 1:
-            return sizeof(UnkStruct_80039C58);
+            return SIZES_OF(UnkStruct_80039C58);
         case 2:
             func_8002AD58(msg, &obj->unk0, arg2, arg3);
             rec = (UnkStruct_80039CA4 *) ((UnkStruct_8004D444 *) arg2)->unk8;
@@ -1184,7 +1184,7 @@ void func_8003A160(UnkStruct_8003A844 *obj, s32 dt) {
 s32 func_8003A844(s32 msg, UnkStruct_8003A844 *obj, uintptr_t arg2, s32 arg3) {
     switch ((u32) msg) {
         case 1:
-            return sizeof(UnkStruct_8003A844);
+            return SIZES_OF(UnkStruct_8003A844);
         case 2:
             func_80039E8C(2, obj, (UnkStruct_8004D444 *) arg2, arg3);
             return 0;

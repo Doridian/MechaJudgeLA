@@ -131,6 +131,9 @@ typedef struct UnkStruct_8001C148 {
     UnkStruct_8001C214 unk8; /* where and how large */
 } UnkStruct_8001C148;
 SIZE_CHECK(UnkStruct_8001C148, 0x10);
+#ifdef TARGET_PC
+_Static_assert(__builtin_offsetof(UnkStruct_8001C148, unk8) == __builtin_offsetof(TILE, x0), "a TILE");
+#endif
 
 /* A primitive's tag (no next one, or its depth, which A874's
    func_8001B4A8 sorts it by; its length) and its first colour and code,
@@ -416,6 +419,34 @@ void func_800193F8(UnkStruct_80044610 *a, UnkStruct_800188D0 *m);
 /* out = m's rotation transposed. */
 void func_80019470(UnkStruct_800188D0 *m, UnkStruct_800188D0 *out);
 UnkStruct_800194DC *func_800194DC(s32 count, s32 size, s32 arg2);
+
+/* Blocks for a type's objects, `count` of them, or pointers to them; a pool
+   of them.  The port needs both sizes, the PlayStation's and its own
+   (port/include/game_heap.h): ALLOC_SIZES is for what isn't one type, its
+   size and the PlayStation's; SIZES_OF is what stands for a type's size
+   until ALLOC_BOTH (an actor's answer to message 1, func_8003BE2C's). */
+#ifdef TARGET_PC
+#include "game_heap.h"
+#define ALLOC(type, kind) port_alloc(sizeof(type), PSX_SIZEOF(type), kind)
+#define ALLOC_ARRAY(count, type, kind) port_alloc((count) * sizeof(type), (count) * PSX_SIZEOF(type), kind)
+#define ALLOC_POINTERS(count, type, kind) port_alloc((count) * sizeof(type *), (count) * 4, kind)
+#define ALLOC_SIZES(size, psx, kind) port_alloc(size, psx, kind)
+#define ALLOC_POOL(count, type, kind) port_pool(count, sizeof(type), PSX_SIZEOF(type), kind)
+#define ALLOC_MALLOC(type, kind) port_malloc(sizeof(type), PSX_SIZEOF(type))
+#define ALLOC_BOTH(sizes, kind) port_alloc_sizes(sizes, kind)
+#define SIZES_OF(type) PORT_SIZES(sizeof(type), PSX_SIZEOF(type))
+#define SIZES_OF_POINTER PORT_SIZES(sizeof(void *), 4)
+#else
+#define ALLOC(type, kind) func_80017EBC(sizeof(type), kind)
+#define ALLOC_ARRAY(count, type, kind) func_80017EBC((count) * sizeof(type), kind)
+#define ALLOC_POINTERS(count, type, kind) func_80017EBC((count) * sizeof(type *), kind)
+#define ALLOC_SIZES(size, psx, kind) func_80017EBC(size, kind)
+#define ALLOC_POOL(count, type, kind) func_800194DC(count, sizeof(type), kind)
+#define ALLOC_MALLOC(type, kind) func_8001E240(sizeof(type), kind)
+#define ALLOC_BOTH(sizes, kind) func_80017EBC(sizes, kind)
+#define SIZES_OF(type) sizeof(type)
+#define SIZES_OF_POINTER sizeof(void *)
+#endif
 void func_80019584(UnkStruct_800194DC *pool);
 void *func_800195A4(UnkStruct_800194DC *pool);
 void func_800195D0(UnkStruct_800194DC *pool, void *block);

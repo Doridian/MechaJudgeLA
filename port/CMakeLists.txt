@@ -48,7 +48,9 @@ set(PORT_DEFS TARGET_PC ${PORT_VERSION_DEFINE}=1 PORT_VERSION_NAME="${PORT_VERSI
 set(PORT_C_FLAGS -fsigned-char -fno-strict-aliasing -fwrapv -ffp-contract=off -fno-common
     -ftrivial-auto-var-init=zero)
 if(PORT_SANITIZE)
-    list(APPEND PORT_C_FLAGS -fsanitize=address,undefined -fno-omit-frame-pointer)
+    # (not null: the game takes the address of a field at 0 of objects that
+    # may be NULL, to compare it; a real access to one stops the run anyway)
+    list(APPEND PORT_C_FLAGS -fsanitize=address,undefined -fno-sanitize=null -fno-omit-frame-pointer)
     if(CMAKE_C_COMPILER_ID MATCHES Clang)
         # (the actors' handlers are called through one type, an actor of any kind)
         list(APPEND PORT_C_FLAGS -fno-sanitize=function)
