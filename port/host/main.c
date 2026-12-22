@@ -122,7 +122,7 @@ void port_host_vblank(void) {
     if (host_quit_requested() || (max_frames > 0 && port_vblanks >= (uint32_t) max_frames)) {
         libgpu_port_log_close();
         port_log("%u frames\n", port_vblanks);
-        exit(0);
+        exit(host_timing_status());
     }
 }
 

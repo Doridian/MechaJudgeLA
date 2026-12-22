@@ -859,5 +859,9 @@ int main(int argc, char **argv) {
         printf("the emulator's digest is %s's (%u of its lines)\n", ref, ref_lines);
     if (write_ref && ref_f && fclose(ref_f) != 0)
         die("%s: can't write it", write_ref);
+    if (!frames || (to != ~0u && frames < to - from + 1)) {
+        printf("only %u of the frames to compare are in both logs\n", frames);
+        return 1;
+    }
     return first || ref_bad ? 1 : 0;
 }

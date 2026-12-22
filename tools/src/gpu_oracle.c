@@ -242,5 +242,9 @@ int main(int argc, char **argv) {
                frames, frames_diff, diff, med_soft, med_emu, neither, frames_port_wrong, med_only);
     psxgpu_free(&gpu);
     fclose(in);
+    if (!frames || (to != ~0u && frames < to - from + 1)) {
+        fprintf(stderr, "gpu_oracle: only %llu of the frames are in %s\n", frames, path);
+        return 1;
+    }
     return med_emu || neither ? 1 : 0;
 }

@@ -198,6 +198,10 @@ static void summary(void) {
             matched, delivered, skipped, extra, late, clocks_differ, line[0].next, nev);
 }
 
+int host_timing_status(void) {
+    return skipped || extra || late || clocks_differ ? 4 : 0;
+}
+
 static int gpu_call(int call, uint32_t *value) {
     static const struct {
         int hook;
@@ -362,6 +366,7 @@ static void callback(size_t i) {
         fprintf(stderr, "timing: frame %u: the callback %s (%u)\n", port_vblanks + 1, hook_name(e->hook), e->a);
     }
     if (!deliver[e->hook]) {
+        skipped++;
         report("%s: the port has no such callback set\n", hook_name(e->hook));
         return;
     }
@@ -468,7 +473,8 @@ int port_timing_call(int hook, char kind, long key, uint32_t *value) {
                 o ? hook_name(o->hook) : "-", o ? o->kind : '-', o ? o->a : 0, i == line[level].end ? ": none" : "");
     }
     if (i == line[level].end) {
-        if (hook < PORT_T_SYNC_ONLY) {
+        /* (in the trace's last frame it may be past its end) */
+        if (hook < PORT_T_SYNC_ONLY && (level || port_vblanks + 1 < ev[nev - 1].frame)) {
             extra++;
             report("the port's %s: the emulator made no such call here\n", hook_name(hook));
         }
@@ -510,8 +516,10 @@ volatile int32_t *port_clock(volatile int32_t *clock, int which) {
         if (logged()) {
             fprintf(stderr, "timing: frame %u: the port's %s: none\n", port_vblanks + 1, hook_name(hook));
         }
-        extra++;
-        report("the port reads the %s: the emulator didn't here\n", hook_name(hook));
+        if (level || port_vblanks + 1 < ev[nev - 1].frame) {
+            extra++;
+            report("the port reads the %s: the emulator didn't here\n", hook_name(hook));
+        }
         return clock;
     }
     if (i > line[level].next || ev[i].frame > port_vblanks + 1) {

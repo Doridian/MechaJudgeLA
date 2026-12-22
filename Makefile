@@ -432,7 +432,8 @@ port-exceptions: $(GPU_ORACLE) $(PORT_EMU_LOG)
 port-exceptions-check: $(GPU_ORACLE) $(PORT_EMU_LOG)
 	$(GPU_ORACLE) --frames 8-$(PORT_FRAMES) $(PORT_EMU_LOG)
 	$(GPU_ORACLE) --frames 8-$(PORT_FRAMES) --exceptions $(PORT_EMU_LOG) > $(PORT_CHECK_DIR)/pixels.txt
-	grep -v '^#' $(PORT_EXC_FILE) | cmp - $(PORT_CHECK_DIR)/pixels.txt
+	sed '/^#/d' $(wildcard $(PORT_EXC_FILE)) < /dev/null > $(PORT_CHECK_DIR)/pixels.want
+	cmp $(PORT_CHECK_DIR)/pixels.want $(PORT_CHECK_DIR)/pixels.txt
 
 # The game's variables against the emulator's RAM at the script's
 # checkpoints (its "# frames:" line), the port on the emulator's timing as
@@ -444,6 +445,7 @@ PORT_RAM_DIR     = $(PORT_CHECK_DIR)/ram
 PORT_RAM_KNOWN   = port/ref/ram_known.txt
 
 port-ram-check: port-check-build $(PORT_HOOKS) $(PSX_RUN)
+	@test -n "$(PORT_RAM_FRAMES)" || { echo "$(PORT_INPUT) has no '# frames:' line"; exit 1; }
 	@mkdir -p $(PORT_RAM_DIR)
 	PSX_RUN_MDEC=1 PSX_RUN_TRACE=$(PORT_RAM_DIR)/emu.trace PSX_RUN_HOOKS=$(PORT_HOOKS) PSX_RUN_RAM_AT=DrawOTag \
 		nice -n 10 $(PSX_RUN) $(PSX_CORE) $(CUE) $(PORT_RAM_DIR) $(PORT_RAM_FRAMES) $(PORT_INPUT) >/dev/null
@@ -477,9 +479,13 @@ port-ref: port
 
 port-ref-check: port
 	$(PORT_REF_RUN)
-	@grep -v '^#' $(PORT_REF) | diff - $(PORT_CHECK_DIR)/ref.txt | head -4 | grep . \
-		&& { echo "$(PORT_REF): differs (above, < the reference: frame, picture, variables)"; exit 1; } \
-		|| echo "$(PORT_REF): every picture and the game's variables the same"
+	@grep -v '^#' $(PORT_REF) > $(PORT_CHECK_DIR)/ref.want
+	@if cmp -s $(PORT_CHECK_DIR)/ref.want $(PORT_CHECK_DIR)/ref.txt; then \
+		echo "$(PORT_REF): every picture and the game's variables the same"; \
+	else \
+		diff $(PORT_CHECK_DIR)/ref.want $(PORT_CHECK_DIR)/ref.txt | head -4; \
+		echo "$(PORT_REF): differs (above, < the reference: frame, picture, variables)"; exit 1; \
+	fi
 
 ### Upstream's lane (TheGh0stShip's tooling, us only): each matching unit
 ### of config/us/matching_units.json compiled on its own and compared with

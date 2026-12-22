@@ -276,5 +276,9 @@ int main(int argc, char **argv) {
     } else {
         printf("none differ\n");
     }
+    if (to != ~0u && frames < to - from + 1) {
+        printf("sound: only %u of the %u frames are in both recordings\n", frames, to - from + 1);
+        return 1;
+    }
     return first ? 1 : 0;
 }

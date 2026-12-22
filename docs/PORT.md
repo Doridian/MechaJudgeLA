@@ -342,13 +342,24 @@ emulator's frame, and makes each callback at the same place in the game's
 work, counted in functions entered and left. That needs a build of its own
 (`PORT_TIMING=ON`, `build/port-check-<v>`). What the game reads of its
 clocks is compared, not replaced, and the last line, `timing: ...`, must
-say that no call was passed over, made too much, late or different.
+say that no call was passed over, made too much, late or different: the
+port exits with 4 otherwise, and the check fails.
 Everything else is the port's own, so any other difference is a bug.
 
 This also means that the check says nothing about the port's own timing.
 
 **What was never set** (above) is the emulator's too: `port_unset.py` takes
 it from the same trace, for the port's `--unset`.
+
+The pads come from the trace too: buttons changed in the script alone don't
+reach the port here.
+
+**A check has to be seen to fail.** Each of these was, on purpose: a word or
+a register write changed in a recording, a recording cut short, a press or
+a call taken from the trace, a digit changed in a reference, a known
+variable not listed, the renderer without dithering. The shell of the
+Makefile has `pipefail`: `diff | head && fail || echo ok` says ok when
+`diff` finds something.
 
 **At a vertical blank** an upload or a sound transfer can be under way: the
 emulator counts it to one frame and the port to the next. The checks carry
