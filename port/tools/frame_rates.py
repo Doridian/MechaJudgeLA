@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 # a play: the mission, its players, the weapons (D_8009FA94's unk28; None: its
 # own), the pads from frame 2600 on (None: missions.py's walk), the clock at
 # which it ends.  The mission is chosen by gdb, as in missions.py; `drop` lifts a
-# helicopter up at the start, which then comes down.
+# helicopter up at the start, level, which then comes down.
 PLAYS = {
     "walk": ("m1a1", 1, None, None, 9000),
     "walk-two": ("m1a1", 2, None, None, 9000),
@@ -88,7 +88,8 @@ class Frame(gdb.Breakpoint):
             on[0] = 1
             self.heli = helicopter()
             if setup["drop"] and self.heli:
-                gdb.execute("set var ((UnkStruct_80032F3C *) %%d)->unk0.unk28.unk4.unk24.unk4 += 0x8000" %% self.heli)
+                for field in ("unk0.unk28.unk4.unk24.unk4 += 0x8000", "unk0.unk78.unk4 = 0", "unkE8.unk4 = 0"):
+                    gdb.execute("set var ((UnkStruct_80032F3C *) %%d)->%%s" %% (self.heli, field))
         if not on[0]:
             return False
         p = ev("D_8009FA58[0]"); q = p["unkAC"]
@@ -176,8 +177,8 @@ def lean(r, c, s):
 
 
 def climb(r, c, s):
-    """How far it has come down 210 of the clock after it was lifted."""
-    end = r[0]["t"] + 210
+    """How far it has come down 150 of the clock after it was lifted."""
+    end = r[0]["t"] + 150
     a, b = next((a, b) for a, b in zip(r, r[1:]) if b["t"] >= end)
     at = a["heli"][1] + (b["heli"][1] - a["heli"][1]) * (end - a["t"]) / (b["t"] - a["t"])
     return r[0]["heli"][1] - at
@@ -201,7 +202,7 @@ RATES = [
     ("contacts looked for, two players", "walk-two", calls("func_80062614"), 0.03),
     ("particles' colours stepped", "sparks", calls("func_80042864"), 0.1),
     ("a helicopter's lean", "helicopter", lean, 0.1),
-    ("a helicopter's way down in 0.7 s", "drop", climb, 0.1),
+    ("a helicopter's way down in 0.5 s", "drop", climb, 0.1),
 ]
 
 
