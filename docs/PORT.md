@@ -18,10 +18,11 @@ every mission, Crime War's and Precinct Assault's, with one player and
 two, and on through winning, losing and the attract loop ("The
 missions" and "The demos against the emulator", below).
 
-The menus, 75 seconds of every mission the menus lead to (all but `lax2`)
-and the attract loop's four demos are the original's, frame for frame, in
-the drawing, the picture, what the SPU is told and the game's variables:
-`make port-check`, `port-ram-check` and `port-check-missions`, below.
+The menus, 75 seconds of every mission the menus lead to, `lax2` after
+`lax1`, games of two, games won and lost, the memory card and the attract
+loop's four demos are the original's, frame for frame, in the drawing, the
+picture, what the SPU is told and the game's variables: `make port-check`,
+`port-ram-check` and the `port-check-*` targets, below.
 
 ## Building and running
 
@@ -595,14 +596,15 @@ seconds of driving and shooting in each, the pause's map too.
 password, entered letter by letter, opens every zone. In some the player
 dies and the mission starts again. That the mission was the one asked for
 is read from the emulator's RAM. eu's are in English. The recordings, up to
-700 MB a mission, stay in `build/<v>/`.
+700 MB a mission, stay in `build/<v>/`. A version takes some 20 minutes,
+three at a time (`PORT_JOBS`) on a busy machine.
 
 `make VERSION=eu port-check-french` does the same in the thirteen missions
 in French, and in the menus in English (`menus-en`); the language is read
 from the RAM too.
 
 `make VERSION=<v> port-check-plays`: games of two, and games won and lost
-("Won, lost, and two players").
+("Won, lost, and two players"), some 20 minutes as well.
 
 | Compared | With | How |
 | --- | --- | --- |

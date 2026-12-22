@@ -1491,9 +1491,10 @@ int main(int argc, char **argv) {
 
     size_t step = 0, next = 0;
     unsigned frame;
+    const unsigned ram_at_wait = 4000; /* (a movie draws nothing: the intro's 3,528 frames, eu) */
     for (frame = 1; next < nframes || (ram_at_hook >= 0 && ram_at_next < ram_at_n); frame++) {
-        if (next == nframes && frame > frames[nframes - 1] + 3000)
-            die("$PSX_RUN_RAM_AT: no entry of %s in 3000 frames past the last", hooks[ram_at_hook].name);
+        if (next == nframes && frame > frames[nframes - 1] + ram_at_wait)
+            die("$PSX_RUN_RAM_AT: no entry of %s in %u frames past the last", hooks[ram_at_hook].name, ram_at_wait);
         trace_frame = frame;
         while (step < nsteps && steps[step].frame <= frame)
             step++;
