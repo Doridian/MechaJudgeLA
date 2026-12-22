@@ -19,6 +19,7 @@ function start(): void {
   const args = ['--no-settings', '--no-dialogs', '--no-vsync', '--card1', CARD, '--renderer', r];
   if (r === 'gl') {
     args.push('--scale', val('scale'));
+    if (val('aspect') !== '4:3') args.push('--aspect', val('aspect'));
     if (val('msaa') !== '0') args.push('--msaa', val('msaa'));
     if (on('perspective')) args.push('--perspective');
     if (on('nowobble')) args.push('--no-wobble');

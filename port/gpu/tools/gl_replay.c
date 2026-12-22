@@ -37,7 +37,7 @@
 
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
-#include <epoxy/gl.h>
+#include "gl_api.h"
 
 #include "../gpu.h"
 #include "../gpu_gl.h"

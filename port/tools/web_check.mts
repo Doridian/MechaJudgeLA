@@ -214,8 +214,8 @@ page = await browser();
 await open();
 check('disc', /Ready/.test(await status()) && await page.isVisible('#play'), 'kept for the next visit');
 
-const original = { renderer: 'soft', scale: '1', msaa: '0', perspective: '0', nowobble: '0', bilinear: '0', nodither: '0',
-                   morememory: '0' };
+const original = { renderer: 'soft', scale: '1', aspect: '4:3', msaa: '0', perspective: '0', nowobble: '0', bilinear: '0',
+                   nodither: '0', morememory: '0' };
 
 // ---- a walk, as the native build's
 async function hashed(w: Walk, settings: Record<string, string>, args: string, what: string): Promise<void> {
@@ -244,6 +244,26 @@ async function hashedGl(w: Walk): Promise<void> {
   const counts = /^gl-check: (\d+) frames compared, (\d+) differ, (\d+) pixels in all \(most in frame \d+: (\d+)\)/.exec(said);
   check('same', counts !== null && Number(counts[1]) >= w.frames - 1 && Number(counts[4]) <= 64, `${w.name}, ${said}`);
 }
+/* how much of a wide picture isn't black in what 4:3 doesn't have (the
+   picture 16:9, in the middle; the outer tenth of each side) */
+async function lit(png: Buffer): Promise<number> {
+  return await page.evaluate(async b64 => {
+    const img = new Image();
+    img.src = 'data:image/png;base64,' + b64;
+    await img.decode();
+    const c = new OffscreenCanvas(img.width, img.height).getContext('2d');
+    if (!c) throw new Error('no 2D canvas');
+    c.drawImage(img, 0, 0);
+    const w = Math.min(img.width, Math.floor(img.height * 16 / 9)), h = Math.floor(w * 9 / 16), t = Math.floor(w / 10);
+    const x = Math.floor((img.width - w) / 2), y = Math.floor((img.height - h) / 2);
+    let n = 0, all = 0;
+    for (const at of [x, x + w - t]) {
+      const px = c.getImageData(at, y, t, h).data;
+      for (let i = 0; i < px.length; i += 4, all++) if (px[i] + px[i + 1] + px[i + 2] > 24) n++;
+    }
+    return n / all;
+  }, png.toString('base64'));
+}
 if (only.includes('same')) {
   await hashed(menus, original, '', 'the software renderer');
   await hashedGl(menus);
@@ -252,13 +272,17 @@ if (only.includes('same')) {
   await page.setViewportSize({ width: 640, height: 480 });   /* (--scale 0 is the window's: less to draw) */
   await hashed(menus, {}, '', 'every enhancement');
   await page.setViewportSize({ width: 1280, height: 800 });
-  check('same', log.some(l => /^mechajudgela .*--scale 0.*--msaa 4.*--more-memory/.test(l)), 'the settings\' options given to the program');
+  check('same', log.some(l => /^mechajudgela .*--scale 0 --aspect window --msaa 4.*--more-memory/.test(l)), 'the settings\' options given to the program');
   await page.evaluate(() => preset(ORIGINAL));
 }
 
 if (only.includes('mission')) {
   await hashed(mission, original, '', 'the software renderer');
   await hashedGl(mission);
+  await hashed(mission, { ...original, renderer: 'gl', aspect: '16:9' }, '', 'WebGL 2, 16:9');
+  await page.waitForTimeout(300);
+  const sides = await lit(await page.locator('#canvas').screenshot({ path: path.join(work, 'page-wide.png') }));
+  check('same', sides > 0.5, `the picture's sides beyond 4:3 drawn (${(100 * sides).toFixed(0)}% of them lit)`);
 }
 
 if (only.includes('pace')) {

@@ -173,6 +173,10 @@ static int SDLCALL shake(void *user, Uint16 slow, Uint16 fast) {
 }
 
 static int attach(void) {
+#if !SDL_VERSION_ATLEAST(2, 24, 0)
+    (void) shake;
+    return SDL_SetError("before 2.24"); /* (Ubuntu 22.04's: the AppImage's build) */
+#else
     SDL_VirtualJoystickDesc d;
 
     SDL_zero(d);
@@ -185,6 +189,7 @@ static int attach(void) {
     d.name = "a test's controller";
     d.Rumble = shake;
     return SDL_JoystickAttachVirtualEx(&d);
+#endif
 }
 
 static void pads(void) {
