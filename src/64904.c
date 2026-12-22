@@ -764,7 +764,6 @@ void func_80075A84(UnkStruct_8003C14C *list, s32 arg1) {
 
 /* An object of kind 0x57 from its record (func_800767E4). */
 UnkStruct_800762B0 *func_800762B0(UnkStruct_800767E4 *record) {
-    UnkStruct_800767E4 *rec;
     UnkStruct_800762B0 *obj;
     s16 dur[3];
     UnkStruct_800188D0 m;
@@ -783,40 +782,39 @@ UnkStruct_800762B0 *func_800762B0(UnkStruct_800767E4 *record) {
         return NULL;
     }
     func_8003C14C(&obj->unk0, &record->unk0);
-    rec = record; /* fake: a second pointer to the record, which alone keeps it in $s1 */
     obj->unk0.unk24 = func_80075698;
-    obj->unk72 = rec->unk41;
-    obj->unk0.unk12 = rec->unk34;
-    obj->unk90 = rec->unk48;
-    obj->unk94 = rec->unk50;
-    obj->unk96 = rec->unk52;
-    obj->unk98 = rec->unk54;
-    if (rec->unk4A < 0) {
-        a = func_80019668() % (u32) -rec->unk4A;
+    obj->unk72 = record->unk41;
+    obj->unk0.unk12 = record->unk34;
+    obj->unk90 = record->unk48;
+    obj->unk94 = record->unk50;
+    obj->unk96 = record->unk52;
+    obj->unk98 = record->unk54;
+    if (record->unk4A < 0) {
+        a = func_80019668() % (u32) -record->unk4A;
     } else {
-        a = rec->unk4A;
+        a = record->unk4A;
     }
-    if (rec->unk4C < 0) {
-        b = func_80019668() % (u32) -rec->unk4C;
+    if (record->unk4C < 0) {
+        b = func_80019668() % (u32) -record->unk4C;
     } else {
-        b = rec->unk4C;
+        b = record->unk4C;
     }
     func_800188D0(a, -b, 0, &m);
-    obj->unk9A[0] = ((m.unk0[2].unk0 >> 4) * rec->unk4E) >> 12;
-    obj->unk9A[1] = ((m.unk0[2].unk4 >> 4) * rec->unk4E) >> 12;
-    obj->unk9A[2] = ((m.unk0[2].unk8 >> 4) * rec->unk4E) >> 12;
-    dur[0] = rec->unk42[0];
-    dur[1] = rec->unk42[1];
-    dur[2] = rec->unk42[2];
-    obj->unk73[0] = rec->unk38[0][0];
-    obj->unk76[0] = rec->unk38[0][1];
-    obj->unk79[0] = rec->unk38[0][2];
-    obj->unk73[1] = rec->unk38[1][0];
-    obj->unk76[1] = rec->unk38[1][1];
-    obj->unk79[1] = rec->unk38[1][2];
-    obj->unk73[2] = rec->unk38[2][0];
-    obj->unk76[2] = rec->unk38[2][1];
-    obj->unk79[2] = rec->unk38[2][2];
+    obj->unk9A[0] = ((m.unk0[2].unk0 >> 4) * record->unk4E) >> 12;
+    obj->unk9A[1] = ((m.unk0[2].unk4 >> 4) * record->unk4E) >> 12;
+    obj->unk9A[2] = ((m.unk0[2].unk8 >> 4) * record->unk4E) >> 12;
+    dur[0] = record->unk42[0];
+    dur[1] = record->unk42[1];
+    dur[2] = record->unk42[2];
+    obj->unk73[0] = record->unk38[0][0];
+    obj->unk76[0] = record->unk38[0][1];
+    obj->unk79[0] = record->unk38[0][2];
+    obj->unk73[1] = record->unk38[1][0];
+    obj->unk76[1] = record->unk38[1][1];
+    obj->unk79[1] = record->unk38[1][2];
+    obj->unk73[2] = record->unk38[2][0];
+    obj->unk76[2] = record->unk38[2][1];
+    obj->unk79[2] = record->unk38[2][2];
     for (i = 0; i < 3; i++) {
         if (dur[i] < 0x10) {
             obj->unk7C[i] = 0;
@@ -834,14 +832,14 @@ UnkStruct_800762B0 *func_800762B0(UnkStruct_800767E4 *record) {
     }
     obj->unk70 = total = dur[2] + (dur[0] + dur[1]);
     if (total != 0) {
-        obj->unk70 = (rec->unk36 << 12) / total;
+        obj->unk70 = (record->unk36 << 12) / total;
     }
-    flags = rec->unk56;
-    if ((rec->unk4E != 0) | rec->unk50 | rec->unk52) {
+    flags = record->unk56;
+    if ((record->unk4E != 0) | record->unk50 | record->unk52) {
         flags |= 0x8000;
     }
     obj->unk8E = flags;
-    if (rec->unk48 < (rec->unk4E * (dur[0] + dur[1] + dur[2])) >> 12) {
+    if (record->unk48 < (record->unk4E * (dur[0] + dur[1] + dur[2])) >> 12) {
         obj->unk8E = flags | 0x4000;
     }
     obj->unk0.unkA = 10;
