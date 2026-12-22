@@ -226,8 +226,10 @@ stick. This gets to the main menu in some 700 frames:
 Card images as emulators have them (`port/host/cards.c`). A window's
 slot 1 is a file in the user's data directory; headless, a blank card in
 memory. The game's EB18 drives the card by events with handlers, so an
-operation ends at the next vertical blank, not within the call
-(`port/psyq/libcard.c`).
+operation ends at a vertical blank, not within the call: the kernel serves
+the two slots in turn, so each frame of 128 bytes takes two blanks, and a
+load or a save some seconds, as on a PlayStation (`port/psyq/libcard.c`;
+`port/tests/test_card.c`).
 
 ## In the browser
 
@@ -652,6 +654,46 @@ each with its reason. `D_800A6E20`'s name is compared up to its tenth
 character. The ordering tables' links and unions that hold a pointer are
 left out.
 
+### The memory card
+
+`make VERSION=<v> port-check-cards` does both checks with the eight scripts
+of `port/tools/card_input.py`, in the game's own menus, each with the card
+it says. The emulator and the port have a copy each; what they show, draw,
+play and hold in memory is compared as always, and then
+
+- the card's events: at each of the emulator's, the port's operation under
+  way has to end in the same one (`cards' events` in the `timing:` line);
+- the menu's state at the script's checkpoints, from the emulator's RAM:
+  that the card was found full, that the game was saved;
+- the two cards, byte for byte, and which games are on them.
+
+| Script | The card | |
+| --- | --- | --- |
+| `card-save` | blank | nothing to load; three games saved, one over another |
+| `card-load` | `card-save`'s, each the other's | the emulator's card in the port and the port's in the emulator: loaded, one more saved |
+| `card-format` | not formatted | left so; then formatted, and a game saved |
+| `card-full` | fifteen files of other games | nothing to load, no room to save |
+| `card-foreign` | other games' files with gaps | a game saved between them |
+| `card-none` | none | loading and saving |
+| `card-pulled` | blank | taken out and put back, with the menu open and while a game is written |
+| `card-damaged` | `card-save`'s with a byte changed | neither loaded nor saved to |
+
+A version takes some four minutes, six scripts at a time. One frame of the
+card is left out, 0x3F: the game clears a new card's flag by a write there
+from address 0, which is the kernel's memory; the port leaves the frame as
+it is, and nothing reads it.
+
+PCSX-ReARMed's own BIOS never told the game of a card, so it always said
+"Memory Card Not Found!"; `tools/pcsx_card.patch` makes its card functions
+do what a real one's do: a slot a vertical blank, the directory's 36 frames,
+the software's event before the hardware's, a new card's flag, an unformatted
+one. That was written from what the game gets from a real BIOS
+(SCPH-1001 and SCPH-1002, `$PSX_BIOS`) in the same emulator, event by event
+and frame by frame, and with those the port is the same too: us's with no
+card, a blank, a full and an unformatted one, eu's and de's through
+`card-save`. `$PSX_RUN_CARD1` is the card (a file or `none`), `$PSX_RUN_CARD_EVENT`
+takes it out and puts it in.
+
 ### The demos against the emulator
 
 `make VERSION=<v> port-demos` (`port/tools/port_demos.py`) runs the attract
@@ -704,11 +746,7 @@ dithered like a shaded one (psx-spx, "Dithering").
   With `$PSX_RUN_MDEC=1` (`tools/pcsx_mdec.patch`) the emulator uses
   `port/mdec`'s, so the movies' pictures are compared for everything but
   the decoder's arithmetic: that is only checked by its own test.
-- **The memory card is never found.** Its built-in BIOS answers
-  `_card_load` with the software event only; the line for the hardware
-  one is commented out in its `psxbios.c`. The game waits for both, so it
-  says "Memory Card Not Found!" whatever is in the slot. The checks see
-  that path, the same on both, and nothing of loading or saving.
+- **The memory card**, until `tools/pcsx_card.patch`: "The memory card".
 
 ## What is missing
 
@@ -742,6 +780,7 @@ dithered like a shaded one (psx-spx, "Dithering").
   a few pixels that edges pass through exactly.
 - `pace`: the pace and the sound's drift on made-up displays (30 to 240
   Hz) and devices.
+- `card`: which events the card's operations end in, and when.
 - `net`: an online match's session over a bad link, without the game
   ([NETPLAY.md](NETPLAY.md), "The checks", has those with it).
 - `host`: SDL's virtual controllers, recorded input, zips, settings.
@@ -771,7 +810,6 @@ builds that can be played are `build.yml`'s ("Packages").
   Chromium with WebGL on the CPU.
 - `make port-check` in `lax2`, in a mission won, and with two players in
   other missions than the demos'.
-- The memory card: loading and saving were never compared (above).
 - What only a person at a screen can say: that the picture is smooth and
   doesn't tear, how the sound and a real controller's sticks and motors
   feel, fullscreen under a window manager, the file dialogs.

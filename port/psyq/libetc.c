@@ -34,8 +34,8 @@ static void vblank(void) {
         if (vsync_cb != NULL) {
             vsync_cb();
         }
-        port_card_vblank();
     }
+    port_card_vblank();
     port_vsync_hooks(); /* the sound and the CD drive (port/host/audio.c) */
 }
 

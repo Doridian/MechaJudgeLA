@@ -358,6 +358,13 @@ target_compile_options(test_heap PRIVATE -std=gnu11 ${PORT_C_FLAGS} -Wall)
 add_test(NAME heap COMMAND test_heap)
 add_test(NAME heap-more COMMAND test_heap more)
 
+# the memory card's events and pace
+add_executable(test_card tests/test_card.c psyq/libcard.c)
+target_compile_definitions(test_card PRIVATE ${PORT_DEFS})
+target_include_directories(test_card PRIVATE ${ROOT}/include ${PORT}/include ${PORT}/gte)
+target_compile_options(test_card PRIVATE -std=gnu11 ${PORT_C_FLAGS} -Wall)
+add_test(NAME card COMMAND test_card)
+
 # ---- what no C has: gen/missing.c's functions stop the run and say so ----
 if(EMSCRIPTEN)
     set(HOST_NM ${CMAKE_NM})

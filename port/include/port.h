@@ -132,6 +132,9 @@ int port_pad_analog(int port, uint8_t sticks[4]);
    one from 0 to 255 */
 void port_pad_motors(int port, int fast, int slow);
 
+/* whether an event of that class is open and enabled (libapi) */
+int port_event_heard(uint32_t desc);
+
 /* one vertical blank, as VSync() runs it (port/psyq/libetc.c): the
    picture, the input, the pace, then what the interrupt does */
 void port_vblank(void);
@@ -166,6 +169,8 @@ int port_timing_call(int hook, char kind, long key, uint32_t *value);
 const uint32_t *port_timing_words(int hook, uint32_t *n);
 /* what makes a callback of the emulator's in the port */
 void port_timing_set_callback(int hook, void (*fn)(uint32_t a0, uint32_t a1));
+/* what the port has where the emulator had `theirs`: it fails if they differ */
+void port_timing_same(const char *what, uint32_t ours, uint32_t theirs);
 /* port_idle()'s turn: 1 when the emulator's timing gave it */
 int port_timing_idle(void);
 

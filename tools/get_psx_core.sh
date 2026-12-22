@@ -21,7 +21,10 @@
 # (the calls the port's --timing follows, docs/PORT.md).  And
 # tools/pcsx_mdec.patch: srcheck_set_mdec(), other arithmetic for the MDEC
 # (the emulator's own isn't the hardware's), for $PSX_RUN_MDEC.  None of it
-# changes what the core does when the recorders are off.
+# changes what the core does when the recorders are off.  One thing does:
+# tools/pcsx_card.patch, the built-in BIOS's memory card functions as a real
+# one's behave (docs/PORT.md, "Where the emulator is wrong"), and
+# srcheck_set_card() for $PSX_RUN_CARD1=none and $PSX_RUN_CARD_EVENT.
 #
 # Needs: curl, a C compiler, make.  Output:
 # build/tools/pcsx_rearmed/{pcsx_rearmed_libretro.so,libretro.h}.
@@ -46,7 +49,8 @@ patch -s -p1 -d "$S" <"$ROOT/tools/pcsx_gpulog.patch"
 sed -i 's/\r$//' "$S/plugins/dfsound/registers.c" "$S/plugins/dfsound/dma.c"
 patch -s -p1 -d "$S" <"$ROOT/tools/pcsx_spulog.patch"
 patch -s -p1 -d "$S" <"$ROOT/tools/pcsx_mdec.patch"
-sed -i 's|global: retro_\*;|& srcheck_set_mdec;|' "$S/frontend/libretro-version-script"
+patch -s -p1 -d "$S" <"$ROOT/tools/pcsx_card.patch"
+sed -i 's|global: retro_\*;|& srcheck_set_mdec; srcheck_set_card;|' "$S/frontend/libretro-version-script"
 cat >> "$S/plugins/gpulib/gpu.c" <<'EOC'
 
 void *srcheck_vram(void) { return gpu.vram; }

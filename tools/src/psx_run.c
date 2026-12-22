@@ -120,8 +120,11 @@
  * With $PSX_RUN_CARD1 set to a file, slot 1's memory card is that file (a
  * raw 128 KiB image, the port's and emulators' format): read at the start
  * if it exists (else the core's blank card), written back at the end of
- * the run.  (Slot 1's card is the core's RETRO_MEMORY_SAVE_RAM; slot 2 is
- * off.)
+ * the run; `none`: no card.  (Slot 1's card is the core's
+ * RETRO_MEMORY_SAVE_RAM; slot 2 is off.)  With $PSX_RUN_CARD_EVENT set to
+ * FRAME,out or FRAME,in, or several with spaces between, the card is taken
+ * out or put in (as a new one) before frame FRAME runs, as the port's
+ * --card-event FRAME,1,out does.  Needs tools/pcsx_card.patch.
  *
  * With $PSX_RUN_POKE set to FRAME:ADDR=VALUE[,FRAME:ADDR=VALUE...], the
  * 32-bit word at main RAM's ADDR (0x80000000 + offset) is set to VALUE
@@ -654,11 +657,16 @@ static void trace_mem(uint32_t pc, const unsigned int *gpr) {
     }
 }
 
-/* the HLE BIOS calls an event's handler with this return address and takes
-   over again when it gets there, so no instruction is seen there: the
-   handler's own `jr $ra` ends it */
+/* a kernel calls an event's handler: the HLE BIOS with the return address
+   SOFTCALL_RA, taking over again when it gets there, a real one ($PSX_BIOS)
+   from its own code (below the hook's range).  No instruction is seen at
+   either, so the handler's own `jr $ra` ends it */
 #define SOFTCALL_RA 0x80001000u
 static int nsoftcalls;
+
+static int from_kernel(uint32_t ra) {
+    return ra == SOFTCALL_RA || ra - 0x80000000u >= 0x200000u;
+}
 
 static void trace_step(uint32_t pc) {
     uint32_t op, i = (pc & 0x1FFFFF) >> 2;
@@ -672,12 +680,20 @@ static void trace_step(uint32_t pc) {
 }
 
 static void trace_softcall_end(uint32_t pc, const unsigned int *gpr) {
-    uint32_t op;
+    uint32_t op, ra = gpr[31];
     memcpy(&op, trace_ram + (pc & 0x1FFFFC), 4);
-    if (op != 0x03E00008 || gpr[31] != SOFTCALL_RA)
+    if (op != 0x03E00008)
+        return;
+    /* (`lw $ra, N($sp)` one or two before: the core hasn't written it back yet) */
+    for (uint32_t at = pc - 8; at != pc; at += 4) {
+        memcpy(&op, trace_ram + (at & 0x1FFFFC), 4);
+        if (op >> 16 == 0x8FBF)
+            memcpy(&ra, trace_ram + ((gpr[29] + (op & 0xFFFF)) & 0x1FFFFC), 4);
+    }
+    if (!from_kernel(ra))
         return;
     for (int i = npending - 1; i >= 0; i--)
-        if (pending[i].ra == SOFTCALL_RA) {
+        if (pending[i].ra == ra) {
             poll_flush();
             fprintf(trace, "%u O %s\n", trace_frame, hooks[pending[i].hook].name);
             memmove(&pending[i], &pending[i + 1], (size_t)(--npending - i) * sizeof pending[0]);
@@ -778,8 +794,9 @@ static void trace_hook(unsigned int pc, unsigned int cycle, const unsigned int *
             if (npending == MAX_PENDING)
                 die("$PSX_RUN_TRACE: too many calls pending");
             pending[npending++] = (struct pending){gpr[31], gpr[29], {gpr[4], gpr[5], gpr[6], gpr[7]}, h};
-            map_set(gpr[31]);
-            nsoftcalls += hooks[h].intr && gpr[31] == SOFTCALL_RA;
+            if (!from_kernel(gpr[31]))
+                map_set(gpr[31]);
+            nsoftcalls += hooks[h].intr && from_kernel(gpr[31]);
         }
     }
 }
@@ -1408,8 +1425,28 @@ int main(int argc, char **argv) {
         }
     }
 
-    /* $PSX_RUN_CARD1: slot 1's card from its file */
-    const char *card1 = getenv("PSX_RUN_CARD1");
+    /* $PSX_RUN_CARD1: slot 1's card from its file; $PSX_RUN_CARD_EVENT */
+    const char *card1 = getenv("PSX_RUN_CARD1"), *card_events = getenv("PSX_RUN_CARD_EVENT");
+    void (*p_set_card)(int) = (void (*)(int))dlsym(core, "srcheck_set_card");
+    if (!p_set_card)
+        die("%s: no srcheck_set_card (an older core: tools/get_psx_core.sh)", core_path);
+    if (card1 && !strcmp(card1, "none")) {
+        p_set_card(0);
+        card1 = NULL;
+    }
+    struct { unsigned frame; int in; } changes[16];
+    size_t nchanges = 0;
+    for (const char *p = card_events ? card_events : ""; *p;) {
+        char what[8];
+        int n = 0;
+        if (nchanges == sizeof changes / sizeof changes[0] ||
+            sscanf(p, "%u,%7[a-z]%n", &changes[nchanges].frame, what, &n) != 2 ||
+            (strcmp(what, "in") && strcmp(what, "out")))
+            die("bad $PSX_RUN_CARD_EVENT '%s' (FRAME,in or FRAME,out ...)", card_events);
+        changes[nchanges++].in = !strcmp(what, "in");
+        for (p += n; *p == ' '; p++)
+            ;
+    }
     if (card1 && *card1) {
         uint8_t *mcd = p_retro_get_memory_data(RETRO_MEMORY_SAVE_RAM);
         size_t mcd_size = p_retro_get_memory_size(RETRO_MEMORY_SAVE_RAM);
@@ -1481,6 +1518,9 @@ int main(int argc, char **argv) {
                 uint32_t v = pokes[i].value;
                 memcpy(ram + (pokes[i].addr & 0x1FFFFF), &v, 4); /* little-endian host */
             }
+        for (size_t i = 0; i < nchanges; i++)
+            if (changes[i].frame == frame)
+                p_set_card(changes[i].in);
         audio_hash = FNV_INIT;
         video_hash = 0;
         cyc_frame = frame;

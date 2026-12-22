@@ -159,7 +159,7 @@ static size_t idle_at; /* port_timing_idle(): where the last was */
 static unsigned idles;
 
 /* what happened, for the summary */
-static unsigned long matched, skipped, extra, late, delivered, clocks_differ;
+static unsigned long matched, skipped, extra, late, delivered, clocks_differ, cards_differ;
 static unsigned reports;
 
 static const char *hook_name(int hook) {
@@ -201,12 +201,19 @@ static void report(const char *fmt, ...) {
 static void summary(void) {
     fprintf(stderr,
             "timing: %lu calls and reads followed, %lu callbacks made; %lu of the emulator's calls passed over, "
-            "%lu made that it didn't, %lu late, %lu clock values different; trace at %zu of %zu\n",
-            matched, delivered, skipped, extra, late, clocks_differ, line[0].next, nev);
+            "%lu made that it didn't, %lu late, %lu clock values different, %lu cards' events; trace at %zu of %zu\n",
+            matched, delivered, skipped, extra, late, clocks_differ, cards_differ, line[0].next, nev);
 }
 
 int host_timing_status(void) {
-    return skipped || extra || late || clocks_differ ? 4 : 0;
+    return skipped || extra || late || clocks_differ || cards_differ ? 4 : 0;
+}
+
+void port_timing_same(const char *what, uint32_t ours, uint32_t theirs) {
+    if (ours != theirs) {
+        cards_differ++;
+        report("%s is 0x%x, the emulator's 0x%x\n", what, ours, theirs);
+    }
 }
 
 static int gpu_call(int call, uint32_t *value) {

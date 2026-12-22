@@ -161,6 +161,17 @@ void DeliverEvent(u32 ev1, u32 ev2) {
     }
 }
 
+int port_event_heard(u32 desc) {
+    s32 i;
+
+    for (i = 0; i < MAX_EVENTS; i++) {
+        if (events[i].open && events[i].enabled && events[i].desc == desc) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 void UnDeliverEvent(u32 ev1, u32 ev2) {
     s32 i;
 

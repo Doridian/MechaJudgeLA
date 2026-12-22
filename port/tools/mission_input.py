@@ -22,6 +22,7 @@ from pathlib import Path
 CRIME_WAR = ["m2c", "m3a", "m3b", "ov", "m1a1", "un", "lax1", "m4a1"]
 PRECINCT = ["conft", "slim", "hk", "ovmp", "joke"]
 
+
 EVEN, ODD = "STCFGMBHRJDKLNQP", "EIARUYOL"  # D_8009C1AC, D_8009C1BC
 PLAY = 4500  # frames of the mission
 # from the mission's start: held, tapped, every how many frames
@@ -70,41 +71,54 @@ class Script:
         self.lines.append("# " + text)
 
 
+    def to_title(self, version):
+        """From power-on to the main menu, whose first line is Crime War with one player."""
+        self.at = 800
+        if version == "eu":
+            self.note("English")
+            self.tap("CROSS", 200)
+        self.note("the movies, the title")
+        self.every("START", 60, 700)
+        self.at += 200
+
+    def crime_war(self):
+        """From that line to the menu beside the map."""
+        # (its movie, skipped, is a short one: a wait longer than us's would be a tap too many)
+        for _ in range(3):
+            self.tap("CROSS", 160)
+        self.at += 200
+
+    def password(self, old, new):
+        """The password entered, from the menu beside the map, its first line on; `old` is what is there."""
+        for _ in range(4):
+            self.tap("DOWN", 40)
+        self.tap("CROSS", 120)
+        for i, (a, b) in enumerate(zip(old, new)):
+            if i:
+                self.tap("RIGHT", 12)
+            n = (ord(b) - ord(a)) % 26
+            for _ in range(min(n, 26 - n)):
+                self.tap("DOWN" if n < 13 else "UP", 10)
+        self.tap("CROSS", 120)
+
+
 def script(version, mission):
     s = Script()
     pa = mission in PRECINCT
     zone = (PRECINCT if pa else CRIME_WAR).index(mission)
-    s.at = 800
-    if version == "eu":
-        s.note("English")
-        s.tap("CROSS", 200)
-    s.note("the movies, the title")
-    s.every("START", 60, 700)
-    s.at += 200
+    s.to_title(version)
     s.note("Precinct Assault" if pa else "Crime War")
     if pa:
         s.tap("DOWN")
         s.tap("DOWN")
-    # its movie, skipped; Precinct Assault's prices; the options
-    if pa:  # (de's movie can't be skipped in its first seconds)
+        # its movie, skipped (de's can't be in its first seconds); its prices; the options
         s.tap("CROSS", 640)
         for _ in range(3):
             s.tap("CROSS", 320)
-    else:  # (a short movie: a wait longer than us's would be a tap too many)
-        for _ in range(3):
-            s.tap("CROSS", 160)
-        s.at += 200
+    else:
+        s.crime_war()
     s.note("the password")
-    for _ in range(4):
-        s.tap("DOWN", 40)
-    s.tap("CROSS", 120)
-    for i, (a, b) in enumerate(zip(NEW, ALL)):
-        if i:
-            s.tap("RIGHT", 12)
-        n = (ord(b) - ord(a)) % 26
-        for _ in range(min(n, 26 - n)):
-            s.tap("DOWN" if n < 13 else "UP", 10)
-    s.tap("CROSS", 120)
+    s.password(NEW, ALL)
     s.note("the zone")
     for _ in range(4):
         s.tap("UP", 40)
