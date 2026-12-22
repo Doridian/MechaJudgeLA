@@ -35,7 +35,7 @@ build/port-us/mechajudgela "disc/us/<the disc>.cue"
 ```
 
 `make port PORT_FLAGS="..."` passes CMake options: `PORT_SANITIZE=ON`
-(ASan and UBSan), `PORT_SDL=OFF` (headless only), `PORT_GAME=OFF` (the
+(ASan and UBSan), `PORT_MSAN=ON` ("What was never set"), `PORT_SDL=OFF` (headless only), `PORT_GAME=OFF` (the
 libraries and their tests, no extract), `CMAKE_C_COMPILER`. It needs
 CMake, Ninja, clang (`exe_data.py` reads the C through clang's AST even
 when gcc compiles it) and SDL2 for the window. A build is for one version
@@ -170,8 +170,14 @@ value, so that every host plays the same game:
 
 The seed of a demo's cameras is another thing the port can't have the
 same: the frames drawn in the menus so far, which is how fast the machine
-was. All but the walls and the seed go through `port_unset()`, and
+was. All but the walls' go through `port_unset()`, the seed too, and
 `--unset FILE` gives them other values.
+
+`PORT_MSAN=ON` (clang, with `PORT_SDL=OFF`) builds with MemorySanitizer,
+which finds such reads and goes on (`MSAN_OPTIONS=halt_on_error=0`). In
+de's attract loop it reports these and a few that don't matter: the
+health and the last hit of a wreck (kind 4, which ignores both messages
+they send), parts of effects' pictures, an argument nobody uses.
 
 ### Busy waits
 
