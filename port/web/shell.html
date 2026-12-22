@@ -111,9 +111,9 @@
   <details id="net">
     <summary>Online match (two players, each with a disc of their own)</summary>
     <div class="row"><span>Code (the host's is made up if there is none)</span><input type="text" id="netroom" size="10" maxlength="24" autocomplete="off" spellcheck="false"></div>
-    <div class="row"><span>Signaling server (none is built in)</span><input type="text" id="netserver" size="26" placeholder="wss://..." autocomplete="off" spellcheck="false"></div>
+    <div class="row"><span>Signaling server (empty: netplay.doridian.net, with its STUN)</span><input type="text" id="netserver" size="26" placeholder="wss://..." autocomplete="off" spellcheck="false"></div>
     <div class="row"><span>Frames from a button to the game (the host's count)</span><input type="number" id="netdelay" min="0" max="30" value="3"></div>
-    <div class="row"><span>STUN and TURN servers (none: the players' own addresses)</span><input type="text" id="netice" size="26" placeholder="stun:HOST:PORT turn:USER:PASS@HOST:PORT" autocomplete="off" spellcheck="false"></div>
+    <div class="row"><span>STUN and TURN servers</span><input type="text" id="netice" size="26" placeholder="stun:HOST:PORT turn:USER:PASS@HOST:PORT" autocomplete="off" spellcheck="false"></div>
     <div class="row"><span>Only through a TURN server</span><input type="checkbox" id="netrelay"></div>
     <button id="nethost">Host</button>
     <button id="netjoin">Join</button>

@@ -32,8 +32,8 @@ function netCode(): string {
 /* why these can't be a match, or null */
 function netWrong(role: 'host' | 'join'): string | null {
   const server = netField('server'), code = netField('room');
-  if (!server) return 'Online match: no signaling server is set, and none is built in (ws:// or wss://)';
-  if (!/^wss?:\/\/[^/\s]+$/.test(server)) return 'Online match: the server is ws://HOST:PORT or wss://HOST';
+  /* (empty: the program's own, netplay.c's DEFAULT_SERVER) */
+  if (server && !/^wss?:\/\/[^/\s]+(\/[^\s?#]*)?$/.test(server)) return 'Online match: the server is ws://HOST:PORT or wss://HOST';
   if (location.protocol === 'https:' && server.startsWith('ws:') && !/^ws:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(server))
     return 'Online match: this page came over https, so the browser wants a wss:// server';
   if (role === 'join' && !code) return 'Online match: the code the host was given is missing';
@@ -42,7 +42,8 @@ function netWrong(role: 'host' | 'join'): string | null {
 }
 /* the page's address with this match in it, for player 2 */
 function netLink(): string {
-  const q = new URLSearchParams({ room: netField('room'), server: netField('server') });
+  const q = new URLSearchParams({ room: netField('room') });
+  if (netField('server')) q.set('server', netField('server'));
   if (netField('ice')) q.set('ice', netField('ice'));
   if (on('netrelay')) q.set('relay', '1');
   return location.origin + location.pathname + '?' + q;
@@ -62,8 +63,9 @@ $('netjoin').onclick = function () { netGo('join'); };
 function netArgs(): string[] {
   $('net').hidden = true;
   if (!netRole) return [];
-  const args = ['--netplay', netRole, '--net-code', netField('room'), '--net-server', netField('server'),
+  const args = ['--netplay', netRole, '--net-code', netField('room'),
                 '--net-delay', String(Math.max(0, Math.min(30, parseInt(input('netdelay').value, 10) || 0)))];
+  if (netField('server')) args.push('--net-server', netField('server'));
   netField('ice').split(/\s+/).filter(Boolean).forEach(function (s) { args.push('--net-ice', s); });
   if (on('netrelay')) args.push('--net-relay');
   /* (each player's view alone needs WebGL 2; on the CPU that is too slow) */

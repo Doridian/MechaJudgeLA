@@ -31,7 +31,7 @@ static const char template[] =
     "#key CROSS=Space  # a button's key: the first line for a button replaces its\n"
     "#key CROSS=X      # keys, more add to them\n"
     "#no-rumble\n"
-    "#net-server wss://HOST   # online matches: the signaling server both players use\n"
+    "#net-server wss://HOST   # online matches: another signaling server, the same for both players\n"
     "#net-ice stun:HOST:PORT  #   and a STUN or TURN server, where a direct way isn't found\n";
 
 char **host_settings_read(const char *path, int *argc) {

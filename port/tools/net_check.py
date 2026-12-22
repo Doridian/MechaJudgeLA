@@ -493,8 +493,8 @@ class Check:
         return False
 
     def room(self):
-        self.words("no-server", self.one("no-server", "host", ["--net-code", "ABCD"]), 1,
-                   "no signaling server is set, and none is built in")
+        self.words("bad-server", self.one("bad-server", "host", ["--net-server", "none", "--net-code", "ABCD"]), 1,
+                   "--net-server none: ws://HOST:PORT or wss://HOST")
         with Server() as server:
             link = server.link("ROOM3")
             self.words("no-code", self.one("no-code", "join", link[:2]), 1, "--net-code CODE")

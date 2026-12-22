@@ -36,6 +36,10 @@
 #include "session.h"
 #include "state.h"
 
+/* FoxDen's (docs/NETPLAY.md, "The signaling server"), unless told another:
+   it introduces the players, and tells each the address others see */
+#define DEFAULT_SERVER "wss://netplay.doridian.net/mechajudgela"
+#define DEFAULT_ICE "stun:netplay.doridian.net:3478"
 #define PROTOCOL 2
 #define DEFAULT_DELAY 3
 #define SILENCE 10.0 /* seconds without a word: the other is gone */
@@ -57,6 +61,7 @@ static struct {
     int on, host;
     int port; /* --net-loopback */
     NetRoom room;
+    int ice_set;
     char code[CODE_MAX + 1];
     int simulated;
     NetSim sim;
@@ -141,6 +146,7 @@ int net_setting(int argc, char **argv, int *i) {
     if (strcmp(a, "--net-server") == 0) {
         opt.room.server = v;
     } else if (strcmp(a, "--net-ice") == 0) {
+        opt.ice_set = 1;
         if (strcmp(v, "none") == 0) {
             opt.room.nice = 0;
         } else if (opt.room.nice == NL_ICE_MAX) {
@@ -847,14 +853,20 @@ static void link_open(void) {
     NetSim *sim = opt.simulated ? &opt.sim : NULL;
     static char name[64];
     char err[600];
+    int i, turns;
 
     if (opt.port) {
         link_to = nl_loopback(opt.host, opt.port, sim, err, sizeof(err));
         port_log("online match: player %d, waiting for the other (127.0.0.1:%d)\n", me + 1, opt.port);
     } else {
         if (!opt.room.server) {
-            port_fatal("online match: no signaling server is set, and none is built in: --net-server ws://HOST:PORT "
-                       "(docs/NETPLAY.md, \"The signaling server\")\n");
+            opt.room.server = DEFAULT_SERVER;
+            /* (with a server of one's own nothing else is asked) */
+            if (!opt.ice_set) {
+                opt.room.ice[opt.room.nice++] = DEFAULT_ICE;
+            }
+        } else if (strncmp(opt.room.server, "ws://", 5) != 0 && strncmp(opt.room.server, "wss://", 6) != 0) {
+            port_fatal("--net-server %s: ws://HOST:PORT or wss://HOST\n", opt.room.server);
         }
         if (!opt.code[0]) {
             if (!opt.host) {
@@ -862,7 +874,10 @@ static void link_open(void) {
             }
             code_make();
         }
-        if (opt.room.relay && opt.room.nice == 0) {
+        for (turns = i = 0; i < opt.room.nice; i++) {
+            turns += strncmp(opt.room.ice[i], "turn", 4) == 0;
+        }
+        if (opt.room.relay && !turns) {
             port_fatal("--net-relay: needs a TURN server (--net-ice turn:USER:PASSWORD@HOST:PORT)\n");
         }
         /* (not the version: who has another is to hear so) */

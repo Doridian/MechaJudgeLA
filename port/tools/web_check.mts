@@ -380,8 +380,8 @@ async function online(): Promise<void> {
   await goes.end();
   await stays.end();
   /* what can't be */
-  const none = await pagePlayer(at(), walk, '#nethost', { '#netserver': '' });
-  check('net', /no signaling server is set, and none is built in/.test(await none.page.textContent('#status') ?? '') &&
+  const none = await pagePlayer(at(), walk, '#nethost', { '#netserver': 'none' });
+  check('net', /the server is ws:\/\/HOST:PORT or wss:\/\/HOST/.test(await none.page.textContent('#status') ?? '') &&
         !await none.page.evaluate(() => started), 'no server: ' + await none.page.textContent('#status'));
   await none.end();
   server.kill();

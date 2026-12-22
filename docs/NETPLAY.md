@@ -20,24 +20,23 @@ docs/NETPLAY.md), and Fuse64's before it.
 - [ ] Rollback, if there is a need.
 
 Both players need the same release of the game (us, eu or de), the same build
-of the port, and the address of one signaling server. **No server is built
-in**: none has been chosen, and without one the program and the page say so.
+of the port, and the code.
 
 ```
-mechajudgela --netplay host --net-server wss://HOST DISC              # says the code
-mechajudgela --netplay join --net-server wss://HOST --net-code CODE DISC
+mechajudgela --netplay host DISC              # says the code
+mechajudgela --netplay join --net-code CODE DISC
 ```
 
 In the page it is "Online match" under the disc: Host makes a code and shows
-a link for player 2 (`?room=CODE&server=...`), which fills in the other's
+a link for player 2 (`?room=CODE`), which fills in the other's
 fields; Join; and Leave the match. A page can play with a native program.
 
 | Option (settings.txt has them too) | |
 | --- | --- |
 | `--netplay host` / `join` | player 1 / player 2 |
-| `--net-server URL` | the signaling server, `ws://HOST:PORT` or `wss://HOST` |
+| `--net-server URL` | another signaling server, `ws://HOST:PORT` or `wss://HOST`, the same for both |
 | `--net-code CODE` | 4 to 24 letters and digits; the host's is made up if there is none |
-| `--net-ice SERVER` | `stun:HOST:PORT` or `turn:USER:PASSWORD@HOST:PORT`, up to 8; none by default |
+| `--net-ice SERVER` | `stun:HOST:PORT` or `turn:USER:PASSWORD@HOST:PORT`, up to 8, in place of the default; `none`: none |
 | `--net-relay` | only through a TURN server, so neither player learns the other's address |
 | `--net-delay N` | frames from a button to the game (3); the host's counts for both |
 | `--net-loopback PORT` | in place of a server: UDP on 127.0.0.1, for two programs on one machine |
@@ -212,7 +211,11 @@ between two ends in the program.
 
 **The signaling server** only introduces the two: a
 [matchbox](https://github.com/johanhelsing/matchbox)-compatible one, a room
-per match (`mechajudgela-CODE`). Nothing of a match goes through it, and a
+per match (`mechajudgela-CODE`). By default it is FoxDen's,
+`wss://netplay.doridian.net/mechajudgela`, which the author's other ports use
+too, with its STUN server (`stun:netplay.doridian.net:3478`): both see the
+players' addresses. With `--net-server` nothing else is asked: no STUN server
+but those given, and that is how the checks run. Nothing of a match goes through it, and a
 match goes on without it. Without a STUN server only addresses the machines
 know themselves are tried, which is enough in one network; between two homes
 it takes a STUN server, and in the harder cases TURN. A page served over
@@ -241,7 +244,7 @@ signaling server of their own on 127.0.0.1.
 | `volume` | each player's at 0 is silence for them alone |
 | `menus` | the guest presses everything: the game is the one in which nobody does |
 | `rtc`, `rtc-mixed` | `match`, `link` (Precinct Assault) and `mixed` over WebRTC |
-| `room` | no server, a wrong one, one that goes; no code; two guests, a third, a second host |
+| `room` | no server's address, a wrong one, one that goes; no code; two guests, a third, a second host |
 
 `make VERSION=<v> web-test` (its part `net`) has a native host with a guest in
 the page, the other way round, two pages by the host's link, and the page's
@@ -250,7 +253,9 @@ words, Leave and errors.
 The checks from `leave` down were seen to fail with what they check broken in
 the port or the page, but for the page's "a server that isn't there".
 
-Not tested: two machines, a real network, STUN and TURN servers, `wss://`, the link at a real
+Tried by hand: two programs on one machine, meeting over `wss://` at
+netplay.doridian.net. Not tested: two machines, a real network, whether STUN
+finds the way between two homes, TURN servers, the link at a real
 connection's worst at the game's own pace, big stretches of a match as people
 play it, other missions than each mode's first and the demos'.
 

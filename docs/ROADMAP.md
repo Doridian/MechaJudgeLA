@@ -267,8 +267,8 @@ What is particular to this game:
 - [x] Both modes' menus and the match around them: the host chooses, the
       guest watches; pause, quit, playing again, an unplugged controller, a
       player gone (docs/NETPLAY.md, "The rules").
-- [ ] Played by two people on two machines over the internet, which needs a
-      signaling server (the user's choice; none is built in).
+- [ ] Played by two people on two machines over the internet, through
+      netplay.doridian.net.
 
 ## Out of scope, for now
 
