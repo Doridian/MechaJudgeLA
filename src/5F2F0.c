@@ -80,16 +80,16 @@ UnkStruct_8006EB80 *func_8006EB80(UnkStruct_8003C590 *record) {
     obj->unk8C.unk1[3] = record->unk47;
     obj->unk86 = record->unk48;
     obj->unk8C.unk1[0] = record->unk4A;
+    /* (the first three again; the original stores unk72's 0 twice) */
     obj->unk72 = 0;
+    obj->unk74 = 5;
+    obj->unk76 = 0x14;
     obj->unk78 = 0;
     obj->unk7A = 0xE2;
     obj->unk7E = 0xE2;
     obj->unk80 = 0x20;
     obj->unk7C = 0;
     obj->unk82 = 0x19;
-    /* fake: set again, as unk72 is; it leaves no instruction, but keeps the 20 in a register
-       until the call, as the original does */
-    obj->unk76 = 0x14;
     obj->unk84 = 5;
     func_8003C14C(&obj->unk0, &record->unk0);
     obj->unk0.unk24 = func_8006E814;
@@ -756,8 +756,6 @@ s16 func_80070730(UnkStruct_8007377C *arc, UnkStruct_80073590 *end, UnkStruct_80
     return ret;
 }
 
-/* fake: the places of the steps, sides and heights as arrays of words */
-#define V(v) ((s32 *) (v))
 void func_80070E48(UnkStruct_8007377C *arc, UnkStruct_80070E48 *strand, u8 arg2) {
     UnkStruct_80044610 d;
     UnkStruct_80044610 s[3];
@@ -845,16 +843,14 @@ void func_80070E48(UnkStruct_8007377C *arc, UnkStruct_80070E48 *strand, u8 arg2)
     dist = func_8001A314(&d);
     dist >>= 4;
     len = dist / strand->unk8;
-    V(&s[m])[0] = d.unk0 >> 4;
-    V(&s[m])[1] = d.unk4 >> 4;
-    V(&s[m])[2] = d.unk8 >> 4;
-    V(&s[m])[0] = (V(&s[m])[0] * len) >> 9;
-    V(&s[m])[1] = (V(&s[m])[1] * len) >> 9;
-    V(&s[m])[2] = (V(&s[m])[2] * len) >> 9;
+    AXIS(s[m], 0) = d.unk0 >> 4;
+    AXIS(s[m], 1) = d.unk4 >> 4;
+    AXIS(s[m], 2) = d.unk8 >> 4;
+    AXIS(s[m], 0) = (AXIS(s[m], 0) * len) >> 9;
+    AXIS(s[m], 1) = (AXIS(s[m], 1) * len) >> 9;
+    AXIS(s[m], 2) = (AXIS(s[m], 2) * len) >> 9;
     for (m = 1; m < 3; m++) {
-        V(&s[m])[0] = s[0].unk0 + V(&s[m - 1])[0];
-        V(&s[m])[1] = s[0].unk4 + V(&s[m - 1])[1];
-        V(&s[m])[2] = s[0].unk8 + V(&s[m - 1])[2];
+        ADD_VECTORS((s32 *) &s[m], (s32 *) &s[0], (s32 *) &s[m - 1]);
     }
     /* fake: p[1] holds the sizes until it is filled */
     p[1].unk0 = d.unk0 < 0 ? -d.unk0 : d.unk0;
@@ -883,9 +879,7 @@ void func_80070E48(UnkStruct_8007377C *arc, UnkStruct_80070E48 *strand, u8 arg2)
     half.unk4 = -(p[0].unk4 >> 1);
     half.unk8 = -(p[0].unk8 >> 1);
     for (m = 1; m < 5; m++) {
-        V(&p[m])[0] = half.unk0 + V(&p[m - 1])[0];
-        V(&p[m])[1] = half.unk4 + V(&p[m - 1])[1];
-        V(&p[m])[2] = half.unk8 + V(&p[m - 1])[2];
+        ADD_VECTORS((s32 *) &p[m], (s32 *) &half, (s32 *) &p[m - 1]);
     }
     q[0].unk0 = -((q[0].unk0 * w) >> 12);
     q[0].unk4 = -((q[0].unk4 * w) >> 12);
@@ -894,9 +888,7 @@ void func_80070E48(UnkStruct_8007377C *arc, UnkStruct_80070E48 *strand, u8 arg2)
     half.unk4 = -(q[0].unk4 >> 1);
     half.unk8 = -(q[0].unk8 >> 1);
     for (m = 1; m < 5; m++) {
-        V(&q[m])[0] = half.unk0 + V(&q[m - 1])[0];
-        V(&q[m])[1] = half.unk4 + V(&q[m - 1])[1];
-        V(&q[m])[2] = half.unk8 + V(&q[m - 1])[2];
+        ADD_VECTORS((s32 *) &q[m], (s32 *) &half, (s32 *) &q[m - 1]);
     }
     f = 0x1000;
     cur = strand->unk0[0];
@@ -914,18 +906,18 @@ void func_80070E48(UnkStruct_8007377C *arc, UnkStruct_80070E48 *strand, u8 arg2)
             j = (u32) ARC_RANDOM() % 5;
             k = (u32) ARC_RANDOM() % 5;
             r = (u32) ARC_RANDOM() % 3;
-            a.unk0 += V(&p[j])[0];
-            a.unk4 += V(&p[j])[1];
-            a.unk8 += V(&p[j])[2];
-            b.unk0 += V(&q[k])[0];
-            b.unk4 += V(&q[k])[1];
-            b.unk8 += V(&q[k])[2];
+            a.unk0 += AXIS(p[j], 0);
+            a.unk4 += AXIS(p[j], 1);
+            a.unk8 += AXIS(p[j], 2);
+            b.unk0 += AXIS(q[k], 0);
+            b.unk4 += AXIS(q[k], 1);
+            b.unk8 += AXIS(q[k], 2);
             o.unk0 = (((a.unk0 + b.unk0) >> 4) * f) >> 8;
             o.unk4 = (((a.unk4 + b.unk4) >> 4) * f) >> 8;
             o.unk8 = (((a.unk8 + b.unk8) >> 4) * f) >> 8;
-            strand->unk0[i].unk0 = cur.unk0 + V(&s[r])[0];
-            strand->unk0[i].unk4 = cur.unk4 + V(&s[r])[1];
-            strand->unk0[i].unk8 = cur.unk8 + V(&s[r])[2];
+            strand->unk0[i].unk0 = cur.unk0 + AXIS(s[r], 0);
+            strand->unk0[i].unk4 = cur.unk4 + AXIS(s[r], 1);
+            strand->unk0[i].unk8 = cur.unk8 + AXIS(s[r], 2);
             strand->unk0[i].unk0 += o.unk0;
             strand->unk0[i].unk4 += o.unk4;
             strand->unk0[i].unk8 += o.unk8;
@@ -1148,19 +1140,7 @@ void func_80071FA4(UnkStruct_8007377C *arc, UnkStruct_80044610 *pos) {
             func_80010820(&D_8009F9E4->unk28.unk0);
             func_8001006C(&d, &m.unk24, 1);
         } else {
-            /* fake: *&, a plain word to the compiler: it orders the copy */
-            *&m.unk0.unk0[0].unk0 = D_8009F9E4->unk28.unk0.unk0[0].unk0;
-            m.unk0.unk0[0].unk4 = D_8009F9E4->unk28.unk0.unk0[0].unk4;
-            m.unk0.unk0[0].unk8 = D_8009F9E4->unk28.unk0.unk0[0].unk8;
-            m.unk0.unk0[1].unk0 = D_8009F9E4->unk28.unk0.unk0[1].unk0;
-            m.unk0.unk0[1].unk4 = D_8009F9E4->unk28.unk0.unk0[1].unk4;
-            m.unk0.unk0[1].unk8 = D_8009F9E4->unk28.unk0.unk0[1].unk8;
-            m.unk0.unk0[2].unk0 = D_8009F9E4->unk28.unk0.unk0[2].unk0;
-            m.unk0.unk0[2].unk4 = D_8009F9E4->unk28.unk0.unk0[2].unk4;
-            m.unk0.unk0[2].unk8 = D_8009F9E4->unk28.unk0.unk0[2].unk8;
-            m.unk24.unk0 = D_8009F9E4->unk28.unk24.unk0;
-            m.unk24.unk4 = D_8009F9E4->unk28.unk24.unk4;
-            m.unk24.unk8 = D_8009F9E4->unk28.unk24.unk8;
+            COPY_MATRIX((s32 *) &m, (s32 *) &D_8009F9E4->unk28);
         }
         if (arc->unkE & 8) {
             func_80010750(&m);
@@ -1476,18 +1456,17 @@ void func_8007364C(s32 dt) {
         if (flags & 0x1000) {
             if (prev != NULL) {
                 prev->unk0 = next;
-            } else if (arc != NULL) { /* fake: arc is never NULL here; both branches the same */
-                D_8009F38C = next;
             } else {
                 D_8009F38C = next;
             }
             arc->unk0 = NULL;
             func_80071A68(arc);
-        } else if (flags & 0x800) {
-            func_80071B40(arc, dt);
-            prev = arc;
         } else {
-            arc->unkE = flags | 0x800;
+            if (flags & 0x800) {
+                func_80071B40(arc, dt);
+            } else {
+                arc->unkE = flags | 0x800;
+            }
             prev = arc;
         }
     }

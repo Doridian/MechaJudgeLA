@@ -323,6 +323,9 @@ SIZE_CHECK(UnkStruct_80014C64, 0x1C);
         (dst)[2].unk4 = (src)[7];                                              \
         (dst)[2].unk8 = (src)[8];                                              \
     }
+/* A vector's word i, as an s32[3]'s (func_80016A64, func_80017058): the
+   loads and stores of their eye are ordered so, not as a struct's. */
+#define AXIS(v, i) (((s32 *) &(v))[i])
 /* A matrix and its place copied, both as s32[12]s, as the original's
    vectors (s32[3]) and matrices were: word 0 is a plain word to the
    compiler, not a struct's, and is scheduled so. */

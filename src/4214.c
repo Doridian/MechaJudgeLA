@@ -242,10 +242,6 @@ UnkStruct_800194DC *D_8009FA4C;
 UnkStruct_800194DC *D_8009FAAC;
 u8 *D_8009FA1C; /* 0x400 bytes from func_80013A14 */
 
-/* A vector's word i, as an s32[3]'s (func_80016A64, func_80017058): the
-   loads and stores of their eye are ordered so, not as a struct's. */
-#define AXIS(v, i) (((s32 *) &(v))[i])
-
 void func_80013A14(void) {
     MATRIX m;
 
