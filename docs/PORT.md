@@ -177,6 +177,8 @@ sound have to be the same every frame. `--interp-check` draws each frame
 again unmoved, which has to give the frame, and looks for what is in the
 picture half way and in neither frame within 8 pixels: a streak, a hole.
 `--interp-stats` counts primitives that stretch and models that leap.
+(What moves fast is in neither frame too, and rightly: a wall the camera
+swings past, the demos' debris; the tool's limits leave room for those.)
 `--interp-break 1`, `2` and `3` go wrong on purpose (`--break` of the
 tool). `--fps N` headless gives the pictures of such a display in `--hash`
 (`frame.n hash`) and `--gl-shots`. The test `pace` has the times on made-up

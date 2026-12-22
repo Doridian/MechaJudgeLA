@@ -48,7 +48,8 @@ WAYS = {
 # 60 pixels in that frame)
 LEAST, MEAN, WORST, OVER, UNMOVED, STRETCHED, LEAPT = 1000, 12, 2500, 0.01, 0.2, 1e-4, 1e-5
 # the demos play about 2.4 times as fast as a mission in the port, so what moves is further from both frames
-MEAN_DEMO, OVER_DEMO = 25, 0.03
+# (eu's helicopter close by, after 12358: 3833; wrong pairs, --break 2, give 26405)
+MEAN_DEMO, WORST_DEMO, OVER_DEMO = 25, 6000, 0.03
 FRAMES = 6000
 
 
@@ -114,7 +115,7 @@ def compare(a, b, demo):
         bad.append(f"{differ} frames drawn again differ, the first {at}")
     if mean > (MEAN_DEMO if demo else MEAN):
         bad.append(f"{mean} pixels a picture in neither frame")
-    if worst > WORST:
+    if worst > (WORST_DEMO if demo else WORST):
         bad.append(f"{worst} pixels in neither frame after {worst_at}")
     if over > n * (OVER_DEMO if demo else OVER):
         bad.append(f"{over} pictures with much that is in neither frame, the first after {over_at}")
