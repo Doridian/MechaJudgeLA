@@ -80,6 +80,11 @@ interface MechaModule {
      message and what it resumes */
   __turnChan?: MessageChannel;
   __turnNext?: (() => void) | null;
+  /* and their spacing, for the display's rate (web_display_hz) */
+  __turnGaps?: number[];
+  __turnLast?: number;
+  __turnHz?: number;
+  __turnAsked?: number;
   /* the sound (port/host/audio_lib.ts; SDL's when that has none) */
   audioVolume?: number;
   webAudio?: WebAudio;
@@ -97,6 +102,7 @@ interface MechaModule {
   _web_sum_original?(ptr: number): number;
   _web_frames?(): number;
   _web_waited_ms?(): number;
+  _web_between?(): number;
   _web_gl_check?(): void;
   _web_card_reload?(): void;
 }

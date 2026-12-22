@@ -15,6 +15,12 @@ int host_web_file_sum(int h, uint8_t sum[20]);
 
 /* the browser's turns until `t` (pace.c's clock, seconds) */
 void host_web_sleep_until(double t);
+/* one turn, now: the picture made since the last is shown at the next
+   refresh; when the last came; and the display's refresh rate, from the
+   spacing of the turns, 0 while unknown */
+void host_web_turn(void);
+double host_web_turn_time(void);
+double host_web_display_hz(void);
 /* once a frame: a turn at least every 50 ms, so that a game that is behind
    doesn't hold the page */
 void host_web_breathe(void);

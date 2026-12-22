@@ -99,7 +99,17 @@ addToLibrary({
       if (document.hidden)
         setTimeout(r, Math.max(0, ms));
       else
-        requestAnimationFrame(function () { r(); });
+        requestAnimationFrame(function (ts) {
+          /* (their spacing: the display's rate) */
+          const d = Module.__turnGaps = Module.__turnGaps || [], gap = ts - (Module.__turnLast ?? ts);
+          Module.__turnLast = ts;
+          if (gap > 0 && gap < 40) {
+            d.push(gap);
+            if (d.length > 120)
+              d.shift();
+          }
+          r();
+        });
     });
     if (!document.hidden)
       await new Promise<void>(function (r) {
@@ -117,6 +127,25 @@ addToLibrary({
         Module.__turnNext = r;
         c.port2.postMessage(0);
       });
+  },
+
+  /* the display's refresh rate from the turns' spacing, 0 while there are
+     too few: the tenth percentile's, not the middle one's, as a busy
+     thread misses refreshes (a 120 Hz display isn't to be taken for one of
+     60 Hz just when the game is slow).  Browsers round the times (Firefox
+     to a millisecond), so it is the mean of the gaps near it.  Worked out
+     once in 60 frames */
+  web_display_hz__sig: 'd',
+  web_display_hz: function (): number {
+    const d = Module.__turnGaps;
+    if (!d || d.length < 30)
+      return 0;
+    if (!Module.__turnHz || (Module.__turnAsked = (Module.__turnAsked ?? 0) + 1) % 60 === 0) {
+      const least = d.slice().sort(function (a, b) { return a - b; })[Math.floor(d.length / 10)];
+      const near = d.filter(function (g) { return g >= least * 0.7 && g < least * 1.4; });
+      Module.__turnHz = 1000 * near.length / near.reduce(function (a, b) { return a + b; }, 0);
+    }
+    return Module.__turnHz;
   },
 
   /* the game wrote a memory card: to IndexedDB (port/web/page.ts, once the

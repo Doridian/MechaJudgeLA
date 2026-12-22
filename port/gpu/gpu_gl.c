@@ -717,6 +717,22 @@ static void next_z(PsxGl *gl) {
     gl->zcur = (float)gl->zcount * (1.0f / (float)Z_WRAP);
 }
 
+/* what is drawn into fbo from here on has places of its own from the first,
+   and psxgl__own_z_end(what this gave) goes on with the others' (a wrap
+   ends a batch: the frames' come where they would without) */
+uint32_t psxgl__own_z(PsxGl *gl, GLuint fbo) {
+    uint32_t was = gl->zcount;
+    for (int i = 0; i < nzbufs; i++)
+        if (zbufs[i].fbo == fbo) {
+            glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+            zclear();
+        }
+    gl->zcount = 0;
+    return was;
+}
+
+void psxgl__own_z_end(PsxGl *gl, uint32_t was) { gl->zcount = was; }
+
 int psxgl__batch_init(GlBatch *b) {
     memset(b, 0, sizeof *b);
     b->v = malloc(sizeof(GlVtx) * MAX_VERTS);

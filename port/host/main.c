@@ -42,6 +42,7 @@ static const char *wav_path;    /* --wav */
 static int more_memory_asked;   /* --more-memory on the command line itself */
 static int test_run;            /* a test or a recording: exact unless that asks */
 static long test_stall;         /* --test-stall: ms */
+static int gl_hash;             /* --gl-hash */
 static int view_asked;          /* --view given */
 static int check_disc = -1;     /* --check-disc, --any-disc; -1: with a window */
 
@@ -149,6 +150,9 @@ void port_host_vblank(void) {
     if (hash_frames) {
         printf("%u %08x\n", port_vblanks, host_frame_hash());
     }
+    if (gl_hash) {
+        printf("%u gl %08x\n", port_vblanks, host_gl_hash());
+    }
     if (shot_dir && port_vblanks % (uint32_t) host_shot_every == 0) {
         char path[1024];
 
@@ -160,7 +164,7 @@ void port_host_vblank(void) {
         between_headless();
     }
     if (!host_no_pace) {
-        host_pace(host_video_sync_hz());
+        host_pace(host_video_sync_hz(), host_video_between_hz());
     }
     /* (the pads after the wait: as late as can be) */
     host_video_events();
@@ -184,7 +188,8 @@ static void usage(int code) {
           "usage: mechajudgela [options] [DISC]\n"
           "DISC: the zip, .cue or .bin; without one, the disc played last, or it asks\n"
           "  --enhanced           every enhancement: --scale 0 --aspect window --msaa 4\n"
-          "                       --perspective --no-wobble --bilinear --no-dither --more-memory\n"
+          "                       --perspective --no-wobble --bilinear --no-dither --interpolate\n"
+          "                       --more-memory\n"
           "  --original           none of them (the default); options after either change it\n"
           "Game:\n"
           "  --more-memory        without the PlayStation's memory limits: nothing left out for\n"
@@ -234,6 +239,7 @@ static void usage(int code) {
           "  --gl-check           the OpenGL picture compared with the software one's (scale 1)\n"
           "  --view-check         that a view built for the picture alone leaves nothing changed\n"
           "                       (port/tools/view_check.py)\n"
+          "  --gl-hash            a hash of it each frame, on stdout\n"
           "  --gl-shots DIR       a BMP of it, as often\n"
           "  --fps N              headless with --interpolate: the pictures a display of N a second\n"
           "                       would show between the frames too, in --hash and --gl-shots\n"
@@ -255,6 +261,7 @@ static void usage(int code) {
           "  --net-log FILE       an online match's pads and digests by frame\n"
           "  --net-report FILE    where to say what differed when the two games do\n"
           "  --test-stall MS      the program held up at random, up to so long\n"
+          "  --test-hz N          the display taken to be one of N Hz\n"
           "  --test-nudge N,WHAT  the state changed at frame N: rand or player\n"
           "  --unset FILE         values for what the game reads and never set (port_demos.py)\n"
           "  --game-log FILE      a line for each frame of a match (port_demos.py)\n"
@@ -295,6 +302,7 @@ static const struct {
     { "--no-rumble", &host_no_rumble, 1, 0 },   { "--any-disc", &check_disc, 0, 0 },
     { "--check-disc", &check_disc, 1, 0 },      { "--no-dialogs", &host_no_dialogs, 1, 0 },
     { "--pace", &host_no_pace, 0, 0 },          { "--fast", &host_no_pace, 1, 0 },          { "--hash", &hash_frames, 1, 0 },
+    { "--gl-hash", &gl_hash, 1, 1 },
     { "--gl-check", &host_gl_check, 1, 1 },     { "--pace-stats", &host_pace_stats, 1, 0 },
     { "--interpolate", &host_interpolate, 1, 1 }, { "--no-interpolate", &host_interpolate, 0, 0 },
     { "--interp-check", &host_interp_check, 1, 1 },  { "--interp-stats", &host_interp_stats, 1, 1 },
@@ -310,6 +318,7 @@ static void enhancements(int on) {
     host_gl_scale = on ? 0 : 1;
     host_gl_msaa = on ? 4 : 0;
     host_gl_perspective = host_gl_no_wobble = host_gl_bilinear = host_gl_no_dither = on;
+    host_interpolate = on;
     port_more_memory = on;
 }
 
@@ -397,6 +406,8 @@ static void options(int argc, char **argv, const char *from) {
             host_renderer = HOST_GL;
         } else if (strcmp(a, "--fps") == 0) {
             host_fps = number(a, v, 0, 1000);
+        } else if (strcmp(a, "--test-hz") == 0 && !from) {
+            host_test_hz = number(a, v, 0, 1000);
         } else if (strcmp(a, "--interp-break") == 0 && !from) {
             host_interp_break = (int) number(a, v, 1, 3);
         } else if (strcmp(a, "--gl-shots") == 0) {
@@ -519,6 +530,9 @@ int main(int argc, char **argv) {
     /* (tests and recordings are exact, whatever the settings or --enhanced) */
     if ((test_run || hash_frames || host_headless) && !more_memory_asked) {
         port_more_memory = 0;
+    }
+    if (host_headless && host_fps <= 0 && !host_interp_check && !host_interp_stats) {
+        host_interpolate = 0; /* (nobody sees them) */
     }
     if (net_on() && !view_asked && !host_headless) {
         host_view = net_player() + 1; /* (each player's own view alone) */

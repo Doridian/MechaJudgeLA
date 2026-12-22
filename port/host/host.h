@@ -77,6 +77,7 @@ extern int host_renderer;         /* --renderer: HOST_SOFT, HOST_GL */
 enum { HOST_SOFT, HOST_GL };
 extern int host_fullscreen;       /* --fullscreen */
 extern int host_vsync;            /* --no-vsync: 0 */
+extern double host_test_hz;       /* --test-hz: the display's rate taken to be that; 0: as it says */
 void host_video_init(void);
 /* the picture shown (present 0: only the renderer's work done) */
 void host_video_frame(int present);
@@ -86,6 +87,12 @@ int host_quit_requested(void);
 /* the window's display's refresh rate when the pictures shown wait for it,
    else 0 */
 double host_video_sync_hz(void);
+/* its refresh rate when there can be pictures between the frames
+   (--interpolate), else 0; the one at t (0 to 1) of the way from the frame
+   shown to the next, shown (0: there is none); the frame itself once more */
+double host_video_between_hz(void);
+int host_video_between(double t);
+void host_video_again(void);
 /* FNV-1a of the displayed picture, and the picture as a BMP */
 uint32_t host_frame_hash(void);
 /* the software renderer's VRAM, which the game reads back */
@@ -161,8 +168,15 @@ void host_interp_draw(double t);
 void host_interp_same(void);
 
 /* ---- the frame's pace (pace.c) ---- */
-/* waits until the next frame is due; hz: host_video_sync_hz()'s */
-void host_pace(double hz);
+/* waits until the next frame is due; hz: host_video_sync_hz()'s, and
+   host_video_between_hz()'s */
+void host_pace(double hz, double between_hz);
+/* before a frame's picture is shown: 0, or how far on the way to the next
+   the picture is to be that takes its place (--interpolate); < 0: none
+   yet (--fps) */
+double host_pace_first(double between_hz);
+/* the pictures between shown so far */
+unsigned long host_pace_between(void);
 /* whether the next picture is so late that it is better not shown */
 int host_pace_skip(void);
 /* --pace-stats: what the pace did, on stderr at the end */

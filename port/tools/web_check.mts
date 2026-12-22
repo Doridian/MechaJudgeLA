@@ -228,7 +228,7 @@ await open();
 check('disc', /Ready/.test(await status()) && await page.isVisible('#play'), 'kept for the next visit');
 
 const original = { renderer: 'soft', scale: '1', aspect: '4:3', msaa: '0', perspective: '0', nowobble: '0', bilinear: '0',
-                   nodither: '0', view: 'split', morememory: '0' };
+                   nodither: '0', interpolate: '0', view: 'split', morememory: '0' };
 
 // ---- a walk, as the native build's
 async function hashed(w: Walk, settings: Record<string, string>, args: string, what: string): Promise<void> {

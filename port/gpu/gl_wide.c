@@ -680,6 +680,23 @@ int psxgl__wide_display(PsxGl *gl, int *wp, int *hp) {
 /* ------------------------------------------------------------------ */
 /* the pictures between the game's frames */
 
+/* what a moved picture begins with: the one that is shown.  The game leaves
+   out what is off the screen in its frame, so at the edges the camera turns
+   from there is nothing for the picture before it: there the last frame's
+   is right but for a frame's way */
+static void between_base(PsxGl *gl, Screen *s) {
+    Screen *shown;
+    int pad = display_pad(gl, &shown);
+    (void)pad;
+    if (shown && shown->iw == s->iw && shown->h == s->h && gl->tape != 2) {
+        screen_resolve(shown, gl->scale);
+        image_copy(gl, s, shown->tex, 0, 0);
+    } else {
+        psxgl__resolve(gl);
+        image_copy(gl, s, gl->hi_tex, (gl->disp.x - s->off) * gl->scale, gl->disp.y * gl->scale);
+    }
+}
+
 int psxgl_between(PsxGl *gl, PsxGlMove move, void *ctx) {
     if (!psxgl_tape_whole(gl))
         return 0;
@@ -689,8 +706,13 @@ int psxgl_between(PsxGl *gl, PsxGlMove move, void *ctx) {
     Screen *s = image_like(gl, BETWEEN, of);
     if (!s)
         return 0;
+    uint32_t z = psxgl__own_z(gl, s->ms_fbo ? s->ms_fbo : s->fbo);
     for (int i = 0; i < w->tape.n; i++) {
         TapeOp *o = &w->tape.op[i];
+        if (i == 0 && move) {
+            between_base(gl, s);
+            continue;
+        }
         if (o->kind == 3) {
             psxgl__wide_flush(gl);
             image_fill(gl, s, o->c[0], o->c[1], o->c[2], o->c[3], o->x0, o->y0, o->x1, o->y1);
@@ -735,6 +757,8 @@ int psxgl_between(PsxGl *gl, PsxGlMove move, void *ctx) {
         else
             psxgl__rect_into(gl, &s->b, &q);
     }
+    psxgl__wide_flush(gl);
+    psxgl__own_z_end(gl, z);
     /* (a picture that isn't the wide view's has the 4:3 one's black sides) */
     if (!of->live && s->off) {
         psxgl__wide_flush(gl);

@@ -155,6 +155,8 @@ void psxgl__quads_draw(PsxGl *gl, Quads *q);
 void psxgl__set_vsize(GLuint prog, float w, float h);
 void psxgl__flush_batch(PsxGl *gl, GlBatch *b, const GlDest *d);
 /* a batch's arrays (0: no memory), and freed */
+uint32_t psxgl__own_z(PsxGl *gl, GLuint fbo);
+void psxgl__own_z_end(PsxGl *gl, uint32_t was);
 int psxgl__batch_init(GlBatch *b);
 void psxgl__batch_free(GlBatch *b);
 /* a framebuffer primitives are drawn into deleted (its depth buffer with it) */
