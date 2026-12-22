@@ -215,6 +215,14 @@ static void load(int slot, const char *path) {
     port_log("card %d: %s\n", slot + 1, path);
 }
 
+void host_cards_match(void) {
+    if (nchanges) {
+        port_fatal("--card-event: not in an online match\n");
+    }
+    cards[0].spec = "blank";
+    cards[1].spec = "none";
+}
+
 void host_cards_init(void) {
     int slot;
 

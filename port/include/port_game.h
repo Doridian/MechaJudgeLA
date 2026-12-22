@@ -15,6 +15,13 @@ s32 port_unset(const char *what, s32 fixed);
    blank, then in hex what tools/demo_play.py's records() has. */
 void port_game_frame(void);
 
+/* A player (0 or 1) for the state's digest (port/net/state.c): where, the
+   heading, the health; zeros while there is none.  And player 1 moved a
+   little, for --test-nudge: 0 if there is none. */
+#define PORT_PLAYER_WORDS 5
+void port_game_player(s32 player, s32 out[PORT_PLAYER_WORDS]);
+s32 port_game_nudge(void);
+
 /* The random numbers' two states (4214's, private to it), as the log has
    them: each one's place in its sums and the first of these. */
 void port_random_state(s32 state[4]);

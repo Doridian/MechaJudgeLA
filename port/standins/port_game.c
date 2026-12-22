@@ -72,6 +72,29 @@ void port_not_the_consoles(const char *why) {
     fprintf(stderr, "not the console's game from here: %s\n", why);
 }
 
+void port_game_player(s32 player, s32 out[PORT_PLAYER_WORDS]) {
+    UnkStruct_80047088 *p = D_8009FA58[player];
+
+    memset(out, 0, sizeof(*out) * PORT_PLAYER_WORDS);
+    if (p != NULL) {
+        UnkStruct_80044610 *at = &p->unk0.unk28.unk4.unk24;
+
+        out[0] = at->unk0;
+        out[1] = at->unk4;
+        out[2] = at->unk8;
+        out[3] = (s32) ((u16) p->unkB0 | (u32) (u16) p->unkB2 << 16);
+        out[4] = (s32) ((u16) p->unk0.unk1C | (u32) (u16) p->unk0.unk1E << 16);
+    }
+}
+
+s32 port_game_nudge(void) {
+    if (D_8009FA58[0] == NULL) {
+        return 0;
+    }
+    D_8009FA58[0]->unk0.unk28.unk4.unk24.unk0 += 1;
+    return 1;
+}
+
 void port_game_frame(void) {
     static FILE *f;
     static int match;
@@ -91,16 +114,10 @@ void port_game_frame(void) {
     fprintf(f, "%d %d %u %x %x %x %x %x %x %x %x", match, D_8009FA50, port_vblanks, D_8009F9FC, D_8009FAA4,
             D_8009F7C0[0], D_8009F7C0[1], random[0], random[1], random[2], random[3]);
     for (i = 0; i < 2; i++) {
-        UnkStruct_80047088 *p = D_8009FA58[i];
+        s32 p[PORT_PLAYER_WORDS];
 
-        if (p != NULL) {
-            UnkStruct_80044610 *at = &p->unk0.unk28.unk4.unk24;
-
-            fprintf(f, " %x %x %x %x %x", at->unk0, at->unk4, at->unk8, (u16) p->unkB0 | (u32) (u16) p->unkB2 << 16,
-                    (u16) p->unk0.unk1C | (u32) (u16) p->unk0.unk1E << 16);
-        } else {
-            fprintf(f, " 0 0 0 0 0");
-        }
+        port_game_player(i, p);
+        fprintf(f, " %x %x %x %x %x", p[0], p[1], p[2], p[3], p[4]);
     }
     fputc('\n', f);
     fflush(f);

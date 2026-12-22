@@ -12,6 +12,7 @@ extern int host_headless;         /* --headless: no window, no pace */
 extern int host_quiet;            /* -q */
 extern int host_no_sound;         /* --no-sound */
 extern int host_no_pace;          /* --fast, --headless */
+extern int host_fatal_status;     /* port_fatal's exit status (1) */
 extern int host_no_dialogs;       /* --no-dialogs: errors and the disc on the console only */
 
 /* ---- the user's directories (paths.c), malloc'd; NULL when the platform
@@ -132,6 +133,11 @@ extern int host_input_digital;
 extern int host_no_rumble;        /* --no-rumble */
 /* the pads as the next frame's game code reads them */
 void host_input_poll(void);
+/* an online match (port/net/netplay.c): the player this machine's own
+   controls are (0 or 1; -1: no match), and who gives both pads: the local
+   one's is in [0] of each, and the two players' are put in their place */
+extern int host_input_player;
+extern void (*host_input_match)(uint16_t down[2], uint8_t axes[2][4], int analog[2]);
 
 /* ---- the sound (audio.c) ---- */
 /* wav_path: --wav's file or NULL */
@@ -142,6 +148,9 @@ extern int host_sound_buffer;     /* --sound-buffer: the device's, in samples */
 /* ---- the memory cards (cards.c) ---- */
 int host_cards_option(int argc, char **argv, int *i);
 void host_cards_init(void);
+/* an online match's: a blank card in memory in slot 1, none in slot 2,
+   whatever the options say */
+void host_cards_match(void);
 void host_cards_frame(void);
 /* at the next frame: slot 0 or 1's card out, in, none, blank or a file */
 void host_card_change(int slot, const char *spec);
@@ -155,6 +164,9 @@ void host_digest_open(const char *path);
 void host_digest_at(const char *list);
 int host_digest_on(void);
 void host_digest_frame(uint32_t frame, uint32_t picture);
+/* a digest of each variable (out NULL: only how many), and its name */
+int host_digest_parts(uint32_t *out);
+const char *host_digest_part_name(int i);
 /* under --timing: at the game's DrawOTag() that the emulator made in `frame` */
 void host_digest_point(uint32_t frame);
 
