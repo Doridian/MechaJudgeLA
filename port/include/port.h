@@ -67,6 +67,9 @@ uint32_t port_disc_track_end(int track);
 int port_disc_track_audio(int track);
 
 /* ---- the frame (port/host/main.c) ---- */
+/* --unset and --game-log (port/standins/port_game.c), or NULL */
+extern const char *port_unset_path;
+extern const char *port_game_log_path;
 /* the end of a vertical blank: the window shows the picture, the input is
    read, the host keeps the pace (60 Hz; 50 Hz for eu and de), the run stops after
    --frames; VSync() calls it */

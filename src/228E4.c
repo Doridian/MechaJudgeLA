@@ -1961,6 +1961,12 @@ s32 func_80037708(s32 msg, UnkStruct_80037708 *obj, uintptr_t arg2, s32 arg3) {
         return 0;
     case 10:
         other = (UnkStruct_8002AD58 *) arg2;
+#ifdef TARGET_PC
+        /* (whoever shot it has gone: the PlayStation reads the kernel's RAM) */
+        if (obj->unkC8 == NULL) {
+            return other->unk16 != 0xF;
+        }
+#endif
         if (obj->unkC8->unk14 == other->unk14 || other->unk16 == 0xF) {
             return 0;
         }

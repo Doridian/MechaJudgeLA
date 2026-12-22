@@ -42,9 +42,9 @@ static u32 ram[RAM_SIZE / 4];
 #if VERSION_US
 #define HEAP_START 0x800AB6D8u
 #elif VERSION_EU
-#define HEAP_START 0x800AB6D8u /* TODO */
+#define HEAP_START 0x800AC4F8u
 #else
-#define HEAP_START 0x800AB6D8u /* TODO */
+#define HEAP_START 0x800ABA18u
 #endif
 #define HEAP_END 0x801FBFF8u
 
@@ -227,18 +227,7 @@ static void move_ranges(s32 to, s32 from, s32 n) {
 }
 
 /* func_80017EBC */
-#ifdef MJ_TEST
-void mj_alloc(s32 size, s32 kind, u32 address);
-static u32 psx_alloc_(s32 size, s32 kind);
 static u32 psx_alloc(s32 size, s32 kind) {
-    u32 a = psx_alloc_(size, kind);
-    mj_alloc(size, kind, a);
-    return a;
-}
-static u32 psx_alloc_(s32 size, s32 kind) {
-#else
-static u32 psx_alloc(s32 size, s32 kind) {
-#endif
     s32 retry = 1;
     s32 i;
     u32 block;
@@ -328,14 +317,7 @@ static s32 find_range(u32 address) {
 }
 
 /* func_800181D4 */
-#ifdef MJ_TEST
-void mj_free(u32 address);
-static void psx_free_(u32 block);
-static void psx_free(u32 a) { mj_free(a); psx_free_(a); }
-static void psx_free_(u32 block) {
-#else
 static void psx_free(u32 block) {
-#endif
     static const u8 order[3] = { 0, 2, 1 };
     u32 start, end, old;
     s32 i;
@@ -465,11 +447,11 @@ static void *host_alloc(s32 size, s32 slack, u32 psx) {
             __asan_poison_memory_region(b + 1, need - sizeof(*b));
             __asan_unpoison_memory_region(b + 1, size + slack);
 #endif
-#if defined(HEAP_MSAN)
-            __msan_allocated_memory(b + 1, need - sizeof(*b));
-            memset((u8 *) (b + 1) + size, 0, slack);
-#else
             memset(b + 1, 0, size + slack);
+#if defined(HEAP_MSAN)
+            if (psx != 0) { /* (the port's own are zeros by contract) */
+                __msan_allocated_memory(b + 1, size);
+            }
 #endif
             return b + 1;
         }

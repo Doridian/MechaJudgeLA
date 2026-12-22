@@ -288,6 +288,11 @@ s32 func_80045494(s32 id, u8 *table, s32 count) {
     i = id + base;
     if (id > 0 && id < count) {
         id = table[i];
+#ifdef TARGET_PC
+        if (id == 0xFF) { /* (no bank; the PlayStation reads past them, and says 0xFF too) */
+            goto end;
+        }
+#endif
         if (D_800A7938[id].unk10 != 0) {
             goto end;
         }

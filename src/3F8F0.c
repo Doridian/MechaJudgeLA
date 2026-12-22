@@ -12,6 +12,9 @@
 #include "A16C.h"
 #include "A874.h"
 #include "text0.h"
+#ifdef TARGET_PC
+#include "port_game.h"
+#endif
 
 #define TAG_AAPH 0x61415048 /* "aAPH" */
 #define TAG_TAPH 0x74415048 /* "tAPH" */
@@ -740,10 +743,12 @@ void func_80050E0C(UnkStruct_80050E0C *def, UnkStruct_8005027C *walk, UnkStruct_
     walk->unk42 = def->unk10;
     walk->unk3C.unk0 = def->unk0;
     walk->unk3C.unk0 |= def->unk12 << 24;
-#if defined(TARGET_PC) && !defined(MJ_TEST)
-    walk->unk3A = (def->unk12 & 0x100) ? def->unkC : 0;
-    def->unk12 |= 0x100;
-    walk->unk2E = def->unkE;
+#ifdef TARGET_PC
+    /* func_8004F330 reads these two, set below: the PlayStation has what the
+       block's last actor left, often one like it that has gone, and mostly 0
+       while the mission loads */
+    walk->unk3A = port_unset("path3A", D_8009FAA4 != 0 ? def->unkC : 0);
+    walk->unk2E = port_unset("path2E", D_8009FAA4 != 0 ? def->unkE : 0);
 #endif
     walk->unk44 = func_8004F330(walk, actor, walk->unk48);
     walk->unk46 = -1;

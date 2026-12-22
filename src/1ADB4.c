@@ -23,6 +23,9 @@
 #include "73BA8.h"
 #include "A874.h"
 #include "text0.h"
+#ifdef TARGET_PC
+#include "port_game.h"
+#endif
 
 static UnkStruct_800319D4 *D_8009F6F8; /* the boxes that run a text */
 
@@ -103,6 +106,9 @@ void func_8002A5F4(UnkStruct_8002AD58 *obj, UnkStruct_8004D444 *def) {
     obj->unk84 = 0;
     obj->unk88 = 0;
     obj->unk90 = 0x7F00;
+#ifdef TARGET_PC
+    obj->unk8C = port_unset("hit", 0); /* (never set, but a player's) */
+#endif
     func_8003FA34(obj);
 }
 
@@ -387,6 +393,9 @@ void func_8002AF94(s32 msg, UnkStruct_8002C3F0 *obj, UnkStruct_8004D444 *def, s3
     obj->unk166 = rec->unk4C;
     obj->unk167 = rec->unk4E;
     obj->unk158 = obj->unkDC.unk30;
+#ifdef TARGET_PC
+    obj->unk15C = port_unset("turn", 0); /* (never set; 0 of most on the PlayStation) */
+#endif
     obj->unk15A = obj->unkA0.unkA - (u32) func_80019668() % (u32) (obj->unkA0.unkA >> 1);
     switch (obj->unk15F) {
         case 0:

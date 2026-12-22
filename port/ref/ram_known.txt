@@ -2,11 +2,20 @@
 # the port for a known reason (make port-ram-check; port/tools/ram_compare.py
 # has the format), in all three versions.
 
-# 4214's block that the game's allocator shares out, and the sizes given
-# out: HEAP_SIZE is twice as large on the port, whose structures have
-# 8-byte pointers.
+# 4214's allocator: the block it shares out and its size, the sizes given
+# out, its ranges and pools.  The port keeps the PlayStation's books for it
+# elsewhere (port/standins/game_heap.c), and doesn't use these.
 D_8009F9E8
 D_80010028
+D_8009F590
+D_8009F594
+D_8009F598
+D_8009F59C
+D_8009F5A0
+D_8009F9D0
+D_8009FA4C
+D_8009FA9C
+D_8009FAAC
 
 # Where the heap starts: snmain.obj's (the original's start code) sets it
 # from the link; the port's InitHeap3 has its own memory.

@@ -98,6 +98,12 @@ under `nice -n 10`, headless.
 - **Port-only changes are `#ifdef TARGET_PC`.** The port must stay
   deterministic (online matches depend on it), and the PlayStation build
   matching.
+- **JavaScript is TypeScript only**, strict, as in FutureTankSR: the
+  page's scripts, the node tools (`.mts`) and what the C calls in the page
+  (a TypeScript `--js-library`). None inside the C (`EM_JS`,
+  `EM_ASYNC_JS`, `EM_ASM`, `emscripten_run_script`) or in the `.html`, no
+  `any` or `@ts-ignore`, and no `.js`/`.mjs`/`.cjs` committed: the build
+  makes them.
 - **For now, work goes directly on `main`** (GitHub,
   `Doridian/MechaJudgeLA`), as in FutureTankSR while the project is
   young. Agents work in worktree branches, merged into `main` once their

@@ -82,10 +82,10 @@ def play_file(sym, frames_of, mode):
     return "\n".join(lines) + "\n"
 
 
-def run(cue, frames, script, out, play):
+def run(cue, frames, script, out, play, **more):
     out.mkdir(parents=True, exist_ok=True)
     (out / "play.txt").write_text(play)
-    env = dict(os.environ, PSX_RUN_PLAY=str(out / "play.txt"), PSX_RUN_PLAY_LOG=str(out / "play.log"))
+    env = dict(os.environ, PSX_RUN_PLAY=str(out / "play.txt"), PSX_RUN_PLAY_LOG=str(out / "play.log"), **more)
     subprocess.run(["nice", "-n", "10", str(shift_check.RUNNER), str(shift_check.CORE), str(cue), str(out),
                     str(frames), str(script)], check=True, env=env)
     log = {}
