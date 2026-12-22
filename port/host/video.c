@@ -10,6 +10,7 @@
 
 #include "host.h"
 #include "libgpu_port.h"
+#include "overlay.h"
 #include "web.h"
 
 #ifdef PORT_HAVE_SDL
@@ -269,8 +270,49 @@ int host_video_between(double t) {
     return 1;
 }
 
+#ifdef PORT_HAVE_SDL
+static void overlay_show(void) {
+    static SDL_Texture *over;
+    static int made = -1;
+    int w, h, which, ww, wh, scale;
+    const uint32_t *words = host_overlay_picture(&w, &h, &which);
+    SDL_Rect to;
+
+    if (!words) {
+        return;
+    }
+    if (which != made) {
+        if (over) {
+            SDL_DestroyTexture(over);
+        }
+        over = SDL_CreateTexture(ren, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STATIC, w, h);
+        SDL_UpdateTexture(over, NULL, words, w * 4);
+        made = which;
+    }
+    SDL_RenderGetLogicalSize(ren, &ww, &wh);
+    host_overlay_place(ww, wh, w, h, &to.x, &to.y, &scale);
+    to.w = w * scale;
+    to.h = h * scale;
+    SDL_RenderCopy(ren, over, NULL, &to);
+}
+#endif
+
 void host_video_again(void) {
-    host_gl_present();
+#ifdef PORT_HAVE_SDL
+    if (host_headless || hidden) {
+        return;
+    }
+    if (host_renderer == HOST_GL) {
+        host_gl_present();
+        return;
+    }
+    SDL_RenderClear(ren);
+    if (tex) {
+        SDL_RenderCopy(ren, tex, NULL, NULL);
+    }
+    overlay_show();
+    SDL_RenderPresent(ren);
+#endif
 }
 
 void host_video_frame(int present) {
@@ -299,9 +341,7 @@ void host_video_frame(int present) {
         tex_h = pic_h;
     }
     SDL_UpdateTexture(tex, NULL, pic, pic_w * 4);
-    SDL_RenderClear(ren);
-    SDL_RenderCopy(ren, tex, NULL, NULL);
-    SDL_RenderPresent(ren);
+    host_video_again();
 #else
     (void) present;
 #endif

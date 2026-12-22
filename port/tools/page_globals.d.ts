@@ -5,6 +5,7 @@
 declare var Module: MechaModule;
 declare var HEAPU8: Uint8Array;
 declare const statusEl: HTMLElement;
+declare let started: boolean;
 declare const ORIGINAL: Record<string, string>;
 declare function loaded<T>(f: T | undefined, name: string): T;
 declare function setVal(id: string, v: string): void;

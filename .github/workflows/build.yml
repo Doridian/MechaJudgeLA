@@ -15,6 +15,10 @@ name: Build
 
 # Started by hand only, for now: whether it runs on pushes is the user's
 # decision (docs/PORT.md, "Packages").
+#
+# Online matches (docs/NETPLAY.md): the native programs have libdatachannel
+# in them (PORT_NETPLAY=FETCH), with OpenSSL and the C++ library static; the
+# page has the browser's WebRTC.  --net-selftest tries it without a network.
 on:
   workflow_dispatch:
 
@@ -25,6 +29,7 @@ env:
   EMSDK_VERSION: 6.0.12
   SDL2_VERSION: 2.32.10
   SDL2_SHA256: 5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165
+  OPENSSL_VERSION: 3.5.4
 
 jobs:
   # the snapshots against the C (one written before src/'s data changed
@@ -64,7 +69,7 @@ jobs:
         run: |
           sudo apt-get update
           # (libepoxy's pkg-config file wants x11's)
-          sudo apt-get install -y cmake ninja-build pkg-config libsdl2-dev libepoxy-dev libx11-dev file
+          sudo apt-get install -y cmake ninja-build pkg-config libsdl2-dev libepoxy-dev libx11-dev libssl-dev git file
           # 22.04's own clang (14) is too old (-ftrivial-auto-var-init=zero)
           curl -sSLfo llvm.sh https://apt.llvm.org/llvm.sh
           sudo bash llvm.sh 18
@@ -74,13 +79,20 @@ jobs:
         run: |
           for v in us eu de; do
               cmake -S port -B build/$v -G Ninja -DPORT_SNAPSHOT=ON -DPORT_VERSION=$v -DCMAKE_C_COMPILER=clang \
-                  -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld "-DCMAKE_C_FLAGS_RELWITHDEBINFO=-O2 -DNDEBUG"
-              # a window and the OpenGL renderer, not a headless build
+                  -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld \
+                  "-DCMAKE_C_FLAGS_RELWITHDEBINFO=-O2 -DNDEBUG" -DPORT_NETPLAY=FETCH -DOPENSSL_USE_STATIC_LIBS=TRUE
+              # a window, the OpenGL renderer and online matches, not a headless build
               grep -q PORT_HAVE_SDL build/$v/compile_commands.json
               grep -q PORT_HAVE_GL build/$v/compile_commands.json
+              grep -q PORT_HAVE_RTC build/$v/compile_commands.json
               cmake --build build/$v
               test ! -s build/$v/gen/missing.txt
               ctest --test-dir build/$v --output-on-failure
+              # OpenSSL and the C++ library are inside
+              if ldd build/$v/mechajudgela | grep -E "libssl|libcrypto|libstdc\+\+"; then exit 1; fi
+              build/$v/mechajudgela --net-selftest
+              # (appimage.py takes BUILD/licenses)
+              cp /usr/share/doc/libssl-dev/copyright build/$v/licenses/OpenSSL-copyright
           done
 
       - name: Package
@@ -116,6 +128,8 @@ jobs:
             mingw-w64-clang-x86_64-pkgconf
             mingw-w64-clang-x86_64-python
             mingw-w64-clang-x86_64-libepoxy
+            mingw-w64-clang-x86_64-openssl
+            git
             tar
             zip
 
@@ -134,10 +148,12 @@ jobs:
           for v in us eu de; do
               # (MSYS2's python, not the runner's own, which CMake would find first)
               cmake -S port -B build/$v -G Ninja -DPORT_SNAPSHOT=ON -DPORT_VERSION=$v -DCMAKE_C_COMPILER=clang \
+                  -DCMAKE_CXX_COMPILER=clang++ -DPORT_NETPLAY=FETCH -DOPENSSL_USE_STATIC_LIBS=TRUE \
                   "-DCMAKE_PREFIX_PATH=$(cygpath -m "$PWD")/sdl2" \
                   "-DPython3_EXECUTABLE=$(cygpath -m "$(command -v python3)")" "-DCMAKE_C_FLAGS_RELWITHDEBINFO=-O2 -DNDEBUG"
               grep -q PORT_HAVE_SDL build/$v/compile_commands.json
               grep -q PORT_HAVE_GL build/$v/compile_commands.json
+              grep -q PORT_HAVE_RTC build/$v/compile_commands.json
               cmake --build build/$v
               test ! -s build/$v/gen/missing.txt
               ctest --test-dir build/$v --output-on-failure
@@ -150,16 +166,20 @@ jobs:
           cp build/us/mechajudgela.exe $d/mechajudgela.exe
           cp build/eu/mechajudgela.exe $d/mechajudgela-eu.exe
           cp build/de/mechajudgela.exe $d/mechajudgela-de.exe
-          # no DLL of CLANG64's (SDL2, libepoxy, the runtime)
+          # no DLL of CLANG64's (SDL2, libepoxy, OpenSSL, the runtimes)
           for f in $d/*.exe; do
               if ldd $f | grep -i /clang64/; then exit 1; fi
           done
           cp LICENSE NOTICES.md port/res/README.txt $d/
           cp "SDL2-$SDL2_VERSION/LICENSE.txt" $d/licenses/SDL2-LICENSE.txt
           cp -r /clang64/share/licenses/libepoxy $d/licenses/
-          for p in libwinpthread winpthreads mingw-w64-crt crt compiler-rt; do
+          cp -r /clang64/share/licenses/openssl $d/licenses/
+          for p in libwinpthread winpthreads mingw-w64-crt crt compiler-rt libc++ libunwind; do
               cp -r /clang64/share/licenses/$p $d/licenses/ 2> /dev/null || true
           done
+          # libdatachannel's and its parts'
+          cp build/us/licenses/* $d/licenses/
+          for f in $d/*.exe; do $f --net-selftest; done
           # (it starts, and starts the right one of the three for each disc)
           $d/mechajudgela.exe --help 2>&1 | grep "usage:"
           python3 port/tools/handover_check.py $d/mechajudgela.exe
@@ -196,14 +216,46 @@ jobs:
           cmake --build sdl2-build
           cmake --install sdl2-build
 
+      # OpenSSL for the online matches, static and universal (Homebrew's is
+      # one architecture's): each built, then joined
+      - uses: actions/cache@v4
+        id: openssl
+        with:
+          path: openssl
+          key: openssl-${{ env.OPENSSL_VERSION }}-macos11-universal
+
+      - name: OpenSSL
+        if: steps.openssl.outputs.cache-hit != 'true'
+        run: |
+          url="https://github.com/openssl/openssl/releases/download/openssl-$OPENSSL_VERSION/openssl-$OPENSSL_VERSION.tar.gz"
+          curl -sSLfo openssl.tar.gz "$url"
+          # (against the sum its release has beside it)
+          curl -sSLfo openssl.sha256 "$url.sha256"
+          echo "$(cut -d' ' -f1 openssl.sha256)  openssl.tar.gz" | shasum -a 256 -c
+          tar xzf openssl.tar.gz
+          for a in arm64 x86_64; do
+              mkdir "ossl-$a"
+              (cd "ossl-$a" && "../openssl-$OPENSSL_VERSION/Configure" "darwin64-$a-cc" no-shared no-tests no-docs \
+                  -mmacosx-version-min=11.0 "--prefix=$PWD/../openssl-$a" --libdir=lib \
+                  && make -j"$(sysctl -n hw.ncpu)" build_libs > /dev/null && make install_dev > /dev/null)
+          done
+          mkdir -p openssl/lib
+          cp -R openssl-arm64/include openssl/
+          for l in libssl libcrypto; do
+              lipo -create "openssl-arm64/lib/$l.a" "openssl-x86_64/lib/$l.a" -output "openssl/lib/$l.a"
+          done
+          cp "openssl-$OPENSSL_VERSION/LICENSE.txt" openssl/
+
       - name: Build and test us, eu and de
         run: |
           for v in us eu de; do
               cmake -S port -B build/$v -G Ninja -DPORT_SNAPSHOT=ON -DPORT_VERSION=$v -DPORT_STATIC=ON \
+                  -DPORT_NETPLAY=FETCH "-DOPENSSL_ROOT_DIR=$PWD/openssl" -DOPENSSL_USE_STATIC_LIBS=TRUE \
                   "-DCMAKE_PREFIX_PATH=$PWD/sdl2" "-DCMAKE_OSX_ARCHITECTURES=$ARCHS" \
                   -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 "-DCMAKE_C_FLAGS_RELWITHDEBINFO=-O2 -DNDEBUG"
               grep -q PORT_HAVE_SDL build/$v/compile_commands.json
               grep -q PORT_HAVE_GL build/$v/compile_commands.json
+              grep -q PORT_HAVE_RTC build/$v/compile_commands.json
               cmake --build build/$v
               test ! -s build/$v/gen/missing.txt
               ctest --test-dir build/$v --output-on-failure
@@ -236,6 +288,8 @@ jobs:
           iconutil -c icns mechajudgela.iconset -o $c/Resources/mechajudgela.icns
           cp LICENSE NOTICES.md $c/Resources/licenses/
           cp "SDL2-$SDL2_VERSION/LICENSE.txt" $c/Resources/licenses/SDL2-LICENSE.txt
+          cp openssl/LICENSE.txt $c/Resources/licenses/OpenSSL-LICENSE.txt
+          cp build/us/licenses/* $c/Resources/licenses/
           # (each program, then the app around them)
           codesign --force -s - $c/MacOS/mechajudgela-eu $c/MacOS/mechajudgela-de
           codesign --force -s - $app
@@ -243,6 +297,7 @@ jobs:
           # (it starts, and starts the right one of the three for each disc)
           $c/MacOS/mechajudgela --help 2>&1 | grep "usage:"
           python3 port/tools/handover_check.py $c/MacOS/mechajudgela
+          for f in "$c"/MacOS/*; do "$f" --net-selftest; done
           cp port/res/README.txt LICENSE dmg/
           python3 port/tools/disc_free_check.py --package dmg
           ln -s /Applications dmg/Applications
@@ -281,6 +336,7 @@ jobs:
           for v in us eu de; do
               emcmake cmake -S port -B build/web-$v -G Ninja -DPORT_SNAPSHOT=ON -DPORT_VERSION=$v -DPORT_WASM_TARGET=web
               grep -q PORT_HAVE_GL build/web-$v/compile_commands.json
+              grep -q PORT_HAVE_RTC build/web-$v/compile_commands.json
               cmake --build build/web-$v
               test ! -s build/web-$v/gen/missing.txt
               cp build/web-$v/mechajudgela-$v.js build/web-$v/mechajudgela-$v.wasm $d/

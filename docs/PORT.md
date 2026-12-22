@@ -41,6 +41,12 @@ when gcc compiles it) and SDL2 for the window. A build is for one version
 and checks the disc's. The OpenGL renderer needs libepoxy (`PORT_GL=OFF`
 leaves it out).
 
+Online matches need libdatachannel. CMake takes the system's if it finds it
+(`PORT_FLAGS="-DCMAKE_PREFIX_PATH=..."`), `-DPORT_NETPLAY=FETCH` downloads and
+builds it (git, a C++ compiler, OpenSSL's headers), and without either
+`--netplay` says there is none; `port-net-check` and `web-test` then leave
+the checks over WebRTC out and say so. The page needs nothing.
+
 `--help` lists the program's options. For tests: `--headless`, `--frames
 N`, `--hash` (each frame's picture as a hash), `--shots DIR`, `--wav
 FILE`, `--input FILE`, `--card1`/`--card2 FILE|none|blank`. A headless run
@@ -402,9 +408,9 @@ decides otherwise. Each is for all three releases' discs.
 
 | Package | Built on | Libraries |
 | --- | --- | --- |
-| `MechaJudgeLA-linux-x86_64.AppImage`, `-aarch64` | Ubuntu 22.04 (any newer glibc runs it), clang 18; `port/tools/appimage.py` | SDL2 2.0.20 and libepoxy inside, libGL the system's |
-| `MechaJudgeLA-windows-x86_64.zip` | MSYS2's CLANG64 | SDL2 (from source) and libepoxy linked in; no DLL but Windows' |
-| `MechaJudgeLA-macos.dmg`, an app for arm64 and x86-64 | Xcode's clang, macOS 11 on | SDL2 (from source) linked in, OpenGL the system's; signed ad hoc, not notarized |
+| `MechaJudgeLA-linux-x86_64.AppImage`, `-aarch64` | Ubuntu 22.04 (any newer glibc runs it), clang 18; `port/tools/appimage.py` | SDL2 2.0.20 and libepoxy inside, libGL the system's; libdatachannel, OpenSSL and the C++ library linked in |
+| `MechaJudgeLA-windows-x86_64.zip` | MSYS2's CLANG64 | SDL2 (from source), libepoxy, libdatachannel and OpenSSL linked in; no DLL but Windows' |
+| `MechaJudgeLA-macos.dmg`, an app for arm64 and x86-64 | Xcode's clang, macOS 11 on | SDL2 and OpenSSL (from source) and libdatachannel linked in, OpenGL the system's; signed ad hoc, not notarized |
 | `MechaJudgeLA-web.zip` | Emscripten | the page's files, to unzip and serve |
 
 Each has LICENSE, NOTICES.md and the libraries' licences, and all but the
@@ -416,6 +422,14 @@ C, so a package has `mechajudgela` (us), `mechajudgela-eu` and
 hands over to the right one with the same arguments (`port/host/beside.c`).
 A program alone refuses another release's disc, as before.
 `port/tools/handover_check.py` tests it with made-up images.
+
+**Online matches** ([NETPLAY.md](NETPLAY.md)) come with
+`-DPORT_NETPLAY=FETCH -DOPENSSL_USE_STATIC_LIBS=TRUE`: libdatachannel (MPL-2.0)
+at a fixed commit, its licence and its parts' in the build's `licenses/`,
+OpenSSL's put beside them by the job. They make a program about 7 MB larger
+(8.5 MB in place of 1.2, stripped, on Linux; most of it is OpenSSL), three
+times in a package; the AppImage is 14 MB. The jobs run `--net-selftest`,
+which needs a network interface but no network.
 
 **The snapshot.** `exe_data.py` and `missing.py` need the linked
 executable's symbols and a few facts of its data. `port/snapshot/<v>` keeps
@@ -462,7 +476,12 @@ The macOS program was linked with zig without SDL, for both architectures,
 and the SDL files only compiled. The workflow has since built every package
 on GitHub's machines (Windows, macOS and arm64 among them) and run the tests
 there; its x86-64 AppImage plays the three discs, and its Linux x86-64 and
-Windows programs passed the check above against them. Nobody has played on
+Windows programs passed the check above against them. That was before online matches
+were in: with them only the x86-64 AppImage has been made, in the container,
+and its programs passed `port-net-check`'s `rtc` and `room`; the aarch64 program
+passed `--net-selftest` under qemu. libdatachannel compiled for Windows with
+zig, but wasn't linked (no OpenSSL for it here). The Windows and macOS jobs'
+new steps have not run. Nobody has played on
 Windows, a Mac or an arm64 machine.
 
 **Publishing** is the user's decision, and no job does it. A release would

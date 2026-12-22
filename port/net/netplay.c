@@ -12,49 +12,75 @@
    at the first that differs both stop, exchange that frame's digests part
    by part, and say which parts differ.
 
+   The rules around it (docs/NETPLAY.md, "The rules") are the game's part
+   (port/standins/match.c), the same on both machines; here is what a machine
+   does by itself: the words its player reads, and the game going on alone
+   in its menu once the other player is gone.
+
    After FutureTankSR's port/host/netplay.c (the same author: NOTICES.md). */
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#ifdef PORT_WEB
+#include <emscripten.h>
+#endif
 
 #include "build_id.h"
 #include "host.h"
 #include "link.h"
 #include "netplay.h"
+#include "overlay.h"
+#include "port_match.h"
 #include "session.h"
 #include "state.h"
 
-#define PROTOCOL 1
+#define PROTOCOL 2
 #define DEFAULT_DELAY 3
 #define SILENCE 10.0 /* seconds without a word: the other is gone */
 #define RESEND 0.016
+#define WAIT_MS 8
+#define CODE_MAX 24
+#define NO_PAD 0xFF /* a pad's kind: the controller isn't plugged in */
+#define FRAMES(seconds) ((seconds) * (VERSION_US ? 60u : 50u))
 
 /* the messages besides the session's: their first four bytes */
 #define M_HELLO "MJHI"
-#define M_NO "MJNO"   /* refused; why, as text */
+#define M_NO "MJNO"   /* refused; why: a NO_... */
 #define M_BYE "MJBY"
 #define M_STATE "MJDS" /* a frame's digests, part by part */
+
+enum { NO_OTHER_GAME, NO_FULL };
 
 static struct {
     int on, host;
     int port; /* --net-loopback */
+    NetRoom room;
+    char code[CODE_MAX + 1];
     int simulated;
     NetSim sim;
     int delay;
+    int rules; /* --match-rules */
     const char *log, *report;
 } opt = { .delay = DEFAULT_DELAY };
 
 static NetLink *link_to;
 static NetSession *session;
 static int me;           /* this machine's player: 0 the host, 1 the guest */
-static int met, met_us;  /* the other's hello has come; it has ours */
+static int other = -1;   /* who of the link's others the other player is: its hello has come */
+static int met_us;       /* it has ours */
 static int gone;         /* the other said goodbye */
 static double last_sent, last_heard;
 static FILE *net_log;
 static int over;
 static unsigned long waits;
 static double waited, longest_wait;
+
+/* what the player reads (host/overlay.c) */
+static char told[200];     /* something that happened */
+static uint32_t told_until;
+static s32 quits_told;
 
 /* the last frames' pads, for the report */
 #define PADS_KEPT 16
@@ -65,12 +91,6 @@ static double now_s(void) {
 
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (double) ts.tv_sec + (double) ts.tv_nsec * 1e-9;
-}
-
-static void nap(void) {
-    struct timespec ts = { 0, 300000 };
-
-    nanosleep(&ts, NULL);
 }
 
 static void put32(uint8_t *p, uint32_t v) {
@@ -96,9 +116,70 @@ static long number(const char *opt_name, const char *v, long min, long max) {
     return n;
 }
 
+/* a code as players write it: letters and digits, in either case */
+static void code_option(const char *v) {
+    size_t i, n = strlen(v);
+
+    for (i = 0; i < n && n <= CODE_MAX && isalnum((unsigned char) v[i]); i++) {
+        opt.code[i] = (char) toupper((unsigned char) v[i]);
+    }
+    if (n < 4 || i < n) {
+        port_fatal("--net-code %s: 4 to %d letters and digits\n", v, CODE_MAX);
+    }
+}
+
+int net_setting(int argc, char **argv, int *i) {
+    const char *a = argv[*i], *v = *i + 1 < argc ? argv[*i + 1] : NULL;
+
+    if (strcmp(a, "--net-relay") == 0) {
+        opt.room.relay = 1;
+        return 1;
+    }
+    if (!v) {
+        return 0;
+    }
+    if (strcmp(a, "--net-server") == 0) {
+        opt.room.server = v;
+    } else if (strcmp(a, "--net-ice") == 0) {
+        if (strcmp(v, "none") == 0) {
+            opt.room.nice = 0;
+        } else if (opt.room.nice == NL_ICE_MAX) {
+            port_fatal("--net-ice: %d servers at most\n", NL_ICE_MAX);
+        } else if (strncmp(v, "stun:", 5) != 0 && strncmp(v, "turn:", 5) != 0 && strncmp(v, "turns:", 6) != 0) {
+            port_fatal("--net-ice %s: stun:HOST:PORT or turn:USER:PASSWORD@HOST:PORT\n", v);
+        } else {
+            opt.room.ice[opt.room.nice++] = v;
+        }
+    } else if (strcmp(a, "--net-delay") == 0) {
+        opt.delay = (int) number(a, v, 0, 30);
+    } else {
+        return 0;
+    }
+    ++*i;
+    return 1;
+}
+
 int net_option(int argc, char **argv, int *i) {
     const char *a = argv[*i], *v = *i + 1 < argc ? argv[*i + 1] : NULL;
 
+    if (net_setting(argc, argv, i)) {
+        return 1;
+    }
+    if (strcmp(a, "--net-rtc-log") == 0) {
+        opt.room.log = 1;
+        return 1;
+    }
+    if (strcmp(a, "--net-selftest") == 0) { /* (a package's check: no disc, no other machine) */
+        if (nl_selftest(20) != 0) {
+            port_fatal("--net-selftest: no message through a data channel of this program's own\n");
+        }
+        printf("online matches: a data channel opened and a message went each way\n");
+        exit(0);
+    }
+    if (strcmp(a, "--match-rules") == 0) {
+        opt.rules = 1;
+        return 1;
+    }
     if (!v) {
         return 0;
     }
@@ -108,6 +189,8 @@ int net_option(int argc, char **argv, int *i) {
         if (!opt.host && strcmp(v, "join") != 0) {
             port_fatal("--netplay %s: host or join\n", v);
         }
+    } else if (strcmp(a, "--net-code") == 0) {
+        code_option(v);
     } else if (strcmp(a, "--net-loopback") == 0) {
         opt.port = (int) number(a, v, 1, 65535);
     } else if (strcmp(a, "--net-sim") == 0) {
@@ -115,8 +198,6 @@ int net_option(int argc, char **argv, int *i) {
             port_fatal("--net-sim %s: LATENCY,JITTER,LOSS[,TWICE[,SEED]] (ms, ms, %%, %%)\n", v);
         }
         opt.simulated = 1;
-    } else if (strcmp(a, "--net-delay") == 0) {
-        opt.delay = (int) number(a, v, 0, 30);
     } else if (strcmp(a, "--net-log") == 0) {
         opt.log = v;
     } else if (strcmp(a, "--net-report") == 0) {
@@ -163,17 +244,28 @@ static void send_message(const char *kind, const void *data, size_t size) {
 }
 
 /* (more than once: one may be lost) */
-static void goodbye(void) {
+static void say_goodbye(void) {
     int i;
 
+    for (i = 0; link_to && i < 5; i++) {
+        send_message(M_BYE, "", 0);
+    }
+}
+
+static void goodbye(void) {
     if (link_to) {
-        for (i = 0; i < 5; i++) {
-            send_message(M_BYE, "", 0);
-        }
+        say_goodbye();
         nl_close(link_to);
         link_to = NULL;
     }
 }
+
+#ifdef PORT_WEB
+/* the page is about to go (port/web/net.ts) */
+EMSCRIPTEN_KEEPALIVE void web_net_leave(void) {
+    say_goodbye();
+}
+#endif
 
 static void stop(int status, const char *why) {
     char text[512];
@@ -208,14 +300,14 @@ static void hello_make(void) {
     memcpy(hello, M_HELLO, 4);
     hello[4] = PROTOCOL;
     hello[5] = (uint8_t) me;
-    hello[6] = (uint8_t) met;
+    hello[6] = (uint8_t) (other >= 0);
     hello[7] = (uint8_t) opt.delay;
     memcpy(hello + 8, PORT_VERSION_NAME, 2);
     hello[10] = (uint8_t) port_more_memory;
     for (i = 0; i < 20; i++) {
         unsigned byte = 0;
 
-        sscanf(PORT_BUILD_ID + 2 * i, "%2x", &byte);
+        sscanf(&PORT_BUILD_ID[2 * i], "%2x", &byte);
         hello[12 + i] = (uint8_t) byte;
     }
     put32(hello + 32, (uint32_t) exe_sum);
@@ -240,25 +332,56 @@ static const char *hello_differs(const uint8_t *h) {
     if (memcmp(h + 32, hello + 32, 8) != 0) {
         return "the other player's disc has another executable on it: both need an unchanged disc";
     }
-    if (h[5] == me) {
-        return me == 0 ? "the other player is hosting too: one of the two has to join"
-                       : "the other player is joining too: one of the two has to host";
+    if (h[5] == me) { /* (two who join are no match, but they may wait for the same host) */
+        return "somebody hosts with this code already: join them, or host with another code";
     }
     return NULL;
 }
 
-static void hello_came(const uint8_t *h) {
-    const char *why = hello_differs(h);
+/* everyone who may be the other player hears from this one */
+static void hello_send(void) {
+    int i;
 
+    if (other >= 0) {
+        nl_send(link_to, hello, HELLO);
+        return;
+    }
+    for (i = 0; i < nl_others(link_to); i++) {
+        nl_send_to(link_to, i, hello, HELLO);
+    }
+}
+
+static void refuse(int who, int why) {
+    uint8_t b[5];
+
+    memcpy(b, M_NO, 4);
+    b[4] = (uint8_t) why;
+    nl_send_to(link_to, who, b, sizeof(b));
+}
+
+static void hello_came(int who, const uint8_t *h) {
+    const char *why;
+
+    if (other >= 0 && who != other) { /* (a third one in the room) */
+        if (h[5] != me || me == 0) {
+            refuse(who, NO_FULL);
+        }
+        return;
+    }
+    if (h[5] == me && me == 1) {
+        return;
+    }
+    why = hello_differs(h);
     if (why) {
         /* (it finds the same from this one's) */
+        nl_choose(link_to, other = who);
         nl_send(link_to, hello, HELLO);
-        send_message(M_NO, why, strlen(why));
+        refuse(who, NO_OTHER_GAME);
         stop(1, why);
     }
     met_us |= h[6] & 1;
-    if (!met) {
-        met = 1;
+    if (other < 0) {
+        nl_choose(link_to, other = who);
         if (me == 1) { /* (the host's choices) */
             opt.delay = h[7];
             port_more_memory = h[10] != 0;
@@ -363,14 +486,20 @@ static void split_send(void) {
 static void pump(void) {
     uint8_t b[NL_MESSAGE_MAX + 1];
     size_t n;
+    int who;
 
-    while (link_to && (n = nl_receive(link_to, b)) != 0) {
-        last_heard = now_s();
+    while (link_to && (n = nl_receive(link_to, b, &who)) != 0) {
+        if (who == other) {
+            last_heard = now_s();
+        }
         if (n == HELLO && memcmp(b, M_HELLO, 4) == 0) {
-            hello_came(b);
-        } else if (n >= 4 && memcmp(b, M_NO, 4) == 0) {
+            hello_came(who, b);
+        } else if (n == 5 && memcmp(b, M_NO, 4) == 0 && (other < 0 || who == other) && !session) {
             /* (its hello says the same, seen from here; if that was lost:) */
-            stop(1, "the other player's machine refused the match: another version or build of the game");
+            stop(1, b[4] == NO_FULL ? "the match with this code has two players already"
+                                    : "the other player's machine refused the match: another version or build of the game");
+        } else if (who != other) {
+            /* (nothing else is anyone's but the other player's) */
         } else if (n == 4 && memcmp(b, M_BYE, 4) == 0) {
             gone = 1;
         } else if (n >= 4 && memcmp(b, M_STATE, 4) == 0) {
@@ -436,7 +565,7 @@ static void differs(uint32_t now) {
             sent = now_s();
         }
         pump();
-        nap();
+        nl_wait(link_to, WAIT_MS);
     }
     split_send(); /* (that we have all of the other's, once more) */
     report_to(stderr, now);
@@ -460,11 +589,122 @@ static void differs(uint32_t now) {
     stop(4, why);
 }
 
+/* ---- what the player reads ---- */
+
+static void show(const char *text) {
+    static char now[200];
+    size_t i;
+
+    if (strcmp(text, now) == 0) {
+        return;
+    }
+    snprintf(now, sizeof(now), "%s", text);
+    host_overlay(now);
+    if (now[0]) {
+        char line[200];
+
+        snprintf(line, sizeof(line), "%s", now);
+        for (i = 0; line[i]; i++) {
+            line[i] = line[i] == '\n' ? ' ' : line[i];
+        }
+        port_log("online match: (frame %u) %s\n", port_vblanks, line);
+    }
+}
+
+/* it happened: for a while, unless there is something to say about now */
+static void tell(const char *text, unsigned seconds) {
+    snprintf(told, sizeof(told), "%s", text);
+    told_until = port_vblanks + FRAMES(seconds);
+}
+
+/* about the frame that starts, with these pads */
+static void say(const NsPad *pads) {
+    int mine = 1 << me, theirs = 2 >> me;
+    static s32 place;
+    s32 where = port_match_where(), who, stopped = port_match_stopped(), again = port_match_again(), quits = port_match_quits(&who);
+
+    if (where != place) {
+        port_log("online match: (frame %u) %s\n", port_vblanks,
+                 where == 'm' ? "the menu" : where == 'p' ? "a mission begins" : place == 'm' ? "the menu is left" : "the mission ends");
+        place = where;
+    }
+    if (quits != quits_told) {
+        quits_told = quits;
+        if (who != me) {
+            tell("The other player quit the match", 8);
+        }
+    }
+    if (pads[me].kind == NO_PAD) {
+        show("Your controller is unplugged:\nplug it in, or press a key");
+    } else if (pads[1 - me].kind == NO_PAD) {
+        show("The other player's controller\nis unplugged");
+    } else if ((stopped & theirs) && !(stopped & mine)) {
+        show("The other player paused the game");
+    } else if ((again & theirs) && !(again & mine)) {
+        show("The other player wants to play again");
+    } else if (again & mine) {
+        show("Waiting for the other player's choice");
+    } else {
+        show(port_vblanks < told_until ? told : "");
+    }
+}
+
+/* ---- the other player is gone: the game goes on here alone, in its menu ---- */
+
+static void alone_pads(uint16_t down[2], uint8_t axes[2][4], int analog[2], int there[2]) {
+    static int in_menu;
+
+    (void) down;
+    (void) axes;
+    (void) analog;
+    (void) there; /* (player 1's are this machine's own, and there is no player 2) */
+    if (!in_menu && port_match_leave(me)) {
+        in_menu = 1;
+        port_log("online match: over, and in the menu at frame %u\n", port_vblanks);
+        host_cards_match_over();
+    }
+    show(port_vblanks < told_until ? told : "");
+    if (in_menu && port_vblanks >= told_until) {
+        host_input_match = NULL;
+    }
+}
+
+static void account(void) {
+    unsigned long came = 0, lost = 0;
+
+    if (link_to) {
+        nl_counts(link_to, &came, &lost);
+    }
+    port_log("online match: %lu digests compared, %lu frames waited for (%.2f s, the longest %.3f), %lu messages, %lu "
+             "lost on purpose\n", ns_compared(session), waits, waited, longest_wait, came, lost);
+}
+
+static void log_close(void) {
+    if (net_log) {
+        fclose(net_log);
+        net_log = NULL;
+    }
+}
+
+static void other_gone(const char *why) {
+    account();
+    goodbye();
+    ns_free(session);
+    session = NULL;
+    log_close();
+    tell(why, 10);
+    host_input_player = -1;
+    if (host_view == me + 1) {
+        host_gl_set_view(0);
+    }
+    host_input_match = alone_pads;
+}
+
 /* ---- a frame ---- */
 
-/* what every wait does; since: when it began */
-static void wait_turn(double since) {
-    static double events;
+/* what every wait does; since: when it began.  0: the other is gone */
+static int wait_turn(double since) {
+    static double events, shown;
     double t = now_s();
 
     pump();
@@ -476,10 +716,19 @@ static void wait_turn(double since) {
             exit(0);
         }
     }
-    if (t - (last_heard > since ? last_heard : since) > SILENCE && met) {
-        stop(1, "the connection to the other player is lost");
+    if (other >= 0 && (nl_gone(link_to, other) || t - (last_heard > since ? last_heard : since) > SILENCE)) {
+        return 0;
     }
-    nap();
+    /* (the last picture stays; these words are new) */
+    if (t - since > 1 && t - shown > 0.2) {
+        shown = t;
+        if (session) {
+            show("Waiting for the other player");
+        }
+        host_video_again();
+    }
+    nl_wait(link_to, WAIT_MS);
+    return 1;
 }
 
 static void log_frame(uint32_t f, const NsPad *p, uint64_t h) {
@@ -494,7 +743,7 @@ static void log_frame(uint32_t f, const NsPad *p, uint64_t h) {
 }
 
 /* the pads of the frame that starts (host_input_poll's: input.c) */
-static void match_pads(uint16_t down[2], uint8_t axes[2][4], int analog[2]) {
+static void match_pads(uint16_t down[2], uint8_t axes[2][4], int analog[2], int there[2]) {
     uint32_t f = port_vblanks - 1;
     NsPad pad, out[NS_MAXP];
     uint64_t h;
@@ -505,14 +754,19 @@ static void match_pads(uint16_t down[2], uint8_t axes[2][4], int analog[2]) {
         memset(down, 0, 2 * sizeof(*down));
         memset(axes, 0x80, 8);
         analog[0] = analog[1] = 0;
+        there[0] = there[1] = 1;
         return;
     }
     h = net_state(f);
     ns_hash(session, f, h);
     memset(&pad, 0, sizeof(pad));
-    pad.buttons = down[0];
-    pad.kind = analog[0] ? 0x73 : 0;
-    memcpy(pad.sticks, axes[0], 4);
+    if (there[0]) {
+        pad.buttons = down[0];
+        pad.kind = analog[0] ? 0x73 : 0;
+        memcpy(pad.sticks, axes[0], 4);
+    } else {
+        pad.kind = NO_PAD;
+    }
     while (ns_next_local(session) <= f + (uint32_t) opt.delay) {
         ns_local(session, ns_next_local(session), pad);
     }
@@ -525,9 +779,13 @@ static void match_pads(uint16_t down[2], uint8_t axes[2][4], int analog[2]) {
 
         while (!ns_ready(session, f) && !split.asked && !ns_desync(session, NULL, NULL)) {
             if (gone) {
-                stop(5, "the other player left");
+                other_gone("The other player left");
+                return;
             }
-            wait_turn(t0);
+            if (!wait_turn(t0)) {
+                other_gone("The connection\nto the other player is lost");
+                return;
+            }
             if (now_s() - last_sent > RESEND) {
                 send_packet();
             }
@@ -542,10 +800,16 @@ static void match_pads(uint16_t down[2], uint8_t axes[2][4], int analog[2]) {
     }
     ns_pads(session, f, out);
     ns_played(session, f);
+    say(out);
+    if (!port_match_guest()) { /* (the host chooses: the guest's pad is there, and nobody touches it) */
+        out[1].buttons = 0;
+        memset(out[1].sticks, 0x80, 4);
+    }
     for (i = 0; i < 2; i++) {
+        there[i] = out[i].kind != NO_PAD;
         down[i] = out[i].buttons;
-        analog[i] = out[i].kind != 0;
-        if (out[i].kind) {
+        analog[i] = there[i] && out[i].kind != 0;
+        if (analog[i]) {
             memcpy(axes[i], out[i].sticks, 4);
         } else {
             memset(axes[i], 0x80, 4);
@@ -563,35 +827,107 @@ static void leaving(void) {
     goodbye(); /* (whatever ended this run: the other needn't wait) */
 }
 
-void net_init(void) {
-    char err[200];
-    double t0, sent = 0;
+/* a code that reads well aloud: no I, O, 0 or 1 */
+static void code_make(void) {
+    static const char of[] = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    uint64_t v = (uint64_t) time(NULL) * 0x9E3779B97F4A7C15ull ^ (uint64_t) (now_s() * 1e9) ^ (uintptr_t) &v;
+    FILE *f = fopen("/dev/urandom", "rb");
+    int i;
 
+    if (f) {
+        (void) !fread(&v, 1, sizeof(v), f);
+        fclose(f);
+    }
+    for (i = 0; i < 6; i++, v >>= 5) {
+        opt.code[i] = of[v & 31];
+    }
+}
+
+static void link_open(void) {
+    NetSim *sim = opt.simulated ? &opt.sim : NULL;
+    static char name[64];
+    char err[600];
+
+    if (opt.port) {
+        link_to = nl_loopback(opt.host, opt.port, sim, err, sizeof(err));
+        port_log("online match: player %d, waiting for the other (127.0.0.1:%d)\n", me + 1, opt.port);
+    } else {
+        if (!opt.room.server) {
+            port_fatal("online match: no signaling server is set, and none is built in: --net-server ws://HOST:PORT "
+                       "(docs/NETPLAY.md, \"The signaling server\")\n");
+        }
+        if (!opt.code[0]) {
+            if (!opt.host) {
+                port_fatal("online match: --net-code CODE: the one the host was given\n");
+            }
+            code_make();
+        }
+        if (opt.room.relay && opt.room.nice == 0) {
+            port_fatal("--net-relay: needs a TURN server (--net-ice turn:USER:PASSWORD@HOST:PORT)\n");
+        }
+        /* (not the version: who has another is to hear so) */
+        snprintf(name, sizeof(name), "mechajudgela-%s", opt.code);
+        opt.room.name = name;
+        link_to = nl_room(&opt.room, sim, err, sizeof(err));
+        port_log("online match: player %d, waiting for the other; the code: %s\n", me + 1, opt.code);
+    }
+    if (!link_to) {
+        port_fatal("online match: %s\n", err);
+    }
+}
+
+/* until there is another player this one can play with */
+static void meet(void) {
+    double t0 = now_s(), sent = 0;
+    int failed = 0, i;
+
+    hello_make();
+    if (opt.port) {
+        show("Waiting for the other player");
+    } else {
+        char text[100];
+
+        snprintf(text, sizeof(text), "Waiting for the other player\nthe code: %s", opt.code);
+        show(text);
+    }
+    while (other < 0 || !met_us) {
+        if (now_s() - sent > 0.1) {
+            hello_send();
+            sent = now_s();
+        }
+        if (!wait_turn(t0)) {
+            stop(1, "the connection to the other player is lost");
+        }
+        if (gone) {
+            stop(5, "the other player left before the match");
+        }
+        if (other < 0 && nl_broken(link_to)) {
+            char why[400];
+
+            snprintf(why, sizeof(why), "the signaling server %s: %s", opt.room.server, nl_broken(link_to));
+            stop(1, why);
+        }
+        for (i = failed; other < 0 && i < nl_others(link_to); i++) {
+            if (nl_gone(link_to, i) && i == failed) {
+                failed++;
+                port_log("online match: one who had the code left, or can't be reached directly (--net-ice: a STUN or "
+                         "TURN server)\n");
+            }
+        }
+    }
+}
+
+void net_init(void) {
+    if (opt.on || opt.rules) {
+        port_match_begin();
+    }
     if (!opt.on) {
         return;
     }
     me = net_player();
-    if (!opt.port) {
-        port_fatal("--netplay: the only link so far is --net-loopback PORT, between two processes of one machine\n");
-    }
-    link_to = nl_loopback(opt.host, opt.port, opt.simulated ? &opt.sim : NULL, err, sizeof(err));
-    if (!link_to) {
-        port_fatal("online match: %s\n", err);
-    }
     atexit(leaving);
-    port_log("online match: player %d, waiting for the other (127.0.0.1:%d)\n", me + 1, opt.port);
-    hello_make();
-    t0 = now_s();
-    while (!met || !met_us) {
-        if (now_s() - sent > 0.1) {
-            nl_send(link_to, hello, HELLO);
-            sent = now_s();
-        }
-        wait_turn(t0);
-        if (gone) {
-            stop(5, "the other player left before the match");
-        }
-    }
+    link_open();
+    meet();
     session = ns_new(2, me, opt.delay);
     if (!session) {
         port_fatal("out of memory\n");
@@ -605,12 +941,12 @@ void net_init(void) {
     host_input_player = me;
     host_input_match = match_pads;
     port_log("online match: it begins (input delay %d)\n", opt.delay);
+    tell(me == 0 ? "The other player is here" : "The other player is here\nand chooses in the menus", 8);
 }
 
 /* (the other may lack our last pads, and either the other's last digests) */
 void net_finish(void) {
     double t0 = now_s(), acked = 0;
-    unsigned long came = 0, lost = 0;
 
     if (!session || over) {
         return;
@@ -630,23 +966,18 @@ void net_finish(void) {
         if (acked != 0 && ns_compared(session) >= port_vblanks) {
             break;
         }
-        nap();
+        nl_wait(link_to, WAIT_MS);
     }
-    nl_counts(link_to, &came, &lost);
-    port_log("online match: %lu digests compared, %lu frames waited for (%.2f s, the longest %.3f), %lu messages, %lu "
-             "lost on purpose\n", ns_compared(session), waits, waited, longest_wait, came, lost);
+    account();
     if (acked != 0) { /* (the other may still lack this one's last digests) */
         for (t0 = now_s(); !gone && now_s() - t0 < 0.3;) {
             if (now_s() - last_sent > RESEND) {
                 send_packet();
             }
             pump();
-            nap();
+            nl_wait(link_to, WAIT_MS);
         }
     }
     goodbye();
-    if (net_log) {
-        fclose(net_log);
-        net_log = NULL;
-    }
+    log_close();
 }

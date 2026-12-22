@@ -6,6 +6,7 @@
 #include "4214.h"
 #include "A874.h"
 #ifdef TARGET_PC
+#include "port_match.h"
 #include "wide.h"
 #endif
 
@@ -151,7 +152,7 @@ u8 func_80045028(s32 arg0) {
 s8 func_80045050(void) {
     s32 v;
 
-    v = func_800452C8();
+    v = port_match_shared(func_800452C8());
     if (v != 0) {
         v += v >> 1;
         if (v >= 0x80) {
@@ -196,12 +197,16 @@ UnkStruct_8002AD58 *func_80045164(s32 arg0) {
 }
 
 void func_800451B4(s32 arg0) {
+    if (port_match_set(PORT_STEREO, arg0)) {
+        func_80024730(D_8009F334);
+        return;
+    }
     D_8009F730 = arg0 != 0;
     func_80024730(D_8009F334);
 }
 
 s32 func_800451E0(void) {
-    return D_8009F730;
+    return port_match_get(PORT_STEREO, D_8009F730);
 }
 
 void func_800451EC(s32 arg0) {
@@ -209,6 +214,9 @@ void func_800451EC(s32 arg0) {
 }
 
 void func_800451F8(s32 arg0) {
+    if (port_match_set(PORT_SOUNDS, arg0)) {
+        return;
+    }
     if (arg0 >= 0) {
         if (arg0 < 0x80) {
             D_8009F330 = arg0;
@@ -221,10 +229,14 @@ void func_800451F8(s32 arg0) {
 }
 
 s32 func_8004522C(void) {
-    return D_8009F330;
+    return port_match_get(PORT_SOUNDS, D_8009F330);
 }
 
 void func_80045238(s32 arg0) {
+    if (port_match_set(PORT_MUSIC, arg0)) {
+        func_80024730(D_8009F334);
+        return;
+    }
     if (arg0 >= 0) {
         if (arg0 < 0x80) {
             D_8009F334 = arg0;
@@ -238,10 +250,13 @@ void func_80045238(s32 arg0) {
 }
 
 s32 func_80045288(void) {
-    return D_8009F334;
+    return port_match_get(PORT_MUSIC, D_8009F334);
 }
 
 void func_80045294(s32 arg0) {
+    if (port_match_set(PORT_VOICES, arg0)) {
+        return;
+    }
     if (arg0 >= 0) {
         if (arg0 < 0x80) {
             D_8009F338 = arg0;
@@ -254,7 +269,7 @@ void func_80045294(s32 arg0) {
 }
 
 s32 func_800452C8(void) {
-    return D_8009F338;
+    return port_match_get(PORT_VOICES, D_8009F338);
 }
 
 void func_800452D4(void) {

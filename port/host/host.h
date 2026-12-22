@@ -81,6 +81,8 @@ extern double host_test_hz;       /* --test-hz: the display's rate taken to be t
 void host_video_init(void);
 /* the picture shown (present 0: only the renderer's work done) */
 void host_video_frame(int present);
+/* the last picture shown again, with what overlay.c has over it now */
+void host_video_again(void);
 /* the window's events, given to input.c too */
 void host_video_events(void);
 int host_quit_requested(void);
@@ -136,6 +138,8 @@ uint32_t host_gl_between_hash(void);
 const uint32_t *host_gl_picture(int between, int *w, int *h);
 /* the frame's own picture's hash */
 uint32_t host_gl_hash(void);
+/* --view's from now on (host_view) */
+void host_gl_set_view(int view);
 /* after each frame, for --gl-check and --gl-shots */
 void host_gl_frame(const struct PsxSoft *soft);
 /* --gl-check's counts so far, on stderr (at the exit too, but in the page) */
@@ -199,9 +203,10 @@ extern int host_no_rumble;        /* --no-rumble */
 void host_input_poll(void);
 /* an online match (port/net/netplay.c): the player this machine's own
    controls are (0 or 1; -1: no match), and who gives both pads: the local
-   one's is in [0] of each, and the two players' are put in their place */
+   one's is in [0] of each, and the two players' are put in their place
+   (there: whether it is plugged in) */
 extern int host_input_player;
-extern void (*host_input_match)(uint16_t down[2], uint8_t axes[2][4], int analog[2]);
+extern void (*host_input_match)(uint16_t down[2], uint8_t axes[2][4], int analog[2], int there[2]);
 
 /* ---- the sound (audio.c) ---- */
 /* wav_path: --wav's file or NULL */
@@ -215,6 +220,8 @@ void host_cards_init(void);
 /* an online match's: a blank card in memory in slot 1, none in slot 2,
    whatever the options say */
 void host_cards_match(void);
+/* it is over: the player's own cards again */
+void host_cards_match_over(void);
 void host_cards_frame(void);
 /* at the next frame: slot 0 or 1's card out, in, none, blank or a file */
 void host_card_change(int slot, const char *spec);

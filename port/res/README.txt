@@ -33,6 +33,18 @@ Keys: the arrows, X or Space (cross), C (circle), Z (square), S (triangle),
 Q W A D (L1 R1 L2 R2), Return (start), right Shift or Backspace (select),
 F11 (full screen). Game controllers work too.
 
+Online matches
+--------------
+
+Two players, each with a disc of the same release and the same version of
+MechaJudgeLA. Both name the same signaling server (there is none built in);
+the host is told a code, and the other player joins with it:
+
+  mechajudgela --netplay host --net-server wss://HOST
+  mechajudgela --netplay join --net-server wss://HOST --net-code CODE
+
+The host chooses in the menus. Either player's pause stops both.
+
 Files
 -----
 
@@ -51,6 +63,7 @@ Licences
 
 MechaJudgeLA is free software under the GNU Affero General Public License,
 version 3 or later (LICENSE). NOTICES.md says what it is adapted from, and
-the libraries it links (SDL2, libepoxy); their licences are beside it.
+the libraries it links (SDL2, libepoxy, libdatachannel, OpenSSL); their
+licences are beside it.
 Future Cop: L.A.P.D. is Electronic Arts'. This project isn't connected with
 them.

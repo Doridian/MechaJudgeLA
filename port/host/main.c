@@ -227,8 +227,12 @@ static void usage(int code) {
           "  --no-dialogs         errors on the console only\n"
           "Online (docs/NETPLAY.md):\n"
           "  --netplay host|join  a match of two, each player on a machine of their own\n"
-          "  --net-loopback PORT  between two programs on this machine (the only link so far)\n"
+          "  --net-server URL     the signaling server they meet at, ws:// or wss:// (none is built in)\n"
+          "  --net-code CODE      the match's code: the host's is made up if there is none\n"
+          "  --net-ice SERVER     stun:HOST:PORT or turn:USER:PASSWORD@HOST:PORT; may be repeated\n"
+          "  --net-relay          only through a TURN server\n"
           "  --net-delay N        the frames from a button to the game, 3; the host's counts\n"
+          "  --net-loopback PORT  between two programs on this machine, without a server\n"
           "Tests:\n"
           "  --headless           no window, as fast as it goes\n"
           "  --fast               a window, without the pace\n"
@@ -258,11 +262,14 @@ static void usage(int code) {
           "  --state-log FILE     each frame's digest as an online match compares it\n"
           "  --memory-log FILE    all of the game's memory digested each frame (port/net/state.c)\n"
           "  --net-sim MS,MS,PCT   the link made worse: latency, jitter, loss (port/net/link.h)\n"
+          "  --net-selftest       a data channel between two ends in this program, and out\n"
+          "  --net-rtc-log        what the transport's library says\n"
+          "  --match-rules        an online match's rules on one machine, for its pads played again\n"
           "  --net-log FILE       an online match's pads and digests by frame\n"
           "  --net-report FILE    where to say what differed when the two games do\n"
           "  --test-stall MS      the program held up at random, up to so long\n"
           "  --test-hz N          the display taken to be one of N Hz\n"
-          "  --test-nudge N,WHAT  the state changed at frame N: rand or player\n"
+          "  --test-nudge N,WHAT  the state changed at frame N: rand, player or over (the mission's end)\n"
           "  --unset FILE         values for what the game reads and never set (port_demos.py)\n"
           "  --game-log FILE      a line for each frame of a match (port_demos.py)\n"
           "  --timing FILE        an emulator's timing followed (make port-check)\n"
@@ -351,7 +358,7 @@ static void options(int argc, char **argv, const char *from) {
         if (host_cards_option(argc, argv, &i)) {
             continue; /* (cards.c's) */
         }
-        if (!from && net_option(argc, argv, &i)) {
+        if (from ? net_setting(argc, argv, &i) : net_option(argc, argv, &i)) {
             continue; /* (net/netplay.c's) */
         }
         if (!from) {

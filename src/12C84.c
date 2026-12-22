@@ -200,6 +200,7 @@ s32 func_800228F4(void) {
             voice = func_80046B04(D_800A0968.unk24[i].unk8, 10, 0, 0xFF);
             D_800A0968.unk24[i].unk4 = voice;
             if (voice != NULL) {
+                port_ear_kind(voice->unkD, PORT_MUSIC);
                 func_800477D8(voice, req.unk8, req.unk4, -1);
                 req.unk4 = voice->unk4;
                 req.unk8 = voice->unk6;

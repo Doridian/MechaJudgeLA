@@ -14,8 +14,9 @@ which loads SDL3 at run time, SDL3 goes in too.
 
 Then what is in it is checked: only a package's files, without a mark of the
 disc's (disc_free_check.py --package), and the AppImage runs: --help, the
-right program for each version's disc (handover_check.py), and with --disc
-600 frames of each headless.
+right program for each version's disc (handover_check.py), a data channel in
+it where libdatachannel is linked in (--net-selftest), and with --disc 600
+frames of each headless.
 
 linuxdeploy is --linuxdeploy, $LINUXDEPLOY, the PATH's, or its continuous
 release, fetched once into ~/.cache/mechajudgela.  It runs extracted
@@ -131,6 +132,14 @@ def main():
 
     for f in ('LICENSE', 'NOTICES.md', 'port/res/README.txt'):
         shutil.copy(os.path.join(ROOT, f), doc)
+    # what is linked in: libdatachannel's parts (net/transport.cmake), and
+    # OpenSSL's, which CI puts beside them
+    linked = os.path.join(a.builds[0], 'licenses')
+    rtc = os.path.isdir(linked)
+    if rtc:
+        shutil.copytree(linked, os.path.join(doc, 'licenses'))
+        if not any(f.startswith('OpenSSL') for f in os.listdir(linked)):
+            print("appimage.py: warning: OpenSSL's licence isn't in %s" % linked)
     cmd = [linuxdeploy(a.linuxdeploy, arch), '--appdir', appdir, '-d', os.path.join(PORT, 'res/mechajudgela.desktop'),
            '-i', os.path.join(PORT, 'res/mechajudgela.png'), '--output', 'appimage']
     for exe in exes:
@@ -161,6 +170,8 @@ def main():
         if 'usage:' not in r.stdout:
             die('--help: %s%s' % (r.stdout, r.stderr))
         subprocess.run([sys.executable, os.path.join(HERE, 'handover_check.py'), program], check=True, env=env)
+        if rtc:
+            subprocess.run([program, '--net-selftest'], check=True, env=env, cwd=tmp, timeout=120)
         for disc in a.disc:
             r = subprocess.run([program, '--headless', '--frames', '600', os.path.abspath(disc)], capture_output=True,
                                text=True, env=env, cwd=tmp, timeout=600)

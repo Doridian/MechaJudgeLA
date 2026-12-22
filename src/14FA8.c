@@ -39,6 +39,7 @@
 #include "text0.h"
 #ifdef TARGET_PC
 #include "port_game.h"
+#include "port_match.h"
 #include "wide.h"
 #endif
 
@@ -58,6 +59,18 @@
 #define STATE_LOADING 1
 #define STATE_PLAYING 4
 #define STATE_SCORES 13 /* two players' results are shown (func_80028164) */
+/* a player has lost: the mission starts again (a match online asks first) */
+#ifdef TARGET_PC
+#define STATE_LOST (port_match && D_8009FA0C == 2 ? STATE_SCORES : 6)
+#else
+#define STATE_LOST 6
+#define port_match_quit(player)
+#endif
+#if VERSION_US
+#define AGAIN_TEXT D_8009F2C0[23]
+#else
+#define AGAIN_TEXT D_8009F2C0[22]
+#endif
 
 /* The mission's files by kind: the four letters in the code. */
 #define FILE_CACT 0x43616374 /* "Cact" */
@@ -1187,6 +1200,7 @@ void func_800260B8(UnkStruct_80047088 *actor, s32 player, s32 arg2, s32 w, s32 a
         case 8:
             func_80046C84(0x3E, D_8009FA58[player]);
             if (func_80060A0C(D_8009F670[player], player)) {
+                port_match_quit(player);
                 D_8009FA00 = 5;
             } else {
                 wrong = 1;
@@ -1217,15 +1231,15 @@ void func_800260B8(UnkStruct_80047088 *actor, s32 player, s32 arg2, s32 w, s32 a
         switch (sound = menu[item]) {
         case 1:
             func_800451F8(func_8004522C() + step);
-            func_80025E18(D_8009FAC0, func_8004522C(), player);
+            func_80025E18(D_8009FAC0, port_match_shared(func_8004522C()), player);
             break;
         case 2:
             func_80045238(func_80045288() + step);
-            func_80025E18(0x2F, func_80045288(), player);
+            func_80025E18(0x2F, port_match_shared(func_80045288()), player);
             break;
         case 3:
             func_80045294(func_800452C8() + step);
-            func_80025E18(0x30, func_800452C8(), player);
+            func_80025E18(0x30, port_match_shared(func_800452C8()), player);
             break;
         }
         func_80025F58();
@@ -1443,7 +1457,9 @@ void func_80026D9C(s32 elapsed) {
 }
 
 void func_80026DDC(UnkStruct_80047088 *actor, s32 player, s32 stopped, s32 arg3) {
+    port_match_menu = player;
     func_800267C8(actor, player, stopped, arg3);
+    port_match_menu = -1;
 }
 
 void func_80026E1C(s32 player, UnkStruct_80047088 *actor) {
@@ -1494,7 +1510,7 @@ void func_80026F68(s32 player, u8 wide) {
 
     if (D_8009F65C[player] != 0) {
         if (D_8009F65C[player] >= 900) {
-            D_8009FA00 = 6;
+            D_8009FA00 = STATE_LOST;
         } else {
             D_8009F65C[player] += D_8009F9FC;
         }
@@ -1949,7 +1965,13 @@ void func_80027EE4(void) {
         func_80027E68();
         func_800451EC(0);
         func_800462D0();
+#ifdef TARGET_PC
+        port_match_menu = 0; /* (the host's) */
         func_80078DD0();
+        port_match_menu = -1;
+#else
+        func_80078DD0();
+#endif
         func_80027EBC();
     }
 }
@@ -1993,6 +2015,26 @@ void func_80027F80(UnkStruct_800471C4 *own, u8 *layout, s32 x, s32 colour) {
         }
     }
 }
+
+#ifdef TARGET_PC
+/* A match online that was lost: whether they play again, asked as the
+   results of Precinct Assault do (port_match.h). */
+static void ask_again(void) {
+    u8 *text = AGAIN_TEXT;
+    s32 i;
+
+    for (i = 0; i < 2; i++) {
+        func_800576A8(&D_8009FA58[i]->unkAC->unk30, i);
+    }
+    func_8001C214(1, 20, SCREEN_H - 24, 600, 48, 1);
+    func_80049100(text, (640 - func_80049340(text)) / 4, SCREEN_H / 2 - 4, 8);
+#if VERSION_DE
+    text = D_8009F2C0[24];
+    func_80049100(text, (640 - func_80049340(text)) / 4, SCREEN_H / 2 + 8, 8);
+#endif
+    port_match_ask(D_8009FA58[0]->unkAC, D_8009FA58[1]->unkAC);
+}
+#endif
 
 /* The results of a game of two, until one goes on or ends it. */
 void func_80028164(void) {
@@ -2068,6 +2110,13 @@ void func_80028164(void) {
     text = D_8009F2C0[24];
     func_80049100(text, (600 - func_80049340(text)) / 4 + 10, SCORES_Y + 200, 8);
 #endif
+#ifdef TARGET_PC
+    if (port_match && D_8009FA0C == 2) {
+        port_match_ask(own0, own1);
+        D_8009F68C[0] = 1;
+        return;
+    }
+#endif
     if (own0->unk44.unk4 == 0 || (own1 != NULL && own1->unk44.unk4 == 0) || own0->unk31C.unk4 == 0
         || (own1 != NULL && own1->unk31C.unk4 == 0)) {
         D_8009FA00 = own0->unk31C.unk4 == 0 || (own1 != NULL && own1->unk31C.unk4 == 0) ? 14 : 5;
@@ -2108,7 +2157,15 @@ void func_80028618(char *name) {
         func_800451EC(i);
         func_800462D0();
         if (D_8009FA00 == STATE_SCORES) {
+#ifdef TARGET_PC
+            if (port_match && D_8009FA94->unk5C == 0) {
+                ask_again();
+            } else {
+                func_80028164();
+            }
+#else
             func_80028164();
+#endif
             func_8001B4A8(1);
         }
         func_80027D70();

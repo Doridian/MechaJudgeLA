@@ -33,7 +33,7 @@ function start(): void {
   if (val('keyboard') !== '1') args.push('--keyboard', val('keyboard'));
   if (!on('sticks')) args.push('--digital');
   if (!on('rumble')) args.push('--no-rumble');
-  args.push(...keyArgs(), ...MORE, image);
+  args.push(...keyArgs(), ...netArgs(), ...MORE, image);
   console.log('mechajudgela ' + args.join(' '));
   $('start').hidden = true;
   $('intro').hidden = true;

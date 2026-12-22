@@ -13,48 +13,83 @@ docs/NETPLAY.md), and Fuse64's before it.
       that proves it ("Deterministic").
 - [x] Lockstep between two programs on one machine, over a link made as bad
       as wished ("The session", "The link").
-- [ ] The transport between two machines: WebRTC, natively and in the page.
-- [ ] The match around it: a code to join by, the rules below, playing again.
+- [x] The transport between two machines: WebRTC, natively and in the page
+      ("The link").
+- [x] The match around it: a code to join by, the rules below, playing again.
+- [ ] Tried between two machines, over a real network, by two people.
 - [ ] Rollback, if there is a need.
 
+Both players need the same release of the game (us, eu or de), the same build
+of the port, and the address of one signaling server. **No server is built
+in**: none has been chosen, and without one the program and the page say so.
+
 ```
-mechajudgela --netplay host --net-loopback 41234 DISC
-mechajudgela --netplay join --net-loopback 41234 DISC    # beside it
+mechajudgela --netplay host --net-server wss://HOST DISC              # says the code
+mechajudgela --netplay join --net-server wss://HOST --net-code CODE DISC
 ```
 
-| Option | |
+In the page it is "Online match" under the disc: Host makes a code and shows
+a link for player 2 (`?room=CODE&server=...`), which fills in the other's
+fields; Join; and Leave the match. A page can play with a native program.
+
+| Option (settings.txt has them too) | |
 | --- | --- |
 | `--netplay host` / `join` | player 1 / player 2 |
-| `--net-loopback PORT` | the only link so far: UDP on 127.0.0.1 |
+| `--net-server URL` | the signaling server, `ws://HOST:PORT` or `wss://HOST` |
+| `--net-code CODE` | 4 to 24 letters and digits; the host's is made up if there is none |
+| `--net-ice SERVER` | `stun:HOST:PORT` or `turn:USER:PASSWORD@HOST:PORT`, up to 8; none by default |
+| `--net-relay` | only through a TURN server, so neither player learns the other's address |
 | `--net-delay N` | frames from a button to the game (3); the host's counts for both |
+| `--net-loopback PORT` | in place of a server: UDP on 127.0.0.1, for two programs on one machine |
 | `--view split` | the split screen in place of the player's own view |
 
 ## The rules
 
-Decided on 2026-12-22. Those marked * wait for the match's part above.
+Decided on 2026-12-22.
 
 | | |
 | --- | --- |
-| Volume and stereo* | each player their own |
-| Pause* | stops both; the other sees who paused |
-| Quit* | either can leave; the other gets a message and is back at the menu |
-| Playing again* | only if both choose it |
-| Main menus, the game's options* | the host chooses, the guest watches |
+| Volume and stereo | each player their own |
+| Pause | stops both; the other sees who paused |
+| Quit | either can leave; the other gets a message and is back at the menu |
+| Playing again | only if both choose it |
+| Main menus, the game's options | the host chooses, the guest watches |
 | Memory cards | each keeps their own; a match never writes to the guest's |
-| A controller unplugged* | is a pause |
+| A controller unplugged | is a pause |
 | Music, speech without a place | both hear them |
 | Player 2's HUD | as in a game of one, the own score first |
 | Different versions (us, eu, de) or builds | refused, with the reason |
 
-Settled along the way, as nothing above said it:
+How they came out:
 
+- **What stops, quits or begins again is the game's state**
+  (`port/standins/match.c`), decided from both players' pads, so it is the
+  same on both machines and an input recording has it. What one player reads
+  (`port/host/overlay.c`) or hears (`port/host/ear.c`) is that machine's own.
+  `--match-rules` plays a recorded match again with them on one machine.
+- **Pause** is the game's: START in Crime War; in Precinct Assault START is
+  only the player's map, and the options in it (SELECT) stop both.
+- **Quit** in the pause menu takes both to the main menu, still connected:
+  the host can choose the next match. Leaving altogether (the window closed,
+  the page's Leave) takes the other to their menu alone. There they go on
+  playing by themselves, with their own memory card again; for another match
+  they start the program again, or reload the page.
+- **Playing again**: after a match both are asked, with the game's own words
+  (START or SELECT). It begins when both have pressed START; one SELECT
+  takes both to the menu. A lost Crime War mission asks so too, where the
+  game alone starts it again by itself. A won one goes on to the next.
+- **The guest's pad** does nothing in the shared menus, but does where a menu
+  is player 2's own (their vehicle and weapons, their controls). In a mission
+  for one player and in demos the guest watches.
+- **A controller unplugged** is one that was used and is gone. Another
+  controller, a key or a touch goes on.
+- **The cards**: a match is played with a blank card in memory on both
+  machines, and neither player's own is read or written. What the host
+  saves during a match is gone after it.
 - **`--more-memory` and the input delay are the host's**: the guest's program
   takes them over at the start. A different choice is no reason to refuse.
-- **The cards**: for now a match is played with a blank card in memory on
-  both machines, and neither player's own is read or written.
-- **Until the match's part is there**, whatever ends a match ends the
-  program, with a message.
-- A machine that says nothing for 10 seconds is gone.
+- A machine that says nothing for 10 seconds is gone. That includes a page
+  whose tab is hidden, if the browser stops it for so long.
 
 ## Deterministic
 
@@ -140,14 +175,17 @@ Delay-based lockstep (`port/net/session.c`, FutureTankSR's; `netplay.c`):
   other's. It has the game's version, the build, a digest of the disc's
   executable, and the host's choices.
 - **The end**: whoever stops says goodbye. The other plays on as far as it has
-  pads, then stops with a message.
+  pads, and is then taken to the menu, alone.
 
 ### The same build
 
 `port/tools/build_id.py` makes a sha1 of the C in `src/`, `include/` and
 `port/` (not of the page's scripts, the tests or the build files): the same
 for every compiler and system. Two programs play together only if it is the
-same.
+same. It counts everything that the game's state can depend on, and more: the
+host's files too, as one that changes the pads or the sound would count. Left
+out is only what carries the messages (`rtc.c`, `json.c`, `nice_detach.c`,
+`net/web/`), which differs between a program and the page anyway.
 
 ### When the games differ
 
@@ -164,10 +202,31 @@ options. No memory of the game's is in it, only digests.
 order. `--net-sim LATENCY,JITTER,LOSS[,TWICE[,SEED]]` (ms, ms, per cent, per
 cent) makes it so for the messages that arrive at that program.
 
+**WebRTC** (`port/net/rtc.c`): one data channel, unordered and never sent
+again (the session does that). Natively it is libdatachannel; in the page the
+browser's, behind the part of libdatachannel's C API that `rtc.c` uses
+(`port/net/web/`). `net/transport.cmake` has `PORT_NETPLAY`: AUTO (the
+system's libdatachannel if there is one), ON, FETCH (its sources at a fixed
+commit, linked in: the packages) and OFF. `--net-selftest` opens a channel
+between two ends in the program.
+
+**The signaling server** only introduces the two: a
+[matchbox](https://github.com/johanhelsing/matchbox)-compatible one, a room
+per match (`mechajudgela-CODE`). Nothing of a match goes through it, and a
+match goes on without it. Without a STUN server only addresses the machines
+know themselves are tried, which is enough in one network; between two homes
+it takes a STUN server, and in the harder cases TURN. A page served over
+https can only use `wss://`. `port/tools/signal_server.py` is one for tests:
+it has no encryption and no limits.
+
+A code is all it takes to join, so whoever guesses it can. The host's own has
+30 bits.
+
 ## The checks
 
 `make VERSION=<v> port-net-check` (`port/tools/net_check.py`) starts a host
-and a guest for each of these. None needs a network.
+and a guest for each of these, on this machine; the ones over WebRTC with a
+signaling server of their own on 127.0.0.1.
 
 | | |
 | --- | --- |
@@ -176,10 +235,22 @@ and a guest for each of these. None needs a network.
 | `mixed` | gcc's build against clang's, the guest with every enhancement, the host with `--more-memory` and another delay |
 | `paced` | at the game's pace, 20 to 25 ms, 1% lost |
 | `desync` | the guest's game changed at one frame: both stop at that frame and name the part |
-| `leave`, `lost` | the guest stops, or is killed |
-| `refuse` | another build |
+| `leave`, `lost` | the guest stops (in a mission, in a load), or is killed: the host reads so, is in the menu alone and plays on, the own card back and never written |
+| `refuse` | another build; another version |
+| `pause`, `quit`, `again`, `unplugged` | each by either player, in both modes: the other reads it, both games do the same, and one machine with those pads and `--match-rules` too |
+| `volume` | each player's at 0 is silence for them alone |
+| `menus` | the guest presses everything: the game is the one in which nobody does |
+| `rtc`, `rtc-mixed` | `match`, `link` (Precinct Assault) and `mixed` over WebRTC |
+| `room` | no server, a wrong one, one that goes; no code; two guests, a third, a second host |
 
-Not tested: two machines, a real network, the link at a real
+`make VERSION=<v> web-test` (its part `net`) has a native host with a guest in
+the page, the other way round, two pages by the host's link, and the page's
+words, Leave and errors.
+
+The checks from `leave` down were seen to fail with what they check broken in
+the port or the page, but for the page's "a server that isn't there".
+
+Not tested: two machines, a real network, STUN and TURN servers, `wss://`, the link at a real
 connection's worst at the game's own pace, big stretches of a match as people
 play it, other missions than each mode's first and the demos'.
 

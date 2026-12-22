@@ -4,7 +4,8 @@
    game controllers, and from --input's script (FutureTankSR's tools/src/psx_run.c's
    format).  A pad is digital unless a game controller drives it or the
    script's line has a stick (LX=N, LY=N, RX=N, RY=N, or ANALOG): then a
-   DualShock in its analog mode, whose motors shake the controller.  The
+   DualShock in its analog mode, whose motors shake the controller.  UNPLUGGED
+   on a line: no controller there.  The
    keyboard is pad 1's (--keyboard 2: pad 2's), the first controller pad
    1's, the second pad 2's.  From FutureTankSR's port/host/input.c, its
    keys after Fuse64's (the same author: NOTICES.md). */
@@ -43,11 +44,14 @@ static uint16_t down[2]; /* the buttons held, active high */
    answers as a DualShock in its analog mode */
 static uint8_t axes[2][4];
 static int analog[2];
+static int cut[2];   /* the script's UNPLUGGED */
+static int there[2]; /* in a match online: which of the two are plugged in */
 
 #ifdef PORT_HAVE_SDL
 static SDL_GameController *pads[2];
 static uint32_t shaking[2]; /* the motors as last given to the controller */
 static uint32_t shaken_at[2];
+static int lost; /* the first controller was taken out, and nothing else is used since */
 #endif
 
 int host_input_keyboard = 1;
@@ -62,6 +66,7 @@ int host_view; /* (whose machine this is) */
 static struct step {
     unsigned frame, held, tap, every;
     int analog;      /* ANALOG or a stick on the line */
+    int cut;         /* UNPLUGGED */
     uint8_t axes[4]; /* RX RY LX LY (0x80 when not given) */
 } *steps[2];
 static int nsteps[2];
@@ -89,8 +94,8 @@ static void script(const char *path, int pad) {
     }
     while (fgets(line, sizeof(line), f)) {
         char *tok, *hash = strchr(line, '#');
-        struct step st = { 0, 0, 0, 0, 0, { 0x80, 0x80, 0x80, 0x80 } };
-        struct step st2 = { 0, 0, 0, 0, 0, { 0x80, 0x80, 0x80, 0x80 } };
+        struct step st = { 0, 0, 0, 0, 0, 0, { 0x80, 0x80, 0x80, 0x80 } };
+        struct step st2 = { 0, 0, 0, 0, 0, 0, { 0x80, 0x80, 0x80, 0x80 } };
         unsigned *b = &st.held, *b2 = &st2.held;
 
         lineno++;
@@ -134,6 +139,10 @@ static void script(const char *path, int pad) {
 
                 if (strcmp(tok, "ANALOG") == 0) {
                     s->analog = 1;
+                    continue;
+                }
+                if (strcmp(tok, "UNPLUGGED") == 0) {
+                    s->cut = 1;
                     continue;
                 }
                 for (a = 0; a < 4; a++) {
@@ -192,7 +201,8 @@ static uint16_t script_buttons(int pad) {
     for (i = 0; i < nsteps[pad] && steps[pad][i].frame <= frame; i++) {
         s = &steps[pad][i];
     }
-    if (!s) {
+    cut[pad] = s && s->cut;
+    if (!s || s->cut) {
         return 0;
     }
     if (s->analog) {
@@ -286,6 +296,7 @@ void host_input_event(const void *sdl_event) {
                 shaking[i] = 0;
                 if (pads[i]) {
                     port_log("pad %d: %s\n", i + 1, SDL_GameControllerName(pads[i]));
+                    lost = i == 0 ? 0 : lost;
                 }
                 break;
             }
@@ -296,6 +307,7 @@ void host_input_event(const void *sdl_event) {
                 SDL_GameControllerClose(pads[i]);
                 pads[i] = NULL;
                 port_log("pad %d: its controller is gone\n", i + 1);
+                lost = i == 0 ? 1 : lost;
             }
         }
     }
@@ -333,22 +345,28 @@ static void record_frame(void) {
     static uint8_t was_axes[2][4];
     static int was_analog[2], was_there = -1;
     static const char *const stick[4] = { "RX", "RY", "LX", "LY" };
-    int there = port_pad_present(1);
+    /* (a pad that isn't there is written down where the script can have it so) */
+    int second = port_pad_present(1) || host_input_match || nsteps[1];
+    int now_there = second | !port_pad_present(0) << 1 | !port_pad_present(1) << 2;
     int i, a;
     size_t k;
 
-    if (there == was_there && memcmp(was, down, sizeof(was)) == 0 && memcmp(was_axes, axes, sizeof(axes)) == 0 &&
+    if (now_there == was_there && memcmp(was, down, sizeof(was)) == 0 && memcmp(was_axes, axes, sizeof(axes)) == 0 &&
         memcmp(was_analog, analog, sizeof(analog)) == 0) {
         return;
     }
-    was_there = there;
+    was_there = now_there;
     memcpy(was, down, sizeof(was));
     memcpy(was_axes, axes, sizeof(axes));
     memcpy(was_analog, analog, sizeof(analog));
     fprintf(record, "%u", port_vblanks + 1);
-    for (i = 0; i < 1 + there; i++) {
+    for (i = 0; i < 1 + second; i++) {
         const char *pad = i ? "2:" : "";
 
+        if (!port_pad_present(i)) {
+            fprintf(record, " %sUNPLUGGED", pad);
+            continue;
+        }
         if (!down[i] && !analog[i]) {
             fprintf(record, i ? " 2:-" : " -");
         }
@@ -367,12 +385,17 @@ static void record_frame(void) {
 static void poll_pads(void);
 
 int host_input_player = -1;
-void (*host_input_match)(uint16_t down[2], uint8_t axes[2][4], int analog[2]);
+void (*host_input_match)(uint16_t down[2], uint8_t axes[2][4], int analog[2], int there[2]);
 
 void host_input_poll(void) {
     poll_pads();
     if (host_input_match) {
-        host_input_match(down, axes, analog);
+        there[0] = !cut[0];
+        there[1] = 0;
+#ifdef PORT_HAVE_SDL
+        there[0] = there[0] && !lost;
+#endif
+        host_input_match(down, axes, analog, there);
     }
     if (record) {
         record_frame();
@@ -396,6 +419,7 @@ static void poll_pads(void) {
         down[0] = down[1];
         analog[0] = analog[1];
         memcpy(axes[0], axes[1], 4);
+        cut[0] = cut[1];
     }
 #ifdef PORT_HAVE_SDL
     if (host_headless) {
@@ -406,12 +430,14 @@ static void poll_pads(void) {
         for (n = 0; n < KEYS_MAX && keymap[j].key[n]; n++) {
             if (k[keymap[j].key[n]]) {
                 down[host_input_keyboard == 2 && host_input_player < 0] |= keymap[j].bit;
+                lost = 0;
             }
         }
     }
 #ifdef PORT_WEB
     down[0] |= host_web_touch_buttons(0);
     down[1] |= host_web_touch_buttons(1);
+    lost = lost && host_web_touch_buttons(0) == 0;
 #endif
     for (i = 0; i < 2; i++) {
         SDL_GameController *c = pads[i];
@@ -450,8 +476,12 @@ uint16_t port_pad_buttons(int port) {
 }
 
 int port_pad_present(int port) {
-    if ((port & 1) == 0 || nsteps[1] || host_input_player >= 0) {
-        return 1;
+    port &= 1;
+    if (host_input_match) {
+        return there[port];
+    }
+    if (port == 0 || nsteps[1]) {
+        return !cut[port];
     }
 #ifdef PORT_WEB
     if (!host_headless && host_web_touch_pad2()) {

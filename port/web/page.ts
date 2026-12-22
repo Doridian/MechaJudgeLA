@@ -46,7 +46,7 @@ let ready = false, started = false, syncTimer = 0, disc: Disc | null = null, loa
 var Module: MechaModule = {
   canvas: element('canvas', HTMLCanvasElement),
   print: function (s) { console.log(s); },
-  printErr: function (s) { console.warn(s); if (/^mechajudgela:/.test(s)) showStatus(s); },
+  printErr: function (s) { console.warn(s); if (/^mechajudgela:/.test(s)) showStatus(s); else netSaid(s); },
   setStatus: function (s) { if (!started && s) showStatus(s); },
   preRun: [function () {
     ENV.SDL_EMSCRIPTEN_KEYBOARD_ELEMENT = '#canvas';  /* (the page's own fields keep their keys) */

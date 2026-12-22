@@ -955,7 +955,7 @@ void func_8002A16C(u8 arg0) {
     s32 volume;
 
     if (arg0) {
-        volume = func_80045288();
+        volume = port_match_shared(func_80045288());
     } else {
         volume = 1;
     }

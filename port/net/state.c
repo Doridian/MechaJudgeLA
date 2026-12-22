@@ -194,25 +194,25 @@ void net_memory_log_open(const char *path) {
 /* ---- --test-nudge ---- */
 
 static unsigned nudge_at;
-static int nudge_player;
+static char nudge_what;
 
 void net_nudge_option(const char *text) {
     char what[8], end;
 
     if (sscanf(text, "%u,%7[a-z]%c", &nudge_at, what, &end) != 2 || nudge_at == 0 ||
-        (strcmp(what, "rand") != 0 && strcmp(what, "player") != 0)) {
-        port_fatal("--test-nudge %s: FRAME,rand or FRAME,player\n", text);
+        (strcmp(what, "rand") != 0 && strcmp(what, "player") != 0 && strcmp(what, "over") != 0)) {
+        port_fatal("--test-nudge %s: FRAME,rand, FRAME,player or FRAME,over\n", text);
     }
-    nudge_player = what[0] == 'p';
+    nudge_what = what[0];
 }
 
 void net_nudge(void) {
     if (nudge_at == 0 || port_vblanks != nudge_at) {
         return;
     }
-    if (!nudge_player) {
+    if (nudge_what == 'r') {
         srand(port_rand_seed() ^ 1);
-    } else if (!port_game_nudge()) {
+    } else if (nudge_what == 'o' ? !port_game_over() : !port_game_nudge()) {
         port_fatal("--test-nudge: no player at frame %u\n", nudge_at);
     }
     port_log("frame %u: the state changed on purpose (--test-nudge)\n", port_vblanks);

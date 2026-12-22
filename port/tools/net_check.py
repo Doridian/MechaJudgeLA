@@ -4,8 +4,10 @@
 
   net_check.py <version> [--port EXE] [--other EXE] [--only CHECK[,CHECK...]] [--keep DIR]
 
-Each check starts a host and a guest, headless, on 127.0.0.1.  Their pads
-are missions.py's, each player's its own machine's.  --other is the guest's
+Each check starts a host and a guest, headless, on 127.0.0.1: over the
+loopback's UDP, or where it says WebRTC over that, with a signaling server
+of this check's own (signal_server.py, 127.0.0.1); no other machine is
+spoken to.  Their pads are missions.py's, each player's its own machine's.  --other is the guest's
 program where a check says so: another compiler's build of the same source.
 
   match      Crime War and Precinct Assault: both to the last frame, every
@@ -20,14 +22,33 @@ program where a check says so: another compiler's build of the same source.
   desync     the guest's game really changed at one frame (--test-nudge), a
              player's and the random numbers': both have to stop there, with
              exit status 4 and a report that names what differs
-  leave      the guest stops early: the host has to say so and stop (5)
-  lost       the guest is killed: the host has to say so and stop (1)
-  refuse     a guest of another build: both have to refuse and say why (1)
+  leave      the guest's program ends early: the host's player reads so and
+             goes on alone in the menu, with their own memory card again
+  lost       the guest's is killed: the same, 10 seconds later
+  pause      each player's menu stops the game for both, and the other reads
+             who it was; Precinct Assault's map stops nobody
+  quit       each player quits from that menu: both are back in the game's
+             menu, still together, and the other reads who it was
+  again      the match's end (--test-nudge): it is played again once both
+             want it, and not if one doesn't
+  unplugged  a controller taken out stops the game for both until it is back
+  volume     a player's volumes at 0 are silence on their machine alone
+  menus      the guest presses everything while the host is slow to choose:
+             nothing is chosen
+  refuse     a guest of another build: both have to refuse and say why (1);
+             a guest with another version of the game
+  rtc        match's games over WebRTC, one with --net-sim's bad link
+  rtc-mixed  mixed's over WebRTC
+  room       a third player with the code hears that there are two already;
+             two guests don't take each other for the host; two hosts with a
+             code; one who had the code and left; no server given (none may
+             be built in), one that isn't there, one that goes away
 """
 import argparse
 import os
 import re
 import socket
+import struct
 import subprocess
 import sys
 import tempfile
@@ -39,6 +60,42 @@ import view_check
 ROOT = Path(__file__).resolve().parent.parent.parent
 GOOD = "20,5,1,0"
 BAD = "30,25,15,10"
+
+
+class Server:
+    """signal_server.py on a free port of 127.0.0.1, for as long as it is wanted."""
+
+    def __enter__(self):
+        self.process = subprocess.Popen([sys.executable, str(ROOT / "port/tools/signal_server.py"), "--port", "0"],
+                                        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True)
+        m = re.match(r"listening on (\d+)", self.process.stdout.readline())
+        if not m:
+            sys.exit("net_check.py: the signaling server didn't start")
+        self.url = f"ws://127.0.0.1:{m[1]}"
+        return self
+
+    def __exit__(self, *_):
+        self.stop()
+
+    def stop(self):
+        self.process.kill()
+        self.process.wait()
+
+    def link(self, code):
+        return ["--net-server", self.url, "--net-code", code]
+
+
+def loudest(wav, frames, first, last):
+    """The loudest sample of the vertical blanks first to last, of so many."""
+    data = wav.read_bytes()[44:]
+    at = [len(data) * f // frames // 4 * 4 for f in (first, last)]
+    return max(abs(v[0]) for v in struct.iter_unpack("<h", data[at[0]:at[1]]))
+
+
+def loopback():
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:  # a port that is free
+        s.bind(("127.0.0.1", 0))
+        return ["--net-loopback", str(s.getsockname()[1])]
 
 
 class Check:
@@ -57,25 +114,53 @@ class Check:
     def path(self, name, role, kind):
         return self.tmp / f"{name}.{role}.{kind}"
 
-    def start(self, name, role, script, frames, port, exe, extra):
+    def start(self, name, role, script, frames, link, exe, extra):
         args = [str(exe), "--headless", "--no-sound", "--frames", str(frames), "--input", str(self.tmp / f"{script}.txt"),
-                "--netplay", role, "--net-loopback", str(port), "--net-log", str(self.path(name, role, "net")),
+                "--netplay", role, *link, "--net-log", str(self.path(name, role, "net")),
                 "--state-log", str(self.path(name, role, "state")), "--net-report", str(self.path(name, role, "report")),
                 *extra, str(self.cue)]
         out = open(self.path(name, role, "log"), "w")
         return subprocess.Popen(["nice", "-n", "10"] + args, stdin=subprocess.DEVNULL, stdout=out,
                                 stderr=subprocess.STDOUT)
 
-    def play(self, name, script, frames, host=(), join=(), exes=None, join_frames=None, kill_at=None, timeout=900):
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:  # a port that is free
-            s.bind(("127.0.0.1", 0))
-            port = s.getsockname()[1]
+    def ends(self, name, script, events, frames, host=(), join=(), wavs=()):
+        """A match with `script`'s pads up to frame 4900, where the mission is
+        well under way, and then `events`: (frame, what both scripts have), a
+        button for 4 frames, or more given a third.  What each player read,
+        and the pads and the state of both the same."""
+        text = [l for l in (self.tmp / f"{script}.txt").read_text().splitlines()
+                if l and l[0] != "#" and int(l.split()[0]) < 4900]
+        text.append("4900 -")
+        for at, what, *n in events:
+            text += [f"{at} {what}", f"{at + (n[0] if n else 4)} -"]
+        (self.tmp / f"{name}.txt").write_text("\n".join(text) + "\n")
+        codes, logs = self.play(name, name, frames, ["--record-input", str(self.tmp / f"{name}.pads"), *host, *wavs[:2]],
+                                [*join, *wavs[2:]])
+        bad = self.same(name, frames, codes, logs)
+        if not bad and not self.alone(name, frames, host):
+            bad.append("one machine with the same pads plays another game")
+        return bad, [self.told(log) for log in logs]
+
+    @staticmethod
+    def told(log):
+        return [(int(m[1]), m[2]) for m in re.finditer(r"online match: \(frame (\d+)\) (.*)", log)]
+
+    @staticmethod
+    def expect(bad, told, who, text, first, last, there=True):
+        """Whether that player read it between two frames."""
+        at = [f for f, t in told[who] if t == text and first <= f <= last]
+        if bool(at) != there:
+            bad.append(f"player {who + 1} {'never' if there else 'wrongly'} read {text!r} in {first}-{last}: {told[who]}")
+
+    def play(self, name, script, frames, host=(), join=(), exes=None, join_frames=None, kill_at=None, timeout=900,
+             link=None):
+        link = link or loopback()
         for role in ("host", "join"):
             for kind in ("net", "state", "report", "log"):
                 self.path(name, role, kind).unlink(missing_ok=True)
         exes = exes or (self.port, self.port)
-        both = [self.start(name, "host", script, frames, port, exes[0], host),
-                self.start(name, "join", script, join_frames or frames, port, exes[1], join)]
+        both = [self.start(name, "host", script, frames, link, exes[0], host),
+                self.start(name, "join", script, join_frames or frames, link, exes[1], join)]
         codes = []
         try:
             if kill_at:
@@ -101,6 +186,7 @@ class Check:
         bad = []
         if codes != [0, 0]:
             bad.append(f"exit statuses {codes}: {logs[0][-300:]!r} {logs[1][-300:]!r}")
+            return bad
         for role, log in zip(("host", "join"), logs):
             m = re.search(r"online match: (\d+) digests compared", log)
             if not m or int(m[1]) != frames:
@@ -115,7 +201,7 @@ class Check:
         """The match's pads played on one machine: is it the same game?"""
         out = self.tmp / f"{name}.alone.state"
         code = subprocess.run(["nice", "-n", "10", str(self.port), "--headless", "--no-sound", "-q", "--frames",
-                               str(frames), "--input", str(self.tmp / f"{name}.pads"), "--card1", "blank",
+                               str(frames), "--input", str(self.tmp / f"{name}.pads"), "--card1", "blank", "--match-rules",
                                "--state-log", str(out), *extra, str(self.cue)], stdin=subprocess.DEVNULL,
                               timeout=900).returncode
         return code == 0 and out.read_text() == self.path(name, "host", "state").read_text()
@@ -131,10 +217,15 @@ class Check:
     # ---- the checks ----
 
     def match(self):
+        self.games("match", None)
+
+    def games(self, what, server):
         for script in ("cw", "pa"):
-            name, frames = f"match-{script}", 8000
+            name, frames = f"{what}-{script}", 8000
+            sim = ["--net-sim", BAD] if server and script == "pa" else []
             codes, logs = self.play(name, script, frames, ["--record-input", str(self.tmp / f"{name}.pads"),
-                                                          "--game-log", str(self.tmp / f"{name}.game")])
+                                                          "--game-log", str(self.tmp / f"{name}.game"), *sim], sim,
+                                    link=server and server.link(script + "42"))
             bad = self.same(name, frames, codes, logs)
             if not bad:
                 places = self.in_match(name)
@@ -156,14 +247,22 @@ class Check:
                 bad.append(f"only {lost} messages lost: the link wasn't bad")
             self.say(name, not bad, "; ".join(bad) or f"{frames} frames the same, {lost[0]} and {lost[1]} messages lost")
 
-    def mixed(self):
+    def rtc(self):
+        with Server() as server:
+            self.games("rtc", server)
+
+    def rtc_mixed(self):
+        with Server() as server:
+            self.mixed("rtc-mixed", server.link("MIXED"))
+
+    def mixed(self, name="mixed", link=None):
         if not self.other:
-            self.say("mixed", False, "needs --other")
+            self.say(name, False, "needs --other")
             return
-        name, frames = "mixed", 6000
+        frames = 6000
         codes, logs = self.play(name, "pa", frames, ["--more-memory", "--net-delay", "5"],
                                 ["--enhanced", "--scale", "2", "--view", "2", "--aspect", "16:9", "--net-delay", "1"],
-                                (self.port, self.other))
+                                (self.port, self.other), link=link)
         bad = self.same(name, frames, codes, logs)
         for log in logs:
             if "memory: without the PlayStation's limits" not in log or "input delay 5" not in log:
@@ -194,16 +293,139 @@ class Check:
                     bad.append(f"{role} doesn't say so")
             self.say(name, not bad, "; ".join(bad) or f"both stopped, at frame {at - 1}, and name {part[:-1]}")
 
+    def left(self, name, word, slack, **how):
+        """The guest is gone at some frame: the host goes on alone."""
+        card = self.tmp / f"{name}.mcd"
+        card.unlink(missing_ok=True)
+        subprocess.run([str(self.port), "--headless", "--no-sound", "-q", "--frames", "2", "--card1", str(card), str(self.cue)],
+                       stdin=subprocess.DEVNULL, check=True)
+        was = card.read_bytes()
+        t0 = time.time()
+        codes, logs = self.play(name, "cw", 12000, ["--card1", str(card)], timeout=300, **how)
+        told, bad = self.told(logs[0]), []
+        gone = [f for f, t in told if t == word]
+        menu = re.search(r"over, and in the menu at frame (\d+)", logs[0])
+        if codes[0] != 0 or "12000 frames" not in logs[0]:
+            bad.append(f"the host didn't go on: {codes[0]}, {logs[0][-300:]!r}")
+        if not gone or not menu or not 0 <= int(menu[1]) - gone[0] <= slack:
+            bad.append(f"the host wasn't told and in the menu soon after: {told}, {menu and menu[0]}")
+        if f"card 1 put in ({card})" not in logs[0] and f"card 1: {card}" not in logs[0]:
+            bad.append("the host's own card isn't back")
+        if card.read_bytes() != was:
+            bad.append("the host's card was written")
+        self.say(name, not bad, "; ".join(bad) or f"{word!r} at frame {gone[0]}, in the menu at {menu[1]}, "
+                 f"on to frame 12000 ({time.time() - t0:.0f} s)")
+
     def leave(self):
-        codes, logs = self.play("leave", "cw", 4000, join_frames=2000)
-        good = codes == [5, 0] and "the other player left" in logs[0]
-        self.say("leave", good, f"exit statuses {codes}")
+        self.left("leave", "The other player left", 30, join_frames=5000)
+        self.left("leave-loading", "The other player left", 2000, join_frames=1900)
 
     def lost(self):
-        t0 = time.time()
-        codes, logs = self.play("lost", "cw", 100000, kill_at=1500, timeout=120)
-        good = codes == [1, -9] and "the connection to the other player is lost" in logs[0]
-        self.say("lost", good, f"exit statuses {codes}, after {time.time() - t0:.0f} s")
+        self.left("lost", "The connection to the other player is lost", 30, kill_at=5000)
+
+    def pause(self):
+        other = "The other player paused the game"
+        # player 1's START, then player 2's; in Precinct Assault START is the map, and SELECT in it the menu
+        bad, told = self.ends("pause-cw", "cw", [(5000, "START"), (5100, "START"), (5200, "2:START"), (5300, "2:START"),
+                                                 (5400, "UP 2:UP", 300)], 6000)
+        self.expect(bad, told, 1, other, 5000, 5100)
+        self.expect(bad, told, 0, other, 5200, 5300)
+        for who, first in ((0, 5000), (1, 5200)):
+            self.expect(bad, told, who, other, first, first + 100, False)
+        self.say("pause-cw", not bad, "; ".join(bad) or "each stops it for both, and the other reads who")
+        bad, told = self.ends("pause-pa", "pa", [(5000, "START"), (5100, "SELECT"), (5200, "TRIANGLE"), (5300, "START"),
+                                                 (5400, "2:START"), (5500, "2:SELECT"), (5600, "2:TRIANGLE"),
+                                                 (5700, "2:START")], 6000)
+        self.expect(bad, told, 1, other, 5000, 5099, False)
+        self.expect(bad, told, 1, other, 5100, 5200)
+        self.expect(bad, told, 0, other, 5400, 5499, False)
+        self.expect(bad, told, 0, other, 5500, 5600)
+        self.say("pause-pa", not bad, "; ".join(bad) or "the map stops nobody, the menu both, and the other reads who")
+
+    def quit(self):
+        for script in ("cw", "pa"):
+            for who, pad in ((0, ""), (1, "2:")):
+                name = f"quit-{script}{who + 1}"
+                steps = ("START", "SELECT", "UP", "CROSS", "RIGHT", "CROSS")
+                bad, told = self.ends(name, script, [(5000 + 50 * i, pad + b) for i, b in enumerate(steps)], 7000)
+                self.expect(bad, told, 1 - who, "The other player quit the match", 5250, 5270)
+                self.expect(bad, told, who, "The other player quit the match", 0, 7000, False)
+                for p in (0, 1):
+                    self.expect(bad, told, p, "the menu", 5250, 5300)
+                self.say(name, not bad, "; ".join(bad) or f"player {who + 1} quits: both in the menu, the other told")
+
+    def again(self):
+        end = ["--test-nudge", "5000,over"]
+        for script in ("cw", "pa"):
+            for who, pads in ((0, ("", "2:")), (1, ("2:", ""))):
+                name = f"again-{script}{who + 1}"
+                bad, told = self.ends(name, script, [(6000, pads[0] + "START"), (6400, pads[1] + "START")], 9000, end, end)
+                self.expect(bad, told, who, "Waiting for the other player's choice", 6000, 6020)
+                self.expect(bad, told, 1 - who, "The other player wants to play again", 6000, 6020)
+                for p in (0, 1):
+                    self.expect(bad, told, p, "a mission begins", 6000, 6399, False)
+                    self.expect(bad, told, p, "a mission begins", 6400, 9000)
+                    self.expect(bad, told, p, "the menu", 5000, 9000, False)
+                self.say(name, not bad, "; ".join(bad) or "played again once both had asked for it")
+            name = f"not-again-{script}"
+            bad, told = self.ends(name, script, [(6000, "START"), (6400, "2:SELECT")], 7000, end, end)
+            self.expect(bad, told, 0, "The other player quit the match", 6400, 6420)
+            for p in (0, 1):
+                self.expect(bad, told, p, "the menu", 6400, 6420)
+            self.say(name, not bad, "; ".join(bad) or "one asks for it, the other quits: both in the menu")
+
+    def unplugged(self):
+        for script in ("cw", "pa"):
+            name = f"unplugged-{script}"
+            game = self.tmp / f"{name}.game"
+            bad, told = self.ends(name, script, [(5000, "UP 2:UNPLUGGED", 400), (5500, "UNPLUGGED 2:UP", 400),
+                                                 (6000, "UP 2:UP", 400)], 6600, ["--game-log", str(game)])
+            other, own = "The other player's controller is unplugged", "Your controller is unplugged: plug it in, or press a key"
+            for who, first in ((0, 5000), (1, 5500)):
+                self.expect(bad, told, who, other, first, first + 20)
+                self.expect(bad, told, 1 - who, own, first, first + 20)
+            places = {}
+            for line in game.read_text().splitlines():
+                f = line.split()
+                places[int(f[2])] = (f[-10:-7], f[-5:-2])
+            for first, last, moves in ((5020, 5390, False), (5520, 5890, False), (6040, 6390, True)):
+                many = len({str(v) for k, v in places.items() if first <= k <= last})
+                if (many > 1) != moves:
+                    bad.append(f"the players were at {many} places in the frames {first} to {last}")
+            self.say(name, not bad, "; ".join(bad) or "the game stands still for both until it is back")
+
+    def volume(self):
+        for who, pad in ((0, ""), (1, "2:")):
+            name = f"volume-{who + 1}"
+            wavs = [self.tmp / f"{name}.{role}.wav" for role in ("host", "join")]
+            events = [(5000, pad + "START"), (5050, pad + "SELECT")]
+            for i in range(3):
+                events += [(5100 + 150 * i, pad + "DOWN"), (5130 + 150 * i, pad + "LEFT", 100)]
+            events += [(5600, pad + "TRIANGLE"), (5650, pad + "START"), (5700, "UP 2:UP R1 2:R1", 700)]
+            bad, _ = self.ends(name, "cw", events, 6500, wavs=["--wav", str(wavs[0]), "--wav", str(wavs[1])])
+            loud = [[loudest(w, 6500, first, last) for first, last in ((4000, 4900), (5800, 6400))] for w in wavs]
+            if min(loud[0][0], loud[1][0], loud[1 - who][1]) < 1000 or loud[who][1] != 0:
+                bad.append(f"the loudest samples before and after: {loud}")
+            self.say(name, not bad, "; ".join(bad) or f"silent for player {who + 1} alone (the other's loudest {loud[1 - who][1]})")
+
+    def menus(self):
+        script = self.tmp / "menus-guest.txt"
+        (self.tmp / "menus.txt").write_text("300 - every 60 START\n900 -\n")
+        (self.tmp / "menus-still.txt").write_text("1 - 2:-\n303 - 2:- every 60 START 2:-\n903 - 2:-\n")  # (3 frames later: the delay)
+        script.write_text("300 -\n1000 2:DOWN every 30 2:CROSS\n1500 2:RIGHT every 20 2:START\n2000 2:UP every 26 2:TRIANGLE\n"
+                          "2500 2:LEFT every 40 2:CROSS\n3000 2:-\n")
+        codes, logs = self.play("menus", "menus", 3000, ["--record-input", str(self.tmp / "menus.pads")],
+                                ["--input", str(script)])
+        bad = self.same("menus", 3000, codes, logs)
+        told = [self.told(log) for log in logs]
+        for who in (0, 1):
+            self.expect(bad, told, who, "the menu is left", 0, 3000, False)
+        still = subprocess.run([str(self.port), "--headless", "--no-sound", "-q", "--frames", "3000", "--input",
+                                str(self.tmp / "menus-still.txt"), "--card1", "blank", "--state-log",
+                                str(self.tmp / "menus.still"), str(self.cue)], stdin=subprocess.DEVNULL).returncode
+        if still != 0 or (self.tmp / "menus.still").read_text() != self.path("menus", "host", "state").read_text():
+            bad.append("the game isn't the one in which the guest presses nothing")
+        self.say("menus", not bad, "; ".join(bad) or "nothing the guest pressed did anything")
 
     def refuse(self):
         data = self.port.read_bytes()
@@ -219,7 +441,103 @@ class Check:
         self.say("refuse", good, f"exit statuses {codes}: {logs[0].splitlines()[-1]}")
 
 
-ALL = ["match", "link", "mixed", "paced", "desync", "leave", "lost", "refuse"]
+        self.version_refused()
+
+    def version_refused(self):
+        """(a guest made here: its hello has another version's name)"""
+        link = loopback()
+        p = self.start("version", "host", "cw", 1000, link, self.port, [])
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.settimeout(0.1)
+            s.connect(("127.0.0.1", int(link[1])))
+            hello = bytearray(48)
+            hello[:4], hello[5], hello[8:10] = b"MJHI", 1, b"zz"
+            for _ in range(300):
+                if p.poll() is not None:
+                    break
+                try:
+                    s.send(hello)
+                    s.recv(2048)
+                except OSError:  # (it isn't there yet, or said nothing)
+                    time.sleep(0.05)
+        if p.poll() is None:
+            p.kill()
+        code = p.wait()
+        log = self.path("version", "host", "log").read_text(errors="replace")
+        self.say("version", code == 1 and f"theirs is zz, yours is {self.version}" in log,
+                 f"exit status {code}: {log.splitlines()[-1]}")
+
+    def words(self, name, p, code, *words):
+        """Whether the program p ends with that status, having said the words."""
+        try:
+            got = p.wait(60)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            got = p.wait()
+        log = self.path(name, p.role, "log").read_text(errors="replace")
+        good = got == code and all(w in log for w in words)
+        self.say(name, good, f"exit status {got}: {log.splitlines()[-1] if log else 'nothing said'}")
+        return good
+
+    def one(self, name, role, link, frames=1000, extra=()):
+        p = self.start(name, role, "cw", frames, link, self.port, list(extra))
+        p.role = role
+        return p
+
+    def said(self, name, role, text, timeout=30):
+        end = time.time() + timeout
+        while time.time() < end:
+            if text in self.path(name, role, "log").read_text(errors="replace"):
+                return True
+            time.sleep(0.05)
+        return False
+
+    def room(self):
+        self.words("no-server", self.one("no-server", "host", ["--net-code", "ABCD"]), 1,
+                   "no signaling server is set, and none is built in")
+        with Server() as server:
+            link = server.link("ROOM3")
+            self.words("no-code", self.one("no-code", "join", link[:2]), 1, "--net-code CODE")
+            # two guests, and no host: each waits.  One leaves; then the host comes
+            early = self.one("early", "join", link, 1000000)
+            guest = self.one("full-guest", "join", link, 1000000)
+            time.sleep(2)
+            waits = guest.poll() is None and early.poll() is None
+            early.kill()
+            early.wait()
+            host = self.one("full-host", "host", link, 1000000)
+            begun = self.said("full-host", "host", "it begins") and self.said("full-guest", "join", "it begins")
+            self.say("two-guests", waits and begun, "they wait for the host; one goes, and the other plays")
+            self.words("full", self.one("full", "join", link), 1, "has two players already")
+            self.words("two-hosts", self.one("two-hosts", "host", link), 1, "two players already")
+            time.sleep(1)
+            self.say("full-match", host.poll() is None and guest.poll() is None, "the match goes on")
+            # (nothing of a match goes through the server)
+            server.stop()
+            n = self.path("full-host", "host", "net").stat().st_size
+            time.sleep(1)
+            more = self.path("full-host", "host", "net").stat().st_size
+            self.say("server-gone", host.poll() is None and guest.poll() is None and more > n, "the match goes on")
+            for p in (host, guest):
+                p.kill()
+                p.wait()
+            self.words("not-there", self.one("not-there", "join", link), 1, "the signaling server ws://127.0.0.1:")
+        with Server() as server:
+            host = self.one("server-left", "host", server.link("ALONE"))
+            self.said("server-left", "host", "the code")
+            time.sleep(1)
+            server.stop()
+            self.words("server-left", host, 1, "the signaling server ws://127.0.0.1:")
+            host.wait()
+        with Server() as server:
+            link = server.link("TWICE")
+            hosts = [self.one(f"hosts-{i}", "host", link) for i in (1, 2)]
+            for i, p in enumerate(hosts, 1):
+                self.words(f"hosts-{i}", p, 1, "somebody hosts with this code already")
+
+
+ALL = ["match", "link", "mixed", "paced", "desync", "leave", "lost", "refuse", "pause", "quit", "again",
+       "unplugged", "volume", "menus", "rtc", "rtc-mixed", "room"]
 
 
 def main():
@@ -236,10 +554,17 @@ def main():
         tmp = a.keep.resolve() if a.keep else Path(d)
         tmp.mkdir(parents=True, exist_ok=True)
         check = Check(a, tmp)
+        rtc = subprocess.run([str(a.port), "--net-selftest"], capture_output=True).returncode == 0
+        skipped = []
         for name in a.only.split(","):
             if name not in ALL:
                 ap.error(f"no check {name}")
-            getattr(check, name)()
+            if name in ("rtc", "rtc-mixed", "room") and not rtc:
+                skipped.append(name)
+                continue
+            getattr(check, name.replace("-", "_"))()
+    if skipped:
+        print(f"{a.version}: NOT RUN, as this build has no WebRTC (docs/PORT.md, PORT_NETPLAY): {', '.join(skipped)}")
     print(f"{a.version}: " + (f"FAILED: {', '.join(check.failed)}" if check.failed else "all through"))
     sys.exit(bool(check.failed))
 

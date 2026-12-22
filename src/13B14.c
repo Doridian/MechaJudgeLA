@@ -453,6 +453,7 @@ u8 func_80023F08(void) {
         }
         if (voice != NULL) {
             EAR_AT_SPEAKER(voice);
+            port_ear_kind(voice->unkD, PORT_VOICES);
             req.unk0 = 0x400;
             req.unk4 = place.unk0;
             req.unk8 = place.unk1;
@@ -630,12 +631,12 @@ UnkStruct_80029650 *func_800244A4(void) {
                 func_80024630(0);
                 return NULL;
             }
-            if (func_800451E0() != 0) {
-                func_800227BC(0, func_80045288(), 0);
-                func_800227BC(1, func_80045288(), 0x7F);
+            if (port_match_shared(func_800451E0()) != 0) {
+                func_800227BC(0, port_match_shared(func_80045288()), 0);
+                func_800227BC(1, port_match_shared(func_80045288()), 0x7F);
             } else {
-                func_800227BC(0, func_80045288(), 0x40);
-                func_800227BC(1, func_80045288(), 0x40);
+                func_800227BC(0, port_match_shared(func_80045288()), 0x40);
+                func_800227BC(1, port_match_shared(func_80045288()), 0x40);
             }
             func_800228F4();
         }
@@ -685,7 +686,7 @@ UnkStruct_80029650 *func_800246A8(s32 arg0) {
 
 void func_80024730(s32 volume) {
     if (D_8009F648 != 0) {
-        if (func_800451E0() != 0) {
+        if (port_match_shared(func_800451E0()) != 0) {
             func_8002283C(0, volume, 0);
             func_8002283C(1, volume, 0x7F);
         } else {

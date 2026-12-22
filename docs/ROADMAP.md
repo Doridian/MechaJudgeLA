@@ -262,9 +262,13 @@ What is particular to this game:
       pads (`make port-determinism-check`; docs/NETPLAY.md).
 - [x] Lockstep between two programs on one machine, over a link with
       latency, jitter and loss (`make port-net-check`).
-- [ ] The same between two machines: WebRTC, natively and in the page.
-- [ ] Both modes' menus reached by both players as at one PlayStation;
-      player 1 hosts.
+- [x] The same over WebRTC, natively and in the page, with a code to join
+      by, tested on one machine (`make port-net-check`, `make web-test`).
+- [x] Both modes' menus and the match around them: the host chooses, the
+      guest watches; pause, quit, playing again, an unplugged controller, a
+      player gone (docs/NETPLAY.md, "The rules").
+- [ ] Played by two people on two machines over the internet, which needs a
+      signaling server (the user's choice; none is built in).
 
 ## Out of scope, for now
 
