@@ -211,6 +211,38 @@ code goes beside it under `#ifdef TARGET_PC`.
 - **The same statement at the end of every `case`** stops cross-jumping.
 - **Row, then field**: `chosen = arr[row].unk4; choice = &arr[row];` gives
   the original's order of loads (67EB8).
+- **Global or local register.**  A variable set in one block and dead there
+  is allocated by local-alloc, which can give a result the register of an
+  operand that dies in it.  One set several times, or used in several blocks,
+  is allocated later, globally, and never shares that way.  So a variable
+  reused for something else, or one split in two, moves registers: a raw
+  value in a local of each block and the shifted one in a variable the blocks
+  share (64904's `func_80074104`), a macro's own `s32 a, b` in its braces
+  (280BC's `func_80038A00`).
+- **`do { ... } while (0)`** (a macro, usually) counts as a loop: what is used
+  inside gets a higher allocation priority (51FD8's `func_800619C0`), and cse
+  stops sharing addresses across it, so the loop pass sees each one
+  (`func_80062614`'s `cell[width - 1]`, `cell[width + 1]` become one stepped
+  pointer; writing that pointer in C gives one too many).
+- **Sums into locals before the stores** (`x = a + b; z = c + d; p->x = x;
+  p->z = z;`) change the order of the loads (41EA0's `func_800518A8`, 51FD8's
+  `func_800619C0`); a struct is best filled whole, in field order (74FE0's
+  `func_80085228`).
+- **Halving a product**: `(u32) (x * k) / 2` in one expression gives
+  `mflo tmp; srl`, `v = x * k; v >>= 1;` keeps one register.
+- **Two instructions combine would have made one** (`slt` and `beqz` for
+  `blez`, `move` and `negu`): the first's result was used again, or was in
+  another block, when combine ran.  3803C's `func_80048A14` and 280BC's
+  `func_80037EB4` only match with a fake that says so.
+- **Clamps and tests whose result is never used** were kept alive by a use
+  that combine removed later (3D084's `func_8004F09C`).
+- **A `$gp`-relative global in us can be another object's array in eu and de**
+  (48F14's `D_8009F7C0`): declare it per version.
+- **When hand variants stall**, search: a template of the function with
+  alternatives and permutable statements, enumerated or climbed at about a
+  thousand variants a second, found most of the last near misses
+  (`scratch/a26/ev.py` and `cl.py` of the main checkout).  Check that a
+  result still means the same: a short distance is often a wrong program.
 - **`--use-comm-section` and `.comm`**: an uninitialised global is a
   common, not the object's data (above, "Data").
 

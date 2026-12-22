@@ -63,8 +63,6 @@ UnkStruct_800754B8 D_800A3548;
      ((p)->x2 >= 320 || (p)->y2 >= SCREEN_H) && \
      ((p)->x3 >= 320 || (p)->y3 >= SCREEN_H))
 
-#ifdef NON_MATCHING
-/* 4 differing words (us 4, eu 4, de 4): the next piece's colour, shifted, stays in a0 where the original has v1 (twice) */
 void func_80074104(UnkStruct_800762B0 *list, UnkStruct_80044610 *pos) {
     UnkStruct_80044610 d;
     UnkStruct_8009AA38 m;
@@ -247,6 +245,7 @@ void func_80074104(UnkStruct_800762B0 *list, UnkStruct_80044610 *pos) {
             flags = D_800AB388[i] | D_800AB388[i + 1];
             if (!(flags & 1) && flags == 0xC0) {
                 s16 depth;
+                u32 colour2;
 
                 if (!(obj->unk8E & 4) && obj->unk72 < 0) {
                     if (p->unk0 != NULL) {
@@ -271,12 +270,13 @@ void func_80074104(UnkStruct_800762B0 *list, UnkStruct_80044610 *pos) {
                     if (OFF_SCREEN(&g->gt4)) {
                         D_8009F9F0--;
                     } else {
-                        u32 colour2;
+                        u32 raw;
 
+                        raw = *(u32 *) &p->unk0->unk14;
+                        raw >>= 8;
                         colour = *(u32 *) &p->unk14 >> 8;
-                        colour2 = *(u32 *) &p->unk0->unk14;
                         colour |= 0x3E000000;
-                        colour2 >>= 8;
+                        colour2 = raw;
                         g->gt4w.unk10 = colour;
                         g->gt4w.unk4 = colour;
                         g->gt4w.unk28 = colour2;
@@ -314,15 +314,16 @@ void func_80074104(UnkStruct_800762B0 *list, UnkStruct_80044610 *pos) {
                     if (OFF_SCREEN(&g->g4)) {
                         D_8009F9F0--;
                     } else {
-                        u32 colour2;
+                        u32 raw;
 
                         colour = *(u32 *) &p->unk14 >> 8;
-                        colour2 = *(u32 *) &p->unk0->unk14;
+                        raw = *(u32 *) &p->unk0->unk14;
                         colour |= 0x3A000000;
+                        colour2 = raw >> 8;
                         SET_COLOUR(&g->g4, 0x3A000000);
                         *(u32 *) &g->g4.r1 = colour;
                         *(u32 *) &g->g4.r2 = 0;
-                        *(u32 *) &g->g4.r3 = colour2 >> 8;
+                        *(u32 *) &g->g4.r3 = colour2;
                         SET_TAG_Z(&g->g4, 8, depth);
                         g = &(D_8009F9F0 < D_8009FA28 ? D_8009F9F0++ : D_8009F9F0)[0];
                         g->g4.x0 = D_800A6418.in[i].vx;
@@ -336,17 +337,18 @@ void func_80074104(UnkStruct_800762B0 *list, UnkStruct_80044610 *pos) {
                         if (OFF_SCREEN(&g->g4)) {
                             D_8009F9F0--;
                         } else {
-                            u32 colour2;
+                            u32 raw;
 
+                            raw = *(u32 *) &p->unk0->unk14;
+                            raw >>= 8;
                             colour = *(u32 *) &p->unk14 >> 8;
-                            colour2 = *(u32 *) &p->unk0->unk14;
                             colour |= 0x3A000000;
-                            colour2 >>= 8;
+                            colour2 = raw;
                             *(u32 *) &g->g4.r1 = 0;
                             *(u32 *) &g->g4.r3 = 0;
                             SET_COLOUR(&g->g4, colour);
-                            SET_TAG_Z(&g->g4, 8, depth);
                             *(u32 *) &g->g4.r2 = colour2;
+                            SET_TAG_Z(&g->g4, 8, depth);
                         }
                     }
                 }
@@ -355,9 +357,6 @@ void func_80074104(UnkStruct_800762B0 *list, UnkStruct_80044610 *pos) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/64904", func_80074104);
-#endif
 
 u8 func_800751A4(UnkStruct_800754B8 *p, s32 dr, s32 dg, s32 db, u8 r, u8 g, u8 b) {
     s32 n = 3;
