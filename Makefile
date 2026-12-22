@@ -483,7 +483,7 @@ port-ref-check: port
 	@if cmp -s $(PORT_CHECK_DIR)/ref.want $(PORT_CHECK_DIR)/ref.txt; then \
 		echo "$(PORT_REF): every picture and the game's variables the same"; \
 	else \
-		diff $(PORT_CHECK_DIR)/ref.want $(PORT_CHECK_DIR)/ref.txt | head -4; \
+		diff $(PORT_CHECK_DIR)/ref.want $(PORT_CHECK_DIR)/ref.txt | head -5; \
 		echo "$(PORT_REF): differs (above, < the reference: frame, picture, variables)"; exit 1; \
 	fi
 

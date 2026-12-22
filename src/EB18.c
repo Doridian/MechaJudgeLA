@@ -11,7 +11,26 @@
 #include "psyq/libgte.h"
 #include "psyq/libpad.h"
 
-/* .data: func_800210D0's Shift-JIS: the digits and the letters, then the
+/* .data */
+
+/* 3803C's colours (nothing here uses them: CA7C's data is before them). */
+u16 D_8009AAE0[0x14] = {
+    0x0000, 0x7E10, 0x2BEA, 0x421F, 0x4210, 0x7C00, 0x03E0, 0x211F, 0x7FFF, 0x7FE0,
+    0x7C1F, 0x03FF, 0x6200, 0x5014, 0x0294, 0x3638, 0x331F, 0x7FFF, 0x7FFF, 0x7FFF,
+};
+
+/* The memory card's (func_80020820). */
+/* fake: an array under the pointer's name.  GCC puts a pointer in .sdata,
+   and the original has this in .data, where of what is 8 bytes or less only
+   an array goes whose size isn't written; but the code isn't an array's.
+   (It may be another file's, but no object's C there would do better.) */
+#if defined(TARGET_PC) || defined(M2CTX) || defined(PERMUTER)
+UnkStruct_8009AB08 *D_8009AB08 = NULL;
+#else
+UnkStruct_8009AB08 *D_8009AB08_array[] __asm__("D_8009AB08") = { NULL };
+#endif
+
+/* func_800210D0's Shift-JIS: the digits and the letters, then the
    others, from the space to '/', ':' to '@', '[' to '`' and '{' to '~' */
 UnkStruct_8009AB0C D_8009AB0C[3] = {
     { 0x824F, '0' },
@@ -26,8 +45,10 @@ u16 D_8009AB18[33] = {
     0x816F, 0x8162, 0x8170, 0x8150,
 };
 
-/* .sbss in the asm's piece (4214's), declared as commons so that they are
-   reached through $gp, as the original does. */
+/* Commons */
+UnkStruct_800A6FF8 D_800A6FF8[2];
+UnkStruct_800A78F0 D_800A78F0[2];
+UnkStruct_800AAC50 D_800AAC50[2];
 void (*D_8009F99C)(void); /* called each vertical blank (func_8001EFF8) */
 s32 D_8009F9CC; /* 0 and 1 in turn, each vertical blank */
 u8 D_8009FA20; /* 1 while func_8001EFF8 is the VSync callback */

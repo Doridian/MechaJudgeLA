@@ -18,11 +18,9 @@
 #include "text0.h"
 
 /* 51FD8's (and 5491C's), $gp-relative here too: one file in the original. */
-#ifndef TARGET_PC /* (51FD8's) */
-UnkStruct_8006429C **D_8009F808;
-UnkStruct_8009F80C *D_8009F80C;
-UnkStruct_8009FA08 *D_8009FA08;
-#endif
+COMMON UnkStruct_8006429C **D_8009F808;
+COMMON UnkStruct_8009F80C *D_8009F80C;
+COMMON UnkStruct_8009FA08 *D_8009FA08;
 
 /* 51FD8's: the first tile of each player's of D_800AB3B8, z and x. */
 extern u8 D_8009F834[2][2];
@@ -81,18 +79,6 @@ u8 D_8009B1A4[0x70] = {
     0x81, 0x7A, 0x81,
 };
 
-/* func_80067914's: the line's ends and where it meets a wall, from the
-   cell's corner; and each wall it meets, where, which side and how high. */
-extern UnkStruct_800A2600 D_800A2600;
-extern UnkStruct_800A2600 D_800A2610;
-extern UnkStruct_800A2600 D_800A2620;
-extern u32 D_800A3260[8];
-extern s32 D_800A3280[8];
-extern UnkStruct_800A2600 D_800A32A0[8];
-extern s32 D_800A3300[8];
-
-extern u8 D_8009F37C[]; /* "P" (a literal of its own; in 48F14's .sdata as the objects are cut) */
-extern u8 D_800A2630[0x100]; /* the lights' texture, 16 by 16 */
 static s16 D_8009F83C; /* what to add to the scrolling polygons' texture coordinates */
 
 /* How many columns of cells the map shows (eu and de are taller), and where
@@ -725,7 +711,7 @@ void func_80065834(UnkStruct_8002AD58 *actor, UnkStruct_800A3190 *from, UnkStruc
     p->g4.x2 = out[3].unk8;
     p->g4.y2 = out[3].unk0;
     if (actor->unk16 == 1) {
-        func_80049100(D_8009F37C, ((out[0].unk8 + out[1].unk8) / 2 + out[2].unk8 + out[3].unk8) / 3 - 4, ((out[0].unk0 + out[1].unk0) / 2 + out[2].unk0 + out[3].unk0) / 3 - 4, (D_8009FA94->unk5C == 1) * 8);
+        func_80049100("P", ((out[0].unk8 + out[1].unk8) / 2 + out[2].unk8 + out[3].unk8) / 3 - 4, ((out[0].unk0 + out[1].unk0) / 2 + out[2].unk0 + out[3].unk0) / 3 - 4, (D_8009FA94->unk5C == 1) * 8);
     }
 }
 

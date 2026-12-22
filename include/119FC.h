@@ -6,6 +6,7 @@
 #define OBJ_119FC_H
 
 #include "common.h"
+#include "psyq/libsnd.h"
 
 /* A key and its value: the lists func_80021C20 and func_80022484 take as
    their arguments, ended by a key of 0 (func_80021740). */
@@ -90,6 +91,9 @@ typedef struct UnkStruct_800A07C4 {
 } UnkStruct_800A07C4;
 SIZE_CHECK(UnkStruct_800A07C4, 0x1C);
 
+/* How many blocks of the SPU's memory SpuMalloc can give. */
+#define SPU_BLOCKS 0x20
+
 /* D_800A07A8: the banks and the voices. */
 typedef struct UnkStruct_800A07A8 {
     s32 unk0; /* the banks' last index (key 4), 1 by default */
@@ -101,8 +105,10 @@ typedef struct UnkStruct_800A07A8 {
     u32 unk18; /* the voices to key off */
     UnkStruct_800A07C4 unk1C[3];
     s32 unk70; /* the volume, 0x7F */
+    u8 unk74[0x40]; /* (no code uses it) */
+    char unkB4[SPU_MALLOC_RECSIZ * (SPU_BLOCKS + 1)]; /* SpuInitMalloc's table */
 } UnkStruct_800A07A8;
-SIZE_CHECK(UnkStruct_800A07A8, 0x74);
+SIZE_CHECK(UnkStruct_800A07A8, 0x1BC);
 
 /* What is asked of a voice (func_80021F98, func_800220C4, func_800222CC). */
 typedef struct UnkStruct_80021F98 {

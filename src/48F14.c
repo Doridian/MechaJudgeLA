@@ -31,19 +31,18 @@
 #include "EB18.h"
 #include "text0.h"
 
-/* Commons ($gp-relative, in the .sbss after 3D084's). */
-#ifdef TARGET_PC
-/* one per player (below), and one array, as 41EA0 has them */
-s32 D_8009F7C0[2];
-#elif VERSION_US
-/* one per player: a demo's run's unk2 << 16 (func_80059DB8).  In eu and
-   de another object's array (below) */
-s32 D_8009F7C0;
-s32 D_8009F7C4;
+/* 41EA0's, one per player: a demo's run's unk2 << 16 (func_80059DB8).
+   $gp-relative in us, as if this were its file. */
+#if VERSION_US && !defined(TARGET_PC)
+COMMON s32 D_8009F7C0;
+COMMON s32 D_8009F7C4;
 #else
 extern s32 D_8009F7C0[2];
 #endif
-UnkStruct_80059BFC *D_8009F7D0; /* the demo (func_80059BFC) */
+
+/* .sbss */
+static UnkStruct_80059BFC *D_8009F7D0; /* the demo (func_80059BFC) */
+static s32 D_8009F7D4; /* (no code uses it) */
 static UnkStruct_8005A654 **D_8009F7D8; /* the strips func_8005A414 loads */
 static s32 D_8009F7DC; /* how many */
 /* The round map func_8005AB8C draws: what is up on it (sine and cosine),
@@ -52,8 +51,9 @@ static s32 D_8009F7E0;
 static s32 D_8009F7E4;
 static UnkStruct_8009F7E8 D_8009F7E8;
 static SVECTOR D_8009F7F0; /* what func_8005B934 returns */
-s32 D_8009F7F8;
-UnkStruct_80060E28 *D_8009F800;
+static s32 D_8009F7F8; /* how many D_800A2300 has */
+static s32 D_8009F7FC; /* (no code uses it) */
+static UnkStruct_80060E28 *D_8009F800;
 
 UnkStruct_8006F898 D_8009F36C = { 0x00007F00 };
 u32 D_8009F370 = 0;
@@ -100,12 +100,15 @@ UnkStruct_8001C214 D_8009AFC0[5] = {
     { { 13, MAP_Y + 1, 54, 54 } },
 };
 
-/* Commons in the .bss. */
-UnkStruct_8003BE2C D_800A22A0; /* the pool of UnkStruct_8005B934s */
-UnkStruct_8003BE2C D_800A22B0; /* of UnkStruct_8005CA04s */
-UnkStruct_8005B3D4 D_800A22C0;
-UnkStruct_8005D3FC *D_800A22F0[4]; /* the shields */
-UnkStruct_800A2300 D_800A2300[0x10];
+/* .bss */
+static UnkStruct_8003BE2C D_800A22A0; /* the pool of UnkStruct_8005B934s */
+static UnkStruct_8003BE2C D_800A22B0; /* of UnkStruct_8005CA04s */
+static UnkStruct_8005B3D4 D_800A22C0;
+static UnkStruct_8005D3FC *D_800A22F0[4]; /* the shields */
+static UnkStruct_800A2300 D_800A2300[16];
+
+/* Commons */
+u8 D_8009FA8C[2];
 
 
 void func_80058714(UnkStruct_80047088 *obj) {

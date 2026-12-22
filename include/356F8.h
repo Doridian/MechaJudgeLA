@@ -148,16 +148,6 @@ extern u8 D_8009F340;
 extern s32 D_8009F344;
 
 /* In the .bss (only 356F8 uses them, but D_800A7938: 13B14 too). */
-extern UnkStruct_8004749C D_800A10C0[4];
-extern UnkStruct_800A10E0 D_800A10E0[2][3];
-extern UnkStruct_800A1160 D_800A1160[30];
-extern UnkStruct_800A1160 *D_800A1780[30];
-extern UnkStruct_800A1800 D_800A1800;
-extern UnkStruct_800A1810 D_800A1810[2];
-extern u8 D_800A1830[0x46]; /* ids below 0x46: their banks */
-extern u8 D_800A1880[0x46];
-extern u8 D_800A18D0[0x3C]; /* ids 0x46 to 0x81 */
-extern UnkStruct_800A1920 D_800A1920[2];
 extern UnkStruct_800A7938 D_800A7938[0x6E];
 extern UnkStruct_800AACC8 D_800AACC8[24];
 

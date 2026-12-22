@@ -35,7 +35,7 @@ UnkStruct_8009B234 D_8009B234[5] = {
    pieces after it (0x28), 5F2F0.h's D_800A6418, D_800A7840, D_800A7898 and
    D_800AB388 have where they are on the screen, how wide the trail is
    there and which are off the screen. */
-UnkStruct_800754B8 D_800A3548;
+static UnkStruct_800754B8 D_800A3548;
 
 /* A matrix's nine words. */
 #define COPY_ROTATION_WORDS(dst, src) \

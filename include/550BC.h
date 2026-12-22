@@ -30,14 +30,6 @@ void func_8006680C(UnkStruct_80047088 *actor, UnkStruct_80044610 *pos);
    (the tile's unk370) and the actor that is there, each unless NULL. */
 s32 func_80066F78(UnkStruct_80044610 *pos, UnkStruct_80044610 *up, s32 *kind, UnkStruct_8002AD58 **on);
 
-/* A place over the ground's map: z, x, the height. */
-typedef struct UnkStruct_800A2600 {
-    s32 unk0; /* z */
-    s32 unk4; /* x */
-    s32 unk8; /* the height */
-} UnkStruct_800A2600;
-SIZE_CHECK(UnkStruct_800A2600, 0xC);
-
 /* Whether the ground is between two places in one cell (floors: its
    triangles too): 0, or what it is (the tile's unk370) << 8 and which side
    of the cell (1 to 4) or 5, a triangle; where into out and height. */

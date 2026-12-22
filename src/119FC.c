@@ -11,12 +11,11 @@ s32 D_8009F998; /* D_800A8EA8's end */
 s32 D_8009FA34; /* 1 while a transfer is under way */
 s32 D_8009FAD0; /* 1 while func_8002139C runs */
 s32 D_8009F9C8; /* 1 once func_800211FC has run */
+UnkStruct_800A8EA8 D_800A8EA8[9];
 
 static volatile s32 D_8009F628; /* 1 once func_80021898's transfer is done */
 
-extern UnkStruct_800A07A8 D_800A07A8;
-extern UnkStruct_800A8EA8 D_800A8EA8[9];
-extern char D_800A085C[]; /* SpuInitMalloc's table */
+static UnkStruct_800A07A8 D_800A07A8;
 
 void func_8002139C(void);
 void func_80021490(UnkStruct_800A8EA8 *transfer);
@@ -383,7 +382,7 @@ void func_80021AD0(UnkStruct_800A07B4 *voice, s32 pitch, s32 left, s32 right) {
 void func_80021B50(void) {
     func_80097A28();
     SpuStart();
-    SpuInitMalloc(0x20, D_800A085C);
+    SpuInitMalloc(SPU_BLOCKS, D_800A07A8.unkB4);
     func_80021824();
 }
 
