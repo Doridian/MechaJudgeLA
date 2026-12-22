@@ -59,16 +59,22 @@ void func_80021250(void) {
     D_8009F9C8 = 0;
 }
 
-/* Empties the queue, waiting (a while at most) for the transfer under way. */
+/* Empties the queue, waiting (a while at most) for the transfer under way.
+   The compiler reads D_8009FA34 once, before the loop, so while there is one
+   the wait is always the whole while, 65536 turns or half a vertical blank;
+   and func_8002139C clears it no more, the queue empty. */
 void func_8002129C(void) {
+#ifndef TARGET_PC
     s32 timeout = 0xFFFF;
+#endif
 
     if (D_8009F9C8 != 0) {
         D_8009F998 = D_8009FA80;
         D_800A8EA8[D_8009FA80].unkC = NULL;
+#ifndef TARGET_PC /* (no wait to make: nothing ends it, and the transfer is over) */
         while (D_8009FA34 != 0 && timeout--) {
-            port_idle();
         }
+#endif
     }
 }
 
