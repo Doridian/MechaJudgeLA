@@ -53,7 +53,7 @@ with any of the others.
 ### The enhancements
 
 All are off by default, the game as it was. `--enhanced` (or `enhanced` in
-the settings) turns them all on: `--scale 0 --msaa 4 --perspective
+the settings) turns them all on: `--scale 0 --aspect window --msaa 4 --perspective
 --no-wobble --bilinear --no-dither --more-memory`; `--original` turns them
 all off. An option after either changes that one alone (`--enhanced
 --no-bilinear`), and the command line comes after the settings.
@@ -82,14 +82,14 @@ changed one. Headless, only a zip or `--check-disc` is checked.
 
 | | Linux | Windows | macOS |
 | --- | --- | --- | --- |
-| `card1.mcd`, `disc.<v>.txt` (the disc played last) | `$XDG_DATA_HOME` or `~/.local/share`, `mechajudgela/` | `%APPDATA%\MechaJudgeLA` | `~/Library/Application Support/MechaJudgeLA` |
+| `card1.mcd`, `disc.txt`, `disc.<v>.txt` (the disc played last, of any version and of each) | `$XDG_DATA_HOME` or `~/.local/share`, `mechajudgela/` | `%APPDATA%\MechaJudgeLA` | `~/Library/Application Support/MechaJudgeLA` |
 | `settings.txt` | `$XDG_CONFIG_HOME` or `~/.config`, `mechajudgela/` | the same | the same |
 | a zip's disc unpacked, `disc-checked.txt` | `$XDG_CACHE_HOME` or `~/.cache`, `mechajudgela/` | `%LOCALAPPDATA%\MechaJudgeLA` | `~/Library/Caches/MechaJudgeLA` |
 
 `settings.txt` has the command line's options, one a line without their
 dashes (`scale 4`); the command line comes after it. The first run in a
-window writes one that is all comments. Windows and macOS have only been
-written for, not built.
+window writes one that is all comments. The three versions share all of it,
+the card too, as one memory card did.
 
 ### Controls
 
@@ -216,7 +216,8 @@ one that isn't the original's is refused, unless the address has
 
 **The rest.** The settings are the program's options, kept in
 localStorage: both renderers (WebGL 2), the enhancements, more memory,
-the keys, the sound. Slot 1's card is `/save/card1.mcd` in IDBFS, synced
+the keys, the sound. The picture's shape (`--aspect`) is 4:3, 16:9, 21:9 or
+the window's; "Every enhancement" takes the window's. Slot 1's card is `/save/card1.mcd` in IDBFS, synced
 to IndexedDB after the game writes it; it can be downloaded and replaced.
 Pads: the keyboard, game controllers (motors through the browser's
 `vibrationActuator`), on-screen buttons. Asyncify unwinds the game's loop
@@ -254,7 +255,8 @@ port's: node's build (and its sound), and the page with the software
 renderer, with WebGL 2 and with every enhancement. (The hash is of the
 PlayStation's picture memory: it says that the game and the GPU's front end agree,
 not what WebGL put on the screen; `--gl-check` compares that.) The same
-without the enhancements for a mission played, `mission1.<v>.txt`. Also the
+without the enhancements for a mission played, `mission1.<v>.txt`, and once
+more 16:9, where the sides beyond 4:3 must be drawn. Also the
 disc's kinds and refusals, the pace, the sound's queue, the keyboard, a
 made-up game controller, the on-screen buttons, and a game saved.
 It took a quarter to half an hour beside other work, and its pace check
@@ -269,13 +271,82 @@ the programs for every file of the disc. What they do carry is the
 game's own C, compiled, with the tables and texts `src/` writes out as
 part of the decompilation; the check counts those apart.
 
-**Next: publishing it.** Nothing is deployed. For GitHub Pages, as in
-FutureTankSR's `build.yml`: a job that builds the three modules, puts them
-beside one index.html, and hands them to `actions/upload-pages-artifact`
-and `actions/deploy-pages`. That needs a module built without a disc that
-can be played (`PORT_COMPILE_ONLY`'s refuses to run: "CI", below), so a
-snapshot of `exe_data.py`'s tables first. Whether to publish is the
-user's decision.
+**Without a disc** the page is built as the packages are, below, and one of
+them. Nothing is deployed ("Publishing").
+
+## Packages
+
+`.github/workflows/build.yml` builds them on every push to `main` and pull
+request, from the repository alone, and keeps them as the workflow's
+artifacts. Each is for all three releases' discs.
+
+| Package | Built on | Libraries |
+| --- | --- | --- |
+| `MechaJudgeLA-linux-x86_64.AppImage`, `-aarch64` | Ubuntu 22.04 (any newer glibc runs it), clang 18; `port/tools/appimage.py` | SDL2 2.0.20 and libepoxy inside, libGL the system's |
+| `MechaJudgeLA-windows-x86_64.zip` | MSYS2's CLANG64 | SDL2 (from source) and libepoxy linked in; no DLL but Windows' |
+| `MechaJudgeLA-macos.dmg`, an app for arm64 and x86-64 | Xcode's clang, macOS 11 on | SDL2 (from source) linked in, OpenGL the system's; signed ad hoc, not notarized |
+| `MechaJudgeLA-web.zip` | Emscripten | the page's files, to unzip and serve |
+
+Each has LICENSE, NOTICES.md and the libraries' licences, and all but the
+page `port/res/README.txt`, for the player.
+
+**One package, three programs.** The releases are separate builds of the
+C, so a package has `mechajudgela` (us), `mechajudgela-eu` and
+`mechajudgela-de` in one directory. The one started looks at the disc and
+hands over to the right one with the same arguments (`port/host/beside.c`).
+A program alone refuses another release's disc, as before.
+`port/tools/handover_check.py` tests it with made-up images.
+
+**The snapshot.** `exe_data.py` and `missing.py` need the linked
+executable's symbols and a few facts of its data. `port/snapshot/<v>` keeps
+those (names, addresses, sizes; one checksum; no bytes of the disc), and
+`-DPORT_SNAPSHOT=ON` builds from them what the extract gives, the same
+generated C. **When `src/` changes what data it declares**, CI's `snapshot`
+job fails until they are written again, for each version from its extract
+and build:
+
+```
+make VERSION=<v> extract && make VERSION=<v> && make VERSION=<v> port-snapshot
+make port-snapshot-check               # all three against the C; no disc needed
+```
+
+**Nothing of the disc's** is in a package: `disc_free_check.py --package`
+allows only files with a package's names and looks for what the disc's
+formats begin with. It has no disc to compare with, so it is the weaker
+check; the full one ("What a build carries") is `disc_free_check.py
+--version <v> FILE...`, run by hand with the extract.
+
+**Trying them here.**
+
+```
+podman build -t mechajudgela-ci-linux -f port/tools/ci/linux.Containerfile port/tools/ci
+# in it: the appimage job's cmake lines, then
+port/tools/appimage.py build/us build/eu build/de --out X.AppImage [--disc DISC]...
+cmake -S port -B build/win -G Ninja -DPORT_SNAPSHOT=ON -DCMAKE_TOOLCHAIN_FILE=$PWD/port/tools/cross-win64.cmake ...
+```
+
+`cross-win64.cmake` and `cross-macos.cmake` use zig as the compiler; the
+libraries are for the builder to give (the files say how). Windows needs
+`-mno-ms-bitfields` (CMakeLists.txt adds it): the game's bitfields must lie
+as GCC lays them.
+
+**What was run, and what not.** The AppImage job's steps in the containers,
+aarch64 under qemu: the tests, the check above, the handover; the x86-64
+AppImage played `mission1.<v>.txt` of each version, the aarch64 one us's,
+with the native build's pictures (us and de compared). The Windows programs
+were built with zig, not MSYS2, and run in Wine: the same pictures for all
+three, and a window with the software renderer (that Wine had no OpenGL).
+The macOS program was linked with zig without SDL, for both architectures,
+and the SDL files only compiled. The workflow itself has never run, and
+nothing was run on Windows, a Mac or an arm64 machine.
+
+**Publishing** is the user's decision, and no job does it. A release would
+need a job on a tag `v*` with `contents: write` that takes the artifacts and
+runs `gh release create` (and the tag's version in `Info.plist`, 0.0.0 now).
+GitHub Pages would need the `web` job's directory given to
+`actions/upload-pages-artifact`, a job with `pages: write` and `id-token:
+write` that runs `actions/deploy-pages`, and Pages set to "GitHub Actions" in
+the repository's settings. FutureTankSR's `build.yml` has both.
 
 ## What is in port/
 
@@ -286,7 +357,8 @@ user's decision.
 | `host/` | `main`, window, pace, sound, input, cards, disc, settings, and the executable's data |
 | `standins/` | C for what isn't C in `src/` |
 | `web/` | the page: `shell.html`, its TypeScript, its part of the build |
-| `tools/` | `exe_data.py`, `game_vars.py`, `missing.py`; the tests' `window_check.py`, `web_check.mts`, `disc_free_check.py`, `port_check.c`, `spu_check.c`, `ram_compare.py` |
+| `tools/` | `exe_data.py`, `game_vars.py`, `missing.py`, `snapshot.py`; `appimage.py`; the tests' `window_check.py`, `web_check.mts`, `disc_free_check.py`, `handover_check.py`, `port_check.c`, `spu_check.c`, `ram_compare.py` |
+| `snapshot/`, `res/` | what a build without a disc needs; the packages' icon, README and so on |
 | `ref/` | the known differences; hashes only, nothing of the game |
 | `tests/` | the tests below |
 
@@ -580,10 +652,8 @@ it. `gl_replay` puts a `--gpulog` recording through both renderers.
 few variables `src/` declares and no C defines are zeros, so it links and
 refuses to run. CI does that for us, eu and de with gcc and clang, and
 runs the tests above; the `web` job does it with Emscripten, for node (with
-the tests) and for the page, and checks the TypeScript. A build that can be played still needs the player's
-executable (`exe_data.py`), or a snapshot of what it reads there, as
-FutureTankSR commits; it would change with every object's data, so not
-while `src/` still moves.
+the tests) and for the page, and checks the TypeScript. The
+builds that can be played are `build.yml`'s ("Packages").
 
 ## Not done yet
 
@@ -599,4 +669,7 @@ while `src/` still moves.
   feel, fullscreen under a window manager, the file dialogs.
 - The wide picture in every mission: us's m1a1, m2c, m3a, m4a1, hk and joke
   (its results too) and the demos were seen.
-- Saves of the whole state (rollback), packages, the page published.
+- Saves of the whole state (rollback).
+- The packages on a real Windows, a Mac and an arm64 machine, and the
+  workflow that builds them, which has never run; a release, and the page
+  published ("Packages").
