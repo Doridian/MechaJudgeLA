@@ -480,6 +480,9 @@ static void *host_alloc(s32 size, s32 slack, u32 psx) {
 
 static void host_free(HostBlock *b) {
     b->used = 0;
+    if (b->room == 0) { /* a slot */
+        return;
+    }
 #if defined(HEAP_ASAN)
     __asan_poison_memory_region(b + 1, b->room - sizeof(*b));
 #elif defined(HEAP_MSAN)
@@ -488,6 +491,64 @@ static void host_free(HostBlock *b) {
     if ((u32) ((u8 *) b - arena) < arena_first) {
         arena_first = (u32) ((u8 *) b - arena);
     }
+}
+
+/* The actors' pools' blocks, one for each of the PlayStation's: the game
+   goes on reading an actor that went (to find out, by its unk8, or for where
+   it was: 3F8F0's func_8004F330), and finds there what the PlayStation has,
+   its last state until the block is given out again, then the next actor. */
+#define SLOTS (0x82 + 0x64 + 0x145)
+#define SLOT_ROOM(psx) (((psx) * 2 + 0x40 + 15) & ~15) /* (pointers take twice as much) */
+static u32 slots[3];     /* where in slot_room each pool's start */
+static u32 slot_size[3]; /* their size there */
+static _Alignas(16) u8 slot_room[SLOTS * (SLOT_ROOM(0x168) + sizeof(HostBlock))];
+
+static void slots_reset(void) {
+    u32 at = 0;
+    s32 i;
+
+    for (i = 0; i < 3; i++) {
+        slots[i] = at;
+        slot_size[i] = POOL_SIZE(pools[i]);
+        at += POOL_LEFT(pools[i]) * (SLOT_ROOM(slot_size[i]) + sizeof(HostBlock));
+    }
+    if (at > sizeof(slot_room)) {
+        port_fatal("the actors' pools are larger than the port's\n");
+    }
+#ifdef HEAP_ASAN
+    __asan_unpoison_memory_region(slot_room, sizeof(slot_room));
+#endif
+    memset(slot_room, 0, sizeof(slot_room));
+}
+
+/* The block for one of the pools', or NULL if it isn't of them. */
+static void *slot_alloc(s32 size, u32 psx) {
+    s32 i;
+
+    for (i = 0; i < 3; i++) {
+        if (psx >= pools[i] + POOL_BYTES && psx < POOL_END(pools[i])) {
+            s32 room = SLOT_ROOM(slot_size[i]);
+            HostBlock *b = (HostBlock *) &slot_room[slots[i] + (psx - pools[i] - POOL_BYTES) / slot_size[i] * (room + sizeof(HostBlock))];
+
+            if (size > room) {
+                port_fatal("an actor of %d bytes, in a block of %d\n", (int) size, (int) room);
+            }
+            b->room = 0; /* (not of the arena) */
+            b->used = 1;
+            b->size = size;
+            b->psx = psx;
+#ifdef HEAP_ASAN
+            __asan_unpoison_memory_region(b + 1, size);
+            __asan_poison_memory_region((u8 *) (b + 1) + size, room - size);
+#endif
+            memset(b + 1, 0, size);
+#ifdef HEAP_MSAN
+            __msan_allocated_memory(b + 1, size);
+#endif
+            return b + 1;
+        }
+    }
+    return NULL;
 }
 
 /* What was in the game's heap goes with it (the port's own blocks too,
@@ -521,9 +582,14 @@ void *port_alloc(s32 host, s32 psx, s32 kind) {
     u32 address = 0;
 
     if (psx != 0) {
+        void *slot;
+
         address = psx_alloc(psx, kind);
         if (address == 0) {
             return NULL;
+        }
+        if (kind == 3 && (slot = slot_alloc(host, address)) != NULL) {
+            return slot;
         }
     }
     return host_alloc(host, 0, address);
@@ -534,9 +600,7 @@ void *port_alloc_sizes(s32 sizes, s32 kind) {
 }
 
 void *func_80017EBC(s32 size, s32 kind) {
-    u32 address = psx_alloc(size, kind);
-
-    return address != 0 ? host_alloc(size, SLACK, address) : NULL;
+    return port_alloc(size + (kind == 3 ? 0 : SLACK), size, kind);
 }
 
 void func_800181D4(void *block) {
@@ -589,6 +653,7 @@ void func_80017C68(s32 size0, s32 count0, s32 size1, s32 count1, s32 size2, s32 
     pools[2] = psx_pool(count0, size0, 2);
     pools[0] = psx_pool(count2, size2, 2);
     pools[1] = psx_pool(count1, size1, 2);
+    slots_reset();
 }
 
 /* (the pools into themselves, as there: nothing is allocated before the next
