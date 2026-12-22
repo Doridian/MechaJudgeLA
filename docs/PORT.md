@@ -18,10 +18,10 @@ every mission, Crime War's and Precinct Assault's, with one player and
 two, and on through winning, losing and the attract loop ("The
 missions" and "The demos against the emulator", below).
 
-The menus, Crime War's first mission and the attract loop's four demos are
-the original's, frame for frame, in the drawing, the picture and what the
-SPU is told: `make port-check` and `port-ram-check`, below. The other
-missions have run, but haven't been compared.
+The menus, 75 seconds of every mission the menus lead to (all but `lax2`)
+and the attract loop's four demos are the original's, frame for frame, in
+the drawing, the picture, what the SPU is told and the game's variables:
+`make port-check`, `port-ram-check` and `port-check-missions`, below.
 
 ## Building and running
 
@@ -492,10 +492,12 @@ interrupts' callbacks, the pads' buffers as LIBPAD fills them, and the
 reads of the game's two clocks. The port's `--timing` follows that trace
 (`port/host/timing.c`): it gives those calls the emulator's answers, in the
 emulator's frame, and makes each callback at the same place in the game's
-work, counted in functions entered and left. Where the main line and the vertical blank's
-callback share a word (119FC's voices to key on and off, `D_8009FA3C`), `port_step()`
-before a store to it counts too, as the emulator's store does. That needs a build of its own
-(`PORT_TIMING=ON`, `build/port-check-<v>`). What the game reads of its
+work, counted in functions entered and left. Where the main line and the
+vertical blank's callback share a word (119FC's voices to key on and off,
+`D_8009FA3C`), `port_step()` before a store to it counts too, as the
+emulator's store does; so does each write to an SPU voice's registers, or
+a callback could come on the wrong side of it. That needs a build of its
+own (`PORT_TIMING=ON`, `build/port-check-<v>`). What the game reads of its
 clocks is compared, not replaced, and the last line, `timing: ...`, must
 say that no call was passed over, made too much, late or different: the
 port exits with 4 otherwise, and the check fails.

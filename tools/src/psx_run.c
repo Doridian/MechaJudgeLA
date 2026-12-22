@@ -746,6 +746,10 @@ static void trace_hook(unsigned int pc, unsigned int cycle, const unsigned int *
         if (hooks[h].intr && ours) /* (the game calls it itself: no interrupt) */
             continue;
         if (hooks[h].intr) { /* a callback: called by the library (an interrupt) */
+            uint32_t i = (pc & 0x1FFFFF) >> 2;
+            /* (its own entry, which trace_step() has just counted, is none of the main line's) */
+            if (!in_callback && (fn_map[i >> 5] >> (i & 31) & 1))
+                fn_steps--;
             poll_flush();
             fprintf(trace, "%u I %s %u %u %u\n", trace_frame, hooks[h].name, gpr[4], gpr[5], fn_steps);
             in_callback++;
