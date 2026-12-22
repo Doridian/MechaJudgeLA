@@ -1,10 +1,12 @@
 /* MechaJudgeLA: which disc (docs/PORT.md, "The disc").  The one on the
-   command line; else, with a window to come, the one played last
-   (disc.<v>.txt in the data directory), else the system's file dialog asks
+   command line; else, with a window to come, the one played last (disc.txt
+   in the data directory; or, if this program doesn't play that one, its own
+   version's last, disc.<v>.txt), else the system's file dialog asks
    (Windows' own, osascript's `choose file` on macOS, zenity or kdialog on
    Linux), or, where there is none of those, a window of the port's own
    takes the file dropped on it.  One that isn't this build's disc is
-   refused, with why, and it asks again.  Headless, or with --no-dialogs,
+   refused, with why, and it asks again; in a package, whose programs are
+   the three versions', the disc's takes over (beside.c).  Headless, or with --no-dialogs,
    nothing is asked.
 
    From FutureTankSR's port/host/discfind.c, after Fuse64's and
@@ -31,13 +33,7 @@
 #include <sys/wait.h>
 #endif
 
-#if VERSION_EU
-#define DISC_NAME "Future Cop - L.A.P.D. (Europe)"
-#elif VERSION_DE
-#define DISC_NAME "Future Cop - L.A.P.D. (Germany)"
-#else
-#define DISC_NAME "Future Cop - L.A.P.D. (USA)"
-#endif
+#define DISC_NAME "Future Cop: L.A.P.D."
 #define PROMPT "Choose your " DISC_NAME " disc image (the zip, or its .cue)"
 
 static void chomp(char *s) {
@@ -149,8 +145,8 @@ static void refuse(void) {
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "MechaJudgeLA", msg, NULL);
 }
 
-static void remember(const char *path) {
-    char *kept = host_path_in(host_data_dir(), "disc." PORT_VERSION_NAME ".txt");
+static void remember_as(const char *name, const char *path) {
+    char *kept = host_path_in(host_data_dir(), name);
 #ifdef _WIN32
     char *full = _fullpath(NULL, path, 0);
 #else
@@ -170,14 +166,23 @@ static void remember(const char *path) {
     free(full);
 }
 
-static int remembered(int check) {
-    char *kept = host_path_in(host_data_dir(), "disc." PORT_VERSION_NAME ".txt");
-    FILE *f = kept ? fopen(kept, "r") : NULL;
-    char path[4096] = "";
+static const char *const kept_names[] = { "disc.txt", "disc." PORT_VERSION_NAME ".txt" };
 
+static void remember(const char *path) {
+    remember_as(kept_names[0], path);
+    remember_as(kept_names[1], path);
+}
+
+/* the disc of the file `name`, opened: its path, else "" */
+static const char *remembered(const char *name, int check) {
+    char *kept = host_path_in(host_data_dir(), name);
+    FILE *f = kept ? fopen(kept, "r") : NULL;
+    static char path[4096];
+
+    *path = '\0';
     free(kept);
     if (!f) {
-        return 0;
+        return path;
     }
     if (!fgets(path, sizeof(path), f)) {
         *path = '\0';
@@ -185,23 +190,33 @@ static int remembered(int check) {
     fclose(f);
     chomp(path);
     if (!*path) {
-        return 0;
+        return path;
     }
     if (host_disc_try(path, check)) {
         port_log("the disc played last: %s\n", path);
-        return 1;
+        return path;
     }
     port_log("the disc played last can't be used: %s\n", host_disc_error());
-    return 0;
+    return "";
+}
+
+/* the disc opened is another version's: that one's program instead (path:
+   NULL if the arguments have it) */
+static void right_program(const char *path) {
+    if (strcmp(port_disc_version(), PORT_VERSION_NAME) != 0) {
+        host_hand_over(port_disc_version(), path);
+    }
 }
 
 void host_disc_find(const char *path, int check) {
     int none = 0;
+    size_t i;
 
     if (path) {
         if (!host_disc_try(path, check)) {
             port_fatal("%s\n", host_disc_error());
         }
+        right_program(NULL);
         if (!host_headless) {
             remember(path);
         }
@@ -210,8 +225,13 @@ void host_disc_find(const char *path, int check) {
     if (host_headless) {
         port_fatal(NO_DISC);
     }
-    if (remembered(check)) {
-        return;
+    for (i = 0; i < sizeof(kept_names) / sizeof(kept_names[0]); i++) {
+        const char *last = remembered(kept_names[i], check);
+
+        if (*last) {
+            right_program(last);
+            return;
+        }
     }
     if (host_no_dialogs) {
         port_fatal(NO_DISC);
@@ -228,6 +248,7 @@ void host_disc_find(const char *path, int check) {
             exit(1);
         }
         if (host_disc_try(picked, check)) {
+            right_program(picked);
             remember(picked);
             free(picked);
             return;
@@ -245,6 +266,9 @@ void host_disc_find(const char *path, int check) {
     }
     if (!host_disc_try(path, check)) {
         port_fatal("%s\n", host_disc_error());
+    }
+    if (strcmp(port_disc_version(), PORT_VERSION_NAME) != 0) {
+        host_hand_over(port_disc_version(), NULL);
     }
 }
 

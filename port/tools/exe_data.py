@@ -604,6 +604,8 @@ def main():
     host_flags = (['--target=' + args.host_target] if args.host_target else []) + [
         '-std=gnu89', '-fsigned-char', '-DTARGET_PC', '-DNON_MATCHING', vdef,
         '-I' + os.path.join(root, 'include')] + ['-I' + d for d in args.port_include]
+    if sys.platform == 'win32':
+        host_flags.append('-mno-ms-bitfields')  # (as port/CMakeLists.txt compiles the C)
     psx_flags = ['-m32', '-malign-double', '-std=gnu89', '-fsigned-char', '-DM2CTX', vdef, '-nostdinc',
                  '-I' + os.path.join(root, 'include')]
     # (the PlayStation's layouts are i386's with -malign-double whatever the

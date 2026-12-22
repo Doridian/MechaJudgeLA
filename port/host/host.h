@@ -14,6 +14,20 @@ extern int host_no_sound;         /* --no-sound */
 extern int host_no_pace;          /* --fast, --headless */
 extern int host_no_dialogs;       /* --no-dialogs: errors and the disc on the console only */
 
+/* main's own */
+extern int host_argc;
+extern char **host_argv;
+
+/* ---- the other versions' programs in a package (beside.c) ---- */
+/* whether the disc of `version` can be played: by this program, or by its
+   own beside this one */
+int host_plays(const char *version);
+/* started again as that one; disc: its path, NULL when it was an argument */
+void host_hand_over(const char *version, const char *disc) __attribute__((noreturn));
+#ifdef _WIN32
+void host_win32_console(void);
+#endif
+
 /* ---- the user's directories (paths.c), malloc'd; NULL when the platform
    gives none ---- */
 char *host_data_dir(void);        /* the memory cards, the disc remembered */
@@ -30,9 +44,10 @@ char *host_path_in(char *dir, const char *name);
 char **host_settings_read(const char *path, int *argc);
 
 /* ---- the disc (disc.c) ---- */
-/* a zip, .cue or .bin: opened if it is Future Cop's disc of this build's
-   version (and, with check, an unchanged one: the sha1); else 0, and
-   host_disc_error() says why, for the player to read */
+/* a zip, .cue or .bin: opened if it is Future Cop's disc of a version that
+   can be played here (host_plays(); port_disc_version() is which) and, with
+   check, an unchanged one: the sha1; else 0, and host_disc_error() says why,
+   for the player to read */
 int host_disc_try(const char *path, int check);
 const char *host_disc_error(void);
 /* the .cue or .bin opened (a zip's: the unpacked one's) */

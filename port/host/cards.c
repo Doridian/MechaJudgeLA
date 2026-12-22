@@ -35,6 +35,8 @@
 #include <stdlib.h>
 #include <string.h>
 #ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 #include <io.h>
 #else
 #include <unistd.h>
@@ -166,8 +168,7 @@ void port_card_flush(int slot) {
     ok = fclose(f) == 0 && ok;
     /* (Windows' rename doesn't replace a file) */
 #ifdef _WIN32
-    remove(cards[slot].path);
-    if (!ok || rename(tmp, cards[slot].path) != 0) {
+    if (!ok || !MoveFileExA(tmp, cards[slot].path, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
 #else
     if (!ok || rename(tmp, cards[slot].path) != 0) {
 #endif

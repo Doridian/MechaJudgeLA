@@ -99,7 +99,7 @@ ASSET_LIBS = build/tools/libvag.so build/tools/libmdec.so
 	find-abs shift-check shift-build move-check demo-check stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
 	units-check offline-decomp-status assets assets-check movies-check views port port-test port-demos port-missions port-window-check port-check port-check-build port-ram-check \
-	port-ref port-ref-check port-exceptions port-exceptions-check web web-test assets-kept always
+	port-ref port-ref-check port-exceptions port-exceptions-check port-snapshot port-snapshot-check web web-test assets-kept always
 
 all: disc
 
@@ -183,6 +183,17 @@ port: exe
 
 port-test: port
 	ctest --test-dir build/port-$(VERSION) --output-on-failure
+
+# The port's snapshot (port/snapshot/<v>; docs/PORT.md, "The snapshot"): what
+# its build reads of the extract and the link, none of the disc's bytes, so
+# that CI builds the packages.  port-snapshot writes VERSION's (emcc too:
+# source emsdk_env.sh); port-snapshot-check fails when any version's isn't
+# the C's any more, and compares VERSION's with the extract.
+port-snapshot: $(ELF)
+	$(PYTHON) port/tools/snapshot.py --version $(VERSION)
+
+port-snapshot-check:
+	$(PYTHON) port/tools/snapshot.py --check
 
 # the port's window, pace, keys, sound and disc on a virtual display
 # (docs/PORT.md, "Tests"; needs Xvfb and xdotool)

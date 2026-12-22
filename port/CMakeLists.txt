@@ -3,7 +3,8 @@
 #
 # Reads the version's extract and build (make VERSION=us extract && make
 # VERSION=us: port/tools/exe_data.py reads the link's symbols and the
-# executable):
+# executable), or without them the snapshot of what it reads there
+# (port/snapshot/<v>; docs/PORT.md, "The snapshot"):
 #   cmake -S port -B build/port -G Ninja -DCMAKE_C_COMPILER=clang
 #   cmake --build build/port
 #   build/port/mechajudgela "disc/us/<the disc>.cue"
@@ -30,6 +31,7 @@ endif()
 string(TOUPPER "VERSION_${PORT_VERSION}" PORT_VERSION_DEFINE)
 option(PORT_SDL "a window, sound and input (SDL2); off: headless only" ON)
 option(PORT_GL "the OpenGL 3.3 renderer (libepoxy; needs PORT_SDL)" ON)
+option(PORT_STATIC "SDL2 and libepoxy linked into the program (Windows' way: docs/PORT.md, \"Packages\")" ${WIN32})
 option(PORT_SANITIZE "AddressSanitizer and UndefinedBehaviorSanitizer, for the game and the host" OFF)
 option(PORT_MSAN "MemorySanitizer (clang, PORT_SDL=OFF): what is read and was never set; it goes on after a report" OFF)
 option(PORT_TIMING "for make port-check: --timing at each of the game's functions and reads of its clocks" OFF)
@@ -47,12 +49,26 @@ elseif(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(WARNING "a host with ${CMAKE_SIZEOF_VOID_P}-byte pointers: the port is written for 64-bit (LP64) hosts first")
 endif()
 enable_testing()
+if(WIN32)
+    # one file each: MinGW's runtime inside (winpthreads has clock_gettime
+    # and nanosleep), and no link time in the headers, so that a build is the
+    # same every time
+    add_link_options(-static)
+    if(NOT CMAKE_C_COMPILER_TARGET MATCHES "windows-gnu$") # (zig's MinGW has both its own way)
+        add_link_options(-Wl,--no-insert-timestamp)
+        link_libraries(-l:libwinpthread.a)
+    endif()
+    link_libraries(comdlg32)
+endif()
 
 # for everything: the version, the host's C
 set(PORT_DEFS TARGET_PC ${PORT_VERSION_DEFINE}=1 PORT_VERSION_NAME="${PORT_VERSION}")
 # (locals start zeroed, so that a read of an unset one is the same on every run)
 set(PORT_C_FLAGS -fsigned-char -fno-strict-aliasing -fwrapv -ffp-contract=off -fno-common
     -ftrivial-auto-var-init=zero)
+if(WIN32)
+    list(APPEND PORT_C_FLAGS -mno-ms-bitfields) # (the disc's structs have bitfields, laid out as GCC does)
+endif()
 if(PORT_SANITIZE)
     # (not null: the game takes the address of a field at 0 of objects that
     # may be NULL, to compare it; a real access to one stops the run anyway)
@@ -126,7 +142,12 @@ elseif(PORT_SDL)
     find_package(SDL2 REQUIRED)
     add_library(port_sdl INTERFACE)
     target_compile_definitions(port_sdl INTERFACE PORT_HAVE_SDL)
-    if(TARGET SDL2::SDL2)
+    if(PORT_STATIC)
+        if(NOT TARGET SDL2::SDL2-static)
+            message(FATAL_ERROR "PORT_STATIC needs SDL2's static library (SDL2::SDL2-static)")
+        endif()
+        target_link_libraries(port_sdl INTERFACE SDL2::SDL2-static)
+    elseif(TARGET SDL2::SDL2)
         target_link_libraries(port_sdl INTERFACE SDL2::SDL2)
     else()
         target_include_directories(port_sdl INTERFACE ${SDL2_INCLUDE_DIRS})
@@ -134,14 +155,24 @@ elseif(PORT_SDL)
     endif()
 endif()
 if(PORT_GL AND PORT_SDL)
-    if(NOT EMSCRIPTEN)
+    if(NOT EMSCRIPTEN AND NOT APPLE) # (macOS: the system's OpenGL, gpu/gl_api.h)
         find_package(PkgConfig REQUIRED)
         pkg_check_modules(EPOXY REQUIRED IMPORTED_TARGET epoxy)
     endif()
     port_library(psx_gpu_gl gpu/gpu_gl.c gpu/gl_wide.c gpu/gl_precise.c gte/gte_precise.c)
     target_include_directories(psx_gpu_gl PUBLIC ${PORT}/gte)
-    target_link_libraries(psx_gpu_gl PUBLIC $<$<TARGET_EXISTS:PkgConfig::EPOXY>:PkgConfig::EPOXY>)
     target_compile_definitions(psx_gpu_gl PUBLIC PORT_HAVE_GL)
+    if(APPLE)
+        target_link_libraries(psx_gpu_gl PUBLIC "-framework OpenGL")
+    elseif(PORT_STATIC)
+        # (its header's declarations are a DLL's otherwise)
+        find_library(EPOXY_STATIC_LIBRARY NAMES libepoxy.a HINTS ${EPOXY_LIBRARY_DIRS} REQUIRED)
+        target_include_directories(psx_gpu_gl PUBLIC ${EPOXY_INCLUDE_DIRS})
+        target_compile_definitions(psx_gpu_gl PUBLIC EPOXY_PUBLIC=extern)
+        target_link_libraries(psx_gpu_gl PUBLIC ${EPOXY_STATIC_LIBRARY})
+    elseif(NOT EMSCRIPTEN)
+        target_link_libraries(psx_gpu_gl PUBLIC PkgConfig::EPOXY)
+    endif()
 endif()
 if(PORT_GL AND PORT_SDL AND NOT EMSCRIPTEN)
     port_test(gl gpu/tests/test_gl.c psx_gpu_gl psx_gpu port_sdl)
@@ -165,7 +196,7 @@ foreach(v us eu de)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${ROOT}/fc.${v}.sha1)
 endforeach()
 file(CONFIGURE OUTPUT ${GEN}/disc_sums.h CONTENT "${DISC_SUMS}" @ONLY)
-add_library(port_host STATIC host/paths.c host/settings.c host/sha1.c host/zip.c host/disc.c host/discfind.c
+add_library(port_host STATIC host/paths.c host/settings.c host/sha1.c host/zip.c host/disc.c host/discfind.c host/beside.c
     host/cards.c host/input.c host/pace.c host/drift.c)
 target_include_directories(port_host PUBLIC ${PORT}/host ${GEN})
 target_link_libraries(port_host PUBLIC psyq_headers)
@@ -193,7 +224,9 @@ if(NOT PORT_GAME)
 endif()
 
 # ---- what exe_data.py reads: the extract (asm/, assets/, build/<v>/: one
-# version at a time) and the PlayStation build's link ----
+# version at a time) and the PlayStation build's link, or the snapshot of
+# what it reads there ----
+set(PORT_SNAPSHOT OFF CACHE BOOL "build from port/snapshot/<v>, without an extract")
 set(EXTRACTED "")
 if(EXISTS ${ROOT}/.version)
     file(READ ${ROOT}/.version EXTRACTED)
@@ -203,12 +236,15 @@ set(PSX_ELF ${ROOT}/build/${PORT_VERSION}/fc.${PORT_VERSION}.elf)
 if(PORT_COMPILE_ONLY)
     set(PSX_ELF "")
     set(EXE_DATA_INPUT --compile-only)
+elseif(PORT_SNAPSHOT)
+    set(PSX_ELF ${PORT}/snapshot/${PORT_VERSION}/symbols.txt ${PORT}/snapshot/${PORT_VERSION}/exe.json)
+    set(EXE_DATA_INPUT --snapshot ${PORT}/snapshot/${PORT_VERSION} --strict)
 elseif(NOT EXTRACTED STREQUAL PORT_VERSION OR NOT EXISTS ${PSX_ELF})
     message(FATAL_ERROR "no extract and build of ${PORT_VERSION}: make VERSION=${PORT_VERSION} extract && "
-        "make VERSION=${PORT_VERSION} first, or -DPORT_GAME=OFF")
+        "make VERSION=${PORT_VERSION} first, -DPORT_SNAPSHOT=ON (docs/PORT.md, \"The snapshot\"), or -DPORT_GAME=OFF")
 endif()
 find_program(NM NAMES llvm-nm nm REQUIRED)
-if(NOT PORT_COMPILE_ONLY)
+if(NOT PORT_COMPILE_ONLY AND NOT PORT_SNAPSHOT)
     set(EXE_DATA_INPUT --nm ${NM})
 endif()
 # (the C is read through clang's AST, whatever compiles it)
@@ -216,6 +252,12 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang")
     set(PORT_AST_CLANG ${CMAKE_C_COMPILER} CACHE FILEPATH "the clang exe_data.py reads the C with")
 else()
     find_program(PORT_AST_CLANG clang REQUIRED DOC "the clang exe_data.py reads the C with")
+endif()
+
+# (macOS: the SDK that CMake gives its own compiles)
+set(AST_ENV)
+if(APPLE AND IS_ABSOLUTE "${CMAKE_OSX_SYSROOT}")
+    set(AST_ENV ${CMAKE_COMMAND} -E env SDKROOT=${CMAKE_OSX_SYSROOT})
 endif()
 
 # ---- the game's C: each src/<object>.c through gen/tu/<object>.c, which
@@ -232,7 +274,7 @@ foreach(src ${GAME_SRCS} ${STANDIN_SRCS})
 endforeach()
 add_custom_command(
     OUTPUT ${GAME_TUS} ${GEN}/exe_fill.c ${GEN}/digest.c ${GEN}/port_aliases.h
-    COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/exe_data.py --root ${ROOT}
+    COMMAND ${AST_ENV} ${Python3_EXECUTABLE} ${PORT}/tools/exe_data.py --root ${ROOT}
         --version ${PORT_VERSION} --gen ${GEN} --clang ${PORT_AST_CLANG} ${EXE_DATA_INPUT}
         --extra ${PORT}/standins --port-include ${PORT}/include --port-include ${PORT}/gte
     DEPENDS ${GAME_SRCS} ${STANDIN_SRCS} ${GAME_HEADERS} ${PSX_ELF} ${PORT}/tools/exe_data.py
@@ -266,14 +308,14 @@ foreach(tu ${GAME_TUS})
 endforeach()
 add_custom_command(
     OUTPUT ${GAME_VARS_TUS} ${GEN}/game_vars.c
-    COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/game_vars.py --gen ${GEN} --clang ${PORT_AST_CLANG}
+    COMMAND ${AST_ENV} ${Python3_EXECUTABLE} ${PORT}/tools/game_vars.py --gen ${GEN} --clang ${PORT_AST_CLANG}
         --flag=-std=gnu89 --flag=-Wno-return-type --flag=-fsigned-char --flag=-DTARGET_PC --flag=-D${PORT_VERSION_DEFINE}=1
-        --flag=-DNON_MATCHING --flag=-DPORT_ALIASES --flag=-Dmain=func_80076A2C
+        $<$<BOOL:${WIN32}>:--flag=-mno-ms-bitfields> --flag=-DNON_MATCHING --flag=-DPORT_ALIASES --flag=-Dmain=func_80076A2C
         --flag=-I${ROOT}/include --flag=-I${PORT}/include --flag=-I${PORT}/gte
         --flag=-include --flag=${GEN}/port_aliases.h ${GAME_TUS}
     DEPENDS ${GAME_TUS} ${GEN}/port_aliases.h ${PORT}/tools/game_vars.py
     COMMENT "port/tools/game_vars.py: the game's variables"
-    VERBATIM)
+    COMMAND_EXPAND_LISTS VERBATIM)
 add_library(game OBJECT ${GAME_VARS_TUS})
 target_compile_definitions(game PRIVATE ${PORT_DEFS} NON_MATCHING PORT_ALIASES main=func_80076A2C)
 target_include_directories(game PRIVATE ${ROOT}/include ${PORT}/include ${PORT}/gte)
@@ -289,7 +331,7 @@ endif()
 
 # ---- the handwritten functions' C against the original's instructions, from
 # the player's executable (skipped without one) ----
-if(NOT PORT_COMPILE_ONLY AND NOT PORT_WASM_TARGET STREQUAL "web")
+if(NOT PORT_COMPILE_ONLY AND NOT PORT_SNAPSHOT AND NOT PORT_WASM_TARGET STREQUAL "web")
     set(PSX_EXE_us SLUS_007.39)
     set(PSX_EXE_eu SLES_014.49)
     set(PSX_EXE_de SLES_014.82)
@@ -316,7 +358,7 @@ foreach(lib ${PSYQ_LIBS})
 endforeach()
 add_custom_command(
     OUTPUT ${GEN}/missing.c
-    COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/missing.py --nm ${HOST_NM} --out ${GEN}/missing.c
+    COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/missing.py --nm ${HOST_NM} --out ${GEN}/missing.c $<$<BOOL:${APPLE}>:--underscore>
         ${MISSING_LIBS} $<TARGET_OBJECTS:game>
     DEPENDS game ${PSYQ_LIBS} $<TARGET_OBJECTS:game> ${PORT}/tools/missing.py
     COMMENT "port/tools/missing.py: the functions no C has yet"
@@ -331,9 +373,14 @@ target_compile_options(mechajudgela PRIVATE -std=gnu11 ${PORT_C_FLAGS} -Wall -We
 if(PORT_COMPILE_ONLY)
     target_compile_definitions(mechajudgela PRIVATE PORT_COMPILE_ONLY)
 endif()
-# (the game's C and the libraries call each other both ways)
-target_link_libraries(mechajudgela PRIVATE port_host $<$<TARGET_EXISTS:psx_gpu_gl>:psx_gpu_gl>
-    -Wl,--start-group ${PSYQ_LIBS} port_host -Wl,--end-group)
+# (the game's C and the libraries call each other both ways; Apple's linker
+# looks through every archive again by itself)
+if(APPLE)
+    target_link_libraries(mechajudgela PRIVATE port_host $<$<TARGET_EXISTS:psx_gpu_gl>:psx_gpu_gl> ${PSYQ_LIBS})
+else()
+    target_link_libraries(mechajudgela PRIVATE port_host $<$<TARGET_EXISTS:psx_gpu_gl>:psx_gpu_gl>
+        -Wl,--start-group ${PSYQ_LIBS} port_host -Wl,--end-group)
+endif()
 if(EMSCRIPTEN)
     port_web(mechajudgela)
 endif()

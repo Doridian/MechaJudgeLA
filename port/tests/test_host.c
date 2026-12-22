@@ -288,7 +288,7 @@ int main(void) {
     SDL_SetHint("SDL_JOYSTICK_LINUX_CLASSIC", "0");
     SDL_SetHint("SDL_JOYSTICK_DEVICE", "/dev/null");
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
-    SDL_SetHint(SDL_HINT_VIDEODRIVER, "dummy");
+    SDL_setenv("SDL_VIDEODRIVER", "dummy", 1);
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0) {
         printf("skipped: SDL: %s\n", SDL_GetError());
     } else {

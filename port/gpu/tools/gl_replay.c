@@ -35,6 +35,7 @@
 #include <string.h>
 #include <time.h>
 
+#define SDL_MAIN_HANDLED
 #include <SDL.h>
 #include <epoxy/gl.h>
 
@@ -367,6 +368,7 @@ int main(int argc, char **argv) {
     }
 
     /* an offscreen context: SDL's offscreen driver (EGL) */
+    SDL_SetMainReady();
     SDL_setenv("SDL_VIDEODRIVER", "offscreen", 1);
     if (SDL_Init(SDL_INIT_VIDEO) != 0) {
         fprintf(stderr, "gl_replay: SDL: %s\n", SDL_GetError());
