@@ -145,7 +145,7 @@ static void test_env(void) {
     CHECK(g->disp.y1 == 0x10 && g->disp.y2 == 0x100);
     SetDispMask(1);
     CHECK(g->disp.off == 0);
-    uint32_t pic[PSXGPU_DISPLAY_MAX_W * PSXGPU_DISPLAY_MAX_H];
+    static uint32_t pic[PSXGPU_DISPLAY_MAX_W * PSXGPU_DISPLAY_MAX_H]; /* (more than Windows gives a stack) */
     int w, h;
     CHECK(psxsoft_display_rgba(s, pic, &w, &h) && w == 320 && h == 240);
     CHECK(pic[0] == 0xFF0000FF); /* red, as bytes R G B A on a little-endian host */
