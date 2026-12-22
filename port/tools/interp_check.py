@@ -47,9 +47,10 @@ WAYS = {
 # (us's m1a1 with two has 1569 after frame 3113, and rightly: the camera swings past a wall beside it, whose edge goes
 # 60 pixels in that frame)
 LEAST, MEAN, WORST, OVER, UNMOVED, STRETCHED, LEAPT = 1000, 12, 2500, 0.01, 0.2, 1e-4, 1e-5
-# the demos play about 2.4 times as fast as a mission in the port, so what moves is further from both frames
-# (eu's helicopter close by, after 12358: 3833; wrong pairs, --break 2, give 26405)
-MEAN_DEMO, WORST_DEMO, OVER_DEMO = 25, 6000, 0.03
+# a demo's picture is two or three vertical blanks after the last, and up to seven, not one: what moves is that much
+# further from both frames (de's wide run has 19.3 and 1.9%; eu's helicopter close by, after 14250: 3833; wrong pairs,
+# --break 2, give 26405)
+MEAN_DEMO, WORST_DEMO, OVER_DEMO = 22, 4500, 0.025
 FRAMES = 6000
 
 
