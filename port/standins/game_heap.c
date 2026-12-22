@@ -16,6 +16,7 @@
 #include "CA7C.h"
 #include "game_heap.h"
 #include "port.h"
+#include "wide.h"
 
 #ifndef __has_feature
 #define __has_feature(x) 0
@@ -35,7 +36,18 @@ void __msan_unpoison(const volatile void *addr, size_t size);
 
 #define RAM_SIZE (port_more_memory ? 0x8000000u : 0x200000u)
 static u32 *ram;
-#define WORD(address) (ram[((address) & (RAM_SIZE - 1)) / 4])
+#define WORD(address) (*word(address))
+
+/* (the wide view gives back what it reaches of the books: all of them are
+   too much to copy for each frame) */
+static u32 *word(u32 address) {
+    u32 at = (address & (RAM_SIZE - 1)) / 4;
+
+    if (port_wide != 0) {
+        port_wide_keep(&ram[at & ~(PORT_WIDE_KEPT / 4 - 1)]);
+    }
+    return &ram[at];
+}
 
 /* ---- malloc3: a free list in the order of the addresses, a ring; a
    block's header, its next and its size in 8 bytes, is before it ---- */
@@ -582,6 +594,11 @@ void port_heap_keep(void *block, s32 size) {
 
 void *port_heap_arena(void) {
     return arena;
+}
+
+void *port_heap_pools(u32 *size) {
+    *size = slot_room != NULL ? SLOT_BYTES : 0;
+    return slot_room;
 }
 
 /* (up to the last block's end, and the header of the free one after it) */

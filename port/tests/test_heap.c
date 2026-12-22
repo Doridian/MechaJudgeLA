@@ -14,6 +14,8 @@
 
 int port_more_memory;
 s32 D_80010028, D_8001002C; /* (CA7C's) */
+s32 port_wide; /* (0: no wide view here) */
+void port_wide_keep(void *page) { (void) page; }
 
 void port_fatal(const char *fmt, ...) {
     va_list ap;

@@ -32,6 +32,8 @@ void port_heap_keep(void *block, s32 size);
    copy of the heap needs (port/host/wide.c). */
 void *port_heap_arena(void);
 u32 port_heap_used(void);
+/* the actors' pools' blocks, which aren't in it, and their size */
+void *port_heap_pools(u32 *size);
 
 /* Two sizes in one number, which can be added and multiplied (4214.h's
    SIZES_OF); no more than 0x7FFF bytes. */

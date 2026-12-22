@@ -141,8 +141,10 @@ builds its own (`port/host/wide.c`, called from 14FA8's `func_800271A4`,
 all of it `TARGET_PC`):
 
 - **Kept and given back.** `port_wide_begin` copies every variable of the
-  game's (`gen/game_vars.c`), its heap, the scratchpad, the GTE and
-  `rand()`'s seed; `port_wide_end` puts them back. In between `port_wide`
+  game's (`gen/game_vars.c`), its heap and the actors' pools, the
+  scratchpad, the GTE and `rand()`'s seed; `port_wide_end` puts them back,
+  and the pages of the heap's books that were reached (`port_wide_keep`).
+  Memory a variable only points to isn't kept unless `wide.c` is told of it. In between `port_wide`
   is the columns at each side, else 0, and the tests of what shows (51FD8's
   `func_80063FF8`, A16C's `func_80019D90` and `func_80019E70`, the corners'
   flags in `port/standins/handwritten.c`, the comparisons with 320) add it.
@@ -484,7 +486,8 @@ the menus than on the emulator's.
 `make port-window-check` runs the port in a window on an Xvfb of its own
 (`$XVFB`, `$XDOTOOL`), with a `HOME` of its own and the sound to a file:
 pace, the same hashes as headless with every picture option, a demo with
-the wide picture while the window changes its shape, keys, the disc's
+the wide picture (while the window changes its shape, and with
+`--more-memory`), keys, the disc's
 errors. `--record-input FILE` writes a session as `--input` reads
 it. `gl_replay` puts a `--gpulog` recording through both renderers.
 

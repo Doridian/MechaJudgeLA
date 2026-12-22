@@ -869,8 +869,8 @@ void port_wide_actors(void) {
     s32 d;
 
     D_8009F828[0] = 0;
-    for (n = 0; n < D_800A8F90.unk0 && D_8009F828[0] < 0x100; n++) {
-        actor = D_800A8F90.unk8[n];
+    for (n = 0; n < D_800A8F90.unk0 && D_8009F828[0] < LIMIT(0x100, NEAR_MORE); n++) {
+        actor = NEAR_ACTORS[n];
         if (actor->unk8 <= 0) {
             continue;
         }

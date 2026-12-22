@@ -21,6 +21,11 @@ extern s32 port_wide; /* (common.h's too) */
    too: if so everything is kept, until port_wide_end(). */
 s32 port_wide_begin(void);
 void port_wide_end(void);
+/* The heap's books (port/standins/game_heap.c), PORT_WIDE_KEPT bytes of them
+   that are about to be read or written in the wide view: port_wide_end()
+   gives them back as they are now. */
+#define PORT_WIDE_KEPT 0x1000
+void port_wide_keep(void *page);
 
 /* The primitives from here on are the HUD's (1): in the wide picture those
    in the left half move to its left edge, the others to its right edge; or
