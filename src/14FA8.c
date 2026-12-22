@@ -2116,6 +2116,7 @@ void func_80028618(char *name) {
             func_80027D9C();
         }
         if (D_8009FA00 != STATE_SCORES) {
+            port_step();
             D_8009FA3C = 1;
         }
     }
@@ -2129,6 +2130,7 @@ s32 func_800287F4(char *name, u8 other) {
     D_8009FAA4 = 0;
     D_8009FAA8 = 0;
     if (func_80024E3C(name)) {
+        port_step();
         D_8009FA3C = 0;
         func_800259D8();
         func_80029E64();
