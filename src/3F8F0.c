@@ -740,6 +740,11 @@ void func_80050E0C(UnkStruct_80050E0C *def, UnkStruct_8005027C *walk, UnkStruct_
     walk->unk42 = def->unk10;
     walk->unk3C.unk0 = def->unk0;
     walk->unk3C.unk0 |= def->unk12 << 24;
+#if defined(TARGET_PC) && !defined(MJ_TEST)
+    walk->unk3A = (def->unk12 & 0x100) ? def->unkC : 0;
+    def->unk12 |= 0x100;
+    walk->unk2E = def->unkE;
+#endif
     walk->unk44 = func_8004F330(walk, actor, walk->unk48);
     walk->unk46 = -1;
     if (walk->unk44 < 0) {
