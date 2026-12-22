@@ -37,6 +37,9 @@
 #include "CA7C.h"
 #include "EB18.h"
 #include "text0.h"
+#ifdef TARGET_PC
+#include "wide.h"
+#endif
 
 #if VERSION_US
 #define SCREEN_H 240
@@ -1547,6 +1550,27 @@ again:
     func_8004CC68();
 }
 
+#ifdef TARGET_PC
+/* What func_800271A4 draws of a player's view, for the port's wide picture:
+   the tiles and the actors that show in it found anew. */
+static void draw_wide(void) {
+    if (!port_wide_begin()) {
+        return;
+    }
+    func_80066C9C(0, D_8009FA58[0]);
+    port_wide_actors();
+    func_80066E98(0, D_8009FA58[0]);
+    func_80026F68(0, 1);
+    if (D_8009F9A0 == NULL || ((UnkStruct_80039C58 *) D_8009F9A0)->unk11F == 0) {
+        func_80047F30(D_8009FA58[0]);
+    }
+    if (D_8009FA84 > 0 && (D_8009FAA4 & 0x100)) {
+        func_80049100("D E M O", 145, 20, 1);
+    }
+    port_wide_end();
+}
+#endif
+
 /* A frame with one player. */
 void func_800271A4(void) {
     UnkStruct_800471C4 *own;
@@ -1604,6 +1628,9 @@ void func_800271A4(void) {
         if (!(flags & STOPPED)) {
             func_80026D5C();
         }
+#ifdef TARGET_PC
+        draw_wide();
+#endif
         func_80026E1C(0, D_8009FA58[0]);
         func_80026F68(0, 1);
         if (D_8009F9A0 == NULL || ((UnkStruct_80039C58 *) D_8009F9A0)->unk11F == 0) {

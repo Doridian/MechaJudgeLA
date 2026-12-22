@@ -36,6 +36,11 @@ typedef double f64;
    blank's callback steps, a drive's sector) calls this on the port, which
    has no interrupts: it runs the next vertical blank (port/psyq/libetc.c). */
 void port_idle(void);
+/* The columns past each side of the screen while a view is built for the
+   port's wide picture, else 0; and where the HUD's primitives start and end
+   (port/include/wide.h). */
+extern s32 port_wide;
+void port_wide_hud(s32 on);
 /* The game's two clocks, which the vertical blank's callback steps
    (D_8009FA2C 0, D_8009FA60 1), are read through here on the port, so that
    make port-check's build (PORT_TIMING) can bring each read to when the
@@ -48,6 +53,8 @@ volatile int32_t *port_clock(volatile int32_t *clock, int which);
 #endif
 #else
 #define port_idle()
+#define port_wide 0
+#define port_wide_hud(on)
 typedef u32 uintptr_t;
 typedef s32 intptr_t;
 #endif

@@ -273,10 +273,10 @@ void func_8006F310(UnkStruct_8006EEF8 *beam, UnkStruct_80044610 *pos) {
         if (q->vz < 0x40) {
             return;
         }
-        if (q->vx < 0) {
+        if (q->vx < -port_wide) {
             return;
         }
-        if (q->vx >= 0x141) {
+        if (q->vx >= 0x141 + port_wide) {
             return;
         }
         if (q->vy < 0) {
@@ -1255,8 +1255,8 @@ void func_80071FA4(UnkStruct_8007377C *arc, UnkStruct_80044610 *pos) {
                 p->gt4.y3 = D_800A6418.in[i + 1].vy - D_800A7898[i + 1];
                 p->gt4.x2 = D_800A6418.in[i + 1].vx;
                 p->gt4.y2 = D_800A6418.in[i + 1].vy;
-                if ((p->gt4.x0 >= 320 || p->gt4.y0 >= SCREEN_H) && (p->gt4.x1 >= 320 || p->gt4.y1 >= SCREEN_H)
-                    && (p->gt4.x2 >= 320 || p->gt4.y2 >= SCREEN_H) && (p->gt4.x3 >= 320 || p->gt4.y3 >= SCREEN_H)) {
+                if ((p->gt4.x0 >= 320 + port_wide || p->gt4.y0 >= SCREEN_H) && (p->gt4.x1 >= 320 + port_wide || p->gt4.y1 >= SCREEN_H)
+                    && (p->gt4.x2 >= 320 + port_wide || p->gt4.y2 >= SCREEN_H) && (p->gt4.x3 >= 320 + port_wide || p->gt4.y3 >= SCREEN_H)) {
                     D_8009F9F0--;
                     continue;
                 }
@@ -1288,8 +1288,8 @@ void func_80071FA4(UnkStruct_8007377C *arc, UnkStruct_80044610 *pos) {
                 p->gt4.y3 = D_800A6418.in[i + 1].vy + D_800A7898[i + 1];
                 p->gt4.x2 = a->vx + D_800A7840[i];
                 p->gt4.y2 = a->vy + D_800A7898[i];
-                if ((p->gt4.x0 >= 320 || p->gt4.y0 >= SCREEN_H) && (p->gt4.x1 >= 320 || p->gt4.y1 >= SCREEN_H)
-                    && (p->gt4.x2 >= 320 || p->gt4.y2 >= SCREEN_H) && (p->gt4.x3 >= 320 || p->gt4.y3 >= SCREEN_H)) {
+                if ((p->gt4.x0 >= 320 + port_wide || p->gt4.y0 >= SCREEN_H) && (p->gt4.x1 >= 320 + port_wide || p->gt4.y1 >= SCREEN_H)
+                    && (p->gt4.x2 >= 320 + port_wide || p->gt4.y2 >= SCREEN_H) && (p->gt4.x3 >= 320 + port_wide || p->gt4.y3 >= SCREEN_H)) {
                     D_8009F9F0--;
                     continue;
                 }

@@ -816,6 +816,42 @@ void func_80062C3C(void) {
     D_8009F828[0] = count;
 }
 
+#ifdef TARGET_PC
+/* The actors near player 0 for its wide view's tiles, as func_80062C3C
+   finds them, but not into the grid. */
+void port_wide_actors(void) {
+    UnkStruct_8002AD58 *actor;
+    s32 z;
+    s32 x;
+    s32 i;
+    s32 j;
+    s32 n;
+    s32 d;
+
+    D_8009F828[0] = 0;
+    for (n = 0; n < D_800A8F90.unk0 && D_8009F828[0] < 0x100; n++) {
+        actor = D_800A8F90.unk8[n];
+        if (actor->unk8 <= 0) {
+            continue;
+        }
+        {
+            s32 ax = actor->unk28.unk34.unk0;
+            s32 az = actor->unk28.unk34.unk8;
+            s32 size = actor->unk28.unk40;
+
+            NEAREST(z, az, D_800A3190[0].unk0);
+            NEAREST(x, ax, D_800A3190[0].unk4);
+        }
+        i = (x >> 17) - D_8009F834[0][1];
+        j = (z >> 17) - D_8009F834[0][0];
+        if ((u32) i < 5 && (u32) j < 5
+            && (D_800AB3B8[0][i * 5 + j].unk0 & (1 << (15 - (((x >> 13) & 0xC) + ((z >> 15) & 3)))))) {
+            D_8009F818[0][D_8009F828[0]++] = actor;
+        }
+    }
+}
+#endif
+
 /* Message 3 to each actor near a player, then its model's shadow. */
 void func_80062EB8(s32 player) {
     UnkStruct_8002AD58 **list;
@@ -1446,6 +1482,11 @@ s32 func_80063FF8(SVECTOR *v, s32 radius) {
     if (x < 0) {
         x = -x;
     }
+#ifdef TARGET_PC
+    if (port_wide != 0) { /* (one player's view, wider) */
+        x = x * 160 / (160 + port_wide);
+    }
+#endif
     if (d < x) {
         return 0;
     }

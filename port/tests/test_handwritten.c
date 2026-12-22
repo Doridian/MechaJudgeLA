@@ -31,6 +31,7 @@
 #include "r3000.h"
 
 /* what the C under test reads of the game */
+s32 port_wide; /* (0: the original's own view) */
 s32 D_8009FA0C;
 u16 *D_8009F5B0;
 UnkStruct_80017994 *D_8009F9E4;

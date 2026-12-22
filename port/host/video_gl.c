@@ -16,6 +16,7 @@ int host_gl_no_dither;
 int host_gl_perspective;
 int host_gl_no_wobble;
 int host_gl_bilinear;
+double host_gl_aspect = 4.0 / 3.0;
 int host_gl_check;
 const char *host_gl_shots;
 
@@ -88,6 +89,50 @@ static int window_scale(void) {
     return s < 1 ? 1 : s;
 }
 
+/* ---- the wide picture (--aspect; wide.c builds what it shows) ---- */
+
+/* the picture's shape: --aspect's, or the window's (0) */
+static void set_aspect(void) {
+    double a = host_gl_aspect;
+    int dw, dh;
+
+    if (a <= 0) {
+        SDL_GL_GetDrawableSize(win, &dw, &dh);
+        a = dh > 0 ? (double) dw / dh : 0;
+    }
+    psxgl_set_aspect(gl, a);
+}
+
+int host_gl_wide_columns(void) {
+    return gl ? psxgl_wide_off(gl, 320) : 0;
+}
+
+/* the list with a wide view of its own is the next: this one is it */
+static int own_next;
+
+void host_gl_wide_draw(const void *ot) {
+    PsxRenderer r = psxgl_wide_renderer(gl);
+
+    own_next = 1;
+    libgpu_port_draw_alt(ot, &r, NULL);
+    own_next = 2;
+}
+
+static void draw_hook(int begin) {
+    if (begin) {
+        if (own_next == 2) {
+            psxgl_wide_own(gl, 1);
+        } else {
+            psxgl_wide_begin(gl, own_next);
+        }
+    } else if (own_next == 2) {
+        psxgl_wide_own(gl, 0);
+        own_next = 0;
+    } else {
+        psxgl_wide_end(gl);
+    }
+}
+
 void *host_gl_init(PsxSoft *soft) {
     SDL_GLContext ctx;
     PsxGlOptions o;
@@ -140,22 +185,28 @@ void *host_gl_init(PsxSoft *soft) {
     two[0] = psxsoft_renderer(soft);
     two[1] = psxgl_renderer(gl);
     libgpu_port_init(&tee);
+    if (host_gl_aspect <= 0 || host_gl_aspect > 1.334) {
+        libgpu_port_set_draw_hook(draw_hook);
+        set_aspect();
+    }
     return win;
 }
 
-/* the picture to the window, 4:3 in the middle */
+/* the picture to the window, in its shape, in the middle */
 void host_gl_present(void) {
     int dw, dh, w, h;
+    double aspect;
 
     if (host_gl_scale <= 0) {
         psxgl_set_scale(gl, window_scale());
     }
     SDL_GL_GetDrawableSize(win, &dw, &dh);
     w = dw;
-    h = (dw * 3 + 2) / 4;
+    aspect = psxgl_aspect(gl);
+    h = (int) (dw / aspect + 0.5);
     if (h > dh) {
         h = dh;
-        w = (dh * 4 + 1) / 3;
+        w = (int) (dh * aspect + 0.5);
     }
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
     glDisable(GL_SCISSOR_TEST);
@@ -164,6 +215,9 @@ void host_gl_present(void) {
     glClear(GL_COLOR_BUFFER_BIT);
     psxgl_present(gl, 0, (dw - w) / 2, (dh - h) / 2, w, h);
     SDL_GL_SwapWindow(win);
+    if (host_gl_aspect <= 0) {
+        set_aspect(); /* (the window may have another shape now) */
+    }
 }
 
 /* ---- --gl-check, --gl-shots ---- */
@@ -207,6 +261,9 @@ void host_gl_frame(const PsxSoft *soft) {
     if (!host_gl_check) {
         return;
     }
+    if (psxgl_aspect(gl) > 1.334) {
+        his = psxgl_display_rgba_narrow(gl, &gw, &gh); /* (the 4:3 picture is still drawn beside) */
+    }
     if (chk.frames++ == 0) {
         atexit(report);
     }
@@ -243,6 +300,12 @@ void *host_gl_init(struct PsxSoft *soft) {
 }
 
 void host_gl_present(void) {}
+
+int host_gl_wide_columns(void) {
+    return 0;
+}
+
+void host_gl_wide_draw(const void *ot) {}
 
 void host_gl_frame(const struct PsxSoft *soft) {}
 

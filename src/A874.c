@@ -8,6 +8,9 @@
 #include "A7CC.h"
 #include "190BC.h"
 #include "74FE0.h"
+#ifdef TARGET_PC
+#include "wide.h"
+#endif
 #include "psyq/libgte.h"
 #include "psyq/libgpu.h"
 #include "psyq/libetc.h"
@@ -586,6 +589,13 @@ void func_8001B448(void) {
 #define DEPTH(p) ((p)->tag & 0xFFFFFF)
 #endif
 
+#ifdef TARGET_PC
+void port_prims_first(UnkStruct_8009F9F0 **p34, UnkStruct_8009FA90 **p1C) {
+    *p34 = D_8009F5E0;
+    *p1C = D_8009F5E4;
+}
+#endif
+
 /* The frame's end (arg0 not 0) or a view's (two players: func_8001BBAC):
    the primitives built since the last are sorted into the frame's
    ordering table by the depths they hold in their tags, the queued images
@@ -787,6 +797,9 @@ void func_8001B4A8(s32 arg0) {
     }
     hi = top + 1;
     DrawSync(0);
+#ifdef TARGET_PC
+    port_wide_draw(lo, shift);
+#endif
     DrawOTag(&ot[hi]);
     if (arg0 != 0) {
         D_8009FA3C = 1;

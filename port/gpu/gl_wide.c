@@ -41,7 +41,9 @@ typedef struct {
     GLuint ms_rb, ms_fbo;         /* with --msaa: what is drawn into */
     int ms_dirty;
     GlBatch b;
-    int live;                     /* its last draw call was a world one */
+    int live;                     /* the wide picture is what it shows: a world was drawn since
+                                     anything else in a frame without one */
+    unsigned world_at;            /* the flip that world was drawn after */
     int drawn;                    /* drawn into in this draw call */
     unsigned used_at;
 } Screen;
@@ -49,7 +51,7 @@ typedef struct {
 struct GlWide {
     Screen s[MAX_SCREENS];
     int world;                    /* in a draw call of the 3D view */
-    unsigned tick;
+    unsigned tick, flips;
     GLuint prog_copy, prog_disp, prog_fill;
     GLint u_copy_delta, u_disp_size, u_fill_c;
     const PsxDrawState *last_st;  /* the last primitive's screen, for the next */
@@ -263,13 +265,22 @@ void psxgl_wide_end(PsxGl *gl) {
     if (!w)
         return;
     for (int i = 0; i < MAX_SCREENS; i++)
-        if (w->s[i].used && w->s[i].drawn)
-            w->s[i].live = w->world;
+        if (w->s[i].used && w->s[i].drawn) {
+            if (w->world)
+                w->s[i].live = 1, w->s[i].world_at = w->flips;
+            else if (w->s[i].world_at != w->flips) /* (else: something over it) */
+                w->s[i].live = 0;
+        }
     w->world = 0;
 }
 
+void psxgl__wide_flip(PsxGl *gl) { gl->wide->flips++; }
+
 /* ------------------------------------------------------------------ */
 /* drawing */
+
+static void image_fill(PsxGl *gl, Screen *s, float r, float g, float b, float a, float x0, float y0, float x1,
+                       float y1);
 
 /* a polygon of the 2D that spans the screen from edge to edge (its corners
    on two columns at or past the screen's sides, and two rows): a fade, a
@@ -297,6 +308,10 @@ void psxgl__wide_prim(PsxGl *gl, const PsxPrim *p, int kind) {
     Screen *s = screen_for(gl, &p->st);
     if (!s)
         return;
+    if (w->world && !s->drawn) { /* (nothing of the last picture at the sides) */
+        psxgl_flush(gl);
+        image_fill(gl, s, 0, 0, 0, 0, 0, 0, (float)s->iw, (float)s->h);
+    }
     s->drawn = 1;
     s->used_at = ++w->tick;
     const PsxDrawState *st = &p->st;
@@ -415,6 +430,9 @@ void psxgl__wide_mirror(PsxGl *gl, int x, int y, int w, int h, int upload) {
         glBindTexture(GL_TEXTURE_2D, gl->hi_tex);
         float y0 = (float)(b.y0 - s->y), y1 = (float)(b.y1 + 1 - s->y);
         image_quad(gl, s, wd->prog_copy, (float)(b.x0 - s->x + s->off), y0, (float)(b.x1 + 1 - s->x + s->off), y1);
+        /* a picture put across the screen (loading): not the world any more */
+        if (b.x0 == s->x && b.x1 == s->x + s->w - 1)
+            s->live = 0;
         /* a picture at the screen's edge: the side beyond it black */
         if (upload && b.x0 == s->x)
             image_fill(gl, s, 0, 0, 0, 0, 0, y0, (float)s->off, y1);

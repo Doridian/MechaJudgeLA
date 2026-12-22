@@ -249,6 +249,7 @@ void func_80047F30(UnkStruct_80047088 *obj) {
 
     if (D_8009FA00 == 4) {
         func_80047888(obj);
+        port_wide_hud(1);
         func_8006C080(obj);
         player = obj->unkAC;
         len = (s8) ((player->unk54[0].unk4 * player->unk54[0].unk8 + 0x8000) >> 16);
@@ -341,6 +342,7 @@ void func_80047F30(UnkStruct_80047088 *obj) {
                 func_80049100(buf, 6, Y(0x20, 0x1A), 3);
             }
         }
+        port_wide_hud(0);
     }
 }
 
@@ -392,7 +394,9 @@ void func_800486FC(u8 arg0) {
     func_800487CC(0);
     if (D_8009FAB8 != 0) {
         if (D_8009FAB8 == 2 && arg0 && D_8009FA0C == 1) {
+            port_wide_hud(1);
             func_800485AC(0);
+            port_wide_hud(0);
         }
     }
 }
