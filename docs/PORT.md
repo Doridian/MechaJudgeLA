@@ -240,6 +240,9 @@ PlayStation's memory: it says that the game and the GPU's front end agree,
 not what WebGL put on the screen; `--gl-check` compares that.) Also the
 disc's kinds and refusals, the pace, the sound's queue, the keyboard, a
 made-up game controller, the on-screen buttons, and a game saved.
+It took a quarter to half an hour beside other work, and its pace check
+wants free cores: WebGL runs on the CPU there, and falls behind without
+(`WEB_CHECK_FLAGS="--only pace"` repeats that part alone).
 
 **What a build carries.** No build has the disc's data in it:
 `gen/exe_fill.c` holds places, sizes and a checksum, and the program

@@ -214,7 +214,8 @@ web-test: web port
 	node port/tools/web_check.mts --version $(VERSION) --page "$(WEB_SITE)" \
 		--node build/web-node-$(VERSION)/mechajudgela.js --native build/port-$(VERSION)/mechajudgela \
 		--disc "disc/$(VERSION)/$(DISC_NAME_$(VERSION)).cue" --zip "$(DISC_NAME_$(VERSION)).zip" $(WEB_CHECK_FLAGS)
-	$(PYTHON) port/tools/disc_free_check.py --version $(VERSION) build/port-$(VERSION)/mechajudgela "$(WEB_SITE)"
+	$(PYTHON) port/tools/disc_free_check.py --version $(VERSION) build/port-$(VERSION)/mechajudgela "$(WEB_SITE)" \
+		build/web-node-$(VERSION)/mechajudgela.js build/web-node-$(VERSION)/mechajudgela.wasm
 
 # what CI checks without a disc
 selftest: $(CDSECTOR_LIB) $(ASSET_LIBS)
