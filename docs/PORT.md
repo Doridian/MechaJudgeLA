@@ -121,7 +121,10 @@ The software renderer always draws: the game reads its VRAM back, and
 `--hash` and `--shots` are its picture. `--renderer gl` has OpenGL 3.3
 (GLSL ES 3.00 too, for WebGL 2) draw the same beside it, for the window.
 At the original resolution the two are the same pixel for pixel
-(`--gl-check`, and the test `gl` on random primitives). The options, all
+(`--gl-check`, and the test `gl` on random primitives). At the others the
+test `gl` has uploads, fills, copies and rectangles be the software
+renderer's enlarged, copies keep what is finer than a pixel, and the wide
+picture's middle be the 4:3 one. The options, all
 off by default: `--scale N`, `--msaa N`, `--no-dither`, and above scale 1
 `--perspective`, `--no-wobble` and `--bilinear`. Those three need each
 polygon's vertices as the GTE projected them (`port/host/precise.c`).
