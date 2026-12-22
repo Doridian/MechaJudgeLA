@@ -4,8 +4,9 @@
 
    - The frame about to be shown, drawn again as those pictures are but not
      moved, is the frame when it is shown: pixel for pixel at scale 1,
-     above it but for one in a thousand (a triangle's plane rounds otherwise
-     at another place, and the 4:3 frame is drawn at VRAM's).
+     above it but for one in a thousand that is plainly another (a
+     triangle's plane rounds otherwise at another place, and the 4:3 frame
+     is drawn at VRAM's).
    - The picture half way holds nothing that is in neither of the two
      frames it is between: each of its pixels has a colour that is (or lies
      between ones that are) within REACH pixels of there in one of them.  A
@@ -69,15 +70,38 @@ static void keep(Picture *p, const uint32_t *px, int w, int h) {
     }
 }
 
-/* the pixels in which the two aren't the same */
-static int other(const Picture *a, const Picture *b) {
-    int i, n = 0;
+/* how far apart two pixels' colours are */
+static int apart(const uint8_t *p, const uint8_t *q) {
+    int i, d, most = 0;
+
+    for (i = 0; i < 3; i++) {
+        d = abs(p[i] - q[i]);
+        most = d > most ? d : most;
+    }
+    return most;
+}
+
+/* the pixels in which the two aren't the same; `loose`: those of a that are
+   plainly nothing b has there or in the pixels beside it (an edge or a texel's
+   border that lies on a pixel's middle goes to either side by the rounding) */
+static int other(const Picture *a, const Picture *b, int loose) {
+    int x, y, i, j, n = 0;
 
     if (a->w != b->w || a->h != b->h) {
-        return 1 << 30;
+        return a->w * a->h;
     }
-    for (i = 0; i < a->w * a->h; i++) {
-        n += memcmp(a->px + i * 4, b->px + i * 4, 4) != 0;
+    for (y = 0; y < a->h; y++) {
+        for (x = 0; x < a->w; x++) {
+            const uint8_t *p = a->px + (y * a->w + x) * 4;
+            int same = apart(p, b->px + (y * a->w + x) * 4) <= (loose ? 16 : 0);
+
+            for (j = y - 1; loose && !same && j <= y + 1; j++) {
+                for (i = x - 1; !same && i <= x + 1; i++) {
+                    same = i >= 0 && j >= 0 && i < a->w && j < a->h && apart(p, b->px + (j * a->w + i) * 4) <= 16;
+                }
+            }
+            n += !same;
+        }
     }
     return n;
 }
@@ -186,7 +210,7 @@ void host_interp_checked(void) {
             atexit(report);
         }
         keep(&chk.own, px, w, h);
-        n = other(&chk.again, &chk.own);
+        n = other(&chk.again, &chk.own, h > 256);
         chk.off = n > chk.off ? n : chk.off;
         if (n > (h > 256 ? w * h / 1000 : 0) && chk.differ++ == 0) {
             chk.first = port_vblanks;
@@ -219,7 +243,7 @@ void host_interp_checked(void) {
         host_interp_same();
         px = host_gl_picture(1, &w, &h);
         keep(&chk.again, px, w, h);
-        chk.moved = other(&chk.again, &chk.half) != 0;
+        chk.moved = other(&chk.again, &chk.half, 0) != 0;
         if (host_gl_shots && (port_vblanks + 1) % (uint32_t) host_shot_every == 0) {
             snprintf(path, sizeof(path), "%s/%06u_again.bmp", host_gl_shots, port_vblanks + 1);
             host_gl_between_shot(path);

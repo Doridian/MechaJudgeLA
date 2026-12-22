@@ -135,6 +135,8 @@ static int alt_only;     /* a view was built for the list to come: its own calls
 static int cur = -1, left; /* the call being projected, and how many of its vertices are to come */
 static int paired;       /* `now` is worked out: 1 there can be a picture, -1 there can't */
 static PsxGl *gl;
+static int tape;         /* psxgl_tape()'s flags */
+static int asleep;       /* the frames to be shown before it knows them again (host_interp_on) */
 
 /* the vertices by group and place on the screen */
 #define BITS 16
@@ -1064,7 +1066,7 @@ static void look(void) {
 int host_interp_ready(void) {
     int had = paired;
 
-    if (!port_interp || D_8009FA3C == 0 || pair() < 0) {
+    if (!port_interp || asleep > 0 || D_8009FA3C == 0 || pair() < 0) {
         return 0;
     }
     if (host_interp_stats && !had) {
@@ -1090,6 +1092,7 @@ void host_interp_flip(void) {
     if (!port_interp) {
         return;
     }
+    asleep -= asleep > 0;
     before = now;
     now = f;
     clear(f);
@@ -1112,6 +1115,24 @@ static void report(void) {
             st.looked, st.stretched, st.first_stretched, st.leapt, st.first_leapt);
 }
 
+/* (in a vertical blank: the frames begun by then aren't known whole) */
+void host_interp_on(int on) {
+    if (!gl || on == port_interp) {
+        return;
+    }
+    port_interp = on;
+    psxgl_tape(gl, on ? tape : tape & PSXGL_TAPE_IDLE);
+    clear(made);
+    clear(now);
+    clear(before);
+    ngroups[0] = ngroups[1] = 0;
+    object = NULL;
+    once = alt_only = paired = used = 0;
+    cur = -1;
+    stamp++;
+    asleep = 3;
+}
+
 void host_interp_attach(PsxGl *g, int idle) {
     gl = g;
     if (!port_gtewatch_add(&watch)) {
@@ -1119,7 +1140,8 @@ void host_interp_attach(PsxGl *g, int idle) {
     }
     libgpu_port_set_prim_hint(hint);
     libgpu_port_set_after_otag(drawn);
-    psxgl_tape(gl, idle ? 2 : 1);
+    tape = PSXGL_TAPE_ON | (idle ? PSXGL_TAPE_IDLE : 0) | (host_interp_check ? PSXGL_TAPE_BASE : 0);
+    psxgl_tape(gl, tape);
     port_interp = 1;
     if (host_interp_stats) {
         atexit(report);
@@ -1133,4 +1155,6 @@ void port_interp_flat(void) {}
 void port_interp_points(const void *in, s32 n, s32 still) {}
 
 void port_interp_born(const void *block, s32 size) {}
+
+void host_interp_on(int on) {}
 #endif

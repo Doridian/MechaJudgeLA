@@ -98,7 +98,7 @@ ASSET_LIBS = build/tools/libvag.so build/tools/libmdec.so
 .PHONY: all setup toolchain check disc-check extract exe disc clean distclean selftest layout-check \
 	find-abs shift-check shift-build move-check demo-check stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
-	units-check offline-decomp-status assets assets-check movies-check views port port-test port-demos port-missions port-view-check port-compilers port-determinism-check port-net-check port-window-check port-check port-check-build port-ram-check port-check-missions \
+	units-check offline-decomp-status assets assets-check movies-check views port port-test port-demos port-missions port-view-check port-interp-check port-compilers port-determinism-check port-net-check port-window-check port-check port-check-build port-ram-check port-check-missions \
 	port-ref port-ref-check port-exceptions port-exceptions-check port-snapshot port-snapshot-check web web-test assets-kept always
 
 all: disc
@@ -200,7 +200,7 @@ port-snapshot-check:
 port-window-check: port
 	$(PYTHON) port/tools/window_check.py --exe build/port-$(VERSION)/mechajudgela \
 		--disc "disc/$(VERSION)/$(DISC_NAME_$(VERSION)).cue" --rate $(if $(filter us,$(VERSION)),59.94,50) \
-		--attract tools/inputs/attract.$(VERSION).txt
+		--attract tools/inputs/attract.$(VERSION).txt --mission port/tests/inputs/mission1.$(VERSION).txt
 
 # The port in the browser (docs/PORT.md, "In the browser"), with emscripten's
 # emcc in the PATH and `npm ci` done once (its TypeScript): the page is
@@ -406,6 +406,11 @@ port-missions: disc port
 # what --view and --aspect draw leaves the game, its picture and the program's variables as they were
 port-view-check: disc port
 	$(PYTHON) port/tools/view_check.py $(VERSION) $(if $(KEEP),--keep $(KEEP))
+
+# the pictures between the game's frames (docs/PORT.md): every mission and
+# the attract loop with and without them, and what is wrong in them
+port-interp-check: disc port
+	$(PYTHON) port/tools/interp_check.py $(VERSION) $(if $(KEEP),--keep $(KEEP))
 
 $(PSX_CORE): $(TOOLS_DIR)/get_psx_core.sh $(TOOLS_DIR)/pcsx_gpulog.patch $(TOOLS_DIR)/pcsx_spulog.patch \
 		$(TOOLS_DIR)/pcsx_mdec.patch

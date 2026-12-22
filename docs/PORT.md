@@ -54,8 +54,8 @@ with any of the others.
 
 All are off by default, the game as it was. `--enhanced` (or `enhanced` in
 the settings) turns them all on: `--scale 0 --aspect window --msaa 4 --perspective
---no-wobble --bilinear --no-dither --more-memory`; `--original` turns them
-all off. An option after either changes that one alone (`--enhanced
+--no-wobble --bilinear --no-dither --interpolate --more-memory`; `--original`
+turns them all off. An option after either changes that one alone (`--enhanced
 --no-bilinear`), and the command line comes after the settings.
 
 `--more-memory` lifts the PlayStation's memory limits
@@ -115,6 +115,73 @@ frames of the game. A frame that took too long (the game loading) is caught
 up the same way. The sound follows by at most half a percent
 (`port/host/drift.c`), about 40 ms behind. `--pace-stats` says what
 happened.
+
+### Pictures between the frames
+
+`--interpolate` shows pictures between the game's frames, as many as the
+display does (`--fps N`: at most N a second, the frames counted), after
+FutureTankSR's. In play the port's game draws a new picture in every
+vertical blank, in all three versions (the PlayStation took two or three
+for one), so there is nothing to gain at the game's own rate: us needs a
+display above 60 Hz, eu and de one above 50. The attract loop's demos have
+them too. It needs `gl` and chooses it.
+
+The game has a frame drawn while the one before is shown (it projects a
+third meanwhile). The pictures between are made of the two in the wait for
+the next vertical blank, so they need no frame from the future. The game,
+its variables, its picture, the sound and an online match know nothing of
+them, and its own frames are drawn as without.
+
+- **How one is drawn.** The OpenGL renderer keeps the drawn frame's
+  primitives (`gpu_gl.h`'s tape) and draws them again into a picture of its
+  own, each corner where it is at that time (`port/host/interp.c`). It
+  begins with the picture shown: the game leaves out what is off the screen,
+  and at an edge the camera turns from there would be a hole.
+- **Which corner is which.** Every vertex the game projects goes through
+  `port/standins/handwritten.c`, which tells `port_interp_points()` of each
+  call; `port_object(o)` in `src/` (common.h; nothing on the PlayStation)
+  says what is drawn. A call is found again in the last frame by that name,
+  its vertices' array and its number, and its vertices move in a straight
+  line in the camera's space. A block of the heap or a pool that was given
+  out again since is another thing (`port_interp_born`).
+- **What has no pair stood still** in the world, and moves with the camera
+  alone: the ground, what is new, what goes further in one frame than it
+  did in the last (a gun's streak on its next target), what turned by more
+  than 60 degrees.
+- **2D stays where it is**, at its next place: whatever is made after
+  `port_flat()`, or belongs to no projected point. New code that draws 2D
+  after 3D has to say so, and new code that projects a model has to name it.
+- **None across a cut**: another camera, one that jumped or turned by more
+  than 20 degrees, a screen drawn over the frame ("Loading"), a picture
+  loaded into it, more than half of the models new.
+
+**The pace** (`port/host/pace.c`). A display whose rate is a whole number
+of times the game's (120 and 240 Hz for us, 100 for eu and de) is the
+clock, with that many pictures a frame. On any other the timer is the
+clock, and each refresh gets the picture of its own time, so most are
+between two frames and few are frames. When the game falls more than 5%
+behind they are left out, and tried again after 2 seconds, then 4, up to a
+minute. `--pace-stats` counts them.
+
+**Latency.** The way to the next frame is seen before the frame would be,
+so what a button does begins to show no later than without. On displays
+that aren't a multiple of the rate, a frame is due its work's time later
+(half a refresh at most), and the wait for the pads may end that much
+later.
+
+**The checks.** `make VERSION=<v> port-interp-check`
+(`port/tools/interp_check.py`) plays every mission with one player and two,
+and the attract loop, with and without, the picture's options taking turns:
+the game's variables, its picture, the renderer's picture of it and the
+sound have to be the same every frame. `--interp-check` draws each frame
+again unmoved, which has to give the frame, and looks for what is in the
+picture half way and in neither frame within 8 pixels: a streak, a hole.
+`--interp-stats` counts primitives that stretch and models that leap.
+`--interp-break 1`, `2` and `3` go wrong on purpose (`--break` of the
+tool). `--fps N` headless gives the pictures of such a display in `--hash`
+(`frame.n hash`) and `--gl-shots`. The test `pace` has the times on made-up
+displays; `port-window-check` and `web-test` play a mission with them
+(`between`).
 
 ### The renderers
 
@@ -254,7 +321,8 @@ one that isn't the original's is refused, unless the address has
 
 **The rest.** The settings are the program's options, kept in
 localStorage: both renderers (WebGL 2), the enhancements, more memory,
-the keys, the sound. The picture's shape (`--aspect`) is 4:3, 16:9, 21:9 or
+the pictures between the frames (which leave themselves out on a machine
+that can't keep up), the keys, the sound. The picture's shape (`--aspect`) is 4:3, 16:9, 21:9 or
 the window's; "Every enhancement" takes the window's. Slot 1's card is `/save/card1.mcd` in IDBFS, synced
 to IndexedDB after the game writes it; it can be downloaded and replaced.
 Pads: the keyboard, game controllers (motors through the browser's
@@ -301,7 +369,8 @@ mission's input is the port's own (`port/tests/inputs/mission1.<v>.txt`):
 `tools/inputs/mission1.<v>.txt` is timed for a PlayStation's loading, and
 us's pauses the port's game for nearly all of it unless the emulator's
 timing is followed, as `port-check` does. Also the
-disc's kinds and refusals, the pace, the sound's queue, the keyboard, a
+disc's kinds and refusals, the pace, a mission with pictures between the
+frames (at 120 Hz of the test's own for us, Chromium's 60 for eu and de), the sound's queue, the keyboard, a
 made-up game controller, the on-screen buttons, and a game saved.
 It took a quarter to half an hour beside other work, and its pace check
 wants free cores: WebGL runs on the CPU there, and falls behind without
@@ -741,14 +810,14 @@ dithered like a shaded one (psx-spx, "Dithering").
   kind at random; skipped without OpenGL. Mesa's llvmpipe is let differ in
   a few pixels that edges pass through exactly.
 - `pace`: the pace and the sound's drift on made-up displays (30 to 240
-  Hz) and devices.
+  Hz) and devices, and how evenly the pictures between the frames come.
 - `net`: an online match's session over a bad link, without the game
   ([NETPLAY.md](NETPLAY.md), "The checks", has those with it).
 - `host`: SDL's virtual controllers, recorded input, zips, settings.
 
 `make port-window-check` runs the port in a window on an Xvfb of its own
 (`$XVFB`, `$XDOTOOL`), with a `HOME` of its own and the sound to a file:
-pace, the same hashes as headless with every picture option, a demo with
+pace, a mission with pictures between its frames, the same hashes as headless with every picture option, a demo with
 the wide picture (while the window changes its shape, and with
 `--more-memory`), keys, the disc's
 errors. `--record-input FILE` writes a session as `--input` reads
@@ -773,7 +842,8 @@ builds that can be played are `build.yml`'s ("Packages").
   other missions than the demos'.
 - The memory card: loading and saving were never compared (above).
 - What only a person at a screen can say: that the picture is smooth and
-  doesn't tear, how the sound and a real controller's sticks and motors
+  doesn't tear (with `--interpolate` at 100 Hz and more, too, which only
+  made-up displays have shown), how the sound and a real controller's sticks and motors
   feel, fullscreen under a window manager, the file dialogs.
 - The wide picture in every mission: us's m1a1, m2c, m3a, m4a1, hk and joke
   (its results too) and the demos were seen.

@@ -129,8 +129,14 @@ int psxgl_wide_off(const PsxGl *gl, int w);
    the target nor the screens change.
 
    A primitive is known to `move` by its PsxGlTag hint's id; those without
-   one are drawn as they were.  idle (psxgl_tape's 2): the screens' own
-   images aren't drawn, being only for the tape (the 4:3 picture). */
+   one are drawn as they were. */
+enum {
+    PSXGL_TAPE_ON = 1,
+    PSXGL_TAPE_IDLE = 2,  /* the screens' own images aren't drawn: they are there for the tape alone (the 4:3
+                             picture) */
+    PSXGL_TAPE_BASE = 4,  /* a frame that doesn't clear the screen is drawn again over what was there when not
+                             moved either (else over the picture shown, as one that is) */
+};
 #define PSXGL_TAG_MAGIC 0x47415450u /* "PTAG" */
 typedef struct PsxGlTag {
     PsxHint h;
@@ -142,7 +148,7 @@ typedef struct PsxGlTag {
    1 / depth (0: as it was); 0: not moved */
 typedef int (*PsxGlMove)(void *ctx, int id, int first, int nverts, const PsxGlPrecise *was, float dx[4], float dy[4],
                          float w[4]);
-void psxgl_tape(PsxGl *gl, int on);
+void psxgl_tape(PsxGl *gl, int flags);
 /* whether the frame on the tape can be drawn again: it has primitives, it
    began with the whole screen, and nothing was uploaded into it since */
 int psxgl_tape_whole(const PsxGl *gl);

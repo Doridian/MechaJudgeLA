@@ -26,6 +26,8 @@
 //             hashes the native build has for the split screen
 //   wide      a demo of the attract loop 16:9: the native hashes, and the sides drawn
 //   pace      the frames a second, and that the sound's queue doesn't run dry
+//   between   the frames a second with the pictures between them (--interpolate)
+//             in a mission, and how many there are
 //   keys      the keyboard, a game controller (a made-up one) and the on-screen
 //             buttons reach the game's pads
 //   card      a game saved on the page's memory card as the native build saves
@@ -37,7 +39,7 @@ import path from 'node:path';
 import { chromium } from 'playwright-core';
 import type { BrowserContext, Page } from 'playwright-core';
 
-const opt: Record<string, string> = { version: 'us', only: 'node,disc,same,mission,view,wide,pace,keys,card', work: 'build/web-check', secs: '12' };
+const opt: Record<string, string> = { version: 'us', only: 'node,disc,same,mission,view,wide,pace,between,keys,card', work: 'build/web-check', secs: '12' };
 for (let i = 2; i < process.argv.length; i += 2) opt[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
 /* an option that must be given */
 function given(name: string): string {
@@ -142,6 +144,17 @@ async function browser(): Promise<Page> {
     else log.push(t);
   });
   page.on('pageerror', e => errors.push(e.message));
+  // a display of ?hz= a second
+  await page.addInitScript(() => {
+    const ms = 1000 / Number(new URLSearchParams(location.search).get('hz') ?? 0);
+    if (!Number.isFinite(ms)) return;
+    let next = 0;
+    window.requestAnimationFrame = f => {
+      const t = performance.now();
+      next = Math.max(next + ms, t);
+      return window.setTimeout(() => { f(performance.now()); }, next - t);
+    };
+  });
   // a controller of the test's own, plugged in by window.__plug()
   await page.addInitScript(() => {
     const b: GamepadButton[] = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 }));
@@ -161,9 +174,9 @@ const statusIs = (re: RegExp, ms = 120000) => page.waitForFunction(
   .catch(async e => { throw new Error(`the page says "${await status()}": ${[...errors, ...log.slice(-10)].join('\n')}\n${e.message}`); });
 const text = async (id: string): Promise<string> => await page.textContent(id) ?? '';
 const status = () => text('#status');
-async function open(args = ''): Promise<void> {
+async function open(args = '', more = ''): Promise<void> {
   hashes = []; log = []; pads = []; errors = [];
-  await page.goto(`http://127.0.0.1:${port}/` + (args ? '?args=' + encodeURIComponent(args) : ''));
+  await page.goto(`http://127.0.0.1:${port}/` + (args ? '?args=' + encodeURIComponent(args) + more : ''));
   await statusIs(/Ready|Choose|isn't|This page/);
 }
 async function set(values: Record<string, string>): Promise<void> {
@@ -347,6 +360,35 @@ if (only.includes('pace')) {
           `${renderer}: ${rate.toFixed(2)} frames a second, the game busy ${(100 - 100 * (b.w - a.w) / (b.t - a.t)).toFixed(0)}%; ` +
           `sound ${b.s}, ${((b.a.written - a.a.written) / (b.t - a.t) * 1000).toFixed(0)} samples a second, run dry ${dry} times, loudest ${b.a.peak.toFixed(3)}`);
     await page.screenshot({ path: path.join(work, `page-${renderer}.png`) });
+  }
+}
+
+/* a mission played on a display faster than the game: 120 Hz made up of
+   timers for us (Chromium's is 60 Hz here), Chromium's own for eu and de */
+if (only.includes('between')) {
+  const hz = V === 'us' ? 120 : 60, from = 2800, times = 3;
+  for (let n = 1; ; n++) {
+    /* (a time is the machine's too: tried again when others keep it busy) */
+    await open(`--card1 blank --input /walk.txt`, V === 'us' ? `&hz=${hz}` : '');
+    await set({ ...original, renderer: 'gl', interpolate: '1' });
+    await page.evaluate(t => FS.writeFile('/walk.txt', t), mission.text);
+    await page.click('#play');
+    const at = () => page.evaluate(() => ({ f: loaded(Module._web_frames, 'web_frames')(), t: performance.now(),
+                                            n: loaded(Module._web_between, 'web_between')(),
+                                            dry: loaded(Module.audioStats, 'audioStats').underruns }));
+    await page.waitForTimeout(4000);
+    let a = await at();
+    for (; a.f < from && !errors.length; a = await at()) await page.waitForTimeout(500);
+    await page.waitForTimeout(Number(opt.secs) * 1000);
+    const b = await at(), s = (b.t - a.t) / 1000, rate = (b.f - a.f) / s, more = (b.n - a.n) / s;
+    /* (eu's 50 frames on 60 Hz: most pictures are between two) */
+    const least = V === 'us' ? 0.7 * (hz - RATE) : 0.5 * hz;
+    const ok = Math.abs(rate - RATE) < RATE * 0.012 && more > least && b.dry - a.dry <= 1 && !errors.length;
+    if (!ok && n < times) continue;
+    check('between', ok, `a mission at ${hz} Hz: ${rate.toFixed(2)} frames a second, ${more.toFixed(1)} pictures between them, ` +
+          `sound run dry ${b.dry - a.dry} times${n > 1 ? ` (time ${n})` : ''}` + errors.map(e => '\n      ' + e).join(''));
+    await page.screenshot({ path: path.join(work, 'page-between.png') });
+    break;
   }
 }
 

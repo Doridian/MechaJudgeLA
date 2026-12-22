@@ -254,6 +254,7 @@ void host_pace(double hz, double between_hz) {
     int n = 1, i;
 
     keeps_pace(t);
+    host_interp_on(between_on(between_hz));
     if (!between_on(between_hz)) {
         between_hz = 0;
     } else if (hz != 0 && (host_fps <= 0 || host_fps > hz * 0.99)) {

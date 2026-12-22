@@ -342,7 +342,7 @@ static void tape_fill(PsxGl *gl, const Screen *s, float r, float g, float b, flo
                       float y1) {
     GlWide *w = gl->wide;
     int all = x0 <= 0 && y0 <= 0 && x1 >= s->iw && y1 >= s->h;
-    if (!gl->tape || (w->tape.s != s && !all))
+    if (!(gl->tape & PSXGL_TAPE_ON) || (w->tape.s != s && !all))
         return;
     if (all) {
         w->tape.s = s;
@@ -367,18 +367,22 @@ static void tape_base(PsxGl *gl, const Screen *s) {
     w->tape.s = s;
     w->tape.flip = w->flips;
     w->tape.n = w->tape.prims = w->tape.whole = 0;
-    psxgl_flush(gl);
-    Screen *b = image_like(gl, BASE, s);
-    if (!b || !tape_op(w, 4))
+    if (!tape_op(w, 4))
         return;
-    psxgl__resolve(gl);
-    image_copy(gl, b, gl->hi_tex, (s->x - s->off) * gl->scale, s->y * gl->scale);
     w->tape.whole = 1;
+    if (gl->tape & PSXGL_TAPE_BASE) {
+        psxgl_flush(gl);
+        Screen *b = image_like(gl, BASE, s);
+        if (!b)
+            return;
+        psxgl__resolve(gl);
+        image_copy(gl, b, gl->hi_tex, (s->x - s->off) * gl->scale, s->y * gl->scale);
+    }
 }
 
 static void tape_prim(PsxGl *gl, const Screen *s, const PsxPrim *q, int kind) {
     GlWide *w = gl->wide;
-    if (!gl->tape)
+    if (!(gl->tape & PSXGL_TAPE_ON))
         return;
     if (w->tape.s != s || w->tape.flip != w->flips)
         tape_base(gl, s);
@@ -399,8 +403,8 @@ static void tape_prim(PsxGl *gl, const Screen *s, const PsxPrim *q, int kind) {
     w->tape.prims++;
 }
 
-void psxgl_tape(PsxGl *gl, int on) {
-    gl->tape = on;
+void psxgl_tape(PsxGl *gl, int flags) {
+    gl->tape = flags;
     if (gl->wide) {
         gl->wide->tape.n = gl->wide->tape.whole = 0;
         gl->wide->tape.s = NULL;
@@ -408,7 +412,7 @@ void psxgl_tape(PsxGl *gl, int on) {
 }
 
 int psxgl_tape_whole(const PsxGl *gl) {
-    return gl->tape && gl->wide && gl->wide->tape.whole && gl->wide->tape.prims > 0;
+    return (gl->tape & PSXGL_TAPE_ON) && gl->wide && gl->wide->tape.whole && gl->wide->tape.prims > 0;
 }
 
 /* a polygon of the 2D that spans the screen from edge to edge (its corners
@@ -469,7 +473,7 @@ void psxgl__wide_prim(PsxGl *gl, const PsxPrim *p, int kind) {
     q.st.clip_y0 = (int16_t)(st->clip_y0 + dy);
     q.st.clip_y1 = (int16_t)(st->clip_y1 + dy);
     tape_prim(gl, s, &q, kind);
-    if (gl->tape == 2)
+    if (gl->tape & PSXGL_TAPE_IDLE)
         return;
     if (kind == 0)
         psxgl__poly_into(gl, &s->b, &q);
@@ -524,7 +528,7 @@ static void image_fill(PsxGl *gl, Screen *s, float r, float g, float b, float a,
     GlWide *w = gl->wide;
     if (s < &w->s[MAX_SCREENS]) {
         tape_fill(gl, s, r, g, b, a, x0, y0, x1, y1);
-        if (gl->tape == 2)
+        if (gl->tape & PSXGL_TAPE_IDLE)
             return;
     }
     glUseProgram(w->prog_fill);
@@ -581,7 +585,7 @@ void psxgl__wide_mirror(PsxGl *gl, int x, int y, int w, int h, int upload) {
             continue;
         if (wd->tape.s == s) /* (what is on the tape is no longer all there is) */
             wd->tape.whole = 0;
-        if (gl->tape == 2) {
+        if (gl->tape & PSXGL_TAPE_IDLE) {
             if (b.x0 == s->x && b.x1 == s->x + s->w - 1)
                 s->live = 0;
             continue;
@@ -688,7 +692,7 @@ static void between_base(PsxGl *gl, Screen *s) {
     Screen *shown;
     int pad = display_pad(gl, &shown);
     (void)pad;
-    if (shown && shown->iw == s->iw && shown->h == s->h && gl->tape != 2) {
+    if (shown && shown->iw == s->iw && shown->h == s->h && !(gl->tape & PSXGL_TAPE_IDLE)) {
         screen_resolve(shown, gl->scale);
         image_copy(gl, s, shown->tex, 0, 0);
     } else {
@@ -709,7 +713,7 @@ int psxgl_between(PsxGl *gl, PsxGlMove move, void *ctx) {
     uint32_t z = psxgl__own_z(gl, s->ms_fbo ? s->ms_fbo : s->fbo);
     for (int i = 0; i < w->tape.n; i++) {
         TapeOp *o = &w->tape.op[i];
-        if (i == 0 && move) {
+        if (i == 0 && (move || (o->kind == 4 && !w->s[BASE].used))) {
             between_base(gl, s);
             continue;
         }

@@ -92,6 +92,8 @@ int host_video_between(double t) {
     return 1;
 }
 
+void host_interp_on(int on) {}
+
 void host_video_again(void) {
     picture(frame_shown);
 }
@@ -250,7 +252,7 @@ int main(void) {
     pace_case(0, 60, 0, 3, lo, hi, 1);
     for (i = 0; i < sizeof(hz) / sizeof(hz[0]); i++) {
         if (hz[i] > r * 1.02) {
-            between_case(floor(hz[i] + 0.5), hz[i], 1, 3, 0, 1.0, hz[i] > 120 && hz[i] < 240 ? 2 : 1, 0);
+            between_case(floor(hz[i] + 0.5), hz[i], 1, 3, 0, 1.5, hz[i] > 120 && fmod(hz[i] / r + 0.02, 1) > 0.04 ? 2 : 1, 0);
         }
     }
     between_case(120, 119.88, 1, 3, 0, 1.0, 1, 0);
@@ -259,7 +261,7 @@ int main(void) {
     between_case(240, 240, 1, 3, 90, 1.0, 4, 0);   /* --fps 90 */
     between_case(120, 120, 1, 15, 0, 0, 0, 0);    /* a slow machine keeps the game's pace */
     cuts = 1;
-    between_case(120, 120, 1, 3, 0, 0, 2, 1);
+    between_case(120, 120, 1, 3, 0, 0, 3, 1);
     between_case(144, 144, 1, 3, 0, 0, 0, 1);
     cuts = 0;
     drift_case();

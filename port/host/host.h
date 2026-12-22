@@ -157,6 +157,8 @@ void host_interp_checked(void);   /* in each vertical blank */
 extern double host_fps;           /* --fps: the pictures a second at most, headless exactly; 0: the display's */
 /* idle: the renderer's wide picture is there for this alone */
 void host_interp_attach(struct PsxGl *gl, int idle);
+/* whether there will be pictures between, for now: nothing is kept else */
+void host_interp_on(int on);
 /* the display has moved to the frame drawn last */
 void host_interp_flip(void);
 /* whether the frame drawn last is about to be shown and there are pictures
