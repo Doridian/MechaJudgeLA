@@ -41,6 +41,8 @@ void port_idle(void);
    (port/include/wide.h). */
 extern s32 port_wide;
 void port_wide_hud(s32 on);
+/* A text the game writes into: string literals are read-only on the host. */
+#define TEXT(s) ((u8[]) { s })
 /* The game's two clocks, which the vertical blank's callback steps
    (D_8009FA2C 0, D_8009FA60 1), are read through here on the port, so that
    make port-check's build (PORT_TIMING) can bring each read to when the
@@ -55,6 +57,7 @@ volatile int32_t *port_clock(volatile int32_t *clock, int which);
 #define port_idle()
 #define port_wide 0
 #define port_wide_hud(on)
+#define TEXT(s) s
 typedef u32 uintptr_t;
 typedef s32 intptr_t;
 #endif
