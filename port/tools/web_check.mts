@@ -204,11 +204,15 @@ async function hashed(settings: Record<string, string>, args: string, what: stri
   await set(settings);
   await page.evaluate(t => FS.writeFile('/walk.txt', t), walkText);
   await page.click('#play');
-  await until(() => hashes.length >= FRAMES || errors.length > 0, 900000);
+  /* (however slow WebGL on a busy CPU is: until two minutes bring no picture) */
+  for (let n = -1; hashes.length > n && hashes.length < FRAMES && !errors.length;) {
+    n = hashes.length;
+    await until(() => hashes.length >= FRAMES || errors.length > 0, 120000);
+  }
   const got = hashes.join('\n') + '\n';
   let at = 0;
   if (got !== native) at = native.split('\n').findIndex((l, i) => l !== hashes[i]) + 1;
-  check('same', got === native, `${what}: ${hashes.length} pictures` + (at ? `, the first that differs: ${at}` : '') +
+  check('same', got === native, `${what}: ${hashes.length} pictures` + (at > hashes.length ? ', and then no more' : at ? `, the first that differs: ${at}` : '') +
         errors.map(e => '\n      ' + e).join(''));
 }
 if (only.includes('same')) {
@@ -221,7 +225,9 @@ if (only.includes('same')) {
   check('same', counts !== null && Number(counts[1]) >= FRAMES - 1 && Number(counts[4]) <= 64, said);
   await page.click('#opensettings');
   await page.click('#enhanced');
+  await page.setViewportSize({ width: 640, height: 480 });   /* (--scale 0 is the window's: less to draw) */
   await hashed({}, '', 'every enhancement');
+  await page.setViewportSize({ width: 1280, height: 800 });
   check('same', log.some(l => /^mechajudgela .*--scale 0.*--msaa 4.*--more-memory/.test(l)), 'the settings\' options given to the program');
   await page.evaluate(() => preset(ORIGINAL));
 }
