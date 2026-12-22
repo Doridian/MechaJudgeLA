@@ -2,11 +2,30 @@
 # the port for a known reason (make port-ram-check; port/tools/ram_compare.py
 # has the format), in all three versions.
 
-# 4214's block that the game's allocator shares out, and the sizes given
-# out: HEAP_SIZE is twice as large on the port, whose structures have
-# 8-byte pointers.
+# The books of the game's allocator (4214): the port keeps them, with the
+# PlayStation's sizes and addresses, in port/standins/game_heap.c, and
+# these variables stay unset.  What it answers is checked by what the game
+# does with it.
 D_8009F9E8
 D_80010028
+D_8009F590
+D_8009F594
+D_8009F598
+D_8009F59C
+D_8009F5A0
+D_8009F9D0
+D_8009FA4C
+D_8009FA9C
+D_8009FAAC
+
+# $sp, kept while a function runs with its stack in the scratchpad (14FA8's
+# func_80026D1C to func_80026E5C): the port calls it as any other.
+D_8009FAD8
+
+# The argument for a transfer's callback, which 13B14's func_80023CA4 and
+# 119FC's func_80021898 leave unset where the callback takes none: the
+# original stores what its stack had, the port 0.
+D_800A8EA8 +0x10:4%0x18
 
 # Where the heap starts: snmain.obj's (the original's start code) sets it
 # from the link; the port's InitHeap3 has its own memory.

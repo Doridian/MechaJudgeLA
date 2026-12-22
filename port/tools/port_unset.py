@@ -33,7 +33,7 @@ def hooks(sym):
     lines = [("func_800197A8", "seed", "E"), ("func_80056924", "cameras", "E"), ("func_8004F330", "path", "R@4x16"),
              ("func_800579D4", "player", "R@4x48"), ("func_8002AF94", "turner", "R@5x88"),
              ("func_8002A5F4", "actor", "R@4x36")]
-    return "".join(f"{sym[f]:x} {name} {flags}\n" for f, name, flags in lines)
+    return "".join(f"{sym[f]:x} {name} Q{flags}\n" for f, name, flags in lines)
 
 
 def values(s, sym, trace, path):

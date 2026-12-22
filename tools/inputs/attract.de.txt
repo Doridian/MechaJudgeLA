@@ -12,6 +12,7 @@
 # mission1 meets later (docs/LAYOUT.md, "Test beds").  The original's two runs are the same
 # to the end.
 #
+# length: 30000
 # frames: 1200,3000,4500,6000,7500,8000,8500,9000
 300  - every 60 START
 700

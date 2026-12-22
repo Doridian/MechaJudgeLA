@@ -391,6 +391,7 @@ static size_t cmd_size(const Frame *f, size_t i) {
 typedef struct Cmds {
     uint64_t *h;
     size_t n, cap;
+    Frame part;     /* the command the vertical blank cut (an upload): its words so far, then the next frame's */
     uint32_t depth; /* the texture page's colours: 0 4 bits, 1 8 bits, else 15 (psx-spx: no CLUT then) */
 } Cmds;
 
@@ -409,9 +410,22 @@ static size_t clut_word(Cmds *c, const Frame *f, size_t i, size_t n) {
     return op >= 0x60 && op < 0x80 && (op & 4) ? 2 : 0;
 }
 
-static void add_cmds(Cmds *c, const Frame *f) {
-    for (size_t i = 0; i < f->gp0_n;) {
+static void add_cmds(Cmds *c, const Frame *fr) {
+    Frame *f = &c->part;
+    size_t i;
+    if (f->gp0_n + fr->gp0_n > f->gp0_cap) {
+        f->gp0_cap = (f->gp0_n + fr->gp0_n) * 2;
+        f->gp0 = realloc(f->gp0, f->gp0_cap * 4);
+        if (!f->gp0)
+            die("out of memory%s", "");
+    }
+    if (fr->gp0_n)
+        memcpy(f->gp0 + f->gp0_n, fr->gp0, fr->gp0_n * 4);
+    f->gp0_n += fr->gp0_n;
+    for (i = 0; i < f->gp0_n;) {
         size_t n = cmd_size(f, i);
+        if (n > f->gp0_n - i)
+            break;
         uint32_t op = f->gp0[i] >> 24;
         if (op != 0) {
             uint64_t h = 0xCBF29CE484222325ull;
@@ -432,6 +446,9 @@ static void add_cmds(Cmds *c, const Frame *f) {
         }
         i += n;
     }
+    f->gp0_n -= i;
+    if (f->gp0_n)
+        memmove(f->gp0, f->gp0 + i, f->gp0_n * 4);
 }
 
 /* the commands both sides have by now taken off; 0 when the next differ */
@@ -775,10 +792,10 @@ int main(int argc, char **argv) {
         uint64_t cmds = fnv(0xCBF29CE484222325ull, ec.h + before, (ec.n - before) * sizeof *ec.h);
         add_cmds(&pc, &port.fr);
         int cmds_ok = match_cmds(&ec, &pc);
-        if (cmds_ok && (ec.n || pc.n)) {
+        if (cmds_ok && (ec.n || pc.n || ec.part.gp0_n != pc.part.gp0_n)) {
             carries++;
             if (++carried > 2)
-                cmds_ok = 0, carried = 0, ec.n = pc.n = 0;
+                cmds_ok = 0, carried = 0, ec.n = pc.n = ec.part.gp0_n = pc.part.gp0_n = 0;
         } else
             carried = 0;
         same_cmds += cmds_ok;

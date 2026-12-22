@@ -8,6 +8,7 @@
 # each with two players in split screen (19500 and 25000), then the credits
 # by 30000.  The shift check passes all of it.
 #
+# length: 30000
 # frames: 1500,3000,4500,6000,7500,9000,10500,12000,13500,15000,16500,18000,19500,21000,22500,24000,25500,27000,28500,30000
 300  - every 60 START
 700

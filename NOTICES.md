@@ -15,6 +15,8 @@ artwork, names, or trademarks.
 | FutureTankSR's port (`port/`): the CMake build, the GTE, GPU (the software and the OpenGL renderer), SPU, MDEC and XA, the Psy-Q libraries over them, the host and `exe_data.py`; its window, screenshots, keys and frame hash go back to Fuse64; the check against the emulator (`port/host/timing.c`, `digest.c`, `port/tools/port_check.c`, `game_vars.py`, `ram_compare.py`) | `port/`, adapted to this game's libraries | AGPL-3.0, same author |
 | SDL2 (optional: the port's window, sound and input) | linked from the system, not in the repository | zlib |
 | libepoxy (optional: the port's OpenGL renderer) | linked from the system, not in the repository | MIT |
+| Mednafen 1.32.1's GPU (`make port-exceptions`: a third opinion on the renderer) | downloaded by `tools/get_gpu_oracle.sh` into `build/`, not in the repository and no part of the port | GPL-2.0-or-later |
+| FutureTankSR's `gpu_oracle.c`, `gpu_oracle_mednafen.cpp`, `mednafen_shim/`, `get_av_oracles.sh` | `tools/src/`, `tools/get_gpu_oracle.sh` | AGPL-3.0, same author |
 | GCC 2.7.2 / 2.8.x PSX builds (decompals/old-gcc), maspsx, GNU binutils | downloaded by `tools/bootstrap_toolchain.sh` into `.toolchain/`, not in the repository | their own licenses |
 | splat and its Python dependencies | installed into `.venv/` by `make setup` | their own licenses |
 | psxrecomp (optional analysis submodule) | `psxrecomp/`, when checked out | its own license, at `psxrecomp/LICENSE` |

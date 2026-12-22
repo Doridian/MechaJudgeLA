@@ -15,6 +15,7 @@
 # differently, the stale code-pointer byte us meets at 5277
 # (docs/LAYOUT.md, "The shifted build").
 #
+# length: 4400
 # frames: 300,600,900,1200,1500,1800,2100,2400,2700,3000,3300,3600,3900,4200,4400
 800  - every 40 DOWN
 840  -
