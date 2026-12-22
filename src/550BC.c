@@ -1121,33 +1121,23 @@ void func_80066C9C(s32 player, UnkStruct_80047088 *actor) {
     s32 t;
     s32 q;
     s32 x;
-    s32 sum;
     UnkStruct_800A3190 *all;
-    s32 sum2;
-    s32 v;
 
     func_80017B60(actor->unkAC->unkAC);
     func_80010820(&D_8009F9E4->unk28.unk0);
-    v = actor->unk0.unk28.unk4.unk24.unk4;
-    ground = MAX0(v);
+    ground = MAX0(actor->unk0.unk28.unk4.unk24.unk4);
     q = D_8009F9E4->unk58.unk24.unk4;
     scale = DIV_FIXED16(q - ground, D_8009F9E4->unk58.unk0.unk0[2].unk4);
     all = D_800A3190;
     at = &all[player];
     t = D_8009F9E4->unk58.unk0.unk0[2].unk8;
     q = MUL_FIXED16_K(scale, t);
-    sum = D_8009F9E4->unk58.unk24.unk8 - q;
-    at->unk0 = sum;
+    at->unk0 = D_8009F9E4->unk58.unk24.unk8 - q;
     t = D_8009F9E4->unk58.unk0.unk0[2].unk0;
     t = MUL_FIXED16(scale, t);
-    /* fake: never used; set only once, sum is folded into the shift for z, where the original
-       copies it to $s1 and shifts it there */
-    sum = ground;
-    sum2 = D_8009F9E4->unk58.unk24.unk0 - t;
+    at->unk4 = D_8009F9E4->unk58.unk24.unk0 - t;
     z = at->unk0 >> 17;
-    at->unk4 = sum2;
-    x = at->unk4;
-    x >>= 17;
+    x = at->unk4 >> 17;
     z -= 2;
     x -= 2;
     func_80064460(z, x, D_800AB3B8[player]);
