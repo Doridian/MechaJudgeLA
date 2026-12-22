@@ -127,32 +127,45 @@ off by default: `--scale N`, `--msaa N`, `--no-dither`, and above scale 1
 `--perspective`, `--no-wobble` and `--bilinear`. Those three need each
 polygon's vertices as the GTE projected them (`port/host/precise.c`).
 
-**Widescreen** isn't done: the game's culling reaches its simulation, so
-it can't just be widened. The renderer's side is there
-(`port/gpu/gl_wide.c`: a second picture with columns added at the sides,
-the 4:3 one untouched), but nothing turns it on. What the game's side
-needs, all of it `TARGET_PC`:
+**Widescreen**: `--aspect 16:9` (or any shape up to 32:9), or `--aspect
+window`, which `--enhanced` has; `--original` is 4:3. It needs `gl` and
+chooses it. The view of a mission with one player is wide, the HUD at the
+edges in its own shapes. Menus, movies, loading screens, the pause map and
+the split screen are 4:3, in the middle.
 
-- **The ground.** 5491C's `func_80064460` lists which 16ths of the 5 by 5
-  tiles around a player show (by 51FD8's `func_80063FF8`), and 51FD8 then
-  takes into its grid only the actors that stand on a listed one. So that
-  list stays as it is, and a second one, made with a wider test, is for
-  550BC's drawing (`func_8006531C`) only. Whether 5 by 5 tiles reach the
-  sides at 16:9 has to be looked at.
-- **The primitives.** 2B10C's `func_8003C7B8` refuses a new effect when few
-  slots are left in 4214's buffers, so whatever is drawn at the sides
-  counts there. It must go to slots of its own, or the game must be told
-  what the 4:3 picture would have left.
-- **Models.** A16C's `func_80019E70` says whether a ball shows. 4214's
-  `func_80013F08` returns it as "shown", which `func_80017508` hands to its
-  callers: they have to be read before it may say yes at the sides.
-- **Corners.** `func_8001047C` and `func_800646BC` flag x against 320 (160
-  in split screen); 4214, 5F2F0 and 64904 compare with 320 themselves.
-- **The HUD** to the edges, by which function made the primitive. The split
-  screen stays 4:3.
+The game's culling reaches its simulation (the actors in its collision
+grid are those on the tiles that show; effects are refused when few
+primitives are left; "shown" is an answer some functions use), so nothing
+of it is widened. The wide view is one more view, built before the game
+builds its own (`port/host/wide.c`, called from 14FA8's `func_800271A4`,
+all of it `TARGET_PC`):
 
-The check is a digest of the game's state with and without, in the attract
-loop's four demos, not only the picture's hash.
+- **Kept and given back.** `port_wide_begin` copies every variable of the
+  game's (`gen/game_vars.c`), its heap, the scratchpad, the GTE and
+  `rand()`'s seed; `port_wide_end` puts them back. In between `port_wide`
+  is the columns at each side, else 0, and the tests of what shows (51FD8's
+  `func_80063FF8`, A16C's `func_80019D90` and `func_80019E70`, the corners'
+  flags in `port/standins/handwritten.c`, the comparisons with 320) add it.
+  New code that tests the screen's sides has to as well.
+- **The game's own functions** list the tiles, then `port_wide_actors`
+  the actors, without the grid, and the same functions draw. What they may
+  not do there is anything outside the game's state: play a sound, read the
+  disc. None does (`--wav` is the same).
+- **Primitives of its own**, sorted as the frame's are and drawn by
+  `port/gpu/gl_wide.c` into a picture of its own, never into VRAM. Those
+  made between `port_wide_hud(1)` and `(0)` go to the nearer edge.
+- What is random while drawing (shards of debris) may lie a little
+  otherwise than in the 4:3 picture.
+
+The 5 by 5 tiles around a player reach the sides at 32:9 in what was
+looked at (us's first mission). A match online, each player seeing their
+own view over the whole screen, can be drawn the same way: a view built
+between `port_wide_begin` and `port_wide_end`, with that player's camera.
+That isn't written: `draw_wide` is player 0's, in games of one player.
+
+The check is the game's state, picture and sound with and without
+(`--digest-log`, `--hash`, `--wav`): the attract loop's four demos and a
+scripted mission.
 
 ### Input
 
@@ -470,8 +483,9 @@ the menus than on the emulator's.
 
 `make port-window-check` runs the port in a window on an Xvfb of its own
 (`$XVFB`, `$XDOTOOL`), with a `HOME` of its own and the sound to a file:
-pace, the same hashes as headless with every picture option, keys, the
-disc's errors. `--record-input FILE` writes a session as `--input` reads
+pace, the same hashes as headless with every picture option, a demo with
+the wide picture while the window changes its shape, keys, the disc's
+errors. `--record-input FILE` writes a session as `--input` reads
 it. `gl_replay` puts a `--gpulog` recording through both renderers.
 
 ### CI
@@ -494,5 +508,6 @@ while `src/` still moves.
 - What only a person at a screen can say: that the picture is smooth and
   doesn't tear, how the sound and a real controller's sticks and motors
   feel, fullscreen under a window manager, the file dialogs.
-- `--perspective` and `--no-wobble` on a mission's 3D: the menus have none.
-- Widescreen, saves of the whole state (rollback), WebAssembly, packages.
+- The wide picture in every mission: us's m1a1, m2c, m3a, m4a1, hk and joke
+  (its results too) and the demos were seen.
+- Saves of the whole state (rollback), WebAssembly, packages.

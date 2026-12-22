@@ -1241,9 +1241,10 @@ static int folded(const PsxPrim *p) {
     return (a > 0 && b > 0) || (a < 0 && b < 0);
 }
 
-static void gl_polygon(void *ctx, const PsxPrim *p) {
-    PsxGl *gl = ctx;
-    gl->st.prims++;
+static void polygon_target(PsxGl *gl, const PsxPrim *p) { poly_into(gl, &gl->hb, p); }
+static void polygon_wide(PsxGl *gl, const PsxPrim *p) { psxgl__wide_prim(gl, p, 0); }
+
+static void polygon(PsxGl *gl, const PsxPrim *p, void (*into)(PsxGl *gl, const PsxPrim *p)) {
     if (p->nverts == 4 && (p->flags & PSXPRIM_SEMI) && (p->flags & PSXPRIM_TEXTURED) && folded(p)) {
         /* the second triangle blends with what the first left, which the
            two passes of one primitive (batch_room) don't: a primitive each */
@@ -1251,7 +1252,7 @@ static void gl_polygon(void *ctx, const PsxPrim *p) {
         const PsxGlPrecise *pr = psxhint_find(p->hint, PSXGL_PRECISE_MAGIC);
         PsxGlPrecise h;
         t.nverts = 3;
-        poly_into(gl, &gl->hb, &t);
+        into(gl, &t);
         for (int i = 0; i < 3; i++) {
             t.v[i] = p->v[i + 1];
             if (!(p->flags & PSXPRIM_SHADED))
@@ -1264,12 +1265,38 @@ static void gl_polygon(void *ctx, const PsxPrim *p) {
             h.h.next = p->hint;
             t.hint = &h;
         }
-        poly_into(gl, &gl->hb, &t);
+        into(gl, &t);
     } else {
-        poly_into(gl, &gl->hb, p);
+        into(gl, p);
     }
-    if (gl->wide)
-        psxgl__wide_prim(gl, p, 0);
+}
+
+static void gl_polygon(void *ctx, const PsxPrim *p) {
+    PsxGl *gl = ctx;
+    gl->st.prims++;
+    polygon(gl, p, polygon_target);
+    if (gl->wide && !gl->wide_own)
+        polygon(gl, p, polygon_wide);
+}
+
+/* the wide picture's own list: what the target's half of the above does
+   for both, the texture brought down, then the wide half */
+static void wide_polygon(void *ctx, const PsxPrim *p) {
+    PsxGl *gl = ctx;
+    if (!gl->wide)
+        return;
+    if (p->flags & PSXPRIM_TEXTURED) {
+        int umin = 255, umax = 0, vmin = 255, vmax = 0;
+        for (int i = 0; i < p->nverts; i++) {
+            const PsxVertex *s = &p->v[i];
+            if (s->u < umin) umin = s->u;
+            if (s->u > umax) umax = s->u;
+            if (s->v < vmin) vmin = s->v;
+            if (s->v > vmax) vmax = s->v;
+        }
+        need_texture(gl, &p->st, umin, umax, vmin, vmax);
+    }
+    polygon(gl, p, polygon_wide);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1299,6 +1326,17 @@ static void snap_quad(PsxGl *gl, GlBatch *bt, GlVtx *out, const PsxPrim *p, Box 
     gl->st.tris += 2;
 }
 
+/* the texels a rectangle reads, brought down: the window, the flips and
+   the wrap at 256 make it the whole page but for the plain case */
+static void rect_texture(PsxGl *gl, const PsxPrim *p) {
+    int ul = p->v[0].u, uh = ul + p->w - 1, vl = p->v[0].v, vh = vl + p->h - 1;
+    if (p->st.rect_flip_x || uh > 255)
+        ul = 0, uh = 255;
+    if (p->st.rect_flip_y || vh > 255)
+        vl = 0, vh = 255;
+    need_texture(gl, &p->st, ul, uh, vl, vh);
+}
+
 static void rect_into(PsxGl *gl, GlBatch *bt, const PsxPrim *p) {
     next_z(gl);
     const PsxDrawState *st = &p->st;
@@ -1313,16 +1351,9 @@ static void rect_into(PsxGl *gl, GlBatch *bt, const PsxPrim *p) {
             du = -4096, u |= 1;
         if (st->rect_flip_y)
             dv = -4096;
-        /* the texels it reads: the window, the flips and the wrap at 256 make
-           it the whole page but for the plain case */
-        int ul = u, uh = u + (du > 0 ? p->w - 1 : 0), vl = v, vh = v + (dv > 0 ? p->h - 1 : 0);
-        if (du < 0 || uh > 255)
-            ul = 0, uh = 255;
-        if (dv < 0 || vh > 255)
-            vl = 0, vh = 255;
-        if (bt->hi)
-            need_texture(gl, st, ul, uh, vl, vh);
     }
+    if (textured && bt->hi)
+        rect_texture(gl, p);
     int flags = prim_flags(gl, p, 0);
     int r = p->v[0].r, g = p->v[0].g, b = p->v[0].b;
     GlVtx *out = batch_room(gl, bt, p, box, (p->flags & PSXPRIM_SEMI) != 0, 6);
@@ -1335,8 +1366,17 @@ static void gl_rect(void *ctx, const PsxPrim *p) {
     PsxGl *gl = ctx;
     gl->st.prims++;
     rect_into(gl, &gl->hb, p);
-    if (gl->wide)
+    if (gl->wide && !gl->wide_own)
         psxgl__wide_prim(gl, p, 2);
+}
+
+static void wide_rect(void *ctx, const PsxPrim *p) {
+    PsxGl *gl = ctx;
+    if (!gl->wide || !p->w || !p->h)
+        return;
+    if (p->flags & PSXPRIM_TEXTURED)
+        rect_texture(gl, p);
+    psxgl__wide_prim(gl, p, 2);
 }
 
 static inline int64_t line_divide(int64_t delta, int dk) {
@@ -1458,6 +1498,12 @@ static void gl_line(void *ctx, const PsxPrim *p) {
     PsxGl *gl = ctx;
     gl->st.prims++;
     line_into(gl, &gl->hb, p);
+    if (gl->wide && !gl->wide_own)
+        psxgl__wide_prim(gl, p, 1);
+}
+
+static void wide_line(void *ctx, const PsxPrim *p) {
+    PsxGl *gl = ctx;
     if (gl->wide)
         psxgl__wide_prim(gl, p, 1);
 }
@@ -1580,6 +1626,9 @@ static void gl_vram_write(void *ctx, int x, int y, int w, int h, const uint16_t 
 static void gl_vram_copy(void *ctx, int sx, int sy, int dx, int dy, int w, int h, uint16_t mask_set,
                          uint16_t mask_check) {
     PsxGl *gl = ctx;
+    /* onto itself: nothing (Psy-Q's DrawOTag ends every list so: libgpu.c) */
+    if (sx == dx && sy == dy && !mask_set)
+        return;
     flush(gl);
     gl->st.copies++;
     gl->st.flush_vram++;
@@ -1656,6 +1705,8 @@ static void gl_vram_copy(void *ctx, int sx, int sy, int dx, int dy, int w, int h
 
 static void gl_display(void *ctx, const PsxDisplay *d) {
     PsxGl *gl = ctx;
+    if (gl->wide && (d->x != gl->disp.x || d->y != gl->disp.y))
+        psxgl__wide_flip(gl);
     gl->disp = *d;
 }
 
@@ -1841,6 +1892,13 @@ PsxRenderer psxgl_renderer(PsxGl *gl) {
     return r;
 }
 
+PsxRenderer psxgl_wide_renderer(PsxGl *gl) {
+    PsxRenderer r = {gl, wide_polygon, wide_line, wide_rect, NULL, NULL, NULL, NULL, NULL};
+    return r;
+}
+
+void psxgl_wide_own(PsxGl *gl, int own) { gl->wide_own = own; }
+
 void psxgl_set_scale(PsxGl *gl, int scale) {
     if (scale < 1)
         scale = 1;
@@ -1945,7 +2003,7 @@ int psxgl__display_into(PsxGl *gl, int pad, int *wp, int *hp) {
 
 /* the display into out (sized *wp x *hp), top row at out's top */
 static int render_display(PsxGl *gl, int *wp, int *hp) {
-    if (gl->wide)
+    if (gl->wide && !gl->narrow)
         return psxgl__wide_display(gl, wp, hp);
     return psxgl__display_into(gl, 0, wp, hp);
 }
@@ -1987,4 +2045,11 @@ const uint32_t *psxgl_display_rgba(PsxGl *gl, int *wp, int *hp) {
     }
     *wp = w, *hp = h;
     return gl->rgba;
+}
+
+const uint32_t *psxgl_display_rgba_narrow(PsxGl *gl, int *wp, int *hp) {
+    gl->narrow = 1;
+    const uint32_t *px = psxgl_display_rgba(gl, wp, hp);
+    gl->narrow = 0;
+    return px;
 }

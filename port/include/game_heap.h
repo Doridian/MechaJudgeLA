@@ -28,6 +28,11 @@ u32 port_heap_address(const void *block);
    func_8004D598); for the sanitizers. */
 void port_heap_keep(void *block, s32 size);
 
+/* The heap's own memory, and how much of it has been in use or is: what a
+   copy of the heap needs (port/host/wide.c). */
+void *port_heap_arena(void);
+u32 port_heap_used(void);
+
 /* Two sizes in one number, which can be added and multiplied (4214.h's
    SIZES_OF); no more than 0x7FFF bytes. */
 #define PORT_SIZES(host, psx) ((psx) << 16 | (s32) (host))

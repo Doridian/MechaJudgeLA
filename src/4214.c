@@ -682,10 +682,10 @@ void func_8001484C(SVECTOR *pos, u32 c1, u32 c2, s32 n, s32 size, s32 near, s32 
 #endif
 /* Whether a four-cornered primitive is right of the screen or below it. */
 #define OFF_SCREEN(p) \
-    (((p)->x0 >= 320 || (p)->y0 >= SCREEN_H) && \
-     ((p)->x1 >= 320 || (p)->y1 >= SCREEN_H) && \
-     ((p)->x2 >= 320 || (p)->y2 >= SCREEN_H) && \
-     ((p)->x3 >= 320 || (p)->y3 >= SCREEN_H))
+    (((p)->x0 >= 320 + port_wide || (p)->y0 >= SCREEN_H) && \
+     ((p)->x1 >= 320 + port_wide || (p)->y1 >= SCREEN_H) && \
+     ((p)->x2 >= 320 + port_wide || (p)->y2 >= SCREEN_H) && \
+     ((p)->x3 >= 320 + port_wide || (p)->y3 >= SCREEN_H))
 
 /* A streak from one place to another (48F14's func_800596C4: a player's
    gun's beam), as wide at each end as def says. */

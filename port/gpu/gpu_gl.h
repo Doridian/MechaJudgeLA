@@ -96,6 +96,15 @@ double psxgl_aspect(const PsxGl *gl);
 /* a draw call's start (world: the game's 3D view is in it) and end */
 void psxgl_wide_begin(PsxGl *gl, int world);
 void psxgl_wide_end(PsxGl *gl);
+/* The renderer of a list that is only for the wide picture (the world as a
+   wider view has it, which the game's 4:3 list doesn't): between
+   psxgl_wide_begin(gl, 1) and psxgl_wide_end().  It has primitives only,
+   the screen they are for being the drawing area's; the picture is black
+   before the first. */
+PsxRenderer psxgl_wide_renderer(PsxGl *gl);
+/* 1: what is drawn from now on has been drawn so already, and isn't
+   mirrored into the wide picture; 0: it is again */
+void psxgl_wide_own(PsxGl *gl, int own);
 /* the columns each side of a picture `w` native pixels wide at the aspect */
 int psxgl_wide_off(const PsxGl *gl, int w);
 
@@ -132,6 +141,8 @@ void psxgl_flush(PsxGl *gl);
 int psxgl_display_size(const PsxGl *gl, int *w, int *h);
 void psxgl_present(PsxGl *gl, unsigned fb, int x, int y, int w, int h);
 const uint32_t *psxgl_display_rgba(PsxGl *gl, int *w, int *h);
+/* the same without the wide picture: the 4:3 one */
+const uint32_t *psxgl_display_rgba_narrow(PsxGl *gl, int *w, int *h);
 
 const PsxGlStats *psxgl_stats(const PsxGl *gl);
 
