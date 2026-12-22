@@ -68,11 +68,17 @@ static void test_ot(void) {
     /* the end: every entry reached, the last one's next ends the list */
     int n = 0;
     void *p = &ot[7];
+    void *last = NULL;
     while (!isendprim(p) && n < 100) {
+        last = p;
         p = nextPrim(p);
         n++;
     }
-    CHECK(n == 4 + 8); /* 8 entries, 4 primitives, then the end */
+    /* 8 entries, 4 primitives, then libgpu's two (ClearOTagR's: a copy of
+       0,0 onto itself, 4 no-ops) */
+    CHECK(n == 4 + 8 + 1);
+    CHECK(getlen(last) == 4 && ((u32 *) ((OTTag *) last + 1))[0] == 0x80000000);
+    CHECK(getlen(p) == 4 && ((u32 *) ((OTTag *) p + 1))[0] == 0);
 
     /* forward: from ot[0] up; ClearOTag returns the last entry */
     CHECK(ClearOTag(ot, 8) == &ot[7]);

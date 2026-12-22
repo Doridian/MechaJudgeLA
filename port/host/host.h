@@ -133,4 +133,21 @@ void host_cards_frame(void);
 /* at the next frame: slot 0 or 1's card out, in, none, blank or a file */
 void host_card_change(int slot, const char *spec);
 
+/* ---- what the SPU is fed (spulog.c, --spulog) ---- */
+void host_spulog_open(const char *path);
+void host_spulog_frame(void);
+
+/* ---- the game's variables, digested (digest.c, --digest-log, --digest-at) ---- */
+void host_digest_open(const char *path);
+void host_digest_at(const char *list);
+int host_digest_on(void);
+void host_digest_frame(uint32_t frame, uint32_t picture);
+/* under --timing: at the game's DrawOTag() that the emulator made in `frame` */
+void host_digest_point(uint32_t frame);
+
+/* ---- an emulator's timing (timing.c, --timing) ---- */
+void host_timing_load(const char *path);
+/* --timing-hooks: what psx_run is to trace */
+void host_timing_list(void);
+
 #endif /* HOST_H */

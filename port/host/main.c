@@ -29,6 +29,7 @@ static long max_frames;         /* --frames */
 static int hash_frames;         /* --hash: each frame's picture hash on stdout */
 static const char *shot_dir;    /* --shots */
 static long shot_every = 60;    /* --shot-every */
+static const char *timing_path; /* --timing: the emulator's timing followed */
 static const char *gpulog_path; /* --gpulog: what the GPU is fed */
 static const char *disc;        /* the disc's image given */
 static const char *wav_path;    /* --wav */
@@ -97,6 +98,7 @@ void port_missing(const char *name) {
 void port_host_vblank(void) {
     port_vblanks++;
     libgpu_port_log_frame(port_vblanks);
+    host_spulog_frame();
     host_video_frame(!host_pace_skip());
     if (hash_frames) {
         printf("%u %08x\n", port_vblanks, host_frame_hash());
@@ -114,6 +116,9 @@ void port_host_vblank(void) {
     host_video_events();
     host_cards_frame();
     host_input_poll();
+    if (host_digest_on()) { /* (after the pads: their buffers are the game's) */
+        host_digest_frame(port_vblanks, host_frame_hash());
+    }
     if (host_quit_requested() || (max_frames > 0 && port_vblanks >= (uint32_t) max_frames)) {
         libgpu_port_log_close();
         port_log("%u frames\n", port_vblanks);
@@ -167,6 +172,12 @@ static void usage(int code) {
           "  --record-input FILE  the pads' buttons written so, to play them again\n"
           "  --wav FILE           the sound to a .wav\n"
           "  --gpulog FILE        what the GPU is fed (FutureTankSR's tools/src/psx_run.c's format)\n"
+          "  --spulog FILE        what the SPU is fed (host/spulog.c)\n"
+          "  --digest-log FILE    each frame's picture hash and a digest of the game's variables\n"
+          "                       as the PlayStation lays them out (host/digest.c)\n"
+          "  --digest-at N,...    and at those frames, the variables: FILE.N.ram, FILE.mask\n"
+          "  --timing FILE        an emulator's timing followed (make port-check)\n"
+          "  --timing-hooks       what the emulator's trace is to have, for psx_run\n"
           "  --check-disc         the disc's sha1 checked, headless too\n"
           "  --pace-stats         what the pace and the sound did, at the end\n"
           "  -q                   quiet\n",
@@ -297,6 +308,18 @@ static void options(int argc, char **argv, const char *from) {
         } else if (strcmp(a, "--gpulog") == 0) {
             gpulog_path = v;
             test_run = 1;
+        } else if (strcmp(a, "--spulog") == 0 && !from) {
+            host_spulog_open(v);
+            test_run = 1;
+        } else if (strcmp(a, "--digest-log") == 0 && !from) {
+            host_digest_open(v);
+            test_run = 1;
+        } else if (strcmp(a, "--digest-at") == 0 && !from) {
+            host_digest_at(v);
+            test_run = 1;
+        } else if (strcmp(a, "--timing") == 0 && !from) {
+            timing_path = v;
+            test_run = 1;
         } else {
             k = 0;
         }
@@ -323,6 +346,10 @@ int main(int argc, char **argv) {
     for (i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--help") == 0) {
             usage(0);
+        }
+        if (strcmp(argv[i], "--timing-hooks") == 0) {
+            host_timing_list();
+            return 0;
         }
         if (strcmp(argv[i], "--headless") == 0) {
             host_headless = host_no_pace = 1;
@@ -361,6 +388,9 @@ int main(int argc, char **argv) {
     host_input_poll();
     if (gpulog_path && !libgpu_port_log_open(gpulog_path)) {
         port_fatal("can't write %s\n", gpulog_path);
+    }
+    if (timing_path) {
+        host_timing_load(timing_path);
     }
     port_log("memory: %s\n", port_more_memory ? "without the PlayStation's limits" : "the PlayStation's limits");
     i = func_80076A2C();

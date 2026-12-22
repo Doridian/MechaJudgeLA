@@ -15,17 +15,27 @@ void port_card_vblank(void);
 static void (*vsync_cb)(void);
 static u32 vsync_last;
 
-/* one vertical blank: what its interrupt does (and, with --timing, the
-   emulator's callbacks due by the end of the frame it ends) */
+/* --timing: the emulator's call of VSyncCallback's function */
+static void timing_vsync_cb(uint32_t a0, uint32_t a1) {
+    (void) a0;
+    (void) a1;
+    if (vsync_cb != NULL) {
+        vsync_cb();
+    }
+}
+
+/* one vertical blank: what its interrupt does (with --timing, its callback
+   and the cards' come when the emulator's did) */
 static void vblank(void) {
-    port_timing_vblank(port_vblanks + 1);
     port_host_vblank();
     port_libapi_vblank();
     port_libpad_vblank();
-    if (vsync_cb != NULL && port_timing_vsync_callback(port_vblanks) != 0) {
-        vsync_cb();
+    if (!port_timing_following()) {
+        if (vsync_cb != NULL) {
+            vsync_cb();
+        }
+        port_card_vblank();
     }
-    port_card_vblank();
     port_vsync_hooks(); /* the sound and the CD drive (port/host/audio.c) */
 }
 
@@ -36,14 +46,12 @@ static void vblank(void) {
 s32 VSync(s32 mode) {
     uint32_t v;
 
-    /* --timing: the emulator's call, from its frame to its return's */
-    if (port_timing_call(PORT_T_VSYNC, 'E', (long) (u32) mode, NULL)) {
-        if (port_timing_call(PORT_T_VSYNC, 'R', -1, &v)) {
-            if (mode >= 0) {
-                vsync_last = port_vblanks;
-            }
-            return (s32) v;
+    /* --timing: to where the emulator's returned */
+    if (port_timing_call(PORT_T_VSYNC, 'R', -1, &v)) {
+        if (mode >= 0) {
+            vsync_last = port_vblanks;
         }
+        return (s32) v;
     }
     if (mode < 0) {
         return (s32) port_vblanks;
@@ -65,6 +73,9 @@ s32 VSync(s32 mode) {
 /* a busy wait's turn (include/common.h): the end of the sound transfer that
    is due, else the next vertical blank */
 void port_idle(void) {
+    if (port_timing_idle()) {
+        return;
+    }
     if (libspu_port_poll()) {
         return;
     }
@@ -79,6 +90,7 @@ void (*VSyncCallback(void (*func)(void)))(void) {
     void (*old)(void) = vsync_cb;
 
     vsync_cb = func;
+    port_timing_set_callback(PORT_T_VSYNC_CB, timing_vsync_cb);
     return old;
 }
 
