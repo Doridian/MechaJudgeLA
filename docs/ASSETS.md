@@ -7,10 +7,11 @@ files move) is in docs/LAYOUT.md, "The disc".
 ```
 make VERSION=<v> assets    # assets/disc/files/ into assets/game/, to read and change
 make VERSION=<v>           # the disc, from then on with what assets/game/ makes
-make VERSION=<v> CHECK=0   # the same without the sha1, for a changed disc
+make VERSION=<v> CHECK=0   # the same without the sha1s, for a changed disc or executable
 make VERSION=<v> views     # the models and the ground as .obj, pictures as .png
 make assets-check          # every file there and back, byte for byte, all three discs
 make movies-check          # every movie of the three discs decodes
+make VERSION=<v> demo-check # the demo recordings played on the emulator's pads
 ```
 
 `make selftest` has the converters' tests that need no disc. Everything
@@ -212,10 +213,35 @@ are kept packed.
 ## Demos
 
 `demo.yaml`: UnkStruct_80059BFC (the players, the weapons), each player's
-runs of frames with the same buttons held, and how long each frame took (runs
-too). The buttons are the bits 41EA0.c has in `D_8009F7C0`'s upper half,
-which are not a pad's own. While a demo plays, both come from here and not
-from the pads and the clock (48F14.c's func_80059DB8).
+runs of frames with the same buttons held (`[20, UP SQUARE]`, `-` for none),
+and how long each frame took (runs too), in the clock's units
+(`D_8009FA60`). The names are the pad's buttons: the game has them as bits of
+its own in `D_8009F7C0`'s upper half (41EA0.c). Hex is for bits that are no
+button's. While a demo plays, both come from here and not from the pads and
+the clock (48F14.c's func_80059DB8).
+
+`make demo-check` (`tools/demo_play.py`) plays the recordings on the
+emulator's pads instead, the game told that no demo is on while it reads
+them. Every frame's length, clock and buttons, both random generators and
+the players' places, headings and health are compared with the attract
+loop's. All four recordings of all three discs give the same game to their
+last frame.
+
+The buttons alone aren't enough, so a recording can't be a script in
+`tools/inputs/`:
+
+- **The frames' lengths.** The game moves everything by how long the last
+  frame took, which on a pad's game is what the machine needed. With only the
+  buttons (`--mode pads`) the games part from the 2nd frame.
+  `$PSX_RUN_PLAY` (`tools/src/psx_run.c`) follows the game's frames, not
+  the vertical blanks, and puts the recorded length on the game's clock.
+- **The camera.** In a demo the view is one picked at random (41EA0.c's
+  func_80056994), and what is drawn takes from the random generators. With
+  the player's own view (`--mode own`) the players of us's one-player demos
+  still go the same way, but the generators, and in M2C_A1 the health, don't
+  stay the same.
+
+A recording that is longer changes the game too: docs/LAYOUT.md, "Test beds".
 
 ## Movies
 
@@ -233,15 +259,27 @@ the sounds' numbers go on without a gap, and both are as long.
 `tools/views.py`): for each mission every model as `.obj` in its first frame,
 the whole ground as `ground.obj`, the texture pages they use, the pictures
 that go with the speeches, and the front end's 83 pictures. The lights on
-models and ground aren't in them. The ground needs 5491C.h's whole tile
-struct, and the game built (its table of corners is the executable's).
+models and ground aren't in them. The ground needs the game built (its table
+of corners is the executable's).
+
+## The executable's texts
+
+They stay C, each language's under its `#if`, and nothing is extracted: a
+second copy would only have to be kept the same. To translate one, change it
+in `src/` and build with `CHECK=0`. It can be longer: the sections after it
+move, and the disc's files if the executable needs more sectors (tried in us:
+the pause menu's "Continue" made longer shows in the game). Only data that
+`asm/` refers into can't change its size, and the build says so.
+
+| file | texts |
+| --- | --- |
+| `src/14FA8.c` | the results, the pause menu, the prompts (eu: English and French) |
+| `src/3803C.c` | the cameras' names |
+| `src/67EB8.c` | the letters for entering a name, the saves' names; the tables of missions and files |
+| `src/670C4.c`, `src/48F14.c` | paths and names of files |
+
+The other menus' texts are the disc's, in `FE.MIS` (`Ctrs`).
 
 ## What is left
 
-- Tiles are hex, and `make views` leaves the ground out, until
-  UnkStruct_8006429C is whole in include/. The converter is done and was run
-  with that header: every tile then comes back typed.
-- Demos can't be played as pad scripts yet (tools/inputs/): the game's bits
-  for the buttons have to be led back to the pad's.
-- The executable's own texts and tables aren't extracted.
 - In records, many fields have no names yet: those are the C's to find.

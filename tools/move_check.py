@@ -11,8 +11,8 @@ others but the demo recordings by a sector of zeros.  So every file after the fi
 else, further and further from where it was.  Both discs run headless in
 PCSX-ReARMed (tools/shift_check.py) with the same pad script, by default
 tools/inputs/attract.<v>.txt: the main menu, then the game's attract loop,
-which plays movies, two Crime War missions, two Precinct Assault matches and
-the credits with nobody at the pads.
+which plays movies, the game's four demo recordings and the credits with
+nobody at the pads.
 
 A file further away takes the drive longer to get to, so the frames aren't
 the same ones: a loading screen stays up a frame more or less, and the game
@@ -21,9 +21,9 @@ instead: a picture of the original's counts as found if the moved disc shows
 it within SLACK frames of then, and all but MISSED of them must be (a picture
 shown for one frame between two others can be skipped).
 
-The demo recordings move but don't grow: with a sector more, a few details of
-one player's view differ in us's third demo (what the game takes the longer
-file's block for isn't known).
+The demo recordings move but don't grow: a longer one leaves less of the
+game's heap free, and in us's third demo it is all but used up, so the match
+goes another way (docs/LAYOUT.md, "Test beds").
 """
 import argparse
 import os
