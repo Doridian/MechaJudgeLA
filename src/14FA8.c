@@ -1553,11 +1553,18 @@ again:
     D_8009F692 = D_8009F691;
     D_8009F691 = D_8009F690;
     D_8009F690 = elapsed;
+#ifdef TARGET_PC
+    port_frame_begin(elapsed, D_8009F9FC);
+#endif
     if (D_8009F9A0 != NULL) {
         UnkStruct_80039C58 *actor = (UnkStruct_80039C58 *) D_8009F9A0;
 
         if (actor->unk11C != 0 && actor->unk11D != 0) {
+#ifdef TARGET_PC
+            D_8009F9FC = port_frame_fixed(actor->unk11D * 5);
+#else
             D_8009F9FC = actor->unk11D * 5;
+#endif
         }
     }
     if (D_8009F9FC >= 60) {
@@ -2197,6 +2204,7 @@ s32 func_800287F4(char *name, u8 other) {
     D_8009F9C4 = other;
     D_8009FAA4 = 0;
     D_8009FAA8 = 0;
+    port_frame_reset();
     if (func_80024E3C(name)) {
         port_step();
         D_8009FA3C = 0;

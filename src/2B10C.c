@@ -986,7 +986,7 @@ s32 func_8003CAE4(UnkStruct_8003C14C *obj, s32 dt, u8 *out) {
         }
         obj->unkF &= ~4;
     }
-    if (obj->unk14 > 0 && (obj->unk14 -= dt) <= 0) {
+    if (obj->unk14 > 0 && (obj->unk14 -= FRAME_ELAPSED(dt)) <= 0) {
         obj->unk14 = (u32) (obj->unk20->unk2A * 75) >> 10;
         if (obj->unk7 > 0 && --obj->unk7 == 0) {
             obj->unk7 = -1;

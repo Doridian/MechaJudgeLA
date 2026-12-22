@@ -973,6 +973,9 @@ void func_80062FB4(void) {
     } else {
         func_80062874();
     }
+    if (!PER_FRAME(1)) {
+        return;
+    }
     for (i = 0; i < 2; i++) {
         D_800A8DC0[i].unk0 = 0;
     }

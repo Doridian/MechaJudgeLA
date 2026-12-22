@@ -564,7 +564,7 @@ void func_80084398(s32 z, s32 x, UnkStruct_80064460 *masks) {
                 if (!(model->unk4C & 8) && model->unk4D != 0) {
                     if (model->unk4C & 0x20) {
                         frame = model->unk0.unk0.unk48;
-                        model->unk4D -= D_8009FAA4 & 7;
+                        model->unk4D -= PER_FRAME(1) ? D_8009FAA4 & 7 : 0;
                         if (model->unk4D == 0 || model->unk4D > 0xF0) {
                             if (frame == 1) {
                                 frame = 0;

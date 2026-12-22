@@ -273,6 +273,8 @@ static void usage(int code) {
           "  --test-stall MS      the program held up at random, up to so long\n"
           "  --test-hz N          the display taken to be one of N Hz\n"
           "  --test-nudge N,WHAT  the state changed at frame N: rand, player or over (the mission's end)\n"
+          "  --test-frames N      a mission's frames N/300 s long and each taken for one of the\n"
+          "                       PlayStation's; 0: the port's (port/tools/frame_rates.py)\n"
           "  --unset FILE         values for what the game reads and never set (port_demos.py)\n"
           "  --game-log FILE      a line for each frame of a match (port_demos.py)\n"
           "  --timing FILE        an emulator's timing followed (make port-check)\n"
@@ -418,6 +420,8 @@ static void options(int argc, char **argv, const char *from) {
             host_fps = number(a, v, 0, 1000);
         } else if (strcmp(a, "--test-hz") == 0 && !from) {
             host_test_hz = number(a, v, 0, 1000);
+        } else if (strcmp(a, "--test-frames") == 0 && !from) {
+            port_frame_test = (int32_t) number(a, v, 0, 60);
         } else if (strcmp(a, "--interp-break") == 0 && !from) {
             host_interp_break = (int) number(a, v, 1, 3);
         } else if (strcmp(a, "--gl-shots") == 0) {

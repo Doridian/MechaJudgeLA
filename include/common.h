@@ -70,6 +70,27 @@ s32 port_match_shared(s32 volume);
 enum { PORT_SOUNDS, PORT_MUSIC, PORT_VOICES, PORT_STEREO, PORT_VOLUMES };
 void port_ear_kind(s32 voice, s32 kind);
 s32 port_movie_volume(s32 volume);
+/* What the game does once a drawn frame, whatever its length: the port
+   draws more of them than the PlayStation did, which drew some 25 a second
+   (docs/PORT.md, "What goes by frames"; port/standins/port_game.c).
+   PER_FRAME(x) is this frame's share of x a console's frame: those of one
+   add up to x, and PER_FRAME(1) is 1 in the frame that ends it, else 0.
+   FRAME_LENGTH(dt) is a console's frame's length, FRAME_ELAPSED(dt) that in
+   the frame that ends one, else 0: for a clock that only a drawn frame can
+   see run out.  FRAME_COUNT counts them.  With --timing and in a demo each
+   frame is one of the console's: x, 1, dt, dt and D_8009FA50. */
+s32 port_per_frame(s32 x);
+s32 port_frame_length(s32 dt);
+#define PER_FRAME(x) port_per_frame(x)
+#define FRAME_LENGTH(dt) port_frame_length(dt)
+#define FRAME_ELAPSED(dt) (port_per_frame(1) ? port_frame_length(dt) : 0)
+extern s32 port_frame_count;
+#define FRAME_COUNT port_frame_count
+/* x was `from` and a frame of the console's makes it `to`, keeping n / d of
+   what it was away from where it goes: how far it gets in this frame. */
+s32 port_frame_ease(s32 from, s32 to, s32 n, s32 d);
+/* A mission is loaded: up to its first frame everything is as there. */
+void port_frame_reset(void);
 /* A text the game writes into: string literals are read-only on the host. */
 #define TEXT(s) ((u8[]) { s })
 /* The game's two clocks, which the vertical blank's callback steps
@@ -103,6 +124,11 @@ void port_step(void);
 #define port_match_shared(volume) (volume)
 #define port_ear_kind(voice, kind)
 #define port_movie_volume(volume) (volume)
+#define PER_FRAME(x) (x)
+#define FRAME_LENGTH(dt) (dt)
+#define FRAME_ELAPSED(dt) (dt)
+#define FRAME_COUNT D_8009FA50
+#define port_frame_reset()
 #define TEXT(s) s
 typedef u32 uintptr_t;
 typedef s32 intptr_t;

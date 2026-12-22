@@ -168,7 +168,9 @@ s32 func_800588D4(UnkStruct_80047088 *obj, s32 dt) {
     s32 hurt;
     s32 m;
 
-    obj->unkAC->unk2FC = -1;
+    if (PER_FRAME(1)) {
+        obj->unkAC->unk2FC = -1;
+    }
     func_8005A190(obj->unkAC, 0, obj->unk0.unk1C);
     if (obj->unk0.unkC[0].unk0 != 0) {
         func_800585B8(obj);
@@ -1594,7 +1596,7 @@ void func_8005C184(UnkStruct_80044610 *pos, s32 arg1, UnkStruct_8005CA04 *node) 
     UnkStruct_8003C14C *obj;
     UnkStruct_8002AD58 *actor;
 
-    if (--node->unk29 >= 0) {
+    if ((node->unk29 -= PER_FRAME(1)) >= 0) {
         return;
     }
     def.unk49 = 5;
@@ -2169,8 +2171,10 @@ u8 func_8005D8F4(UnkStruct_8005D3FC *shield, s32 dt) {
     if (shield->unk52 & 1) {
         still = 1;
         size = shield->unk48;
-        shield->unk4A += (((shield->unk4C - size) * 2 - shield->unk4A * 8) * dt) >> 8;
-        shield->unk48 += shield->unk4A;
+        if (PER_FRAME(1)) {
+            shield->unk4A += (((shield->unk4C - size) * 2 - shield->unk4A * 8) * FRAME_LENGTH(dt)) >> 8;
+            shield->unk48 += shield->unk4A;
+        }
         twice = size * 2;
         square = (size * size) >> 12;
         if (shield->unk4->unk16 == 1) {
@@ -2232,6 +2236,9 @@ u8 func_8005D8F4(UnkStruct_8005D3FC *shield, s32 dt) {
             }
         } else if (D_8009FAA4 > shield->unkC) {
             shield->unk52 &= ~1;
+        }
+        if (!PER_FRAME(1)) {
+            return 1;
         }
         for (i = 0; i < D_800A8F90.unk0; i++) {
             actor = NEAR_ACTORS[i];
@@ -2305,7 +2312,7 @@ void func_8005DFF0(UnkStruct_8005D3FC *shield) {
             r = shield->unk1AB[0];
             g = shield->unk1AB[1];
             b = shield->unk1AB[2];
-            shield->unk1AE--;
+            shield->unk1AE -= PER_FRAME(1);
         } else {
             r = shield->unk1A8[0];
             g = shield->unk1A8[1];
@@ -3144,6 +3151,10 @@ u8 func_80060238(UnkStruct_800600E8 *arg0, s32 dt, UnkStruct_8002AD58 *actor, Un
     if (actor->unkC[0].unk0 != 0) {
         func_8005FFB8(arg0, actor);
     }
+    if (!PER_FRAME(1)) {
+        return 0;
+    }
+    dt = FRAME_LENGTH(dt);
     e = arg0->unk0;
     if (e->unk0.unk1 == 0 || (arg0->unk4 & 0x100) || arg0->unk20 == 0) {
         return 0;

@@ -552,7 +552,7 @@ void func_8006D770(UnkStruct_8003C14C *list, s32 dt) {
                 obj->unk6A = 0;
             }
         }
-        if (obj->unk0.unk20->unk2E != 0 && (D_8009FA50 & 3) == 3) {
+        if (obj->unk0.unk20->unk2E != 0 && PER_FRAME(1) && (FRAME_COUNT & 3) == 3) {
             func_8006D520(obj);
         }
         if (obj->unk0.unk12 >= obj->unk6E) {

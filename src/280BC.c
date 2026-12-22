@@ -18,6 +18,9 @@
 #include "550BC.h"
 #include "A16C.h"
 #include "A874.h"
+#ifdef TARGET_PC
+#include "port_game.h"
+#endif
 #include "text0.h"
 
 UnkStruct_8002AD58 *D_8009F9A0;
@@ -203,6 +206,9 @@ void func_80037EB4(UnkStruct_800382B4 *obj) {
             up.unk0 = (up.unk0 + obj->unk0.unk28.unk4.unk0.unk0[1].unk0 * 3) >> 2;
             up.unk4 = (up.unk4 + obj->unk0.unk28.unk4.unk0.unk0[1].unk4 * 3) >> 2;
             up.unk8 = (up.unk8 + obj->unk0.unk28.unk4.unk0.unk0[1].unk8 * 3) >> 2;
+#ifdef TARGET_PC
+            port_frame_ease3(&obj->unk0.unk28.unk4.unk0.unk0[1], &up, 3, 4);
+#endif
             func_800192AC(&up, &obj->unkDC.unk64, &obj->unk0.unk28.unk4.unk0);
         }
     } else if (obj->unkDC.unk3C.unk0 & 0x100) {
@@ -1043,6 +1049,9 @@ void func_8003A160(UnkStruct_8003A844 *obj, s32 dt) {
     s32 scale;
     s32 most;
     s32 moved;
+#ifdef TARGET_PC
+    UnkStruct_80044610 was;
+#endif
 
     if (obj->unk0.unkC[0].unk0 != 0) {
         func_8003A09C(obj);
@@ -1139,7 +1148,13 @@ void func_8003A160(UnkStruct_8003A844 *obj, s32 dt) {
                     func_8001AB78(scale, &push);
                 }
             }
+#ifdef TARGET_PC
+            was = obj->unk11C[i];
+#endif
             func_8001A6F8(&push, &obj->unk11C[i]);
+#ifdef TARGET_PC
+            port_frame_ease3(&was, &obj->unk11C[i], 3, 4);
+#endif
             if (obj->unk136 > 0) {
                 scale = obj->unk11C[i].unk8;
                 most = d.unk8;

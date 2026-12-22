@@ -1059,7 +1059,7 @@ void func_80071B40(UnkStruct_8007377C *arc, s32 dt) {
         d2 = (arc->unk22 * dt) >> 8;
         if (arc->unkE & 2) {
             arc->unk18 -= dt;
-            if (arc->unk18 < 0) {
+            if (PER_FRAME(1) && arc->unk18 < 0) {
                 arc->unkE |= 0x8000;
                 arc->unk18 = arc->unk28;
             }

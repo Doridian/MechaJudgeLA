@@ -233,8 +233,8 @@ void net_prepare(void) {
     if (!opt.on) {
         return;
     }
-    if (port_unset_path || port_timing_following()) {
-        port_fatal("--unset and --timing: not in an online match\n");
+    if (port_unset_path || port_timing_following() || port_frame_test >= 0) {
+        port_fatal("--unset, --timing and --test-frames: not in an online match\n");
     }
     host_cards_match();
 }

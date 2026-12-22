@@ -693,7 +693,7 @@ void func_80075A84(UnkStruct_8003C14C *list, s32 arg1) {
         for (p = (UnkStruct_800754B8 *) obj->unk64.unk4; p != NULL; p = next) {
             next = p->unk0;
             if (p->unk12 > 0) {
-                if (--p->unk12 <= 0) {
+                if ((p->unk12 -= PER_FRAME(1)) <= 0) {
                     p->unk18 |= 1;
                 }
             }
@@ -731,9 +731,18 @@ void func_80075A84(UnkStruct_8003C14C *list, s32 arg1) {
                     p->unk1C.vy += (obj->unk96 * step) >> 12;
                 }
                 if (obj->unk98 != 0) {
+#ifdef TARGET_PC
+                    const SVECTOR was = p->unk1C;
+
+#endif
                     p->unk1C.vx -= (p->unk1C.vx * obj->unk98) >> 12;
                     p->unk1C.vy -= (p->unk1C.vy * obj->unk98) >> 12;
                     p->unk1C.vz -= (p->unk1C.vz * obj->unk98) >> 12;
+#ifdef TARGET_PC
+                    p->unk1C.vx = port_frame_ease(was.vx, p->unk1C.vx, 0x1000 - obj->unk98, 0x1000);
+                    p->unk1C.vy = port_frame_ease(was.vy, p->unk1C.vy, 0x1000 - obj->unk98, 0x1000);
+                    p->unk1C.vz = port_frame_ease(was.vz, p->unk1C.vz, 0x1000 - obj->unk98, 0x1000);
+#endif
                 }
                 p->unk4.unk0 += (p->unk1C.vx * step) >> 8;
                 p->unk4.unk4 += (p->unk1C.vy * step) >> 8;
