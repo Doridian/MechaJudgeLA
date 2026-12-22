@@ -110,9 +110,9 @@ void host_pace(double hz) {
             if (behind > 4) { /* (a stop, as below) */
                 lock_start += behind / locked_hz;
                 behind = 0;
-            } else if (behind > 0) {
+            } else if (behind > 0 && behind <= 0.75) {
                 /* (the display's clock may be a little slower than its rate
-                   says: followed, more slowly than a frame's lateness is) */
+                   says: followed slowly; a frame's lateness is caught up) */
                 lock_start += behind * 0.02 / locked_hz;
             }
             st.late += behind > 0.75;
