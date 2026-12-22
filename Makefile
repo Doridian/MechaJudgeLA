@@ -98,7 +98,7 @@ ASSET_LIBS = build/tools/libvag.so build/tools/libmdec.so
 .PHONY: all setup toolchain check disc-check extract exe disc clean distclean selftest layout-check \
 	find-abs shift-check shift-build move-check demo-check stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
-	units-check offline-decomp-status assets assets-check movies-check views port port-test port-demos port-missions port-view-check port-compilers port-determinism-check port-net-check port-window-check port-check port-check-build port-ram-check port-check-missions port-check-cards \
+	units-check offline-decomp-status assets assets-check movies-check views port port-test port-demos port-missions port-view-check port-compilers port-determinism-check port-net-check port-window-check port-check port-check-build port-ram-check port-check-missions port-check-cards port-check-plays \
 	port-ref port-ref-check port-exceptions port-exceptions-check port-snapshot port-snapshot-check web web-test assets-kept always
 
 all: disc
@@ -431,8 +431,8 @@ PORT_CHECK_BUILD = build/port-check-$(VERSION)
 PORT_EXE        = $(PORT_CHECK_BUILD)/mechajudgela
 PORT_SCRIPT    ?= menus
 PORT_INPUT     := $(TOOLS_DIR)/inputs/$(PORT_SCRIPT).$(VERSION).txt
-# (a mission's name: its script is made, port/tools/mission_input.py; card-...: card_input.py)
-port_scripter   = port/tools/$(if $(filter card-%,$(1)),card,mission)_input.py
+# (a mission's name: its script is made, port/tools/mission_input.py; card-..., play-...: theirs)
+port_scripter   = port/tools/$(if $(filter card-%,$(1)),card,$(if $(filter play-%,$(1)),play,mission))_input.py
 ifeq ($(wildcard $(PORT_INPUT)),)
 PORT_INPUT     := $(BUILD_DIR)/inputs/$(PORT_SCRIPT).txt
 $(shell mkdir -p $(BUILD_DIR)/inputs; python3 $(call port_scripter,$(PORT_SCRIPT)) $(VERSION) $(PORT_SCRIPT) > $(PORT_INPUT).new \
@@ -516,6 +516,12 @@ port_check_all = @printf '%s\n' $(1) | xargs -r -P $(PORT_JOBS) -I{} bash -c '$(
 port-check-missions: port-check-build $(PSX_RUN) $(GPU_ORACLE)
 	@mkdir -p $(BUILD_DIR)/missions
 	$(call port_check_all,$(PORT_MISSIONS),port/tools/mission_input.py,/ram)
+
+# Games of two, and games won and lost (port/tools/play_input.py)
+PORT_PLAYS ?= $(shell python3 port/tools/play_input.py --list)
+port-check-plays: port-check-build $(PSX_RUN) $(GPU_ORACLE)
+	@mkdir -p $(BUILD_DIR)/missions
+	$(call port_check_all,$(PORT_PLAYS),port/tools/play_input.py,/ram)
 
 # The memory card (docs/PORT.md, "The memory card"): each script and card of
 # port/tools/card_input.py, and the two cards afterwards.  The first one's

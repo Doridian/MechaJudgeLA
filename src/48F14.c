@@ -333,6 +333,13 @@ void func_80058D78(UnkStruct_80047088 *obj) {
                 }
             } else {
                 other = D_8009FA58[(s8) (obj->unkAC->unkC1 ^ 1)];
+#ifdef TARGET_PC
+                /* (what killed it has gone too: the original reads 0x14, the
+                   kernel's, a 0 that is no player's number) */
+                if (by == NULL) {
+                    return;
+                }
+#endif
                 if (other != NULL && (by->unk14 & 0x3FFF) == other->unk0.unk14) {
                     other->unkAC->unk0[10]++;
                 }
