@@ -163,12 +163,6 @@ static Slot *oldest(void) {
 u32 StGetNext(u32 **addr, u32 **header) {
     Slot *best = oldest();
 
-    if (best == NULL && port_timing_following()) {
-        /* --timing: the emulator's interrupts of this frame first (its
-           sectors, libcd.c), which come while the game polls */
-        port_timing_vblank(port_vblanks + 1);
-        best = oldest();
-    }
     if (best == NULL) {
         if (libcd_drive_reading()) {
             port_idle();

@@ -57,7 +57,7 @@ SIZE_CHECK(UnkStruct_800A0B70, 0x50);
 typedef struct UnkStruct_800A0BC0 {
     s16 unk0; /* how many */
     s16 unk2; /* the first */
-    struct {
+    struct UnkStruct_800A0BC0_4 {
         s16 unk0; /* its number */
         s8 unk2;  /* 1: unk4 says it */
         UnkStruct_8002AD58 *unk4;

@@ -386,6 +386,13 @@ static char D_800A0B30[0x40]; /* the mission's file */
 u8 **D_800A07B4_eu; /* us's D_8009F2C0, for the language */
 #define D_8009F2C0 D_800A07B4_eu
 #endif
+#ifdef TARGET_PC
+/* (the clocks' definitions below, not their reads: include/common.h) */
+#pragma push_macro("D_8009FA2C")
+#pragma push_macro("D_8009FA60")
+#undef D_8009FA2C
+#undef D_8009FA60
+#endif
 s32 D_8009F9C4;
 UnkStruct_80017994 *D_8009F9E4;
 struct UnkStruct_800357C0 *D_8009F9EC;
@@ -402,6 +409,10 @@ s16 D_8009FA44[2];
 s32 D_8009FA50; /* how many frames the mission has had */
 UnkStruct_80047088 *D_8009FA58[2];
 volatile s32 D_8009FA60;
+#ifdef TARGET_PC
+#pragma pop_macro("D_8009FA2C")
+#pragma pop_macro("D_8009FA60")
+#endif
 s32 D_8009FA6C; /* how many menus are open */
 s32 D_8009FA70;
 s32 D_8009FA84;
