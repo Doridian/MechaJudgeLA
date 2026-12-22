@@ -210,7 +210,7 @@ how it is built, the rules for `src/`, and how far it runs:
       MDEC and the movies; libcd from the player's disc image; libpad and
       memory cards; VSync and the root counters on the host clock.
 - [ ] Every version runs: us, eu (50 Hz, both languages), de (50 Hz).
-- [ ] Frame for frame the emulator's (`make port-check`), deterministic
+- [x] Frame for frame the emulator's (`make port-check`), deterministic
       from the start (committed references, digests).
 - [x] Widescreen, optional: missions with one player, the HUD to the edges.
 - [ ] Enhancements, each optional: higher resolution, higher frame rates by interpolation, the
