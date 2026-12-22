@@ -98,7 +98,7 @@ ASSET_LIBS = build/tools/libvag.so build/tools/libmdec.so
 .PHONY: all setup toolchain check disc-check extract exe disc clean distclean selftest layout-check \
 	find-abs shift-check shift-build move-check demo-check stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
-	units-check offline-decomp-status assets assets-check movies-check views port port-test assets-kept always
+	units-check offline-decomp-status assets assets-check movies-check views port port-test port-window-check assets-kept always
 
 all: disc
 
@@ -182,6 +182,12 @@ port: exe
 
 port-test: port
 	ctest --test-dir build/port-$(VERSION) --output-on-failure
+
+# the port's window, pace, keys, sound and disc on a virtual display
+# (docs/PORT.md, "Tests"; needs Xvfb and xdotool)
+port-window-check: port
+	$(PYTHON) port/tools/window_check.py --exe build/port-$(VERSION)/mechajudgela \
+		--disc "disc/$(VERSION)/$(DISC_NAME_$(VERSION)).cue" --rate $(if $(filter us,$(VERSION)),59.94,50)
 
 # what CI checks without a disc
 selftest: $(CDSECTOR_LIB) $(ASSET_LIBS)
