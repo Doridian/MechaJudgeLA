@@ -348,9 +348,9 @@ original's, relocated fields masked.  The tool is
 
 maspsx is patched twice, by `make toolchain`.  `tools/maspsx_bss.patch`
 is about where a `.bss`'s variables start ("Data", above).
-`tools/maspsx_mflo_load.patch`: between an `mflo` and a multiply with one load between them,
-ASPSX always adds a nop, and maspsx did only when the multiply uses the
-loaded register (3F8F0's `func_80050B54`).
+`tools/maspsx_mflo_load.patch`: between an `mflo` and a multiply with one
+load between them, ASPSX always adds a nop, and maspsx did only when the
+multiply uses the loaded register (3F8F0's `func_80050B54`).
 
 The libraries are Psy-Q's (docs/LIBRARIES.md), matched as bytes; they
 stay assembled, so their compiler isn't needed.
