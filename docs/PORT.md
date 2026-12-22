@@ -39,11 +39,93 @@ build/port-us/mechajudgela "disc/us/<the disc>.cue"
 libraries and their tests, no extract), `CMAKE_C_COMPILER`. It needs
 CMake, Ninja, clang (`exe_data.py` reads the C through clang's AST even
 when gcc compiles it) and SDL2 for the window. A build is for one version
-and checks the disc's.
+and checks the disc's. The OpenGL renderer needs libepoxy (`PORT_GL=OFF`
+leaves it out).
 
-Options of the program: `--help`. For tests: `--headless`, `--frames N`,
-`--hash` (each frame's picture as a hash), `--shots DIR`, `--wav FILE`,
-`--input FILE`, `--card1`/`--card2 FILE|none|blank`.
+`--help` lists the program's options. For tests: `--headless`, `--frames
+N`, `--hash` (each frame's picture as a hash), `--shots DIR`, `--wav
+FILE`, `--input FILE`, `--card1`/`--card2 FILE|none|blank`. A headless run
+reads no settings and touches none of the user's files; a run in a window
+does, so a script that opens one gives it a `HOME` of its own
+(`port/tools/window_check.py`).
+
+No option changes the game: the hashes are the same with any of them.
+
+### The disc
+
+The zip, the `.cue` or the `.bin`, as an argument. Without one, the disc
+played last; without that, the system's file dialog asks (zenity or
+kdialog on Linux), or a window takes the file dropped on it. A zip is
+unpacked once, into the cache directory. The `.bin`'s sha1 must be the
+original's (`fc.<v>.sha1`); a disc found right isn't read whole again
+while its size and time stay. A refusal says why: another version's disc,
+another game's, an `.iso`, a damaged or changed one. `--any-disc` plays a
+changed one. Headless, only a zip or `--check-disc` is checked.
+
+### Files
+
+| | Linux | Windows | macOS |
+| --- | --- | --- | --- |
+| `card1.mcd`, `disc.<v>.txt` (the disc played last) | `$XDG_DATA_HOME` or `~/.local/share`, `mechajudgela/` | `%APPDATA%\MechaJudgeLA` | `~/Library/Application Support/MechaJudgeLA` |
+| `settings.txt` | `$XDG_CONFIG_HOME` or `~/.config`, `mechajudgela/` | the same | the same |
+| a zip's disc unpacked, `disc-checked.txt` | `$XDG_CACHE_HOME` or `~/.cache`, `mechajudgela/` | `%LOCALAPPDATA%\MechaJudgeLA` | `~/Library/Caches/MechaJudgeLA` |
+
+`settings.txt` has the command line's options, one a line without their
+dashes (`scale 4`); the command line comes after it. The first run in a
+window writes one that is all comments. Windows and macOS have only been
+written for, not built.
+
+### Controls
+
+| Button | Key | Controller |
+| --- | --- | --- |
+| the arrows | the arrows | the d-pad; the sticks are a DualShock's |
+| cross, circle, square, triangle | X or Space, C, Z, S | A, B, X, Y |
+| L1, R1, L2, R2 | Q, W, A, D | the shoulders, the triggers |
+| start, select | Return, right Shift or Backspace | start, back |
+
+`--key BUTTON=KEY` changes them. The keyboard is pad 1 (`--keyboard 2`),
+the first controller pad 1 too, the second pad 2. The motors shake the
+controller (`--no-rumble`). F11 or Alt+Enter: fullscreen.
+
+### Pace
+
+The game makes 59.94 frames a second in us, 50 in eu and de, on any
+display (`port/host/pace.c`). A display within 1% of that is the clock
+itself, so that no picture is shown twice; on any other a timer is, and
+pictures the display or the machine is too slow for are left out, never
+frames of the game. The sound follows by at most half a percent
+(`port/host/drift.c`), about 40 ms behind. `--pace-stats` says what
+happened.
+
+### The renderers
+
+The software renderer always draws: the game reads its VRAM back, and
+`--hash` and `--shots` are its picture. `--renderer gl` has OpenGL 3.3
+(GLSL ES 3.00 too, for WebGL 2) draw the same beside it, for the window.
+At the original resolution the two are the same pixel for pixel
+(`--gl-check`, and the test `gl` on random primitives). The options, all
+off by default: `--scale N`, `--msaa N`, `--no-dither`, and above scale 1
+`--perspective`, `--no-wobble` and `--bilinear`. Those three need each
+polygon's vertices as the GTE projected them (`port/host/precise.c`).
+
+**Widescreen** isn't done; it needs a mission to look at. The renderer's
+side is there (`port/gpu/gl_wide.c`: a second picture with columns added
+at the sides, the 4:3 one untouched) but nothing turns it on. The game's
+side, all of it `TARGET_PC`:
+
+- what is behind the sides: 51FD8's `func_80063FF8` (whether a ball may
+  show: only the terrain's 5491C calls it), and the terrain's 5 by 5 tiles;
+- the vertices' "on the screen" flags: `func_8001047C` and
+  `func_800646BC` compare x with 320 or 160, and particles, 4214, 5F2F0
+  test 320 themselves;
+- more primitives than the buffer holds (`NEW_PRIM` drops them): larger on
+  the port;
+- the HUD to the edges, by which function made the primitive;
+- the split screen stays 4:3.
+
+These have to be seen not to reach the simulation: the check is a digest
+of the game's state with and without, not only the picture's hash.
 
 ### Input
 
@@ -76,7 +158,7 @@ operation ends at the next vertical blank, not within the call
 | --- | --- |
 | `psyq/` | libapi (heap, events), libetc (VSync, callbacks), libcd, libpad, libcard, libc's `rand` and `sprintf` |
 | `gte/`, `gpu/`, `spu/`, `mdec/`, `xa/` | the GTE and libgte, the GPU's front end with the software renderer and libgpu, the SPU and libspu, the MDEC and libpress, the disc's image with CD audio and XA |
-| `host/` | `main`, window, sound, input, cards, disc, and the executable's data |
+| `host/` | `main`, window, pace, sound, input, cards, disc, settings, and the executable's data |
 | `standins/` | C for what isn't C in `src/` |
 | `tools/` | `exe_data.py`, `missing.py` |
 | `tests/` | the tests below |
@@ -164,7 +246,7 @@ three; the game's own clock (300 a second) takes care of the difference.
 
 ## Tests
 
-`make port-test`; all but the last need no disc (`-DPORT_GAME=OFF`).
+`make port-test`; all but the last need no disc.
 
 - `gpu`, `spu`, `mdec`, `xa`: FutureTankSR's.
 - `gte`: results worked out by hand from psx-spx's description, and the
@@ -174,6 +256,28 @@ three; the game's own clock (300 a second) takes care of the difference.
   (`port/tests/r3000.c`) runs from the player's executable, on random and
   edge inputs: results, memory and GTE registers. The interpreter and the
   C share the port's GTE, so this checks the code around it.
+- `gl`: the OpenGL renderer against the software one, primitives of every
+  kind at random; skipped without OpenGL. Mesa's llvmpipe is let differ in
+  a few pixels that edges pass through exactly.
+- `pace`: the pace and the sound's drift on made-up displays (30 to 240
+  Hz) and devices.
+- `host`: SDL's virtual controllers, recorded input, zips, settings.
+
+`make port-window-check` runs the port in a window on an Xvfb of its own
+(`$XVFB`, `$XDOTOOL`), with a `HOME` of its own and the sound to a file:
+pace, the same hashes as headless with every picture option, keys, the
+disc's errors. `--record-input FILE` writes a session as `--input` reads
+it. `gl_replay` puts a `--gpulog` recording through both renderers.
+
+### CI
+
+`-DPORT_COMPILE_ONLY=ON` builds the whole program without an extract: the
+few variables `src/` declares and no C defines are zeros, so it links and
+refuses to run. CI does that for us, eu and de with gcc and clang, and
+runs the tests above. A build that can be played still needs the player's
+executable (`exe_data.py`), or a snapshot of what it reads there, as
+FutureTankSR commits; it would change with every object's data, so not
+while `src/` still moves.
 
 ## Not done yet
 
@@ -181,10 +285,8 @@ three; the game's own clock (300 a second) takes care of the difference.
 - eu and de beyond one walk through the menus; eu's French.
 - Listening: the sound has only been seen not to be silent.
 - `make port-check` against an emulator, digests, committed references.
-- The window, controllers and sound through SDL are FutureTankSR's code
-  and compile, but only headless runs have been tried.
-- The OpenGL renderer, enhancements, saves of the whole state (rollback),
-  WebAssembly.
-- A build without the disc for CI: `exe_data.py` still has FutureTankSR's
-  `--record` and `--snapshot`, but the tool that writes the snapshot isn't
-  here.
+- What only a person at a screen can say: that the picture is smooth and
+  doesn't tear, how the sound and a real controller's sticks and motors
+  feel, fullscreen under a window manager, the file dialogs.
+- `--perspective` and `--no-wobble` on a mission's 3D: the menus have none.
+- Widescreen, saves of the whole state (rollback), WebAssembly, packages.

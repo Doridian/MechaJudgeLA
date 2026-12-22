@@ -12,8 +12,9 @@ artwork, names, or trademarks.
 | --- | --- | --- |
 | TheGh0stShip's [Future-Cop-L.A.P.D-PS1](https://github.com/TheGh0stShip/Future-Cop-L.A.P.D-PS1), which this repository is a fork of: the tools, tests, configs, analysis, docs (RESEARCH, OFFLINE_DECOMP), the Makefile and the matching C it brought | throughout; its history is this repository's up to commit `738b3ad` | MIT, below |
 | FutureTankSR (a port of Steel Reign), DozerEncore and Fuse64: the project's structure, rules and plans | CLAUDE.md, docs/ROADMAP.md, the disc check in the Makefile | AGPL-3.0, same author |
-| FutureTankSR's port (`port/`): the CMake build, the GTE, GPU, SPU, MDEC and XA, the Psy-Q libraries over them, the host and `exe_data.py`; its window, screenshots, keys and frame hash go back to Fuse64 | `port/`, adapted to this game's libraries | AGPL-3.0, same author |
+| FutureTankSR's port (`port/`): the CMake build, the GTE, GPU (the software and the OpenGL renderer), SPU, MDEC and XA, the Psy-Q libraries over them, the host and `exe_data.py`; its window, screenshots, keys and frame hash go back to Fuse64 | `port/`, adapted to this game's libraries | AGPL-3.0, same author |
 | SDL2 (optional: the port's window, sound and input) | linked from the system, not in the repository | zlib |
+| libepoxy (optional: the port's OpenGL renderer) | linked from the system, not in the repository | MIT |
 | GCC 2.7.2 / 2.8.x PSX builds (decompals/old-gcc), maspsx, GNU binutils | downloaded by `tools/bootstrap_toolchain.sh` into `.toolchain/`, not in the repository | their own licenses |
 | splat and its Python dependencies | installed into `.venv/` by `make setup` | their own licenses |
 | psxrecomp (optional analysis submodule) | `psxrecomp/`, when checked out | its own license, at `psxrecomp/LICENSE` |

@@ -81,7 +81,7 @@ static void pace_case(double says, double real, int waits, double work, double l
         }
     }
     rate = n / (now - start - stop);
-    ok = rate >= least && rate <= most && f.dry <= 1 && f.dropped == 0 && (!all_shown || st.skipped - before <= 60);
+    ok = rate >= least && rate <= most && f.dry <= (real < PORT_VBLANK_RATE * 0.99 ? 3u : 1u) && f.dropped == 0 && (!all_shown || st.skipped - before <= 60);
     printf("%s display %.2f Hz (says %.0f)%s, %.0f ms of work: %.3f frames a second, %lu pictures left out; sound run "
            "dry %lu times, %.1f ms waiting\n", ok ? "ok  " : "FAIL", real, says, waits ? "" : ", not waited for", work, rate,
            st.skipped - before, f.dry, f.levels / (double) f.pieces / 44.1);

@@ -1230,10 +1230,42 @@ static void poly_into(PsxGl *gl, GlBatch *b, const PsxPrim *p) {
 
 void psxgl__poly_into(PsxGl *gl, GlBatch *b, const PsxPrim *p) { poly_into(gl, b, p); }
 
+/* whether a quad's two triangles lie over each other (its corners not in
+   order around it): v0 and v3 on one side of v1-v2 */
+static int folded(const PsxPrim *p) {
+    const PsxVertex *v = p->v;
+    int64_t ex = v[2].x - v[1].x, ey = v[2].y - v[1].y;
+    int64_t a = ex * (v[0].y - v[1].y) - ey * (v[0].x - v[1].x), b = ex * (v[3].y - v[1].y) - ey * (v[3].x - v[1].x);
+    return (a > 0 && b > 0) || (a < 0 && b < 0);
+}
+
 static void gl_polygon(void *ctx, const PsxPrim *p) {
     PsxGl *gl = ctx;
     gl->st.prims++;
-    poly_into(gl, &gl->hb, p);
+    if (p->nverts == 4 && (p->flags & PSXPRIM_SEMI) && (p->flags & PSXPRIM_TEXTURED) && folded(p)) {
+        /* the second triangle blends with what the first left, which the
+           two passes of one primitive (batch_room) don't: a primitive each */
+        PsxPrim t = *p;
+        const PsxGlPrecise *pr = psxhint_find(p->hint, PSXGL_PRECISE_MAGIC);
+        PsxGlPrecise h;
+        t.nverts = 3;
+        poly_into(gl, &gl->hb, &t);
+        for (int i = 0; i < 3; i++) {
+            t.v[i] = p->v[i + 1];
+            if (!(p->flags & PSXPRIM_SHADED))
+                t.v[i].r = p->v[0].r, t.v[i].g = p->v[0].g, t.v[i].b = p->v[0].b;
+        }
+        if (pr) {
+            h = *pr;
+            for (int i = 0; i < 3; i++)
+                h.dx[i] = pr->dx[i + 1], h.dy[i] = pr->dy[i + 1], h.w[i] = pr->w[0] > 0 ? pr->w[i + 1] : 0;
+            h.h.next = p->hint;
+            t.hint = &h;
+        }
+        poly_into(gl, &gl->hb, &t);
+    } else {
+        poly_into(gl, &gl->hb, p);
+    }
     if (gl->wide)
         psxgl__wide_prim(gl, p, 0);
 }
@@ -1552,23 +1584,38 @@ static void gl_vram_copy(void *ctx, int sx, int sy, int dx, int dy, int w, int h
                 (dy & (VH - 1)) + h > VH;
     int overlap = (sx & (VW - 1)) < (dx & (VW - 1)) + w && (dx & (VW - 1)) < (sx & (VW - 1)) + w &&
                   (sy & (VH - 1)) < (dy & (VH - 1)) + h && (dy & (VH - 1)) < (sy & (VH - 1)) + h;
-    if (mask_set || mask_check || wraps || (overlap && w > 128)) {
-        /* through the CPU, as the hardware's 128-pixel buffer copies */
-        uint16_t *src = malloc((size_t)w * h * 2), *dst = malloc((size_t)w * h * 2);
-        gl_vram_read(ctx, sx, sy, w, h, src);
-        gl_vram_read(ctx, dx, dy, w, h, dst);
-        for (int y = 0; y < h; y++)
-            for (int x = 0; x < w; x++) {
-                uint16_t *p = &dst[y * w + x];
-                if (!(*p & mask_check))
-                    *p = src[y * w + x] | mask_set;
+    if (mask_set || mask_check || wraps || overlap) {
+        /* through the CPU, as the GPU does it: row by row, 128 pixels at a
+           time, each read after the ones before it are written */
+        uint16_t *v = malloc((size_t)VW * VH * 2), *dst = malloc((size_t)w * h * 2), buf[128];
+        gl_vram_read(ctx, 0, 0, VW, VH, v);
+        for (int y = 0; y < h; y++) {
+            const uint16_t *s = &v[((sy + y) & (VH - 1)) * VW];
+            uint16_t *d = &v[((dy + y) & (VH - 1)) * VW];
+            for (int x = 0; x < w; x += 128) {
+                int n = w - x < 128 ? w - x : 128;
+                for (int i = 0; i < n; i++)
+                    buf[i] = s[(sx + x + i) & (VW - 1)];
+                for (int i = 0; i < n; i++) {
+                    uint16_t *p = &d[(dx + x + i) & (VW - 1)];
+                    if (!(*p & mask_check))
+                        *p = buf[i] | mask_set;
+                }
             }
+        }
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+                dst[y * w + x] = v[((dy + y) & (VH - 1)) * VW + ((dx + x) & (VW - 1))];
         gl_vram_write(ctx, dx, dy, w, h, dst, 0, 0);
-        free(src);
+        free(v);
         free(dst);
         return;
     }
     sx &= VW - 1, sy &= VH - 1, dx &= VW - 1, dy &= VH - 1;
+    /* (llvmpipe has copied what the image held before the last draws, as
+       read_vram's comment has it) */
+    if (gl->llvmpipe)
+        glFinish();
     /* the native image: through tmp */
     sync_down(gl, sx, sy, w, h);
     glDisable(GL_SCISSOR_TEST);
@@ -1610,6 +1657,11 @@ static void gl_display(void *ctx, const PsxDisplay *d) {
 }
 
 /* ------------------------------------------------------------------ */
+
+static int is_llvmpipe(void) {
+    const char *n = (const char *)glGetString(GL_RENDERER);
+    return n && strstr(n, "llvmpipe") != NULL;
+}
 
 static int max_scale_for(void) {
     GLint mt = 0, mr = 0;
@@ -1736,6 +1788,7 @@ PsxGl *psxgl_create(const PsxGlOptions *o) {
     glBindFramebuffer(GL_FRAMEBUFFER, gl->vram_fbo);
     glClearBufferuiv(GL_COLOR, 0, zero);
 
+    gl->llvmpipe = is_llvmpipe();
     gl->max_scale = max_scale_for();
     gl->scale = o && o->scale > 0 ? o->scale : 1;
     if (gl->scale > gl->max_scale)

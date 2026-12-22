@@ -92,6 +92,7 @@ struct PsxGl {
     int es;                       /* an ES 3.0 context (GLSL ES 3.00) */
     int tex_barrier;              /* glTextureBarrier (GL 4.5, ARB_ or NV_texture_barrier): pass 2 reads the image */
     int scale, max_scale, msaa, dither_opt;
+    int llvmpipe;                 /* Mesa's software rasterizer */
     int hw, hh;                   /* hi's size */
 
     GLuint vram_tex, vram_fbo;

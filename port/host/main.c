@@ -282,7 +282,13 @@ int main(int argc, char **argv) {
     int no_settings = 0;
     int i, n;
 
+#ifndef PORT_HAVE_SDL
+    host_no_dialogs = 1; /* (a build without a window: PORT_SDL) */
+#endif
     for (i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--help") == 0) {
+            usage(0);
+        }
         if (strcmp(argv[i], "--headless") == 0) {
             host_headless = host_no_pace = 1;
         } else if (strcmp(argv[i], "--no-settings") == 0) {
@@ -293,6 +299,11 @@ int main(int argc, char **argv) {
             settings = argv[++i];
         }
     }
+#ifndef PORT_HAVE_SDL
+    if (!host_headless) {
+        port_fatal("this build has no window (PORT_SDL): --headless\n");
+    }
+#endif
     /* (a headless run is a test: the same whatever the user's settings) */
     if (!no_settings && (settings || !host_headless)) {
         char **args = host_settings_read(settings, &n);
@@ -300,6 +311,9 @@ int main(int argc, char **argv) {
         options(n, args, settings ? settings : "the settings (settings.txt)");
     }
     options(argc - 1, argv + 1, NULL);
+#ifdef PORT_COMPILE_ONLY
+    port_fatal("this program was built without the game's data, only to see that it builds (PORT_COMPILE_ONLY)\n");
+#endif
     host_disc_find(disc, check_disc >= 0 ? check_disc : !host_headless);
     host_exe_fill();
     host_video_init();

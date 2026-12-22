@@ -30,6 +30,7 @@ option(PORT_SDL "a window, sound and input (SDL2); off: headless only" ON)
 option(PORT_GL "the OpenGL 3.3 renderer (libepoxy; needs PORT_SDL)" ON)
 option(PORT_SANITIZE "AddressSanitizer and UndefinedBehaviorSanitizer, for the game and the host" OFF)
 option(PORT_GAME "the game itself; off: the libraries and their tests only (no extract)" ON)
+option(PORT_COMPILE_ONLY "the game compiled and linked without an extract, to check that it does: it can't be played" OFF)
 
 get_filename_component(ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
 set(PORT ${CMAKE_CURRENT_SOURCE_DIR})
@@ -114,6 +115,8 @@ if(PORT_GL AND PORT_SDL)
     target_include_directories(psx_gpu_gl PUBLIC ${PORT}/gte)
     target_link_libraries(psx_gpu_gl PUBLIC PkgConfig::EPOXY)
     target_compile_definitions(psx_gpu_gl PUBLIC PORT_HAVE_GL)
+    port_test(gl gpu/tests/test_gl.c psx_gpu_gl psx_gpu port_sdl)
+    set_tests_properties(gl PROPERTIES SKIP_RETURN_CODE 77)
     # a GPU recording (--gpulog) through both renderers (docs/PORT.md)
     add_executable(gl_replay gpu/tools/gl_replay.c)
     target_link_libraries(gl_replay PRIVATE psx_gpu_gl psx_gpu port_sdl)
@@ -159,11 +162,17 @@ if(EXISTS ${ROOT}/.version)
     string(STRIP "${EXTRACTED}" EXTRACTED)
 endif()
 set(PSX_ELF ${ROOT}/build/${PORT_VERSION}/fc.${PORT_VERSION}.elf)
-if(NOT EXTRACTED STREQUAL PORT_VERSION OR NOT EXISTS ${PSX_ELF})
+if(PORT_COMPILE_ONLY)
+    set(PSX_ELF "")
+    set(EXE_DATA_INPUT --compile-only)
+elseif(NOT EXTRACTED STREQUAL PORT_VERSION OR NOT EXISTS ${PSX_ELF})
     message(FATAL_ERROR "no extract and build of ${PORT_VERSION}: make VERSION=${PORT_VERSION} extract && "
         "make VERSION=${PORT_VERSION} first, or -DPORT_GAME=OFF")
 endif()
 find_program(NM NAMES llvm-nm nm REQUIRED)
+if(NOT PORT_COMPILE_ONLY)
+    set(EXE_DATA_INPUT --nm ${NM})
+endif()
 # (the C is read through clang's AST, whatever compiles it)
 if(CMAKE_C_COMPILER_ID MATCHES "Clang")
     set(PORT_AST_CLANG ${CMAKE_C_COMPILER} CACHE FILEPATH "the clang exe_data.py reads the C with")
@@ -186,12 +195,12 @@ endforeach()
 add_custom_command(
     OUTPUT ${GAME_TUS} ${GEN}/exe_fill.c ${GEN}/port_aliases.h
     COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/exe_data.py --root ${ROOT}
-        --version ${PORT_VERSION} --gen ${GEN} --clang ${PORT_AST_CLANG} --nm ${NM}
+        --version ${PORT_VERSION} --gen ${GEN} --clang ${PORT_AST_CLANG} ${EXE_DATA_INPUT}
         --extra ${PORT}/standins --port-include ${PORT}/include --port-include ${PORT}/gte
     DEPENDS ${GAME_SRCS} ${STANDIN_SRCS} ${GAME_HEADERS} ${PSX_ELF} ${PORT}/tools/exe_data.py
         ${PORT}/gte/gte_macros.h
     COMMENT "port/tools/exe_data.py: the executable's data the C declares"
-    VERBATIM)
+    COMMAND_EXPAND_LISTS VERBATIM)
 
 # as written for GCC 2.7.2 (gnu89), its near misses' C too (NON_MATCHING:
 # functionally the same as their asm), errors for what a 64-bit host must
@@ -217,18 +226,20 @@ target_compile_options(game PRIVATE ${GAME_FLAGS})
 
 # ---- the handwritten functions' C against the original's instructions, from
 # the player's executable (skipped without one) ----
-set(PSX_EXE_us SLUS_007.39)
-set(PSX_EXE_eu SLES_014.49)
-set(PSX_EXE_de SLES_014.82)
-set(TEST_SYMBOLS ${GEN}/symbols.txt)
-add_custom_command(OUTPUT ${TEST_SYMBOLS} COMMAND ${NM} -S ${PSX_ELF} > ${TEST_SYMBOLS} DEPENDS ${PSX_ELF} VERBATIM)
-set(PORT_TEST_EXE ${ROOT}/assets/disc/files/${PSX_EXE_${PORT_VERSION}} CACHE FILEPATH "the executable of the disc, for the tests")
-add_executable(test_handwritten tests/test_handwritten.c tests/r3000.c standins/handwritten.c ${TEST_SYMBOLS})
-target_include_directories(test_handwritten PRIVATE standins)
-target_link_libraries(test_handwritten PRIVATE psx_gte)
-target_compile_options(test_handwritten PRIVATE -std=gnu11 ${PORT_C_FLAGS} -Wall)
-add_test(NAME handwritten COMMAND test_handwritten ${PORT_TEST_EXE} ${TEST_SYMBOLS})
-set_tests_properties(handwritten PROPERTIES SKIP_RETURN_CODE 77)
+if(NOT PORT_COMPILE_ONLY)
+    set(PSX_EXE_us SLUS_007.39)
+    set(PSX_EXE_eu SLES_014.49)
+    set(PSX_EXE_de SLES_014.82)
+    set(TEST_SYMBOLS ${GEN}/symbols.txt)
+    add_custom_command(OUTPUT ${TEST_SYMBOLS} COMMAND ${NM} -S ${PSX_ELF} > ${TEST_SYMBOLS} DEPENDS ${PSX_ELF} VERBATIM)
+    set(PORT_TEST_EXE ${ROOT}/assets/disc/files/${PSX_EXE_${PORT_VERSION}} CACHE FILEPATH "the executable of the disc, for the tests")
+    add_executable(test_handwritten tests/test_handwritten.c tests/r3000.c standins/handwritten.c ${TEST_SYMBOLS})
+    target_include_directories(test_handwritten PRIVATE standins)
+    target_link_libraries(test_handwritten PRIVATE psx_gte)
+    target_compile_options(test_handwritten PRIVATE -std=gnu11 ${PORT_C_FLAGS} -Wall)
+    add_test(NAME handwritten COMMAND test_handwritten ${PORT_TEST_EXE} ${TEST_SYMBOLS})
+    set_tests_properties(handwritten PROPERTIES SKIP_RETURN_CODE 77)
+endif()
 
 # ---- what no C has: gen/missing.c's functions stop the run and say so ----
 find_program(HOST_NM NAMES nm llvm-nm REQUIRED)
@@ -249,6 +260,9 @@ add_executable(mechajudgela
     host/main.c host/exefill.c host/video.c host/video_gl.c host/precise.c host/audio.c
     ${GEN}/exe_fill.c ${GEN}/missing.c $<TARGET_OBJECTS:game>)
 target_compile_options(mechajudgela PRIVATE -std=gnu11 ${PORT_C_FLAGS} -Wall -Wextra -Wno-unused-parameter)
+if(PORT_COMPILE_ONLY)
+    target_compile_definitions(mechajudgela PRIVATE PORT_COMPILE_ONLY)
+endif()
 # (the game's C and the libraries call each other both ways)
 target_link_libraries(mechajudgela PRIVATE port_host $<$<TARGET_EXISTS:psx_gpu_gl>:psx_gpu_gl>
     -Wl,--start-group ${PSYQ_LIBS} port_host -Wl,--end-group)
