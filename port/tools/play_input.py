@@ -8,7 +8,12 @@
                                   whether the game was where the script says:
                                   psx_run's RAM images in DIR
 
-By the pads alone, as mission_input.py's.
+By the pads alone, as mission_input.py's.  A mission is won by a word of the
+game's own: with the game stopped and its options open, on their second line,
+buttons are digits (14FA8's func_800267C8), and as the player says yes to Quit
+48F14's func_80060A0C looks the number up; WIN is the one that sets the
+mission's end as its last text does (D_8009FA00 = 11, or in Precinct Assault
+the other side's number as the loser's).
 """
 import subprocess
 import sys
@@ -17,6 +22,8 @@ from pathlib import Path
 import mission_input
 from mission_input import Script
 
+DIGITS = ["SELECT", "SQUARE", "CROSS", "CIRCLE"]
+WIN = [1, 3, 1, 3, 2, 0, 2, 0]  # func_80060DD8 makes it 0x1ADCFED
 
 # from the start, over and over: held, tapped, every how many frames; each player's
 DRIVE = [
@@ -71,6 +78,26 @@ class Play(Script):
         self.lines += [lines[at] for at in sorted(lines)] + [f"{self.at + frames} -"]
         self.at += frames
 
+    def word(self, digits, pad=""):
+        """`pad`: "2:" for the second player's."""
+        self.note("the game stopped, its options, the word, Quit: yes")
+        self.at += 40
+        self.tap(pad + "START", 40)
+        self.tap(pad + "SELECT", 40)
+        for button in ["DOWN"] + [DIGITS[digit] for digit in digits] + 4 * ["DOWN"] + ["CROSS", "RIGHT"]:
+            self.tap(pad + button, 20)
+        self.tap(pad + "CROSS", 30)
+
+
+def mission(version, name):
+    """mission_input.py's way to the mission, up to its start."""
+    lines = mission_input.script(version, name).splitlines()
+    s = Play()
+    s.at = int(next(line for line in lines if line.startswith("# frames: ")).split()[2].split(",")[0])
+    s.lines = lines[lines.index("# English" if version == "eu" else "# the movies, the title") : lines.index("# the mission")]
+    return s
+
+
 def two(version, item, name, rounds=5):
     """Two players, through the menus: the main menu's line `item`; the first zone."""
     s = Play()
@@ -108,7 +135,26 @@ def two_precinct(version):
     return two(version, 3, "conft.mis")
 
 
-SCRIPTS = {"play-two-crime-war": two_crime_war, "play-two-precinct": two_precinct}
+def win_mission(version):
+    """lax1 won, then lax2 (its second half), its movie, the map."""
+    s = mission(version, "lax1")
+    s.shows(D_8009B300="lax1.mis", D_8009FA00=PLAYING)
+    s.drive(1500)
+    s.word(WIN)
+    s.note("loading; its second half")
+    s.at += 700
+    s.shows(D_8009B300="lax2.mis", D_8009FA00=PLAYING)
+    s.drive(1500)
+    s.word(WIN)
+    s.note("its movie, for a while; the map")
+    s.at += 1000
+    s.shows(D_8009B300="lax2.mis", D_8009F9A8=0)  # (670C4's main: 0 is won, 3 left or lost)
+    s.tap("CROSS", 1000)
+    s.shows(D_8009FA0C=0, D_8009F9A8=0)
+    return s
+
+
+SCRIPTS = {"play-two-crime-war": two_crime_war, "play-two-precinct": two_precinct, "play-win-mission": win_mission}
 
 
 def script(version, name):
