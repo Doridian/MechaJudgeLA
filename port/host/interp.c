@@ -1157,4 +1157,12 @@ void port_interp_points(const void *in, s32 n, s32 still) {}
 void port_interp_born(const void *block, s32 size) {}
 
 void host_interp_on(int on) {}
+
+int host_interp_ready(void) {
+    return 0;
+}
+
+void host_interp_draw(double t) {}
+
+void host_interp_same(void) {}
 #endif
