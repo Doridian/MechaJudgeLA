@@ -596,7 +596,7 @@ static void poll_flush(void) {
 /* a load or store (lb to sw) of a clock's word */
 static void trace_clock(uint32_t pc, const unsigned int *gpr) {
     uint32_t op;
-    if (pc - callers_lo >= callers_hi - callers_lo)
+    if (nclocks == 0 || pc - callers_lo >= callers_hi - callers_lo)
         return;
     memcpy(&op, trace_ram + (pc & 0x1FFFFC), 4);
     unsigned code = op >> 26;
@@ -631,7 +631,7 @@ static void trace_clock(uint32_t pc, const unsigned int *gpr) {
 /* a store to one of the registers of `regs` */
 static void trace_regs(uint32_t pc, const unsigned int *gpr) {
     uint32_t op;
-    if (in_callback)
+    if (in_callback || regs_hi == 0)
         return;
     memcpy(&op, trace_ram + (pc & 0x1FFFFC), 4);
     unsigned code = op >> 26;
@@ -639,6 +639,19 @@ static void trace_regs(uint32_t pc, const unsigned int *gpr) {
         return;
     uint32_t ea = gpr[op >> 21 & 31] + (uint32_t)(int32_t)(int16_t)op;
     fn_steps += (ea & 0x1FFFFFFF) - regs_lo < regs_hi - regs_lo;
+}
+
+/* the loads and stores of the instruction, and, the core running a branch's
+   delay slot without the hook, of the one after a branch */
+static void trace_mem(uint32_t pc, const unsigned int *gpr) {
+    uint32_t op;
+    trace_clock(pc, gpr);
+    trace_regs(pc, gpr);
+    memcpy(&op, trace_ram + (pc & 0x1FFFFC), 4);
+    if ((op >> 26 >= 1 && op >> 26 <= 7) || (op & 0xFC00003E) == 8) {
+        trace_clock(pc + 4, gpr);
+        trace_regs(pc + 4, gpr);
+    }
 }
 
 /* the HLE BIOS calls an event's handler with this return address and takes
@@ -701,10 +714,8 @@ static void trace_hook(unsigned int pc, unsigned int cycle, const unsigned int *
         trace_softcall_end(pc, gpr);
     if (nfns)
         trace_step(pc);
-    if (nclocks)
-        trace_clock(pc, gpr);
-    if (regs_hi)
-        trace_regs(pc, gpr);
+    if (nclocks || regs_hi)
+        trace_mem(pc, gpr);
     if (!map_test(pc))
         return;
     /* a return: the address a hooked call returns to, at the stack it was
