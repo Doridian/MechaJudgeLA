@@ -22,9 +22,6 @@
 #include "73BA8.h"
 #include "74FE0.h"
 #include "A16C.h"
-#ifdef TARGET_PC
-#include "port_heap.h"
-#endif
 
 static s32 D_8009F7A0; /* the last actor's unk8 */
 static s32 D_8009F7A4;
@@ -42,7 +39,7 @@ void func_8004C884(UnkStruct_8004C920 *record) {
     if (func_8003C2A4(&record->unk0) != 0) {
         return;
     }
-    copy = func_80017EBC(sizeof(UnkStruct_8004C920), 2);
+    copy = ALLOC(UnkStruct_8004C920, 2);
     if (copy == NULL) {
         return;
     }
@@ -54,7 +51,7 @@ UnkStruct_8003C14C *func_8004C920(UnkStruct_8004C920 *record) {
     UnkStruct_800188D0 m;
     UnkStruct_8004C324 *obj;
 
-    obj = func_80017EBC(sizeof(UnkStruct_8004C324), 1);
+    obj = ALLOC(UnkStruct_8004C324, 1);
     if (obj == NULL) {
         return NULL;
     }
@@ -426,7 +423,7 @@ void func_8004D3D4(UnkStruct_8002AD58 *actor) {
 UnkStruct_8002AD58 *func_8004D3FC(s32 size) {
     UnkStruct_8002AD58 *actor;
 
-    actor = func_80017EBC(size, 3);
+    actor = ALLOC_BOTH(size, 3);
     actor->unk8 = ++D_8009F7A0;
     func_8004D3D4(actor);
     return actor;
@@ -436,7 +433,7 @@ UnkStruct_8002AD58 *func_8004D444(UnkStruct_8004D444 *def) {
     UnkStruct_8002AD58 *actor;
     s32 (*handler)(s32, UnkStruct_8002AD58 *, uintptr_t, s32);
 
-    actor = func_80017EBC(def->unk0(1, NULL, 0, 0), 3);
+    actor = ALLOC_BOTH(def->unk0(1, NULL, 0, 0), 3);
     handler = def->unk0;
     actor->unk4 = handler;
     actor->unk8 = ++D_8009F7A0;
@@ -453,7 +450,7 @@ s32 func_8004D4F8(UnkStruct_8004D444 *def) {
     UnkStruct_8002AD58 *actor;
     s32 (*handler)(s32, UnkStruct_8002AD58 *, uintptr_t, s32);
 
-    actor = func_80017EBC(def->unk0(1, NULL, 0, 0), 3);
+    actor = ALLOC_BOTH(def->unk0(1, NULL, 0, 0), 3);
     handler = def->unk0;
     actor->unk4 = handler;
     actor->unk8 = ++D_8009F7A0;

@@ -555,12 +555,7 @@ void func_80024A24(char *name) {
     }
     D_8009F9A0 = NULL;
     D_8009F684 = name;
-#ifdef TARGET_PC
-    /* (objects with pointers are up to twice as large) */
-    func_80017C68(2 * 0x168, 0x82, 2 * 0x118, 0x64, 2 * 0xFC, 0x145);
-#else
     func_80017C68(0x168, 0x82, 0x118, 0x64, 0xFC, 0x145);
-#endif
     D_8009FA24 = 0;
     D_8009FA6C = 0;
     func_800860CC();

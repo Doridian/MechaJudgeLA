@@ -338,7 +338,7 @@ s32 func_8005908C(s32 msg, UnkStruct_80047088 *obj, uintptr_t arg2, s32 arg3) {
 
     switch (msg) {
     case 1:
-        return sizeof(UnkStruct_80047088);
+        return SIZES_OF(UnkStruct_80047088);
     case 2:
         func_800579D4(obj, (UnkStruct_8004D444 *) arg2, arg3);
         /* fallthrough */
@@ -558,7 +558,7 @@ s32 func_80059ABC(s32 msg, UnkStruct_8002AD58 *actor, uintptr_t arg2, s32 arg3) 
 
     switch (msg) {
     case 1:
-        return sizeof(UnkStruct_80052D7C);
+        return SIZES_OF(UnkStruct_80052D7C);
     case 2:
         func_8005920C(obj, (UnkStruct_8004D444 *) arg2, arg3);
         return 0;
@@ -858,7 +858,8 @@ u8 func_8005A2BC(UnkStruct_8005A654 **strips, s32 count) {
     u32 x;
     s32 y;
 
-    out = func_80017EBC(count * sizeof(UnkStruct_8005A2BC) + OFFSETOF(UnkStruct_8009F77C, unk4), 2);
+    out = ALLOC_SIZES(count * sizeof(UnkStruct_8005A2BC) + OFFSETOF(UnkStruct_8009F77C, unk4),
+                      count * PSX_SIZEOF(UnkStruct_8005A2BC) + 4, 2);
     if (out == NULL) {
         return 0;
     }
@@ -898,7 +899,7 @@ void func_8005A414(UnkStruct_80019C38 *entry) {
     count = ((UnkStruct_80019CA0 *) data)->unk8;
     if (count > 0) {
         D_8009F7DC = count;
-        D_8009F7D8 = func_80017EBC(count * sizeof(UnkStruct_8005A654 *), 2);
+        D_8009F7D8 = ALLOC_POINTERS(count, UnkStruct_8005A654, 2);
         data += 3;
         if (D_8009F7D8 != NULL) {
             for (i = 0; i < count; i++) {
@@ -2011,7 +2012,7 @@ UnkStruct_8005D3FC *func_8005D3FC(UnkStruct_8002AD58 *actor, s32 which) {
 
     for (j = 0; j < 4; j++) {
         if (D_800A22F0[j] == NULL) {
-            D_800A22F0[j] = func_80017EBC(sizeof(UnkStruct_8005D3FC), 2);
+            D_800A22F0[j] = ALLOC(UnkStruct_8005D3FC, 2);
             if (actor->unk16 == 1) {
                 if (((UnkStruct_80047088 *) actor)->unkAC->unk84[3 + which] > 0) {
                     D_800A22F0[j]->unk0 = func_8006C84C(0x100, 9);
@@ -2325,8 +2326,8 @@ void func_8005E1BC(void) {
     s32 i;
 
     D_800A22C0.unk28 = -1;
-    func_8003BE2C(&D_800A22A0, sizeof(UnkStruct_8005B934), 10);
-    func_8003BE2C(&D_800A22B0, sizeof(UnkStruct_8005CA04), 10);
+    func_8003BE2C(&D_800A22A0, SIZES_OF(UnkStruct_8005B934), 10);
+    func_8003BE2C(&D_800A22B0, SIZES_OF(UnkStruct_8005CA04), 10);
     for (i = 3; i >= 0; i--) {
         D_800A22F0[i] = NULL;
     }
@@ -3376,7 +3377,7 @@ u32 func_80060DD8(u32 state) {
 void func_80060E28(void) {
     UnkStruct_80060E28 *table;
 
-    table = func_80017EBC(sizeof(UnkStruct_80060E28), 2);
+    table = ALLOC(UnkStruct_80060E28, 2);
     D_8009F800 = table;
     table->unk0 = 0;
 }

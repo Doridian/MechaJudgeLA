@@ -2849,7 +2849,7 @@ void func_800579D4(UnkStruct_80047088 *obj, UnkStruct_8004D444 *def, s32 arg2) {
     s32 index;
     s32 i;
 
-    p = obj->unkAC = func_80017EBC(sizeof(UnkStruct_800471C4), 2);
+    p = obj->unkAC = ALLOC(UnkStruct_800471C4, 2);
     for (i = 0; i < 16; i++) {
         p->unk0[i] = 0;
     }

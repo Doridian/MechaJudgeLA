@@ -62,7 +62,7 @@ void func_8004AB4C(void) {
     s32 i;
 
     D_8009F9DC = 0;
-    D_8009F79C = D_8009F798 = func_80017EBC(200 * sizeof(UnkStruct_8004AAD4), 2);
+    D_8009F79C = D_8009F798 = ALLOC_ARRAY(200, UnkStruct_8004AAD4, 2);
     if (D_8009F798 != NULL) {
         memset(D_8009F798, 0, 200 * sizeof(UnkStruct_8004AAD4));
         for (i = 0; i < 199; i++) {
@@ -91,7 +91,7 @@ u8 func_8004ABE4(UnkStruct_8004C324 *obj, UnkStruct_8003D680 *hit) {
         obj->unk0.unkF |= 1;
         return 0;
     }
-    obj->unk80.unk0 = func_80017EBC(sizeof(UnkStruct_8004ABE4), 1);
+    obj->unk80.unk0 = ALLOC(UnkStruct_8004ABE4, 1);
     if (obj->unk80.unk0 == NULL) {
         return 0;
     }

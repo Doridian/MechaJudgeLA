@@ -108,7 +108,7 @@ void func_8003F79C(char *name) {
     D_8009F310 = 0;
     func_8006EDC4();
     func_8005E1BC();
-    D_8009F70C = func_800194DC(0x100, sizeof(UnkStruct_8003FA34), 1);
+    D_8009F70C = ALLOC_POOL(0x100, UnkStruct_8003FA34, 1);
     D_8009F314 = NULL;
     for (i = 6; i >= 0; i--) {
         D_800A1070[i] = NULL;
@@ -280,7 +280,7 @@ void func_8003FD6C(s32 key, s32 what, s32 arg) {
 UnkStruct_8003FD74 *func_8003FD74(u8 index, s32 table, UnkStruct_8002AD58 *arg2, UnkStruct_8003D680 *arg3) {
     UnkStruct_8003FD74 *p;
 
-    p = func_80017EBC(sizeof(UnkStruct_8003FD74), 1);
+    p = ALLOC(UnkStruct_8003FD74, 1);
     if (p == NULL) {
         return NULL;
     }

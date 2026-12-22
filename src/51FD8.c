@@ -79,7 +79,7 @@ void func_800617D8(void) {
 
     D_8009F820 = NULL;
     for (i = 0; i < 2; i++) {
-        D_8009F818[i] = func_80017EBC(0x100 * sizeof(UnkStruct_8002AD58 *), 2);
+        D_8009F818[i] = ALLOC_POINTERS(0x100, UnkStruct_8002AD58, 2);
     }
     D_8009F830 = func_80017EBC(0x400, 2);
     for (i = 1; i >= 0; i--) {
@@ -997,11 +997,11 @@ UnkStruct_80012E1C *func_80063428(void) {
     func_80063134();
     D_8009F80C = NULL;
     D_8009F810 = NULL;
-    D_8009F808 = func_80017EBC(0x68 * sizeof(UnkStruct_8006429C *), 2);
+    D_8009F808 = ALLOC_POINTERS(0x68, UnkStruct_8006429C, 2);
     memset(D_8009F808, 0, func_80018460((s32 *) D_8009F808));
 #ifdef TARGET_PC
     /* (361C's four tables of pointers, larger than the points here) */
-    D_8009FA08 = func_80017EBC(4 * sizeof(UnkStruct_80012E1C), 2);
+    D_8009FA08 = port_alloc(4 * sizeof(UnkStruct_80012E1C), 17 * 17 * 3 * PSX_SIZEOF(UnkStruct_8009FA08), 2);
 #else
     D_8009FA08 = func_80017EBC(17 * 17 * 3 * sizeof(UnkStruct_8009FA08), 2);
 #endif

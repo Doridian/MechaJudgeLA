@@ -198,19 +198,9 @@ static s32 D_8009F598;
 static s32 D_8009F59C;
 static s32 D_8009F5A0;
 /* The block's size at first, and what a block's place in it is a multiple
-   of, its size included.  (The port's: the game's structures are larger
-   where a pointer is 8 bytes, and need a multiple of 8.) */
-#ifdef TARGET_PC
-#include "port_heap.h"
-#define HEAP_SIZE 0x2B4000
-#define BLOCK_ALIGN 8
-#else
-#define PORT_HEAP_GUARD 0
-#define port_heap_take(block, size, room)
-#define port_heap_give(block, room)
+   of, its size included. */
 #define HEAP_SIZE 0x15A000
 #define BLOCK_ALIGN 4
-#endif
 /* Unused, as D_8009F584. */
 static s32 D_8009F5A4;
 
@@ -1770,7 +1760,7 @@ s32 func_80017994(void) {
     UnkStruct_80017994 *node;
     UnkStruct_80017994 *tail;
 
-    node = func_80017EBC(sizeof(UnkStruct_80017994), 2);
+    node = ALLOC(UnkStruct_80017994, 2);
     COPY_MATRIX((s32 *) &node->unk28, (s32 *) &D_8009AA38);
     COPY_MATRIX((s32 *) &node->unk58, (s32 *) &D_8009AA38);
     node->unk88 = D_8009F58C++;
@@ -1804,6 +1794,8 @@ void func_80017B60(s32 id) {
     D_8009F9E4 = func_80017B28(id);
 }
 
+/* The port has its own (port/standins/game_heap.c). */
+#ifndef TARGET_PC
 s32 func_80017B88(void) {
     return D_8009F594 >= D_8009F5A0;
 }
@@ -1845,7 +1837,6 @@ void func_80017C68(s32 size0, s32 count0, s32 size1, s32 count1, s32 size2, s32 
     ranges[1] = base;
     ranges[2] = base + size;
     ranges[3] = base + size;
-    port_heap_give(D_8009FA9C, size);
     D_8009F9D0 = func_800194DC(count0, size0, 2);
     D_8009FA4C = func_800194DC(count2, size2, 2);
     D_8009FAAC = func_800194DC(count1, size1, 2);
@@ -1895,22 +1886,11 @@ s32 func_80017E0C(s32 size) {
     return -1;
 }
 
-/* A block's size with its header, before it is rounded. */
-#ifdef TARGET_PC
-#define ROOM(size) ((size) += BLOCK_ALIGN + sizeof(intptr_t) - 1 + PORT_HEAP_GUARD)
-#else
-#define ROOM(size) ((size) += BLOCK_ALIGN + sizeof(intptr_t) - 1)
-#endif
-
 void *func_80017EBC(s32 size, s32 kind) {
     intptr_t *block;
     s32 retry;
     s32 i;
     UnkStruct_800194DC *pool;
-
-#ifdef TARGET_PC
-    s32 wanted = size;
-#endif
 
     if (size == 0) {
         return NULL;
@@ -1928,7 +1908,7 @@ void *func_80017EBC(s32 size, s32 kind) {
                 retry = 0;
                 continue;
             case 2:
-                ROOM(size);
+                size += BLOCK_ALIGN + sizeof(intptr_t) - 1;
                 size &= ~(BLOCK_ALIGN - 1);
                 i = func_80017D5C(size);
                 if (i < 0) {
@@ -1936,9 +1916,7 @@ void *func_80017EBC(s32 size, s32 kind) {
                 }
                 block = (intptr_t *) D_8009F590[i];
                 D_8009F598 = i;
-                port_heap_take(block, sizeof(intptr_t), sizeof(intptr_t));
                 *block++ = size;
-                port_heap_take(block, wanted, size - sizeof(intptr_t));
                 if ((D_8009F590[i] += size) == D_8009F590[i + 1]) {
                     if (D_8009F594 >= 4) {
                         func_8001E318(D_8009F590 + i, D_8009F590 + i + 2, (D_8009F594 - i - 1) * sizeof(intptr_t));
@@ -1947,7 +1925,7 @@ void *func_80017EBC(s32 size, s32 kind) {
                 }
                 return block;
             case 1:
-                ROOM(size);
+                size += BLOCK_ALIGN + sizeof(intptr_t) - 1;
                 size &= ~(BLOCK_ALIGN - 1);
                 i = func_80017E0C(size);
                 if (i < 0) {
@@ -1958,9 +1936,7 @@ void *func_80017EBC(s32 size, s32 kind) {
                     continue;
                 }
                 block = (intptr_t *) (D_8009F590[i + 1] -= size);
-                port_heap_take(block, sizeof(intptr_t), sizeof(intptr_t));
                 *block++ = size;
-                port_heap_take(block, wanted, size - sizeof(intptr_t));
                 if (D_8009F590[i] == D_8009F590[i + 1]) {
                     if (D_8009F594 >= 4) {
                         func_8001E318(D_8009F590 + i, D_8009F590 + i + 2, (D_8009F594 - i - 1) * sizeof(intptr_t));
@@ -1976,11 +1952,7 @@ void *func_80017EBC(s32 size, s32 kind) {
                     pool = D_8009FA4C;
                 } else if (D_8009FAAC->unk0 >= size && D_8009FAAC->unkC > 0) {
                     pool = D_8009FAAC;
-#ifdef TARGET_PC
-                } else if (D_8009F9D0->unk0 >= size && D_8009F9D0->unkC > 0) {
-#else
                 } else if (D_8009F9D0->unkC > 0) {
-#endif
                     pool = D_8009F9D0;
                 } else {
                     kind = 1;
@@ -2034,7 +2006,6 @@ void func_800181D4(void *block) {
         start = block;
         i = func_8001814C((intptr_t) start);
         end = (intptr_t) start + *start;
-        port_heap_give(start, end - (intptr_t) start);
         if ((intptr_t) start == D_8009F590[i]) {
             if (end == D_8009F590[i + 1]) {
                 if (i != 0) {
@@ -2084,16 +2055,11 @@ void func_800181D4(void *block) {
     }
 }
 
-/* A block's size, its header's four bytes too: 51FD8 clears that many of
-   the block's, so the original clears the next block's size as well (free,
-   as it comes just after the allocation).  The port says the block's. */
 s32 func_80018460(s32 *block) {
-#ifdef TARGET_PC
-    return ((intptr_t *) block)[-1] - sizeof(intptr_t) - PORT_HEAP_GUARD;
-#else
-    return block[-1];
-#endif
+    return ((intptr_t *) block)[-1];
 }
+
+#endif
 
 void func_8001846C(s32 angle, s32 *arg1, s32 *arg2) {
     s32 i;
@@ -2518,6 +2484,7 @@ void func_80019470(UnkStruct_800188D0 *m, UnkStruct_800188D0 *out) {
     out->unk0[2].unk8 = m->unk0[2].unk8;
 }
 
+#ifndef TARGET_PC
 UnkStruct_800194DC *func_800194DC(s32 count, s32 size, s32 arg2) {
     UnkStruct_800194DC *pool;
     void **block;
@@ -2555,20 +2522,17 @@ void *func_800195A4(UnkStruct_800194DC *pool) {
     if (block != NULL) {
         pool->unk10 = *block;
         pool->unkC--;
-        port_heap_take(block, pool->unk0, pool->unk0);
     }
     return block;
 }
 
 void func_800195D0(UnkStruct_800194DC *pool, void *block) {
-    if (block != pool) { /* (func_80017D20 gives back the pools themselves) */
-        port_heap_give(block, pool->unk0);
-        port_heap_take(block, sizeof(void *), sizeof(void *));
-    }
     *(void **) block = pool->unk10;
     pool->unk10 = block;
     pool->unkC++;
 }
+
+#endif
 
 s32 func_800195F0(u32 value) {
     s32 count;

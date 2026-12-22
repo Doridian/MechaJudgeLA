@@ -548,12 +548,12 @@ void func_8001B2C8(s32 n, s32 otlen) {
     D_8009F5C0 = 0;
     D_8009F5F8 = 0x400;
     D_8009F5FC = otlen;
-    D_8009F5C8[0] = func_80017EBC(n * sizeof(UnkStruct_8009F9F0), 2);
-    D_8009F5C8[1] = func_80017EBC(D_8009F5F4 * sizeof(UnkStruct_8009F9F0), 2);
-    D_8009F5D0[0] = func_80017EBC(D_8009F5F8 * sizeof(UnkStruct_8009FA90), 2);
-    D_8009F5D0[1] = func_80017EBC(D_8009F5F8 * sizeof(UnkStruct_8009FA90), 2);
-    D_8009F5D8[0] = func_80017EBC((otlen + 2) * sizeof(OTTag), 2);
-    D_8009F5D8[1] = func_80017EBC((otlen + 2) * sizeof(OTTag), 2);
+    D_8009F5C8[0] = ALLOC_ARRAY(n, UnkStruct_8009F9F0, 2);
+    D_8009F5C8[1] = ALLOC_ARRAY(D_8009F5F4, UnkStruct_8009F9F0, 2);
+    D_8009F5D0[0] = ALLOC_ARRAY(D_8009F5F8, UnkStruct_8009FA90, 2);
+    D_8009F5D0[1] = ALLOC_ARRAY(D_8009F5F8, UnkStruct_8009FA90, 2);
+    D_8009F5D8[0] = ALLOC_SIZES((otlen + 2) * sizeof(OTTag), (otlen + 2) * 4, 2);
+    D_8009F5D8[1] = ALLOC_SIZES((otlen + 2) * sizeof(OTTag), (otlen + 2) * 4, 2);
     D_8009F600 = 0;
     D_8009F5E0 = D_8009F9F0 = D_8009F5C8[0];
     D_8009F5E4 = D_8009FA90 = D_8009F5D0[0];

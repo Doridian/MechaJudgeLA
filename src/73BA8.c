@@ -31,8 +31,8 @@ void func_80083428(void) {
 void func_8008347C(void) {
     D_8009F944 = 0;
     D_8009F938 = NULL;
-    D_8009F934 = func_800194DC(250, sizeof(UnkStruct_8008363C), 2);
-    D_8009F930 = func_80017EBC(sizeof(UnkStruct_8009F930), 2);
+    D_8009F934 = ALLOC_POOL(250, UnkStruct_8008363C, 2);
+    D_8009F930 = ALLOC(UnkStruct_8009F930, 2);
     D_8009F930->unk0 = -1;
 }
 
@@ -44,7 +44,7 @@ void func_800834C4(s32 width, s32 height) {
     count = width * height;
     D_8009F940 = height;
     D_8009F93C = width;
-    D_8009F938 = cells = func_80017EBC(count * sizeof(UnkStruct_8009F938), 2);
+    D_8009F938 = cells = ALLOC_ARRAY(count, UnkStruct_8009F938, 2);
     for (i = count - 1; i >= 0; i--) {
         cells[i].unk0 = NULL;
         cells[i].unk4 = 0;

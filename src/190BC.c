@@ -255,6 +255,9 @@ s32 func_80028BCC(UnkStruct_80028BCC *file, ShdrChunk *header) {
     u8 *text;
     s32 size;
     s32 total;
+#ifdef TARGET_PC
+    s32 psx;
+#endif
     u8 wanted;
     UnkStruct_80019C38 *entry;
 
@@ -282,12 +285,13 @@ s32 func_80028BCC(UnkStruct_80028BCC *file, ShdrChunk *header) {
         }
 #ifdef TARGET_PC
         /* (room for the pointers' size, the texts' word more than 8 apart) */
+        psx = size + header->unk20 + 0x30;
         total = header->unk20 + sizeof(UnkStruct_80019C38) + FILE_SLACK;
         size = (size + 7) & ~7;
 #else
         total = header->unk20 + 0x30;
 #endif
-        entry = func_80017EBC(size + total, header->unk14);
+        entry = ALLOC_SIZES(size + total, psx, header->unk14);
         file->unk0 = entry;
         file->unk4 = 0;
 #ifdef TARGET_PC
@@ -300,7 +304,6 @@ s32 func_80028BCC(UnkStruct_80028BCC *file, ShdrChunk *header) {
         entry->unk28 = (u8 *) (uintptr_t) (u32) header->unk24[1];
         entry->unk2C = (u8 *) (uintptr_t) (u32) header->unk24[2];
         entry->host = NULL;
-        memset((u8 *) entry + size + total - FILE_SLACK, 0, FILE_SLACK);
         if (size != 0) {
             entry->unk30 = header->unk30;
             entry->unk34 = header->unk34;
@@ -891,7 +894,8 @@ void func_80029F50(char *name) {
 #ifdef TARGET_PC
     /* 74FE0's func_80087EA0 has its small movies' reader here too, which fits
        the original's to 80 bytes: more, for a 64-bit host's pointers in it */
-    buf = func_80017EBC(STREAM_BUFFERS * step + sizeof(UnkStruct_8009F970), 2);
+    buf = port_alloc(STREAM_BUFFERS * step + sizeof(UnkStruct_8009F970),
+                     STREAM_BUFFERS * (PSX_SIZEOF(UnkStruct_80028918) + STREAM_SIZE), 2);
 #else
     buf = func_80017EBC(STREAM_BUFFERS * step, 2);
 #endif
@@ -923,7 +927,7 @@ void func_80029F50(char *name) {
     stream->unk48 = 0;
     stream->unk4C = 0;
     stream->unkC = -2;
-    stream->unk2C = func_800194DC(0x280, sizeof(UnkStruct_80028DC0), 1);
+    stream->unk2C = ALLOC_POOL(0x280, UnkStruct_80028DC0, 1);
     stream->unk0 = func_8001D5E4(name, D_8009F238);
     size = -9;
     if ((u32) stream->unk0 < 4 && D_800A6D78[stream->unk0].unk0 != 0) {

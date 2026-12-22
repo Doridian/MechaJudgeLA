@@ -135,8 +135,7 @@ void *port_entry_block(UnkStruct_80019C38 *entry, u32 size) {
     EntryBlock *block;
 
     size += sizeof(EntryBlock);
-    block = func_80017EBC(size, 2);
-    func_8001E4C0(block, 0, size);
+    block = port_alloc(size, 0, 2);
     block->next = entry->host;
     entry->host = block;
     return block->data;
