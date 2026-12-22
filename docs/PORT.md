@@ -255,8 +255,9 @@ port's: node's build (and its sound), and the page with the software
 renderer, with WebGL 2 and with every enhancement. (The hash is of the
 PlayStation's picture memory: it says that the game and the GPU's front end agree,
 not what WebGL put on the screen; `--gl-check` compares that.) The same
-without the enhancements for a mission played, `mission1.<v>.txt`, and once
-more 16:9, where the sides beyond 4:3 must be drawn. Also the
+without the enhancements for a mission played, `mission1.<v>.txt`, and for
+the attract loop's first demo 16:9, where the sides beyond 4:3 must be
+drawn. (`mission1` without the emulator's timing is mostly the pause map.) Also the
 disc's kinds and refusals, the pace, the sound's queue, the keyboard, a
 made-up game controller, the on-screen buttons, and a game saved.
 It took a quarter to half an hour beside other work, and its pace check
@@ -333,9 +334,10 @@ as GCC lays them.
 **What was run, and what not.** The AppImage job's steps in the containers,
 aarch64 under qemu: the tests, the check above, the handover; the x86-64
 AppImage played `mission1.<v>.txt` of each version, the aarch64 one us's,
-with the native build's pictures (us and de compared). The Windows programs
+with the native build's pictures (us and de compared; `mission1` is mostly
+the pause map there, so us's attract demo too, 10,500 frames). The Windows programs
 were built with zig, not MSYS2, and run in Wine: the same pictures for all
-three, and a window with the software renderer (that Wine had no OpenGL).
+three, us's attract demo too, and a window with the software renderer (that Wine had no OpenGL).
 The macOS program was linked with zig without SDL, for both architectures,
 and the SDL files only compiled. The workflow itself has never run, and
 nothing was run on Windows, a Mac or an arm64 machine.

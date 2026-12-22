@@ -20,6 +20,7 @@
 //             software renderer's (the hashes are always the latter's)
 //   mission   the same for a mission played (tools/inputs/mission1.<v>.txt):
 //             node's build, and the page with both renderers
+//   wide      a demo of the attract loop 16:9: the native hashes, and the sides drawn
 //   pace      the frames a second, and that the sound's queue doesn't run dry
 //   keys      the keyboard, a game controller (a made-up one) and the on-screen
 //             buttons reach the game's pads
@@ -32,7 +33,7 @@ import path from 'node:path';
 import { chromium } from 'playwright-core';
 import type { BrowserContext, Page } from 'playwright-core';
 
-const opt: Record<string, string> = { version: 'us', only: 'node,disc,same,mission,pace,keys,card', work: 'build/web-check', secs: '12' };
+const opt: Record<string, string> = { version: 'us', only: 'node,disc,same,mission,wide,pace,keys,card', work: 'build/web-check', secs: '12' };
 for (let i = 2; i < process.argv.length; i += 2) opt[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
 /* an option that must be given */
 function given(name: string): string {
@@ -279,10 +280,17 @@ if (only.includes('same')) {
 if (only.includes('mission')) {
   await hashed(mission, original, '', 'the software renderer');
   await hashedGl(mission);
-  await hashed(mission, { ...original, renderer: 'gl', aspect: '16:9' }, '', 'WebGL 2, 16:9');
+}
+
+/* the attract loop's first demo, in the middle of play (mission1, left to
+   the port's own timing, is mostly the pause map, which is 4:3) */
+if (only.includes('wide')) {
+  const demo: Walk = { ...script('attract', /^# length: (\d+)/m), frames: V === 'us' ? 9500 : 8500 };
+  demo.native = run(nativeProgram, ['--headless', '--hash', '--frames', String(demo.frames), '--input', demo.file, disc]);
+  await hashed(demo, { ...original, renderer: 'gl', aspect: '16:9' }, '', 'WebGL 2, 16:9');
   await page.waitForTimeout(300);
   const sides = await lit(await page.locator('#canvas').screenshot({ path: path.join(work, 'page-wide.png') }));
-  check('same', sides > 0.5, `the picture's sides beyond 4:3 drawn (${(100 * sides).toFixed(0)}% of them lit)`);
+  check('wide', sides > 0.5, `the picture's sides beyond 4:3 drawn (${(100 * sides).toFixed(0)}% of them lit)`);
 }
 
 if (only.includes('pace')) {
