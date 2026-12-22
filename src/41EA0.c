@@ -1890,12 +1890,13 @@ s32 func_800549F0(UnkStruct_80047088 *obj, s32 dt, s32 steps, u32 buttons) {
             }
         }
         func_80052708(obj, func_8005220C(obj));
-        /* fake: a macro? */ do {
-            if (want != obj->unkBA || (obj->unkC8.unk11 == 0 && want != 0)) {
-                func_800448D8(&obj->unkC8, want, 1, 1);
-                obj->unkBA = want;
-            }
-        } while (0);
+        if (want != obj->unkBA) {
+            func_800448D8(&obj->unkC8, want, 1, 1);
+            obj->unkBA = want;
+        } else if (obj->unkC8.unk11 == 0 && want != 0) {
+            func_800448D8(&obj->unkC8, want, 1, 1);
+            obj->unkBA = want;
+        }
         if (obj->unkBB == 10 || obj->unkBB == 15 || obj->unkBB == 11 || obj->unkBB == 12 || obj->unkBB == 18
             || obj->unkBB == 9 || obj->unkBB == 17) {
             step = 0xA0;
