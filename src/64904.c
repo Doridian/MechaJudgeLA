@@ -440,7 +440,7 @@ void func_800752E0(UnkStruct_800754B8 *p) {
     rec.unk1E = 0;
     rec.unk28 = -1;
     rec.unk20 = 0;
-    rec.unk18 = rec.unk1A = (u16) p->unk10 * 2; /* fake: (u16), its lhu */
+    rec.unk18 = rec.unk1A = p->unk10 << 1;
     rec.unk23 = p->unk15;
     rec.unk24 = p->unk16;
     rec.unk25 = p->unk17;
