@@ -182,9 +182,10 @@ swings past, the demos' debris; the tool's limits leave room for those.)
 `--interp-break 1`, `2` and `3` go wrong on purpose (`--break` of the
 tool). `--fps N` headless gives the pictures of such a display in `--hash`
 (`frame.n hash`) and `--gl-shots`. The test `pace` has the times on made-up
-displays; `port-window-check` and `web-test` play a mission with them
-(`between`): there they ask the game's pace, and that some
-were shown; OpenGL on the CPU seldom has the time for more.
+displays. For a machine with a GPU, `--only between` of `window_check.py`
+and `web_check.mts` plays a mission with them in real time and asks the
+game's pace; OpenGL on the CPU may not keep it without them either, so it
+isn't part of `port-window-check` and `web-test`.
 
 ### The renderers
 
@@ -372,8 +373,7 @@ mission's input is the port's own (`port/tests/inputs/mission1.<v>.txt`):
 `tools/inputs/mission1.<v>.txt` is timed for a PlayStation's loading, and
 us's pauses the port's game for nearly all of it unless the emulator's
 timing is followed, as `port-check` does. Also the
-disc's kinds and refusals, the pace, a mission with pictures between the
-frames (at 120 Hz of the test's own for us, Chromium's 60 for eu and de), the sound's queue, the keyboard, a
+disc's kinds and refusals, the pace, the sound's queue, the keyboard, a
 made-up game controller, the on-screen buttons, and a game saved.
 It took a quarter to half an hour beside other work, and its pace check
 wants free cores: WebGL runs on the CPU there, and falls behind without
@@ -820,7 +820,7 @@ dithered like a shaded one (psx-spx, "Dithering").
 
 `make port-window-check` runs the port in a window on an Xvfb of its own
 (`$XVFB`, `$XDOTOOL`), with a `HOME` of its own and the sound to a file:
-pace, a mission with pictures between its frames, the same hashes as headless with every picture option, a demo with
+pace, the same hashes as headless with every picture option, a demo with
 the wide picture (while the window changes its shape, and with
 `--more-memory`), keys, the disc's
 errors. `--record-input FILE` writes a session as `--input` reads

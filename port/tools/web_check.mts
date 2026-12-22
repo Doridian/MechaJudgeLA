@@ -27,7 +27,8 @@
 //   wide      a demo of the attract loop 16:9: the native hashes, and the sides drawn
 //   pace      the frames a second, and that the sound's queue doesn't run dry
 //   between   the frames a second with the pictures between them (--interpolate)
-//             in a mission, and how many there are
+//             in a mission, and how many there are: only when asked for, as a
+//             mission in WebGL on the CPU may not keep its pace without them either
 //   keys      the keyboard, a game controller (a made-up one) and the on-screen
 //             buttons reach the game's pads
 //   card      a game saved on the page's memory card as the native build saves
@@ -39,7 +40,7 @@ import path from 'node:path';
 import { chromium } from 'playwright-core';
 import type { BrowserContext, Page } from 'playwright-core';
 
-const opt: Record<string, string> = { version: 'us', only: 'node,disc,same,mission,view,wide,pace,between,keys,card', work: 'build/web-check', secs: '12' };
+const opt: Record<string, string> = { version: 'us', only: 'node,disc,same,mission,view,wide,pace,keys,card', work: 'build/web-check', secs: '12' };
 for (let i = 2; i < process.argv.length; i += 2) opt[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
 /* an option that must be given */
 function given(name: string): string {

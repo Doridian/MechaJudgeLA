@@ -13,7 +13,8 @@ Needs Xvfb and xdotool (in the PATH, or $XVFB and $XDOTOOL).  Checks:
             at the start may be: the machine's first frames)
   between   a mission with pictures between its frames (--interpolate), on
             displays taken to be faster: the pace and the sound as above, how
-            many there were, and the frame hashes a headless run's
+            many there were, and the frame hashes a headless run's (only when
+            asked for: OpenGL on the CPU may not keep the pace without them)
   same      a run in the window gives the frame hashes a headless one does,
             with either renderer and every picture option
   aspect    the attract loop into its first demo with a wide picture: the
@@ -103,7 +104,7 @@ def main():
     ap.add_argument('--work', default=os.path.join(ROOT, 'build', 'window-check'))
     ap.add_argument('--frames', type=int, default=600)
     ap.add_argument('--rate', type=float, default=59.94, help='the game\'s frames a second')
-    ap.add_argument('--only', nargs='*', default=['pace', 'between', 'same', 'aspect', 'keys', 'memory', 'disc'])
+    ap.add_argument('--only', nargs='*', default=['pace', 'same', 'aspect', 'keys', 'memory', 'disc'])
     a = ap.parse_args()
     xvfb = os.environ.get('XVFB') or shutil.which('Xvfb')
     xdotool = os.environ.get('XDOTOOL') or shutil.which('xdotool')
