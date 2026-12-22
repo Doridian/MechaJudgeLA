@@ -310,7 +310,7 @@ UnkStruct_80040E60 *func_80040E60(UnkStruct_80040DCC *record) {
     UnkStruct_80040E60 *obj;
     s16 v;
 
-    if (D_8009F318 >= 0x15F) {
+    if (D_8009F318 >= LIMIT(0x15F, 0xAF8)) {
         return NULL;
     }
     obj = ALLOC(UnkStruct_80040E60, 1);
@@ -387,7 +387,7 @@ void func_800410BC(UnkStruct_80044610 *pos, s32 power, s32 radius, UnkStruct_800
         msg.unk0 = 0;
         msg.unk8 = NULL;
     }
-    cursor = D_800A8F90.unk8;
+    cursor = NEAR_ACTORS;
     for (n = D_800A8F90.unk0; n > 0; n--) {
         actor = *cursor++;
         if (actor->unk8 <= 0 || (actor->unk24 & 0x200080)) {
@@ -1233,7 +1233,7 @@ void func_80042AF4(UnkStruct_80043430 *obj, UnkStruct_80042764 *src, s32 arg2) {
         }
         sh0 = 0x20 - obj->unkA2;
         sh1 = 0x20 - obj->unkA3;
-        if (D_8009FAB0 >= 0x2BC) {
+        if (D_8009FAB0 >= LIMIT(0x2BC, 0x15E0)) {
             return;
         }
         D_8009FAB0++;

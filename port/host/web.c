@@ -160,9 +160,10 @@ EMSCRIPTEN_KEEPALIVE double web_waited_ms(void) {
     return waited * 1000;
 }
 
-/* --gl-check's counts so far (a page's program has no atexit) */
+/* --gl-check's counts so far, and the wide pictures' (a page's program has no atexit) */
 EMSCRIPTEN_KEEPALIVE void web_gl_check(void) {
     host_gl_check_report();
+    host_wide_report();
 }
 
 /* ---- the memory card ---- */

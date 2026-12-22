@@ -13,10 +13,9 @@ name: Build
 # no GitHub Pages (docs/PORT.md, "Publishing").  From FutureTankSR's
 # build.yml (the same author: NOTICES.md).
 
+# Started by hand only, for now: whether it runs on pushes is the user's
+# decision (docs/PORT.md, "Packages").
 on:
-  push:
-    branches: ['main']
-  pull_request:
   workflow_dispatch:
 
 permissions:

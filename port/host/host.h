@@ -115,6 +115,7 @@ void host_gl_present(void);
 void host_gl_frame(const struct PsxSoft *soft);
 /* --gl-check's counts so far, on stderr (at the exit too, but in the page) */
 void host_gl_check_report(void);
+void host_wide_report(void); /* the wide pictures so far (wide.c) */
 /* the precise GTE path (precise.c), for --perspective and --no-wobble */
 struct PsxGl;
 void host_precise_attach(struct PsxGl *gl);

@@ -81,7 +81,7 @@ if(PORT_SANITIZE)
 elseif(PORT_MSAN)
     list(REMOVE_ITEM PORT_C_FLAGS -ftrivial-auto-var-init=zero)
     list(APPEND PORT_C_FLAGS -fsanitize=memory -fsanitize-recover=memory -fsanitize-memory-track-origins
-        -fno-omit-frame-pointer)
+        -fsanitize-ignorelist=${PORT}/msan_ignore.txt -fno-omit-frame-pointer)
     add_link_options(-fsanitize=memory)
 endif()
 
@@ -345,6 +345,14 @@ if(NOT PORT_COMPILE_ONLY AND NOT PORT_SNAPSHOT AND NOT PORT_WASM_TARGET STREQUAL
     add_test(NAME handwritten COMMAND test_handwritten ${PORT_TEST_EXE} ${TEST_SYMBOLS})
     set_tests_properties(handwritten PROPERTIES SKIP_RETURN_CODE 77)
 endif()
+
+# the game's memory, with the PlayStation's limits and without
+add_executable(test_heap tests/test_heap.c standins/game_heap.c)
+target_compile_definitions(test_heap PRIVATE ${PORT_DEFS})
+target_include_directories(test_heap PRIVATE ${ROOT}/include ${PORT}/include ${PORT}/gte)
+target_compile_options(test_heap PRIVATE -std=gnu11 ${PORT_C_FLAGS} -Wall)
+add_test(NAME heap COMMAND test_heap)
+add_test(NAME heap-more COMMAND test_heap more)
 
 # ---- what no C has: gen/missing.c's functions stop the run and say so ----
 if(EMSCRIPTEN)

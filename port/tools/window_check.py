@@ -156,9 +156,11 @@ def main():
 
         with Display(xvfb, work) as d:
             base = ['--hash', '--input', os.path.abspath(a.attract), '--frames', '10000']
-            want = run(d, '--headless', *base, '--digest-log', os.path.join(work, 'want.dig'), timeout=600).stdout
             dig = os.path.join(work, 'got.dig')
-            for o in (['--aspect', '16:9'], ['--enhanced', '--no-more-memory', '--scale', '1', '--msaa', '1']):
+            for o in (['--aspect', '16:9'], ['--enhanced', '--no-more-memory', '--scale', '1', '--msaa', '1'],
+                      ['--aspect', '16:9', '--more-memory']):
+                want = run(d, '--headless', *base, '--digest-log', os.path.join(work, 'want.dig'),
+                           *(['--more-memory'] if '--more-memory' in o else []), timeout=600).stdout
                 p = subprocess.Popen([exe, '--no-dialogs', '--no-settings', '--fast', *base, '--pace-stats', '--digest-log',
                                       dig, *o, disc], env=d.env, stdout=open(os.path.join(work, 'aspect.hash'), 'w'),
                                      stderr=open(os.path.join(work, 'aspect.log'), 'w'))
