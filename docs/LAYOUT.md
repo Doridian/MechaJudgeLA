@@ -55,8 +55,7 @@ follows. It builds the disc with every file but the executable,
 `SYSTEM.CNF` and the demo recordings grown, the missions by a whole buffer
 of `FILL`, the others by a sector, so all but the first three files are somewhere
 else, by up to 227 sectors in us and 456 in eu. Both discs then run the
-attract loop (movies, two Crime War missions, two Precinct Assault matches,
-the credits) for 30,000 frames in the shift check's emulator. The drive
+attract loop (movies, the four demos, the credits) for 30,000 frames in the shift check's emulator. The drive
 takes longer to get to a file further away, so loading screens stay up a
 frame more or less; what is compared is that every picture the original
 shows turns up within 120 frames of then:
@@ -356,17 +355,18 @@ make better test beds than any hand-written script. Each disc has four
 | file | what |
 | --- | --- |
 | `CW/M2C_A1.DEM` | a Crime War mission |
-| `CW/M3B_B1.DEM` | a Crime War mission |
-| `PA/CONFT_A1.DEM` | a two-player Precinct Assault match, split screen |
-| `PA/SLIM_B1.DEM` | a two-player Precinct Assault match, split screen |
+| `PA/CONFT_A1.DEM` | a Precinct Assault match, one player |
+| `CW/M3B_B1.DEM` | a Crime War mission, two players, split screen |
+| `PA/SLIM_B1.DEM` | a Precinct Assault match, two players, split screen |
 
-Their format isn't decoded yet; at a glance, a short header and then
-pairs of a count and a pad word (phase 5). The executable names them with `%s_%c%d.dem`. Left at the main
-menu, the game plays its attract loop: the intro movie again, then the
-four demos in turn with the menu in between, then the credits.
+docs/ASSETS.md, "Demos", has their format, and `make demo-check`, which
+plays them on the pads. The executable names them with `%s_%c%d.dem`, A for
+one player and B for two. Left at the main menu, the game plays its attract
+loop: the intro movie again, then the four demos in the order above
+(67EB8.c's `D_8009B734`) with the menu in between, then the credits.
 `tools/inputs/attract.<v>.txt` only gets to the main menu (eu's picks
 French first) and lets that loop run, so the shift check covers more
-levels, two-player Precinct Assault and the credits.
+levels, both modes with one and two players, and the credits.
 
 | | attract loop | checked |
 | --- | --- | --- |
@@ -385,11 +385,25 @@ units. shift_check counts that as a value made from an address.
 `make shift-check` plays both scripts (`SHIFT_INPUTS`, default
 `mission1 attract`).
 
+**A match also depends on how much memory is free.** With 4 bytes of zeros
+at the end of us's `M3B_B1.DEM` (no sector more, the match starting at the
+same frame), the random generators part at the match's frame 516 and the
+players' health at 543. The recording is a block at the bottom of the game's
+heap (func_80017EBC, kind 2), and objects come down from the top, so the
+free range between them gets 4 bytes smaller. By frame 505 it is all but
+used up: 0xA0 bytes in the original, 0x9C with the longer file. In frame 506
+a block of 0x9C bytes and its header fit exactly in the original. With the
+longer file they don't, the block comes from `malloc3`, and from there other
+objects find room or none. That the match starts later isn't it: held up for
+4 vertical blanks in its frame 50, 100, 200 or 300, the match stays the same.
+So `move-check` doesn't grow the recordings, and any file or struct that is
+kept in this heap and gets larger can change a crowded match.
+
 For the port, the demos are the natural first regression test. The
 game's own code replays them with no input from outside, so a port that
 plays them to the same frames is right, and the PlayStation's runs (frame
 hashes from `psx_run`) are the oracle. For online matches, the
-Precinct Assault demos are two-player input streams with known results.
+two B demos are two-player input streams with known results.
 
 #### The emulator's debugging switches
 
@@ -403,6 +417,7 @@ Precinct Assault demos are two-player input streams with known results.
 | `PSX_RUN_REGS_AT=<pc>` | `R frame pc` and the 32 GPRs each time pc runs |
 | `PSX_RUN_TRACE`, `PSX_RUN_HOOKS` | an instruction trace, and named hooks |
 | `PSX_RUN_GPULOG`, `PSX_RUN_SPULOG` | GPU commands and SPU writes, with the core's patches |
+| `PSX_RUN_PLAY=<file>`, `PSX_RUN_PLAY_LOG=<file>` | demo recordings on the pads, frame for frame of the game's; words logged and RAM dumped at the game's frames (`tools/demo_play.py`) |
 | `PSX_RUN_RAM_AT`, `PSX_RUN_POKE`, `PSX_RUN_CARD1`, `PSX_BIOS` | RAM dumps at given frames, writes into RAM, a memory card image, a real BIOS |
 
 To find where two builds part, compare the two runs' `PSX_RUN_CYCLES`
