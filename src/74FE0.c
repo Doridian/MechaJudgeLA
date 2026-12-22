@@ -1254,11 +1254,11 @@ s32 func_800879DC(s32 x, s32 y, s32 first) {
                 frame = frames;
                 if (frame == 1) {
                     func_80086DB4();
+                    func_80086F1C();
+                } else {
+                    func_80086F1C();
                 }
-                func_80086F1C();
-                /* fake: frame + 1 in two steps: in one, GCC adds to frames itself, not its copy */
-                frames = 1;
-                frames += frame;
+                frames = frame + 1;
                 time = func_80086F58(frame);
                 func_8008589C(chunk, x, y);
                 while (func_80086F44() < time) {
