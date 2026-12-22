@@ -213,9 +213,11 @@ how it is built, the rules for `src/`, and how far it runs:
 - [x] Frame for frame the emulator's (`make port-check`), deterministic
       from the start (committed references, digests).
 - [x] Widescreen, optional: missions with one player, the HUD to the edges.
-- [x] Enhancements, each optional: higher resolution, higher frame rates
+- [ ] Enhancements, each optional: higher resolution, higher frame rates
       by interpolation (docs/PORT.md, "Pictures between the frames"), the
-      PlayStation's artefacts (wobble, affine textures, dithering) off.
+      PlayStation's artefacts (wobble, affine textures, dithering) off. All
+      written and checked but for one thing: the interpolation's pace on a
+      real display above 60 Hz with a GPU.
 - [x] **The PlayStation's memory limits lifted** (`--more-memory`), as one of the
       enhancements: the game's heap, its pools and its drawing buffers as
       large as the PC allows, so that nothing is left out or cut short for

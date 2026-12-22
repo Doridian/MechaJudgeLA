@@ -183,7 +183,8 @@ swings past, the demos' debris; the tool's limits leave room for those.)
 tool). `--fps N` headless gives the pictures of such a display in `--hash`
 (`frame.n hash`) and `--gl-shots`. The test `pace` has the times on made-up
 displays; `port-window-check` and `web-test` play a mission with them
-(`between`).
+(`between`): there they ask the game's pace, and that some
+were shown; OpenGL on the CPU seldom has the time for more.
 
 ### The renderers
 
