@@ -25,6 +25,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import disc  # noqa: E402
+import edited  # noqa: E402
 import images  # noqa: E402
 import mdec  # noqa: E402
 import mission  # noqa: E402
@@ -33,7 +34,8 @@ import rpn  # noqa: E402
 import vag  # noqa: E402
 from cstruct import Structs  # noqa: E402
 
-GAME = os.path.join(disc.ROOT, "assets", "game")
+GAME = edited.GAME
+NEW = GAME + ".new"  # until all of it is there
 _structs = {}
 
 
@@ -113,33 +115,88 @@ def build_screen(src):
 # runs of frames with the same buttons, and the runs of frames that took the
 # same time
 
-def extract_demo(data, out):
+# the bits of a run's buttons, by the pad's button that sets each (EB18.c's
+# func_8001E620, with the buttons as func_8001E588 has them at first; the
+# upper half of what it returns)
+BUTTONS = {0x4000: "UP", 0x8000: "DOWN", 0x1000: "LEFT", 0x2000: "RIGHT",
+           0x0400: "CROSS", 0x0800: "SQUARE", 0x0200: "CIRCLE", 0x0100: "TRIANGLE",
+           0x0040: "L1", 0x0080: "R1", 0x0010: "L2", 0x0020: "R2", 0x0008: "START", 0x0004: "SELECT"}
+BITS = {name: bit for bit, name in BUTTONS.items()}
+
+
+def buttons_of(bits):
+    assert not bits & ~sum(BUTTONS), f"0x{bits:04X}: no button has these bits"
+    return [name for bit, name in BUTTONS.items() if bits & bit]
+
+
+def buttons_text(count, bits):
+    # (a list ends with a run of 0 frames, whatever its buttons are)
+    if not count or bits & ~sum(BUTTONS):
+        return f"0x{bits:04X}"
+    return " ".join(buttons_of(bits)) or "-"
+
+
+def buttons_bits(text):
+    text = str(text).strip()
+    if text[:1].isdigit():
+        return int(text, 0)
+    return sum({BITS[name] for name in text.split() if name != "-"})
+
+
+def read_demo(data):
+    """demo: its head; players: each one's [[frames, buttons' bits]]; times:
+    [[frames, how long each took]]."""
     s = structs()
     size = s.size("UnkStruct_80059BFC")
     head = s.read("UnkStruct_80059BFC", data[:size])
     at, players = size, []
     for i in range(head["unk0"]):
         n = head["unk8"][i]
-        players.append([[a, f"0x{b:04X}"] for a, b in struct.iter_unpack("<2H", data[at:at + n * 4])])
+        players.append([list(run) for run in struct.iter_unpack("<2H", data[at:at + n * 4])])
         at += n * 4
-    times = [list(x) for x in struct.iter_unpack("<2B", data[at:])]
-    write(os.path.join(out, "demo.yaml"),
-          b"# A demo's recording (docs/ASSETS.md, \"Demos\").  Each player's runs: how many\n"
-          b"# frames, and the buttons held.  The times: how many frames, and how long each\n"
-          b"# took.\n" + mission.dump_yaml({"demo": head, "players": players, "times": times}))
-    return Counter({("DEM", "typed"): 1})
+    return {"demo": head, "players": players, "times": [list(x) for x in struct.iter_unpack("<2B", data[at:])]}
 
 
-def build_demo(src):
-    v = mission.load_yaml(os.path.join(src, "demo.yaml"))
+def write_demo(v):
     head = v["demo"]
     assert len(v["players"]) == head["unk0"]
     for i, runs in enumerate(v["players"]):
         head["unk8"][i] = len(runs)
     out = structs().write("UnkStruct_80059BFC", head)
     for runs in v["players"]:
-        out += b"".join(struct.pack("<2H", n, int(str(b), 0)) for n, b in runs)
+        out += b"".join(struct.pack("<2H", *run) for run in runs)
     return out + b"".join(map(bytes, v["times"]))
+
+
+def extract_demo(data, out):
+    v = read_demo(data)
+    v["players"] = [[[n, buttons_text(n, b)] for n, b in runs] for runs in v["players"]]
+    write(os.path.join(out, "demo.yaml"),
+          b"# A demo's recording (docs/ASSETS.md, \"Demos\").  Each player's runs: how many\n"
+          b"# frames, and the buttons held.  The times: how many frames, and how long each\n"
+          b"# took.\n" + mission.dump_yaml(v))
+    return Counter({("DEM", "typed"): 1})
+
+
+def build_demo(src):
+    v = mission.load_yaml(os.path.join(src, "demo.yaml"))
+    v["players"] = [[[n, buttons_bits(b)] for n, b in runs] for runs in v["players"]]
+    return write_demo(v)
+
+
+def selftest_demo():
+    """A made-up recording, there and back."""
+    head = structs().read("UnkStruct_80059BFC", bytes(structs().size("UnkStruct_80059BFC")))
+    head["unk0"], head["unk8"] = 2, [3, 2]
+    data = write_demo({"demo": head, "players": [[[2, 0], [3, 0x4408], [0, 0x1401]], [[5, 0x0003], [0, 0]]],
+                       "times": [[4, 8], [1, 20]]})
+    with tempfile.TemporaryDirectory() as tmp:
+        extract_demo(data, tmp)
+        text = read(os.path.join(tmp, "demo.yaml")).decode()
+        assert "UP CROSS START" in text and "0x1401" in text and "0x0003" in text
+        assert build_demo(tmp) == data
+    assert buttons_bits("CROSS UP") == 0x4400 and buttons_bits("-") == 0
+    print("selftest: a demo's recording there and back")
 
 
 # --- eu's XLATBANK, the sounds of its language menu: a mission's Cshd, Cvkh
@@ -211,7 +268,7 @@ def make(path, src, build=None):
         return (build or CONVERTERS[os.path.splitext(path)[1]][1])(src)
     except (KeyError, FileNotFoundError, TypeError, ValueError, AssertionError, struct.error) as e:
         raise RuntimeError(f"{src}: {type(e).__name__}: {e}\n(if a struct's fields changed since it was extracted, "
-                           "extract it again: make assets)") from e
+                           "extract it again: make assets; copy what you changed first)") from e
 
 
 # --- the tree's version
@@ -226,18 +283,22 @@ def original(path):
 
 
 def _extract_one(path):
-    return convert(path, original, os.path.join(GAME, path))
+    return convert(path, original, os.path.join(NEW, path))
 
 
 def cmd_extract(v):
     assert disc.load_layout()["version"] == v, f"assets/disc/ isn't {v}'s"
-    if os.path.isdir(GAME):
-        shutil.rmtree(GAME)
+    edited.check()
+    for d in (GAME, NEW):
+        if os.path.isdir(d):
+            shutil.rmtree(d)
     structs()
     stats, files = Counter(), disc_files()
     with pool_of() as pool:
         for s in pool.map(_extract_one, files):
             stats += s
+    edited.record(NEW)
+    os.rename(NEW, GAME)
     print(f"assets/game: {len(files)} files of {v}'s disc")
     report(stats)
 
@@ -336,8 +397,10 @@ def cmd_test(versions):
 
 
 def selftest():
+    edited.selftest()
     for m in (rpn, vag, images, mdec):
         m.selftest()
+    selftest_demo()
     mission.selftest(structs())
 
 

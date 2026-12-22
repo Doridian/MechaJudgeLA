@@ -47,6 +47,7 @@ import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cdsector  # noqa: E402
+import edited  # noqa: E402
 from cdsector import SECTOR  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -665,6 +666,7 @@ def main():
     if v not in VERSIONS:
         sys.exit(f"unknown version {v}; expected one of {' '.join(VERSIONS)}")
     if cmd == "extract":
+        edited.check()  # (assets/game/ goes too)
         if os.path.isdir(ASSETS):
             shutil.rmtree(ASSETS)
         extract(v)
