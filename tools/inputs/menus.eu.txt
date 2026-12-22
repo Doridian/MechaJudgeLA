@@ -41,7 +41,7 @@
 3230 -
 3300 TRIANGLE
 3310 -
-# Load game (the emulator BIOS never finds the card: docs/PORT.md)
+# Load game: the blank card has none
 3460 UP
 3470 -
 3540 CROSS
@@ -139,7 +139,7 @@
 8910 -
 9380 CROSS
 9390 -
-# Save (no card found), the password, the end of the game: the credits
+# Save, looked at only; the password, the end of the game: the credits
 9620 DOWN
 9630 -
 9700 CROSS

@@ -1,29 +1,33 @@
 /* MechaJudgeLA: LIBCARD (the memory cards) for the port, from the
    documented interface (include/psyq/libcard.h) and the BIOS's card
-   functions as psx-spx describes them, over port/host/cards.c's card
-   images (docs/PORT.md, "Memory cards").
+   functions as psx-spx describes them and as they are seen to behave (the
+   events this game gets from a real BIOS in PCSX-ReARMed, frame by frame;
+   docs/PORT.md, "The memory card"), over port/host/cards.c's card images.
 
    The game (EB18) reads and writes the card's frames itself, in callbacks
    of the kernel's events (OpenEvent with EvMdINTR), and asks for the card
    again and again (_card_info) in them.  So an operation can't end inside
-   the call that starts it: it ends at the next vertical blank
-   (port_card_vblank), one frame of 128 bytes a vertical blank, which is
-   also the kernel's own pace (psx-spx).  One operation at a time: a second
-   one while it is under way is refused (0), as the kernel does.
+   the call that starts it.  The kernel serves the two slots in turn, one
+   each vertical blank (port_card_vblank), so a frame of 128 bytes takes two
+   of them.  A slot without a card doesn't answer: that is known at the
+   vertical blank after its turn, which is no slot's turn then.  One
+   operation at a time: a second one while it is under way is refused (0).
 
-   Its end is an event: the hardware's (HwCARD) for _card_read and
-   _card_write; for _card_info and _card_load the software's (SwCARD) and
-   then the hardware's, which EB18's handler shows: it leaves out the first
-   HwCARD event after a read or write that a SwCARD handler began
-   (func_8001F394's unk994).  EvSpIOE when done, EvSpTIMOUT with no card,
-   EvSpERROR for a frame past the card's end, EvSpNEW for a new card.
+   Its end is an event of the hardware's (HwCARD): EvSpIOE when done,
+   EvSpTIMOUT with no card, EvSpERROR for a frame past the card's end,
+   EvSpNEW for a new card.  _card_info and _card_load are the "bu" device's,
+   which hears that event before the game does and gives the software's
+   (SwCARD): for _card_info after its one operation; for _card_load, which
+   reads the card's directory, the hardware's event for each of the 36 frames
+   and the software's before the last, or EvSpNEW after the first if the card
+   isn't formatted (it isn't "MC").  A _card_info that is refused also makes
+   the device forget the one before, whose end is then the hardware's event
+   alone: the game does that each second time.
 
    The new card: a card's FLAG bit is set when it is inserted (at startup,
    or put in while running: port_card_changed) and cleared by its first
-   write.  While it is set, _card_info, _card_read and _card_write end in
-   EvSpNEW, unless _new_card() came just before (it lets the next operation
-   through).  _card_load ends in EvSpNEW when the card isn't formatted (its
-   first frame isn't "MC"). */
+   write.  While it is set, an operation ends in EvSpNEW, unless
+   _new_card() came just before (it lets the next operation through). */
 #include <string.h>
 
 #include "common.h"
@@ -37,16 +41,25 @@
 static int card_new[2] = { 1, 1 }; /* the FLAG bit: inserted, not yet written */
 static int skip_new;               /* _new_card(): the next operation ignores it */
 
-enum { OP_NONE, OP_INFO, OP_LOAD, OP_READ, OP_WRITE };
+#define DIRECTORY_FRAMES 36 /* the directory, and the list of broken frames */
+
+enum { OP_NONE, OP_INFO, OP_READ, OP_WRITE };
 
 /* the operation under way */
 static struct {
     int kind;
-    int slot;
+    s32 chan;
     s32 frame;
     u8 *buf;
     int skip; /* _new_card() came before it */
 } op;
+
+/* the "bu" device's: the call it is to give the software's event for */
+static enum { BU_IDLE, BU_INFO, BU_LOAD } bu;
+static u8 directory[CARD_FRAME_SIZE]; /* _card_load's, the frame just read */
+
+static int turn;       /* the slot served at this vertical blank */
+static int unanswered; /* its operation was sent, and nothing came back */
 
 void port_card_changed(int slot) {
     if (slot == 0 || slot == 1) {
@@ -68,7 +81,7 @@ static s32 begin(int kind, s32 chan, s32 frame, u8 *buf) {
         return 0;
     }
     op.kind = kind;
-    op.slot = slot_of(chan);
+    op.chan = chan;
     op.frame = frame;
     op.buf = buf;
     op.skip = skip_new;
@@ -76,18 +89,21 @@ static s32 begin(int kind, s32 chan, s32 frame, u8 *buf) {
     return 1;
 }
 
+static s32 read_directory(s32 chan, s32 frame) {
+    skip_new = 1;
+    return begin(OP_READ, chan, frame, directory);
+}
+
 /* the operation done: the event it ends in */
 static u32 finish(void) {
-    u8 *image = op.slot < 0 ? NULL : port_card_image(op.slot);
+    int slot = slot_of(op.chan);
+    u8 *image = slot < 0 ? NULL : port_card_image(slot);
     u8 *f;
 
     if (image == NULL) {
         return EvSpTIMOUT;
     }
-    if (op.kind == OP_LOAD) {
-        return image[0] == 'M' && image[1] == 'C' ? EvSpIOE : EvSpNEW;
-    }
-    if (card_new[op.slot] && !op.skip) {
+    if (card_new[slot] && !op.skip) {
         return EvSpNEW;
     }
     if (op.kind == OP_INFO) {
@@ -104,34 +120,82 @@ static u32 finish(void) {
            bytes at address 0, the kernel's; the port leaves the frame) */
         if (op.buf != NULL && memcmp(f, op.buf, CARD_FRAME_SIZE) != 0) {
             memcpy(f, op.buf, CARD_FRAME_SIZE);
-            port_card_flush(op.slot);
+            port_card_flush(slot);
         }
-        card_new[op.slot] = 0; /* a write clears the FLAG bit */
+        card_new[slot] = 0; /* a write clears the FLAG bit */
     }
     return EvSpIOE;
 }
 
-void port_card_vblank(void) {
-    int software = op.kind == OP_INFO || op.kind == OP_LOAD;
-    u32 ev;
+/* The operation under way ends: the hardware's event it gives, and in *sw
+   the software's before it, 0 if none. */
+static u32 end_operation(u32 *sw) {
+    s32 chan = op.chan, frame = op.frame;
+    u32 hw = finish();
+    int device = bu;
 
-    if (op.kind == OP_NONE) {
+    op.kind = OP_NONE; /* (the handlers start the next) */
+    bu = BU_IDLE;
+    *sw = 0;
+    if (device == BU_INFO) {
+        *sw = hw;
+    } else if (device == BU_LOAD) {
+        if (hw == EvSpIOE && frame == 0 && (directory[0] != 'M' || directory[1] != 'C')) {
+            *sw = EvSpNEW;
+        } else if (hw != EvSpIOE || frame == DIRECTORY_FRAMES - 1) {
+            *sw = hw;
+        } else {
+            read_directory(chan, frame + 1);
+            bu = BU_LOAD;
+        }
+    }
+    return hw;
+}
+
+void port_card_vblank(void) {
+    u32 sw, hw;
+
+    /* (--timing: the emulator's trace has the events with their handlers,
+       timing_event(); while the game listens to none, an operation begun
+       before ends here) */
+    if (port_timing_following() && port_event_heard(HwCARD)) {
         return;
     }
-    ev = finish();
-    op.kind = OP_NONE; /* (the handlers start the next) */
-    if (software) {
-        DeliverEvent(SwCARD, ev);
+    if (unanswered) {
+        unanswered = 0;
+    } else {
+        turn ^= 1;
+        if (op.kind == OP_NONE || ((op.chan >> 4) & 1) != turn) {
+            return;
+        }
+        if (slot_of(op.chan) < 0 || port_card_image(slot_of(op.chan)) == NULL) {
+            unanswered = 1;
+            return;
+        }
     }
-    DeliverEvent(HwCARD, ev);
+    hw = end_operation(&sw);
+    if (sw != 0) {
+        DeliverEvent(SwCARD, sw);
+    }
+    DeliverEvent(HwCARD, hw);
 }
 
 /* --timing: an event of the emulator's (PORT_T_CARD_EVENT + 0 to 7), whose
-   handler ran then: the operation under way is over by it */
+   handler ran then: the operation under way is over by it, and its events
+   have to be the port's own. */
 static void timing_event(u32 desc, s32 spec) {
-    if (op.kind != OP_NONE) {
-        (void) finish();
-        op.kind = OP_NONE;
+    static u32 hw; /* the hardware's event to come after the software's */
+    u32 sw = 0;
+
+    if (hw == 0 && op.kind != OP_NONE) {
+        hw = end_operation(&sw);
+    }
+    if (desc == SwCARD) {
+        port_timing_same("a card's event (software)", sw, (u32) spec);
+    } else {
+        port_timing_same("a card's event (software)", sw, 0);
+        port_timing_same("a card's event (hardware)", hw, (u32) spec);
+        hw = 0;
     }
     DeliverEvent(desc, (u32) spec);
 }
@@ -170,6 +234,8 @@ s32 StartCARD(void) {
 
 s32 StopCARD(void) {
     op.kind = OP_NONE;
+    bu = BU_IDLE;
+    unanswered = 0;
     return 1;
 }
 
@@ -178,13 +244,19 @@ void _bu_init(void) {
 
 /* whether a card is there (a read that stops after the card's ID) */
 s32 _card_info(s32 chan) {
-    return begin(OP_INFO, chan, 0, NULL);
+    s32 started = begin(OP_INFO, chan, 0, NULL);
+
+    bu = started ? BU_INFO : BU_IDLE;
+    return started;
 }
 
 /* the card's directory read into the BIOS's: here it only says whether the
    card is formatted */
 s32 _card_load(s32 chan) {
-    return begin(OP_LOAD, chan, 0, NULL);
+    s32 started = read_directory(chan, 0);
+
+    bu = started ? BU_LOAD : BU_IDLE;
+    return started;
 }
 
 s32 _card_read(s32 chan, s32 block, u8 *buf) {

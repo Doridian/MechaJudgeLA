@@ -1124,6 +1124,14 @@ s32 func_80078740(void) {
 void func_800787D8(s8 item, s8 step, s8 cursor) {
     s8 tries;
 
+#ifdef TARGET_PC
+    /* (a card to format found before the menus are set up (func_80080B08),
+       which opens D_800A3718 without its items: the original reads the first
+       at address 0, and sets the cursor to 0, which it is) */
+    if (D_8009F468 != NULL && D_8009F468->unk28 == NULL) {
+        return;
+    }
+#endif
     tries = 0;
     if (D_8009F468 != NULL) {
         for (;;) {

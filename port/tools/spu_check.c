@@ -18,7 +18,9 @@
  *
  * FILE has the writes whose values differ for a known reason: a line
  * FRAME REGISTER... each (port/ref/<script>.<version>.sound.txt); the write
- * itself still has to be there, in its place.
+ * itself still has to be there, in its place.  FRAME SILENCE: a transfer
+ * whose samples the port has as zeros (a block's flags aside), as long as the
+ * original's: that sends what isn't the game's to send.
  *
  * Exit status: 0 when every frame compared is the same, 1 otherwise, 2 on
  * a bad recording.
@@ -100,6 +102,7 @@ static struct {
     int seen;
 } known[64];
 static size_t nknown;
+#define SILENCE 0x10000 /* (no register: a transfer) */
 
 static void read_known(const char *path) {
     FILE *f = fopen(path, "r");
@@ -118,8 +121,16 @@ static void read_known(const char *path) {
             continue;
         }
         for (p = end; ; p = end) {
-            uint32_t reg = (uint32_t) strtoul(p, &end, 16);
+            uint32_t reg;
 
+            p += strspn(p, " \t");
+            if (strncmp(p, "SILENCE", 7) == 0 && nknown < sizeof(known) / sizeof(known[0])) {
+                known[nknown].frame = frame;
+                known[nknown++].reg = SILENCE;
+                end = p + 7;
+                continue;
+            }
+            reg = (uint32_t) strtoul(p, &end, 16);
             if (end == p) {
                 break;
             }
@@ -133,14 +144,32 @@ static void read_known(const char *path) {
     fclose(f);
 }
 
+/* the samples of a transfer all zeros: a block is 8 halfwords, the first with
+   its shift, filter and flags (the upper byte) */
+static int silent(const Op *o) {
+    uint32_t i;
+
+    for (i = 0; i < o->a; i++) {
+        if (o->data[i] & (i % 8 == 0 ? 0xF8FF : 0xFFFF)) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 static int is_known(uint32_t frame, const Op *e, const Op *p) {
+    uint32_t reg;
     size_t i;
 
-    if (e->kind != 16 || p->kind != 16 || e->a >> 16 != p->a >> 16) {
+    if (e->kind == 16 && p->kind == 16 && e->a >> 16 == p->a >> 16) {
+        reg = e->a >> 16 & 0x3FF;
+    } else if (e->kind == 17 && p->kind == 17 && e->a == p->a && silent(p)) {
+        reg = SILENCE;
+    } else {
         return 0;
     }
     for (i = 0; i < nknown; i++) {
-        if (known[i].frame == frame && known[i].reg == (e->a >> 16 & 0x3FF)) {
+        if (known[i].frame == frame && known[i].reg == reg) {
             known[i].seen = 1;
             return 1;
         }

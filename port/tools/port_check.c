@@ -741,6 +741,7 @@ int main(int argc, char **argv) {
     unsigned long exc_pixels = 0;
     static Cmds ec, pc;
     unsigned carried = 0, carries = 0; /* frames in a row, and in all, with commands left over */
+    unsigned owed = 0, owed_all = 0;   /* pictures the next frame has to make good: now, in all */
     unsigned same_cmds = 0, ref_lines = 0, ref_bad = 0;
     uint64_t digest = 0xCBF29CE484222325ull;
     FILE *ref_f = NULL;
@@ -815,8 +816,19 @@ int main(int argc, char **argv) {
                 }
             }
         }
-        if (!vram_ok && carried)
+        if (!vram_ok && carried) {
             vram_ok = 1; /* (the upload that is still to come on one side) */
+            /* A list begun as the blank comes, into what is shown (eu's fr-lax1, 4048: DrawOTag
+               is called before the blank, and the GPU has its list after it): the picture is
+               that VRAM.  The next frame has to have the rest, and the same picture. */
+            if (!pic_ok && emu.fr.w == port.fr.w && emu.fr.h == port.fr.h && emu.fr.x == port.fr.x &&
+                emu.fr.y == port.fr.y && emu.fr.rgb24 == port.fr.rgb24)
+                pic_ok = 1, owed = 1, owed_all++;
+        } else if (owed) {
+            owed = 0;
+            if (!cmds_ok || !vram_ok)
+                pic_ok = 0;
+        }
         same_pic += pic_ok;
         same_vram += vram_ok;
         int ok = pic_ok && (vram_ok || !by_vram) && (cmds_ok || !by_cmds);
@@ -855,6 +867,12 @@ int main(int argc, char **argv) {
         printf("none differ\n");
     if (carries)
         printf("%u frames with an upload across the blank after them\n", carries);
+    if (owed_all)
+        printf("%u of them with it in the picture, the same a frame later\n", owed_all);
+    if (owed) {
+        printf("the last frame's picture differs, and none follows\n");
+        first = first ? first : port.fr.number;
+    }
     if (ref && !ref_bad)
         printf("the emulator's digest is %s's (%u of its lines)\n", ref, ref_lines);
     if (write_ref && ref_f && fclose(ref_f) != 0)

@@ -98,7 +98,7 @@ ASSET_LIBS = build/tools/libvag.so build/tools/libmdec.so
 .PHONY: all setup toolchain check disc-check extract exe disc clean distclean selftest layout-check \
 	find-abs shift-check shift-build move-check demo-check stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
-	units-check offline-decomp-status assets assets-check movies-check views port port-test port-demos port-missions port-view-check port-compilers port-determinism-check port-net-check port-window-check port-check port-check-build port-ram-check port-check-missions \
+	units-check offline-decomp-status assets assets-check movies-check views port port-test port-demos port-missions port-view-check port-compilers port-determinism-check port-net-check port-window-check port-check port-check-build port-ram-check port-check-missions port-check-cards port-check-plays port-check-french \
 	port-ref port-ref-check port-exceptions port-exceptions-check port-snapshot port-snapshot-check web web-test assets-kept always
 
 all: disc
@@ -408,7 +408,7 @@ port-view-check: disc port
 	$(PYTHON) port/tools/view_check.py $(VERSION) $(if $(KEEP),--keep $(KEEP))
 
 $(PSX_CORE): $(TOOLS_DIR)/get_psx_core.sh $(TOOLS_DIR)/pcsx_gpulog.patch $(TOOLS_DIR)/pcsx_spulog.patch \
-		$(TOOLS_DIR)/pcsx_mdec.patch
+		$(TOOLS_DIR)/pcsx_mdec.patch $(TOOLS_DIR)/pcsx_card.patch
 	$(TOOLS_DIR)/get_psx_core.sh
 
 # (put in place by a rename, as the core is: others may be running it)
@@ -426,14 +426,16 @@ $(PSX_RUN): $(TOOLS_DIR)/src/psx_run.c port/mdec/mdec.c port/mdec/mdec.h $(PSX_C
 # the two frame by frame.  PORT_CHECK_FLAGS goes to it (--dump DIR, --at N,
 # --list N, --vram, --align), PORT_RUN_FLAGS to the port.  The emulator's
 # recording stays until the disc, the script or the hooks change.
+comma := ,
 PORT_CHECK_BUILD = build/port-check-$(VERSION)
 PORT_EXE        = $(PORT_CHECK_BUILD)/mechajudgela
 PORT_SCRIPT    ?= menus
 PORT_INPUT     := $(TOOLS_DIR)/inputs/$(PORT_SCRIPT).$(VERSION).txt
-# (a mission's name: its script is made, port/tools/mission_input.py)
+# (a mission's name: its script is made, port/tools/mission_input.py; card-..., play-...: theirs)
+port_scripter   = port/tools/$(if $(filter card-%,$(1)),card,$(if $(filter play-%,$(1)),play,mission))_input.py
 ifeq ($(wildcard $(PORT_INPUT)),)
 PORT_INPUT     := $(BUILD_DIR)/inputs/$(PORT_SCRIPT).txt
-$(shell mkdir -p $(BUILD_DIR)/inputs; python3 port/tools/mission_input.py $(VERSION) $(PORT_SCRIPT) > $(PORT_INPUT).new \
+$(shell mkdir -p $(BUILD_DIR)/inputs; python3 $(call port_scripter,$(PORT_SCRIPT)) $(VERSION) $(PORT_SCRIPT) > $(PORT_INPUT).new \
 	&& { cmp -s $(PORT_INPUT).new $(PORT_INPUT) || cp $(PORT_INPUT).new $(PORT_INPUT); }; rm -f $(PORT_INPUT).new)
 endif
 PORT_CHECK_FLAGS ?= --vram --commands
@@ -446,6 +448,29 @@ PORT_HOOKS      = $(PORT_CHECK_DIR)/hooks.txt
 PORT_SOUND_FILE = port/ref/$(PORT_SCRIPT).$(VERSION).sound.txt
 PORT_SOUND_KNOWN = $(if $(wildcard $(PORT_SOUND_FILE)),--known $(PORT_SOUND_FILE))
 
+# The memory card a script starts with, if it says one (its "# card:" line,
+# port/tools/card_input.py): the emulator's in start.emu.mcd, played with in
+# emu.mcd, and the port's.  "after SCRIPT": what that one's run left, each
+# the other's.  Without the line both have a blank card.
+PORT_CARD        := $(shell sed -n 's/^\# card: *//p' $(PORT_INPUT) 2>/dev/null)
+PORT_CARD_EVENTS := $(shell sed -n 's/^\# card-events: *//p' $(PORT_INPUT) 2>/dev/null)
+PORT_CARD_FROM   := $(if $(filter after,$(PORT_CARD)),$(BUILD_DIR)/port-check-$(lastword $(PORT_CARD)))
+ifneq ($(filter-out none,$(PORT_CARD)),)
+PORT_CARD_EMU     = $(PORT_CHECK_DIR)/start.emu.mcd
+PORT_CARD_PORT    = $(PORT_CHECK_DIR)/start.port.mcd
+# (written only when it changes, so that the recording stays)
+$(PORT_CARD_EMU) $(PORT_CARD_PORT): always
+	@mkdir -p $(PORT_CHECK_DIR)
+	$(PYTHON) port/tools/card_input.py --card $(VERSION) $(PORT_SCRIPT) $@ \
+		$(if $(PORT_CARD_FROM),$(PORT_CARD_FROM)/$(if $(findstring start.emu,$@),port,emu).mcd)
+endif
+# (the directory the run's cards are in: port-ram-check has its own)
+port_card_copy  = $(if $(PORT_CARD_EMU),cp $(PORT_CHECK_DIR)/start.$(2).mcd $(1)/$(2).mcd)
+port_card_file  = $(if $(PORT_CARD_EMU),$(1).mcd,none)
+port_card_run   = $(if $(PORT_CARD),PSX_RUN_CARD1=$(call port_card_file,$(1)/emu) PSX_RUN_CARD_EVENT="$(PORT_CARD_EVENTS)")
+port_card_flags = $(if $(PORT_CARD),--card1 $(call port_card_file,$(1)/port) \
+	$(foreach e,$(PORT_CARD_EVENTS),--card-event $(subst $(comma),$(comma)1$(comma),$(e))))
+
 # (rewritten only when what it holds changes, so that the recording stays)
 $(PORT_HOOKS): port-check-build always
 	@mkdir -p $(PORT_CHECK_DIR)
@@ -454,8 +479,9 @@ $(PORT_HOOKS): port-check-build always
 	$(PYTHON) port/tools/port_unset.py hooks $(ELF) >> $@.new
 	@if cmp -s $@.new $@; then rm $@.new; else mv $@.new $@; fi
 
-$(PORT_EMU_LOG): $(CUE) $(PORT_INPUT) $(PORT_HOOKS) $(PSX_RUN)
-	PSX_RUN_MDEC=1 PSX_RUN_SPULOG=$(PORT_CHECK_DIR)/emu.spulog PSX_RUN_SPULOG_CD=1 PSX_RUN_SPULOG_RAM=0 PSX_RUN_GPULOG=$@.part PSX_RUN_GPULOG_FRAMES=1-$(PORT_FRAMES) PSX_RUN_TRACE=$(PORT_TRACE) \
+$(PORT_EMU_LOG): $(CUE) $(PORT_INPUT) $(PORT_HOOKS) $(PSX_RUN) $(PORT_CARD_EMU)
+	$(call port_card_copy,$(PORT_CHECK_DIR),emu)
+	$(call port_card_run,$(PORT_CHECK_DIR)) PSX_RUN_MDEC=1 PSX_RUN_SPULOG=$(PORT_CHECK_DIR)/emu.spulog PSX_RUN_SPULOG_CD=1 PSX_RUN_SPULOG_RAM=0 PSX_RUN_GPULOG=$@.part PSX_RUN_GPULOG_FRAMES=1-$(PORT_FRAMES) PSX_RUN_TRACE=$(PORT_TRACE) \
 		PSX_RUN_HOOKS=$(PORT_HOOKS) nice -n 10 $(PSX_RUN) $(PSX_CORE) $(CUE) \
 		$(PORT_CHECK_DIR) $(PORT_FRAMES) $(PORT_INPUT)
 	mv $@.part $@
@@ -465,11 +491,12 @@ port-check-build: exe
 	cmake -S port -B $(PORT_CHECK_BUILD) -G Ninja -DPORT_VERSION=$(VERSION) -DPORT_TIMING=ON -DPORT_SDL=OFF $(PORT_FLAGS)
 	cmake --build $(PORT_CHECK_BUILD)
 
-port-check: port-check-build $(PORT_EMU_LOG)
+port-check: port-check-build $(PORT_EMU_LOG) $(PORT_CARD_PORT)
+	$(call port_card_copy,$(PORT_CHECK_DIR),port)
 	$(PYTHON) port/tools/port_unset.py values $(ELF) $(PORT_TRACE) $(PORT_CHECK_DIR)/unset.txt
 	status=0; nice -n 10 $(PORT_EXE) --headless -q --frames $(PORT_FRAMES) --input $(PORT_INPUT) \
 		--unset $(PORT_CHECK_DIR)/unset.txt --timing $(PORT_TRACE) --timing-skip $(PORT_CHECK_DIR)/skip.txt --gpulog $(PORT_CHECK_DIR)/port.log --spulog $(PORT_CHECK_DIR)/port.spulog \
-		$(PORT_RUN_FLAGS) disc/$(VERSION)/*.cue || status=1; \
+		$(call port_card_flags,$(PORT_CHECK_DIR)) $(PORT_RUN_FLAGS) disc/$(VERSION)/*.cue || status=1; \
 	$(PORT_CHECK_BUILD)/port_check --frames 8-$(PORT_FRAMES) $(PORT_EXCEPTIONS) $(PORT_CHECK_FLAGS) $(PORT_EMU_LOG) $(PORT_CHECK_DIR)/port.log || status=1; \
 	$(PORT_CHECK_BUILD)/spu_check --frames 8-$(PORT_FRAMES) $(PORT_SOUND_KNOWN) $(PORT_CHECK_DIR)/emu.spulog $(PORT_CHECK_DIR)/port.spulog || status=1; \
 	exit $$status
@@ -479,14 +506,36 @@ port-check: port-check-build $(PORT_EMU_LOG)
 # logs are in build/<v>/missions/; the recordings, up to 700 MB a mission, stay.
 PORT_MISSIONS ?= $(shell python3 port/tools/mission_input.py --list)
 PORT_JOBS     ?= 6
+PORT_CHECK_ONE = if $(MAKE) -k -o port-check-build -o exe VERSION=$(VERSION) PORT_SCRIPT={} port-check port-ram-check \
+	port-exceptions-check > $(BUILD_DIR)/missions/{}.log 2>&1 < /dev/null \
+	&& $(PYTHON) $(1) --played $(VERSION) {} $(ELF) $(BUILD_DIR)/port-check-{}$(2) >> $(BUILD_DIR)/missions/{}.log 2>&1; then \
+		echo "$(VERSION) {}: the same; $$(tail -n 1 $(BUILD_DIR)/missions/{}.log)"; \
+	else echo "$(VERSION) {}: FAILED, $(BUILD_DIR)/missions/{}.log"; exit 1; fi
+# (the scripts, their maker, where in their directory it looks)
+port_check_all = @printf '%s\n' $(1) | xargs -r -P $(PORT_JOBS) -I{} bash -c '$(call PORT_CHECK_ONE,$(2),$(3))'
 port-check-missions: port-check-build $(PSX_RUN) $(GPU_ORACLE)
 	@mkdir -p $(BUILD_DIR)/missions
-	@printf '%s\n' $(PORT_MISSIONS) | xargs -P $(PORT_JOBS) -I{} bash -c ' \
-		if $(MAKE) -k -o port-check-build -o exe VERSION=$(VERSION) PORT_SCRIPT={} port-check port-ram-check \
-			port-exceptions-check > $(BUILD_DIR)/missions/{}.log 2>&1 < /dev/null \
-			&& python3 port/tools/mission_input.py --played $(VERSION) {} $(ELF) $(BUILD_DIR)/port-check-{}/ram >> $(BUILD_DIR)/missions/{}.log 2>&1; then \
-			echo "$(VERSION) {}: the same"; \
-		else echo "$(VERSION) {}: FAILED, $(BUILD_DIR)/missions/{}.log"; exit 1; fi'
+	$(call port_check_all,$(PORT_MISSIONS),port/tools/mission_input.py,/ram)
+
+# eu's in French, and its menus in English (the others' are the other way round)
+port-check-french: port-check-build $(PSX_RUN) $(GPU_ORACLE)
+	@test $(VERSION) = eu || { echo "port-check-french: only eu has two languages"; exit 1; }
+	$(MAKE) VERSION=eu PORT_MISSIONS="$(shell python3 port/tools/mission_input.py --list-french)" port-check-missions
+
+# Games of two, and games won and lost (port/tools/play_input.py)
+PORT_PLAYS ?= $(shell python3 port/tools/play_input.py --list)
+port-check-plays: port-check-build $(PSX_RUN) $(GPU_ORACLE)
+	@mkdir -p $(BUILD_DIR)/missions
+	$(call port_check_all,$(PORT_PLAYS),port/tools/play_input.py,/ram)
+
+# The memory card (docs/PORT.md, "The memory card"): each script and card of
+# port/tools/card_input.py, and the two cards afterwards.  The first one's
+# cards are the start of others.
+PORT_CARDS ?= $(shell python3 port/tools/card_input.py --list)
+port-check-cards: port-check-build $(PSX_RUN) $(GPU_ORACLE)
+	@mkdir -p $(BUILD_DIR)/missions
+	$(call port_check_all,$(filter card-save,$(PORT_CARDS)),port/tools/card_input.py)
+	$(call port_check_all,$(filter-out card-save,$(PORT_CARDS)),port/tools/card_input.py)
 
 # The pixels PCSX-ReARMed's GPU plugin draws wrong: where it and the port
 # differ and Mednafen's GPU draws the port's (tools/src/gpu_oracle.c), a list
@@ -525,20 +574,21 @@ port-exceptions-check: $(GPU_ORACLE) $(PORT_EMU_LOG)
 # checkpoints (its "# frames:" line), the port on the emulator's timing as
 # in port-check (port/host/digest.c, port/tools/ram_compare.py).  What
 # differs for a known reason is in port/ref/ram_known.txt, with it.
-comma := ,
 PORT_RAM_FRAMES ?= $(shell sed -n 's/^\# frames: *//p' $(PORT_INPUT) 2>/dev/null)
 PORT_RAM_DIR     = $(PORT_CHECK_DIR)/ram
 PORT_RAM_KNOWN   = port/ref/ram_known.txt
 
-port-ram-check: port-check-build $(PORT_HOOKS) $(PSX_RUN)
+port-ram-check: port-check-build $(PORT_HOOKS) $(PSX_RUN) $(PORT_CARD_EMU) $(PORT_CARD_PORT)
 	@test -n "$(PORT_RAM_FRAMES)" || { echo "$(PORT_INPUT) has no '# frames:' line"; exit 1; }
 	@mkdir -p $(PORT_RAM_DIR)
-	PSX_RUN_MDEC=1 PSX_RUN_TRACE=$(PORT_RAM_DIR)/emu.trace PSX_RUN_HOOKS=$(PORT_HOOKS) PSX_RUN_RAM_AT=DrawOTag \
+	$(call port_card_copy,$(PORT_RAM_DIR),emu)
+	$(call port_card_copy,$(PORT_RAM_DIR),port)
+	$(call port_card_run,$(PORT_RAM_DIR)) PSX_RUN_MDEC=1 PSX_RUN_TRACE=$(PORT_RAM_DIR)/emu.trace PSX_RUN_HOOKS=$(PORT_HOOKS) PSX_RUN_RAM_AT=DrawOTag \
 		nice -n 10 $(PSX_RUN) $(PSX_CORE) $(CUE) $(PORT_RAM_DIR) $(PORT_RAM_FRAMES) $(PORT_INPUT) >/dev/null
 	$(PYTHON) port/tools/port_unset.py values $(ELF) $(PORT_RAM_DIR)/emu.trace $(PORT_RAM_DIR)/unset.txt
 	nice -n 10 $(PORT_EXE) --headless -q --no-sound --frames $$(tail -n 1 $(PORT_RAM_DIR)/emu.trace | cut -d' ' -f1) \
 		--input $(PORT_INPUT) --unset $(PORT_RAM_DIR)/unset.txt --timing $(PORT_RAM_DIR)/emu.trace --timing-skip $(PORT_CHECK_DIR)/skip.txt --digest-log $(PORT_RAM_DIR)/port \
-		--digest-at $(PORT_RAM_FRAMES) disc/$(VERSION)/*.cue
+		--digest-at $(PORT_RAM_FRAMES) $(call port_card_flags,$(PORT_RAM_DIR)) disc/$(VERSION)/*.cue
 	status=0; for f in $(subst $(comma), ,$(PORT_RAM_FRAMES)); do \
 		printf 'frame %s: ' $$f; \
 		test $(PORT_RAM_DIR)/port.$$f.ram -nt $(PORT_RAM_DIR)/$$f.ram \

@@ -204,13 +204,14 @@ how it is built, the rules for `src/`, and how far it runs:
 
 - [x] One CMake build: the game's C compiled by the host's compiler,
       64-bit, under ASan and UBSan; no 2 MB RAM array.
-- [ ] Psy-Q's libraries replaced by a platform layer with their APIs:
+- [x] Psy-Q's libraries replaced by a platform layer with their APIs:
       libgpu/libgs to a software renderer (the exact reference) and an
       OpenGL 3.3 / WebGL 2 renderer; libgte bit-exact; libspu/libsnd;
       MDEC and the movies; libcd from the player's disc image; libpad and
       memory cards; VSync and the root counters on the host clock.
-- [ ] Every version runs: us, eu (50 Hz, both languages), de (50 Hz).
-- [x] Frame for frame the emulator's (`make port-check`), deterministic
+- [x] Every version runs: us, eu (50 Hz, both languages), de (50 Hz).
+- [x] Frame for frame the emulator's (`make port-check`: the menus, the missions,
+      games of two, won and lost, the memory card), deterministic
       from the start (committed references, digests).
 - [x] Widescreen, optional: missions with one player, the HUD to the edges.
 - [ ] Enhancements, each optional: higher resolution, higher frame rates by interpolation, the

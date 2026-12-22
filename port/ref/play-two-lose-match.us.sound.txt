@@ -1,0 +1,12 @@
+# The SPU's writes that differ between the original in the emulator and the
+# port for a known reason (make VERSION=us PORT_SCRIPT=play-two-lose-match
+# port-check; port/tools/spu_check.c): FRAME REGISTER... or FRAME SILENCE
+
+# The music's second channel sent from address 0: the original sends 12224
+# bytes of the kernel's memory (the emulator's transfer starts with the words
+# at 0, 00000003 275A0C80, and its RAM has 12C84's func_80022D1C's flag at
+# 0x2FB1 from this frame on), the port zeros.  An interrupt of the stream
+# came while 119FC's func_800212F8 started a transfer, before it moved its
+# queue's end on, so the stream's next piece was sent twice and the second
+# time there was nothing left.  eu's and de's moves the end on first.
+7559 SILENCE

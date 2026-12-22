@@ -419,7 +419,8 @@ two B demos are two-player input streams with known results.
 | `PSX_RUN_MDEC=1` | the MDEC's arithmetic by `port/mdec` (docs/PORT.md, "Where the emulator is wrong") |
 | `PSX_RUN_GPULOG`, `PSX_RUN_SPULOG` | GPU commands and SPU writes, with the core's patches |
 | `PSX_RUN_PLAY=<file>`, `PSX_RUN_PLAY_LOG=<file>` | demo recordings on the pads, frame for frame of the game's; words logged and RAM dumped at the game's frames (`tools/demo_play.py`) |
-| `PSX_RUN_RAM_AT`, `PSX_RUN_POKE`, `PSX_RUN_CARD1`, `PSX_BIOS` | RAM dumps at given frames, writes into RAM, a memory card image, a real BIOS |
+| `PSX_RUN_RAM_AT`, `PSX_RUN_POKE`, `PSX_BIOS` | RAM dumps at given frames, writes into RAM, a real BIOS |
+| `PSX_RUN_CARD1`, `PSX_RUN_CARD_EVENT="<frame>,out <frame>,in"` | a memory card image or `none`, and the card taken out and put in |
 
 To find where two builds part, compare the two runs' `PSX_RUN_CYCLES`
 files for the first frame that differs. Then compare that frame's jumps

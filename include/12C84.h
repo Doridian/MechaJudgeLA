@@ -62,4 +62,8 @@ void func_80022B28(u8 *data, u32 size, s32 index, u8 last);
 s32 func_80022B74(void);
 void func_80022CA8(void);
 
+#ifdef TARGET_PC
+u8 *port_silence(s32 size); /* (port/psyq/libetc.c) */
+#endif
+
 #endif /* OBJ_12C84_H */
