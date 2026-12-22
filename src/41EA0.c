@@ -7,6 +7,7 @@
 #include "game/player.h"
 #include "game/fixed.h"
 #include "1ADB4.h"
+#include "280BC.h"
 #include "2B10C.h"
 #include "2FD70.h"
 #include "356F8.h"
@@ -2295,8 +2296,8 @@ void func_80056634(void) {
     s32 heading;
     s32 i;
 
-    heading = ((UnkStruct_80056634 *) D_8009F9A0)->unkEE;
-    e = &D_8009AD08[((UnkStruct_80056634 *) D_8009F9A0)->unk11E - 1];
+    heading = ((UnkStruct_80039C58 *) D_8009F9A0)->unkA0.unk4E;
+    e = &D_8009AD08[(s8) ((UnkStruct_80039C58 *) D_8009F9A0)->unk11E - 1];
     for (i = 0; i < 2; i++) {
         if (D_8009FA58[i] != NULL) {
             func_8005612C(&D_8009F9A0->unk28.unk4.unk24, heading, heading + e->unk0, e->unk2, e->unk4, &e->unk8, &pos,
@@ -2433,8 +2434,8 @@ void func_800569EC(UnkStruct_80047088 *obj, s32 dt, s32 n) {
     }
     index = 0;
     if (D_8009F9A0 != NULL) {
-        heading = ((UnkStruct_80056634 *) D_8009F9A0)->unkEE;
-        mode = ((UnkStruct_80056634 *) D_8009F9A0)->unk11E - 1;
+        heading = ((UnkStruct_80039C58 *) D_8009F9A0)->unkA0.unk4E;
+        mode = (s8) ((UnkStruct_80039C58 *) D_8009F9A0)->unk11E - 1;
         pos = D_8009F9A0->unk28.unk4.unk24;
         eye = pos;
     } else {
@@ -2848,7 +2849,7 @@ void func_800579D4(UnkStruct_80047088 *obj, UnkStruct_8004D444 *def, s32 arg2) {
     s32 index;
     s32 i;
 
-    p = obj->unkAC = func_80017EBC(sizeof(UnkStruct_800471C4), 2);
+    p = obj->unkAC = ALLOC(UnkStruct_800471C4, 2);
     for (i = 0; i < 16; i++) {
         p->unk0[i] = 0;
     }

@@ -307,7 +307,7 @@ SIZE_CHECK(UnkStruct_8002A5F4, 0x24);
 /* What a kind's handler gets with message 2 (its third argument), which
    it passes on to func_8002AD58: the part known. */
 typedef struct UnkStruct_8003AA94 {
-    u8 unk0[8];
+    void *unk0[2]; /* (3D084's UnkStruct_8004D444's) */
     union {
         UnkStruct_8002A5F4 *unk0; /* what the actor is made from (func_8002A5F4) */
         struct UnkStruct_8003AAC8 *unk1; /* kind 4 (2B10C's func_8003AA94) */
@@ -315,32 +315,21 @@ typedef struct UnkStruct_8003AA94 {
 } UnkStruct_8003AA94;
 SIZE_CHECK(UnkStruct_8003AA94, 0xC); /* (the part known) */
 
-/* The actor kinds 2B10C knows (kind 4 is func_8003B2D0's, 0xCC bytes;
-   kinds 2, 7 and 0xF point to another actor): the part known. */
+/* An actor of kind 4 (2B10C's func_8003B2D0). */
 typedef struct UnkStruct_8003BA50 {
     UnkStruct_8002AD58 unk0;
-    u8 unkA0; /* kind 4: what func_800175A0 draws it with */
+    u8 unkA0; /* what func_800175A0 draws it with */
     s8 unkA1; /* how many of unkC8 are left (func_8003B144) */
     s8 unkA2; /* how many unkC8 has */
     u8 unkA3;
     s16 unkA4; /* below it a piece stops (func_8003B144) */
     u8 unkA6[2];
-    union {
-        /* kind 4: a bit per face of its mesh, the faces whose points are
-           all in one group (func_8003AA94; func_8003A960 clears them) */
-        u32 unk0[8];
-        struct {
-            u8 unk0[0x18];
-            UnkStruct_8002AD58 *unk18; /* kind 7: another, of kind 0x12 or not (func_8003BF50) */
-            s32 unk1C; /* kind 0xF: 0, it goes off (5A31C's func_8006BA50) */
-        } unk1;
-    } unkA8;
-    union {
-        UnkStruct_8003B144 *unk0; /* kind 4 (func_8003B2D0's): its pieces, one per group of its mesh (func_8003AA94, func_8003B144) */
-        UnkStruct_8002AD58 *unk1; /* kinds 2 and 0xF: as unkC0 (func_8003BF50) */
-    } unkC8;
+    /* a bit per face of its mesh, the faces whose points are all in one
+       group (func_8003AA94; func_8003A960 clears them) */
+    u32 unkA8[8];
+    UnkStruct_8003B144 *unkC8; /* its pieces, one per group of its mesh (func_8003AA94, func_8003B144) */
 } UnkStruct_8003BA50;
-SIZE_CHECK(UnkStruct_8003BA50, 0xCC); /* (the part known) */
+SIZE_CHECK(UnkStruct_8003BA50, 0xCC);
 
 /* What an object's +0x1C points to (8003C980 and 8003C7B8 read it, 34DB0's
    func_80044610 copies its place), in the list D_8009F320 (func_8003D0AC

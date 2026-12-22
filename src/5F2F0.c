@@ -28,7 +28,7 @@ void func_8006EAF0(UnkStruct_8003C590 *record) {
     if (func_8003C2A4(&record->unk0) != 0) {
         return;
     }
-    copy = func_80017EBC(sizeof(UnkStruct_8003C590), 2);
+    copy = ALLOC(UnkStruct_8003C590, 2);
     if (copy == NULL) {
         return;
     }
@@ -44,7 +44,7 @@ UnkStruct_8006EB80 *func_8006EB80(UnkStruct_8003C590 *record) {
     s32 n;
     u16 flags;
 
-    obj = func_80017EBC(sizeof(UnkStruct_8006EB80), 1);
+    obj = ALLOC(UnkStruct_8006EB80, 1);
     if (obj == NULL) {
         return NULL;
     }
@@ -116,7 +116,7 @@ void func_8006ED78(UnkStruct_80019C38 *arg0) {
 }
 
 void func_8006EDC4(void) {
-    func_8003BE2C(&D_800A3538, sizeof(UnkStruct_8006EEF8), 10);
+    func_8003BE2C(&D_800A3538, SIZES_OF(UnkStruct_8006EEF8), 10);
 }
 
 void func_8006EDF0(void) {
@@ -535,7 +535,7 @@ void func_800703A8(UnkStruct_800703A8 *record) {
     if (func_8003C2A4(&record->unk0) != 0) {
         return;
     }
-    copy = func_80017EBC(sizeof(UnkStruct_800703A8), 2);
+    copy = ALLOC(UnkStruct_800703A8, 2);
     if (copy == NULL) {
         return;
     }
@@ -550,7 +550,7 @@ UnkStruct_8007043C *func_8007043C(UnkStruct_800703A8 *record) {
     s32 ry;
     s32 rx;
 
-    obj = func_80017EBC(sizeof(UnkStruct_8007043C), 1);
+    obj = ALLOC(UnkStruct_8007043C, 1);
     if (obj == NULL) {
         return NULL;
     }
@@ -1419,7 +1419,7 @@ void func_800734BC(void) {
 UnkStruct_80073590 *func_80073500(UnkStruct_80044610 *pos, s16 arg1, s16 arg2, u16 flags) {
     UnkStruct_80073590 *end;
 
-    end = func_80017EBC(sizeof(UnkStruct_80073590), 1);
+    end = ALLOC(UnkStruct_80073590, 1);
     if (end == NULL) {
         return NULL;
     }
@@ -1436,7 +1436,7 @@ UnkStruct_80073590 *func_80073590(UnkStruct_8002AD58 *actor, UnkStruct_8003CF6C 
                                   u16 flags) {
     UnkStruct_80073590 *end;
 
-    end = func_80017EBC(sizeof(UnkStruct_80073590), 1);
+    end = ALLOC(UnkStruct_80073590, 1);
     if (end == NULL) {
         return NULL;
     }
@@ -1506,7 +1506,7 @@ UnkStruct_8007377C *func_8007377C(UnkStruct_80073590 *a, UnkStruct_80073590 *b, 
     s32 i;
     s32 j;
 
-    arc = func_80017EBC(sizeof(UnkStruct_8007377C), 1);
+    arc = ALLOC(UnkStruct_8007377C, 1);
     if (arc != NULL) {
         arc->unk0 = NULL;
         arc->unk4 = a;
@@ -1531,7 +1531,7 @@ UnkStruct_8007377C *func_8007377C(UnkStruct_80073590 *a, UnkStruct_80073590 *b, 
             arc->unk20 = (g << 12) / fade;
             arc->unk22 = (b2 << 12) / fade;
         }
-        arc->unk10 = func_80017EBC(count * sizeof(UnkStruct_80070E48), 1);
+        arc->unk10 = ALLOC_ARRAY(count, UnkStruct_80070E48, 1);
         if (arc->unk10 != NULL) {
             if (arc->unk4 != NULL && arc->unk4->unk0 == NULL) {
                 arc->unkE &= ~8;
@@ -1542,12 +1542,12 @@ UnkStruct_8007377C *func_8007377C(UnkStruct_80073590 *a, UnkStruct_80073590 *b, 
             }
             for (i = 0; i < count; i++) {
                 if (arc->unk14 != 0) {
-                    arc->unk10[i].unk4 = func_80017EBC((segments + 1) * sizeof(UnkStruct_80071B40), 1);
+                    arc->unk10[i].unk4 = ALLOC_ARRAY((segments + 1), UnkStruct_80071B40, 1);
                     if (arc->unk10[i].unk4 == NULL) {
                         goto fail;
                     }
                 }
-                arc->unk10[i].unk0 = func_80017EBC((segments + 1) * sizeof(UnkStruct_80044610), 1);
+                arc->unk10[i].unk0 = ALLOC_ARRAY((segments + 1), UnkStruct_80044610, 1);
                 if (arc->unk10[i].unk0 == NULL) {
                     goto fail;
                 }
@@ -1661,7 +1661,7 @@ intptr_t func_80073BBC(s32 msg, UnkStruct_8003C14C *obj, uintptr_t arg2, s32 arg
                               record->unk3E, record->unk40, record->unk42, record->unk44, 0, record->unk0.unk2E, flags);
             return ((UnkStruct_80074024 *) obj)->unk64 != NULL;
         case 2:
-            copy = func_80017EBC(sizeof(UnkStruct_80074024), 1);
+            copy = ALLOC(UnkStruct_80074024, 1);
             if (copy == NULL) {
                 return 0;
             }
@@ -1698,7 +1698,7 @@ void func_80073F88(UnkStruct_80073F88 *record) {
     if (func_8003C2A4(&record->unk0) != 0) {
         return;
     }
-    copy = func_80017EBC(sizeof(UnkStruct_80073F88), 2);
+    copy = ALLOC(UnkStruct_80073F88, 2);
     if (copy == NULL) {
         return;
     }
@@ -1710,7 +1710,7 @@ UnkStruct_80074024 *func_80074024(UnkStruct_80073F88 *record) {
     UnkStruct_80074024 *obj;
     s32 size;
 
-    obj = func_80017EBC(sizeof(UnkStruct_80074024), 1);
+    obj = ALLOC(UnkStruct_80074024, 1);
     if (obj == NULL) {
         return NULL;
     }

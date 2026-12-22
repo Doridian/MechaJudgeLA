@@ -26,17 +26,6 @@ typedef struct UnkStruct_80057914 {
 } UnkStruct_80057914;
 SIZE_CHECK(UnkStruct_80057914, 0x28);
 
-/* What 4214's D_8009F9A0 is when the views follow it: the part known. */
-typedef struct UnkStruct_80056634 {
-    UnkStruct_8002AD58 unk0;
-    u8 unkA0[0x4E];
-    s16 unkEE; /* its heading */
-    u8 unkF0[0x2E];
-    s8 unk11E; /* 1 and up: the entry of D_8009AD08 before it, or of D_8009AEC4 */
-    u8 unk11F;
-} UnkStruct_80056634;
-SIZE_CHECK(UnkStruct_80056634, 0x120); /* (the part known) */
-
 /* Field by field, not as a struct. */
 #define COPY_ROTATION_FIELDS(dst, src)       \
     (dst).unk0[0].unk0 = (src).unk0[0].unk0; \

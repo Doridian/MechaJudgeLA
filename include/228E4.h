@@ -183,22 +183,6 @@ typedef struct UnkStruct_80037708 {
 } UnkStruct_80037708;
 SIZE_CHECK(UnkStruct_80037708, 0xD4);
 
-/* An actor of kind 0x12: the part known. */
-typedef struct UnkStruct_80035B7C {
-    UnkStruct_8002AD58 unk0;
-    u8 unkA0[0x14];
-    UnkStruct_80047088 *unkB4; /* its player */
-} UnkStruct_80035B7C;
-SIZE_CHECK(UnkStruct_80035B7C, 0xB8); /* (the part known) */
-
-/* An actor of kind 0x15: the part known. */
-typedef struct UnkStruct_800366E8 {
-    UnkStruct_8002AD58 unk0;
-    u8 unkA0[0x4C];
-    UnkStruct_8002AD58 *unkEC; /* as kind 0x12's unkB4 */
-} UnkStruct_800366E8;
-SIZE_CHECK(UnkStruct_800366E8, 0xF0); /* (the part known) */
-
 /* What an actor of kind 2 is made from (its handler func_80036624; 48F14's
    func_8005E47C makes one): the part known. */
 typedef struct UnkStruct_8005E47C {

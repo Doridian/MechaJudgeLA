@@ -103,7 +103,7 @@ UnkStruct_8003BE2C D_800A22A0; /* the pool of UnkStruct_8005B934s */
 UnkStruct_8003BE2C D_800A22B0; /* of UnkStruct_8005CA04s */
 UnkStruct_8005B3D4 D_800A22C0;
 UnkStruct_8005D3FC *D_800A22F0[4]; /* the shields */
-UnkStruct_800A2300 D_800A2300[1];
+UnkStruct_800A2300 D_800A2300[0x10];
 
 
 void func_80058714(UnkStruct_80047088 *obj) {
@@ -333,12 +333,12 @@ void func_80058D78(UnkStruct_80047088 *obj) {
 }
 
 s32 func_8005908C(s32 msg, UnkStruct_80047088 *obj, uintptr_t arg2, s32 arg3) {
-    UnkStruct_8003C9FC *hit;
+    UnkStruct_800410BC *hit;
     s32 n;
 
     switch (msg) {
     case 1:
-        return sizeof(UnkStruct_80047088);
+        return SIZES_OF(UnkStruct_80047088);
     case 2:
         func_800579D4(obj, (UnkStruct_8004D444 *) arg2, arg3);
         /* fallthrough */
@@ -359,7 +359,7 @@ s32 func_8005908C(s32 msg, UnkStruct_80047088 *obj, uintptr_t arg2, s32 arg3) {
         }
         goto done;
     case 9:
-        hit = (UnkStruct_8003C9FC *) arg2;
+        hit = (UnkStruct_800410BC *) arg2;
         if (hit->unk8 != &obj->unk0) {
             n = func_8002AD58(msg, &obj->unk0, arg2, arg3);
             if (n > 0) {
@@ -558,7 +558,7 @@ s32 func_80059ABC(s32 msg, UnkStruct_8002AD58 *actor, uintptr_t arg2, s32 arg3) 
 
     switch (msg) {
     case 1:
-        return sizeof(UnkStruct_80052D7C);
+        return SIZES_OF(UnkStruct_80052D7C);
     case 2:
         func_8005920C(obj, (UnkStruct_8004D444 *) arg2, arg3);
         return 0;
@@ -624,7 +624,16 @@ void func_80059BFC(s32 players, s32 seed, char *name) {
     }
     demo = D_8009F7D0 = func_80059BA0(path);
     if (demo != NULL) {
+#ifdef TARGET_PC
+        /* the file has room for 32-bit pointers: a header of the port's */
+        static UnkStruct_80059BFC host_demo;
+
+        run = (UnkStruct_80059DB8 *) ((u8 *) demo + 0x24);
+        memcpy(&host_demo, demo, OFFSETOF(UnkStruct_80059BFC, unkC));
+        demo = D_8009F7D0 = &host_demo;
+#else
         run = (UnkStruct_80059DB8 *) (demo + 1);
+#endif
         D_8009FA94->unk8 = demo->unk1;
         D_8009FA94->unk98 = demo->unk1;
         D_8009FA94->unk28[0] = demo->unk2[0];
@@ -849,7 +858,8 @@ u8 func_8005A2BC(UnkStruct_8005A654 **strips, s32 count) {
     u32 x;
     s32 y;
 
-    out = func_80017EBC(count * sizeof(UnkStruct_8005A2BC) + sizeof(s32), 2);
+    out = ALLOC_SIZES(count * sizeof(UnkStruct_8005A2BC) + OFFSETOF(UnkStruct_8009F77C, unk4),
+                      count * PSX_SIZEOF(UnkStruct_8005A2BC) + 4, 2);
     if (out == NULL) {
         return 0;
     }
@@ -889,7 +899,7 @@ void func_8005A414(UnkStruct_80019C38 *entry) {
     count = ((UnkStruct_80019CA0 *) data)->unk8;
     if (count > 0) {
         D_8009F7DC = count;
-        D_8009F7D8 = func_80017EBC(count * sizeof(UnkStruct_8005A654 *), 2);
+        D_8009F7D8 = ALLOC_POINTERS(count, UnkStruct_8005A654, 2);
         data += 3;
         if (D_8009F7D8 != NULL) {
             for (i = 0; i < count; i++) {
@@ -2002,7 +2012,7 @@ UnkStruct_8005D3FC *func_8005D3FC(UnkStruct_8002AD58 *actor, s32 which) {
 
     for (j = 0; j < 4; j++) {
         if (D_800A22F0[j] == NULL) {
-            D_800A22F0[j] = func_80017EBC(sizeof(UnkStruct_8005D3FC), 2);
+            D_800A22F0[j] = ALLOC(UnkStruct_8005D3FC, 2);
             if (actor->unk16 == 1) {
                 if (((UnkStruct_80047088 *) actor)->unkAC->unk84[3 + which] > 0) {
                     D_800A22F0[j]->unk0 = func_8006C84C(0x100, 9);
@@ -2316,8 +2326,8 @@ void func_8005E1BC(void) {
     s32 i;
 
     D_800A22C0.unk28 = -1;
-    func_8003BE2C(&D_800A22A0, sizeof(UnkStruct_8005B934), 10);
-    func_8003BE2C(&D_800A22B0, sizeof(UnkStruct_8005CA04), 10);
+    func_8003BE2C(&D_800A22A0, SIZES_OF(UnkStruct_8005B934), 10);
+    func_8003BE2C(&D_800A22B0, SIZES_OF(UnkStruct_8005CA04), 10);
     for (i = 3; i >= 0; i--) {
         D_800A22F0[i] = NULL;
     }
@@ -3367,7 +3377,7 @@ u32 func_80060DD8(u32 state) {
 void func_80060E28(void) {
     UnkStruct_80060E28 *table;
 
-    table = func_80017EBC(sizeof(UnkStruct_80060E28), 2);
+    table = ALLOC(UnkStruct_80060E28, 2);
     D_8009F800 = table;
     table->unk0 = 0;
 }
@@ -3388,7 +3398,7 @@ void func_80060E74(UnkStruct_80019C38 *entry) {
     /* (its pointers don't fit in the chunk) */
     sac = port_entry_block(entry, sizeof(UnkStruct_80060E74));
     func_8001E318(sac, func_80019CA0(entry->unk0, entry->unk20, 0x74534143, entry->unk1C),
-                  __builtin_offsetof(UnkStruct_80060E74, unk18));
+                  OFFSETOF(UnkStruct_80060E74, unk18));
 #else
     sac = (UnkStruct_80060E74 *) func_80019CA0(entry->unk0, entry->unk20, 0x74534143, entry->unk1C);
 #endif

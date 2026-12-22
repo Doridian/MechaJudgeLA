@@ -88,7 +88,7 @@ void func_80044FEC(void) {
     D_8009F340 = 0;
 }
 
-void func_80044FF8(s32 arg0, UnkStruct_80044FF8 *arg1) {
+void func_80044FF8(s32 arg0, UnkStruct_8002AD58 *arg1) {
     D_800A1800.unk0 = arg0;
     if (arg0 != -1) {
         D_800A1800.unk4 = arg1;
@@ -120,12 +120,12 @@ s8 func_80045050(void) {
 }
 
 u8 func_800450A4(s32 arg0, UnkStruct_800458E8 *arg1) {
-    UnkStruct_80044FF8 *p;
+    UnkStruct_8002AD58 *p;
     s32 v;
 
     p = func_80045164(arg0);
     if (p != NULL) {
-        if (func_800458E8(p->unk50, p->unk58, arg1, NULL) != 0) {
+        if (func_800458E8(p->unk28.unk4.unk24.unk0, p->unk28.unk4.unk24.unk8, arg1, NULL) != 0) {
             func_800460D4(arg1);
             v = arg1->unk0;
             v += (arg1->unk0 >> 1) + (arg1->unk0 >> 2);
@@ -145,7 +145,7 @@ u8 func_800450A4(s32 arg0, UnkStruct_800458E8 *arg1) {
     return p != NULL;
 }
 
-UnkStruct_80044FF8 *func_80045164(s32 arg0) {
+UnkStruct_8002AD58 *func_80045164(s32 arg0) {
     if (func_80045028(arg0) && D_800A1800.unk4->unk8 == D_800A1800.unk8) {
         return D_800A1800.unk4;
     }
