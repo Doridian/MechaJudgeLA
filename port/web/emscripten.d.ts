@@ -99,6 +99,8 @@ interface MechaModule {
   _web_waited_ms?(): number;
   _web_gl_check?(): void;
   _web_card_reload?(): void;
+  /* this machine leaves the match online (port/net/netplay.c) */
+  _web_net_leave?(): void;
 }
 
 /* the WebGL 2 the page finds (port/web/page.ts) */

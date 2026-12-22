@@ -30,14 +30,19 @@
 //             buttons reach the game's pads
 //   card      a game saved on the page's memory card as the native build saves
 //             it, kept over a visit; another card put in while playing
-import { execFileSync, spawnSync } from 'node:child_process';
+//   net       online matches over WebRTC on this machine, with a signaling
+//             server of the check's own: the native build and the page, both
+//             ways round, and two pages: the pads and the state's digests the
+//             same; the page's Host, Join, link and Leave, what it says of
+//             the other player, and no match without a server
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
 import type { BrowserContext, Page } from 'playwright-core';
 
-const opt: Record<string, string> = { version: 'us', only: 'node,disc,same,mission,view,wide,pace,keys,card', work: 'build/web-check', secs: '12' };
+const opt: Record<string, string> = { version: 'us', only: 'node,disc,same,mission,view,wide,pace,keys,card,net', work: 'build/web-check', secs: '12' };
 for (let i = 2; i < process.argv.length; i += 2) opt[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
 /* an option that must be given */
 function given(name: string): string {
@@ -282,6 +287,95 @@ async function lit(png: Buffer): Promise<number> {
     return n / all;
   }, png.toString('base64'));
 }
+// ---- online matches (docs/NETPLAY.md)
+interface Player { log: string[]; wait: (re: RegExp, ms?: number) => Promise<boolean>; pads: () => Promise<string>; end: () => Promise<void> }
+/* until a line of its log is that, or it can't come any more */
+function waiting(log: string[], over: () => boolean): (re: RegExp, ms?: number) => Promise<boolean> {
+  return (re, ms = 240000) => until(() => log.some(l => re.test(l)) || over(), ms).then(() => log.some(l => re.test(l)));
+}
+function nativePlayer(role: string, name: string, options: string[]): Player {
+  const out = path.join(work, name + '.net'), log: string[] = [];
+  const p = spawn(nativeProgram, ['--headless', '--no-sound', '--netplay', role, '--net-log', out, ...options, disc], { stdio: ['ignore', 'ignore', 'pipe'] });
+  let over = false;
+  p.on('exit', () => { over = true; });
+  let rest = '';
+  p.stderr.on('data', (d: Buffer) => { const l = (rest + d.toString()).split('\n'); rest = l.pop() ?? ''; log.push(...l); });
+  return { log, wait: waiting(log, () => over), pads: async () => fs.readFileSync(out, 'utf8'),
+           end: async () => { if (!over) p.kill(); await until(() => over, 5000); } };
+}
+/* a page of its own beside the others, at `address`; press: Host or Join */
+async function pagePlayer(address: string, walk: string, press: '#nethost' | '#netjoin', fields: Record<string, string>): Promise<Player & { page: Page }> {
+  const tab = await there<BrowserContext>(ctx, 'browser').newPage(), log: string[] = [];
+  tab.on('console', m => log.push(m.text()));
+  tab.on('pageerror', e => { log.push('ERROR ' + e.message); errors.push(e.message); });
+  await tab.goto(address);
+  await tab.waitForFunction(() => /Ready/.test(statusEl.textContent ?? ''), null, { timeout: 120000 });
+  await tab.evaluate(t => FS.writeFile('/walk.txt', t), walk);
+  if (await tab.locator('#net[open]').count() === 0) await tab.click('#net summary');
+  for (const k in fields) await tab.fill(k, fields[k]);
+  await tab.click(press);
+  return { log, page: tab, wait: waiting(log, () => log.some(l => /^(ERROR|mechajudgela: )/.test(l))),
+           pads: () => tab.evaluate(() => new TextDecoder().decode(FS.readFile('/net.txt'))), end: () => tab.close() };
+}
+async function online(): Promise<void> {
+  const FRAMES = 3600, walk = run('python3', [path.join(here, 'view_check.py'), V, '--script', 'cw2']);
+  fs.writeFileSync(path.join(work, 'net.txt'), walk);
+  const server = spawn('python3', [path.join(here, 'signal_server.py'), '--port', '0'], { stdio: ['ignore', 'pipe', 'ignore'] });
+  const url = await new Promise<string>(ok => server.stdout.once('data', (d: Buffer) =>
+    ok('ws://127.0.0.1:' + there(/^listening on (\d+)/.exec(d.toString()), 'signaling server')[1])));
+  const args = `--frames ${FRAMES} --input /walk.txt --net-log /net.txt --fast --no-sound`;
+  const at = (extra = '', options = args) => `http://127.0.0.1:${port}/?args=${encodeURIComponent(options)}${extra}`;
+  const own = (code: string) => ['--frames', String(FRAMES), '--input', path.join(work, 'net.txt'), '--net-server', url, '--net-code', code];
+  async function match(what: string, host: Player, guest: Player): Promise<void> {
+    const done = new RegExp(`^${FRAMES} frames$`), ok = await host.wait(done) && await guest.wait(done);
+    const a = ok ? await host.pads() : '', b = ok ? await guest.pads() : '';
+    const compared = [host, guest].map(p => /(\d+) digests compared/.exec(p.log.find(l => /digests compared/.test(l)) ?? '')?.[1]);
+    const played = [host, guest].every(p => p.log.some(l => /a mission begins/.test(l)));
+    check('net', ok && played && a === b && a.split('\n').length === FRAMES + 1 && compared.every(n => n === String(FRAMES)),
+          `${what}: ${compared.join(' and ')} digests compared, the pads ${a === b ? 'the same' : 'differ'}` +
+          (ok ? '' : [host, guest].map(p => '\n      ' + p.log.slice(-6).join('\n      ')).join('\n      --')));
+    await guest.end();
+    await host.end();
+  }
+  await match('a native host, the guest in the page', nativePlayer('host', 'net-host', own('NTVEH')),
+              await pagePlayer(at(), walk, '#netjoin', { '#netserver': url, '#netroom': 'ntveh' }));
+  const inPage = await pagePlayer(at(), walk, '#nethost', { '#netserver': url, '#netroom': 'PAGEH' });
+  await match('the host in the page, a native guest', inPage, nativePlayer('join', 'net-join', own('PAGEH')));
+  /* two pages: the code the page makes, the link it gives */
+  const link = async (p: { page: Page }): Promise<string> => {
+    await p.page.waitForSelector('#netlink:not([hidden])');
+    return there(/http:\S+/.exec(await p.page.textContent('#netlink') ?? ''), 'link for player 2')[0];
+  };
+  const one = await pagePlayer(at(), walk, '#nethost', { '#netserver': url, '#netroom': '' });
+  const given = await link(one);
+  const two = await pagePlayer(given + '&args=' + encodeURIComponent(args), walk, '#netjoin', {});
+  await match('two pages, by the link (' + new URL(given).search + ')', one, two);
+  /* a pause, and the guest gone: the host reads both, and is in the menu */
+  const more = args.replace(String(FRAMES), '1000000');
+  const pausing = walk.split('\n').filter(l => /^\d/.test(l) && Number(l.split(' ')[0]) < 3000).join('\n') + '\n3000 -\n3100 2:START\n3104 -\n';
+  const stays = await pagePlayer(at('', more), pausing, '#nethost', { '#netserver': url, '#netroom': '' });
+  const goes = await pagePlayer(await link(stays) + '&args=' + encodeURIComponent(more), pausing, '#netjoin', {});
+  check('net', await stays.wait(/The other player paused the game/) &&
+        /The other player paused the game/.test(await stays.page.textContent('#status') ?? ''), 'the page says who paused');
+  await stays.page.screenshot({ path: path.join(work, 'page-net-paused.png') });
+  await goes.page.click('#netleave');
+  check('net', await stays.wait(/online match: over, and in the menu/, 60000) &&
+        /The other player left/.test(await stays.page.textContent('#status') ?? ''), 'and who left; the game goes on in its menu');
+  await goes.page.waitForFunction(() => /Ready/.test(statusEl.textContent ?? '') && !started, null, { timeout: 60000 });
+  check('net', new URL(goes.page.url()).search === '', 'the page of the one who left starts over');
+  await goes.end();
+  await stays.end();
+  /* what can't be */
+  const none = await pagePlayer(at(), walk, '#nethost', { '#netserver': '' });
+  check('net', /no signaling server is set, and none is built in/.test(await none.page.textContent('#status') ?? '') &&
+        !await none.page.evaluate(() => started), 'no server: ' + await none.page.textContent('#status'));
+  await none.end();
+  server.kill();
+  const lost = await pagePlayer(at(), walk, '#netjoin', { '#netserver': url, '#netroom': 'ABCD' });
+  check('net', await lost.wait(/^mechajudgela: online match: the signaling server ws/, 60000), 'a server that isn\'t there: ' + await lost.page.textContent('#status'));
+  await lost.end();
+}
+
 if (only.includes('same')) {
   await hashed(menus, original, '', 'the software renderer');
   await hashedGl(menus);
@@ -428,6 +522,10 @@ if (only.includes('card')) {
   const [d] = await Promise.all([page.waitForEvent('download'), page.click('#cardexport')]);
   await d.saveAs(path.join(work, 'out.mcd'));
   check('card', fs.readFileSync(path.join(work, 'out.mcd')).equals(mine), 'downloaded');
+}
+if (only.includes('net')) {
+  if (spawnSync(nativeProgram, ['--net-selftest']).status === 0) await online();
+  else console.log('SKIP  net: NOT RUN, as the native build has no WebRTC (docs/PORT.md, PORT_NETPLAY)');
 }
 await there<BrowserContext>(ctx, 'browser').close();
 srv.close();

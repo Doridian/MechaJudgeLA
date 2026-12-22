@@ -45,7 +45,11 @@
   button.quiet { background: #333; color: var(--fg); }
   button.small { padding: 0.1em 0.6em; font-size: 12px; margin: 0 0.15em; }
   .file input { display: none; }
-  select, input[type=range] { font: inherit; background: #222; color: var(--fg); border: 1px solid #444; border-radius: 3px; }
+  #net { max-width: 40em; margin: 0.4em auto; }
+  #net summary { cursor: pointer; color: var(--accent); }
+  #net .row > span:first-child { text-align: left; }
+  #netlink { overflow-wrap: anywhere; user-select: all; }
+  select, input[type=range], input[type=text], input[type=number] { font: inherit; background: #222; color: var(--fg); border: 1px solid #444; border-radius: 3px; }
   #status { color: var(--dim); margin-top: 0.3em; min-height: 1.4em; }
   #keys { color: var(--dim); font-size: 12px; }
   /* the settings */
@@ -104,9 +108,21 @@
     <button id="play" hidden>Play</button>
     <button id="forget" class="quiet" hidden>Forget the disc</button>
   </div>
+  <details id="net">
+    <summary>Online match (two players, each with a disc of their own)</summary>
+    <div class="row"><span>Code (the host's is made up if there is none)</span><input type="text" id="netroom" size="10" maxlength="24" autocomplete="off" spellcheck="false"></div>
+    <div class="row"><span>Signaling server (none is built in)</span><input type="text" id="netserver" size="26" placeholder="wss://..." autocomplete="off" spellcheck="false"></div>
+    <div class="row"><span>Frames from a button to the game (the host's count)</span><input type="number" id="netdelay" min="0" max="30" value="3"></div>
+    <div class="row"><span>STUN and TURN servers (none: the players' own addresses)</span><input type="text" id="netice" size="26" placeholder="stun:HOST:PORT turn:USER:PASS@HOST:PORT" autocomplete="off" spellcheck="false"></div>
+    <div class="row"><span>Only through a TURN server</span><input type="checkbox" id="netrelay"></div>
+    <button id="nethost">Host</button>
+    <button id="netjoin">Join</button>
+  </details>
+  <button id="netleave" class="quiet" hidden>Leave the match</button>
   <button id="opensettings" class="quiet">Settings</button>
   <button id="full" class="quiet" hidden>Full screen</button>
   <div id="status">Loading...</div>
+  <div id="netlink" class="hint" hidden></div>
   <div id="keys"></div>
 </div>
 
