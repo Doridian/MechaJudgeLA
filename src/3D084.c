@@ -1311,9 +1311,6 @@ void func_8004F08C(void) {
     s32 unused[4];
 }
 
-#ifdef NON_MATCHING
-/* 19 differing words (us 19, eu 19, de 19): NULL is returned through a branch of its own, one
-   word more: the rest is the same */
 u8 *func_8004F09C(UnkStruct_80044610 *pos) {
     UnkStruct_8004F09C *map;
     u8 *cells;
@@ -1323,6 +1320,8 @@ u8 *func_8004F09C(UnkStruct_80044610 *pos) {
     map = D_8009F7B0;
     cells = map->unk8;
     if (map == NULL) {
+        /* fake: something that left no code here: without it NULL is set before the test */
+        __asm__("");
         return NULL;
     }
     x = pos->unk8 >> 14;
@@ -1335,15 +1334,8 @@ u8 *func_8004F09C(UnkStruct_80044610 *pos) {
     if (z < 0) {
         z = 0;
     }
-    /* fake: the tests keep the clamps */
-    if (x != 0) {
-        if (z != 0) {
-            return cells;
-        }
-        return cells;
-    }
-    return cells;
+    /* fake: x and z aren't used in the original's code, but their clamps are there: a use that the
+       compiler removes late (both added terms are 0) keeps them */
+    return cells + ((u8) z >> 8) + ((u8) x >> 8);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/3D084", func_8004F09C);
-#endif
+

@@ -37,7 +37,9 @@ void func_8006EAF0(UnkStruct_8003C590 *record) {
 }
 
 #ifdef NON_MATCHING
-/* 7 differing words (us 7, eu 7, de 7): three registers rotated */
+/* 7 differing words (us 7, eu 7, de 7): three registers rotated.  The original has the size
+   in $v0, the 5 in $v1 and the 20 in $a2, so the 20 was allocated last and was live at the
+   same time as the call's $a0 and $a1. */
 UnkStruct_8006EB80 *func_8006EB80(UnkStruct_8003C590 *record) {
     s16 size;
     UnkStruct_8006EB80 *obj;
@@ -1074,7 +1076,8 @@ void func_80071B40(UnkStruct_8007377C *arc, s32 dt) {
 }
 
 #ifdef NON_MATCHING
-/* 3 differing words (us 3, eu 3, de 3): quad 2's tag is stored two words later */
+/* 3 differing words (us 3, eu 3, de 3): quad 2's tag is stored two words later, whatever
+   the order of the last six statements (all tried) */
 void func_80071FA4(UnkStruct_8007377C *arc, UnkStruct_80044610 *pos) {
     UnkStruct_8009AA38 m;
     UnkStruct_80044610 d;

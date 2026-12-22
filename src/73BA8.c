@@ -80,8 +80,6 @@ void func_8008352C(s32 dt) {
     slots->unk0 = free;
 }
 
-#ifdef NON_MATCHING
-/* 2 differing words (us 2, eu 2, de 2): where the loop's start clears n */
 /* A model that is drawn is heard. */
 void func_8008363C(UnkStruct_8008363C *model) {
     UnkStruct_8009F930 *slots;
@@ -103,10 +101,10 @@ void func_8008363C(UnkStruct_8008363C *model) {
         if (index < 0) {
             return;
         }
-        half = 16;
+        n = 0;
         mask = 0xFFFF;
         bits = free;
-        n = 0;
+        half = 16;
         do {
             if (!(bits & mask)) {
                 n += half;
@@ -116,11 +114,15 @@ void func_8008363C(UnkStruct_8008363C *model) {
             mask >>= half;
         } while (half != 0);
         slot = &slots->unk4[n];
-        slots->unk0 = free & ~(1 << n);
-        model->unk0.unk0.unk4B = n;
-        slot->unk0 = model;
-        slot->unk4 = 300;
-        slot->unk6 = index;
+        /* a macro that takes the slot, most likely: only the do .. while (0)
+           (its uses of n count double) gives n its register */
+        do {
+            slots->unk0 = free & ~(1 << n);
+            model->unk0.unk0.unk4B = n;
+            slot->unk0 = model;
+            slot->unk4 = 300;
+            slot->unk6 = index;
+        } while (0);
     } else {
         slot = &slots->unk4[model->unk0.unk0.unk4B];
         slot->unk4 = 900;
@@ -129,9 +131,6 @@ void func_8008363C(UnkStruct_8008363C *model) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/73BA8", func_8008363C);
-#endif
 
 u16 func_80083764(s32 z, s32 x, s32 z0, s32 z1, s32 x0, s32 x1) {
     s32 i;
