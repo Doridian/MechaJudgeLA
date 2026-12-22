@@ -10,6 +10,7 @@
 
 #include "host.h"
 #include "libgpu_port.h"
+#include "web.h"
 
 #ifdef PORT_HAVE_SDL
 #define SDL_MAIN_HANDLED
@@ -186,6 +187,9 @@ void host_video_events(void) {
 #ifdef PORT_HAVE_SDL
     SDL_Event ev;
 
+#ifdef PORT_WEB
+    host_web_breathe();
+#endif
     if (host_headless) {
         return;
     }

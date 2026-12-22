@@ -43,7 +43,9 @@ static s32 distance;             /* func_8001A100's */
 UnkStruct_8009AA38 *func_8003D9C4(UnkStruct_8003C14C *obj) { return &place; }
 s32 func_8001A100(UnkStruct_80044610 *d) { return distance; }
 void func_8003F4A0(s32 dt) {}
-void func_80055988(struct UnkStruct_80047088 *obj, s32 dt, s32 arg2, s32 *flags) {}
+s32 func_80055988(struct UnkStruct_80047088 *obj, s32 dt, s32 arg2, s32 *flags) {
+    return 0;
+}
 void port_log(const char *fmt, ...) {}
 
 static R3000 cpu;

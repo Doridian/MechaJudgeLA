@@ -2,7 +2,8 @@ name: CI
 
 # What can be checked without a disc: the tools install, the toolchain
 # compiles, the sector framing's C and Python agree, the Python parses and
-# the disc-free tests pass; the port compiles with gcc and clang.  The
+# the disc-free tests pass; the port compiles with gcc, clang and Emscripten,
+# and its TypeScript type-checks.  The
 # matching builds need the discs and run locally (README, "Build").
 
 on:
@@ -61,4 +62,48 @@ jobs:
               -DCMAKE_C_COMPILER=${{ matrix.compiler }}
             cmake --build build/port-$v
             ctest --test-dir build/port-$v --output-on-failure
+          done
+
+  # The page and node's build (docs/PORT.md, "In the browser"): the
+  # TypeScript checked, no JavaScript in the repository, and both compiled
+  # and linked without the game's data, as above.  Nothing is kept or
+  # published.
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build
+
+      - uses: mymindstorm/setup-emsdk@v16
+        with:
+          version: 6.0.12
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Check the TypeScript
+        run: |
+          npm ci
+          npm run typecheck
+
+      # no .js, .mjs, .cjs or .jsx, no script in an .html, no EM_JS or
+      # EM_ASM in C (make selftest runs it too)
+      - name: No JavaScript
+        run: python3 tools/no_js_check.py
+
+      - name: Build us, eu and de for node and the page, and test node's
+        run: |
+          for v in us eu de; do
+            emcmake cmake -S port -B build/web-node-$v -G Ninja -DPORT_VERSION=$v -DPORT_COMPILE_ONLY=ON
+            cmake --build build/web-node-$v
+            ctest --test-dir build/web-node-$v --output-on-failure
+            emcmake cmake -S port -B build/web-$v -G Ninja -DPORT_VERSION=$v -DPORT_COMPILE_ONLY=ON \
+              -DPORT_WASM_TARGET=web
+            cmake --build build/web-$v
           done
