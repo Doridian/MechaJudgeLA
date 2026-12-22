@@ -944,7 +944,7 @@ void func_800780DC(void) {
     func_80078B78_eu();
 #endif
     func_80077FFC();
-    D_8009F3F4 = func_80017EBC(30 * sizeof(*D_8009F3F4), 2);
+    D_8009F3F4 = ALLOC_POINTERS(30, UnkStruct_80019C38, 2);
     func_8001E4C0(D_8009F3F4, 0, 30 * sizeof(*D_8009F3F4));
     func_800898C8();
     for (i = 0; i < 2; i++) {
@@ -3769,7 +3769,7 @@ void func_8007F93C(void) {
 }
 
 void func_8007F9CC(void) {
-    D_8009F92C = func_80017EBC(sizeof(UnkStruct_8009F92C), 2);
+    D_8009F92C = ALLOC(UnkStruct_8009F92C, 2);
     func_8001E4C0(D_8009F92C, 0, sizeof(UnkStruct_8009F92C));
     D_8009F92C->unk208 = 3;
 #if VERSION_US
@@ -3783,7 +3783,7 @@ void func_8007F9CC(void) {
 #else
     D_8009F92C->unk945 = 0;
 #endif
-    D_8009F92C->unk904 = func_80017EBC(func_80020610(), 2);
+    D_8009F92C->unk904 = ALLOC_SIZES(func_80020610(), PSX_SIZEOF(UnkStruct_8009AB08), 2);
     D_8009F92C->unk200 = 1;
     func_80020618(0, D_8009F92C->unk904);
 }

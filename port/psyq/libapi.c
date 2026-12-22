@@ -31,73 +31,10 @@ void InitHeap(u32 *head, u32 size) {
     (void) size;
 }
 
-/* ---- the heap (malloc3's: CA7C's func_8001E240 allocates from it) ----
-   An arena of the port's own, zeroed at the start, so that a block's
-   contents and place are the same on every run.  It is larger than the
-   PlayStation's (what is left of its 2 MB), as the game's structures are
-   where a pointer is 8 bytes.  First fit, blocks a multiple of 16 bytes
-   with a header of 16.  What malloc3 gives is 4 bytes short of a multiple
-   of 16: its one caller, CA7C's func_8001E240, keeps the block's size in the
-   word before what it gives out, which is then aligned for pointers. */
-#define HEAP_BYTES (8 * 1024 * 1024)
-
-typedef struct HeapBlock {
-    u32 size; /* the header's included */
-    s32 used;
-    u32 pad[2];
-} HeapBlock;
-#define MALLOC_SHORT 4
-
-static _Alignas(16) u8 heap[HEAP_BYTES];
-static s32 heap_ready;
-
+/* (malloc3's heap: port/standins/game_heap.c) */
 void InitHeap3(u32 *head, u32 size) {
-    HeapBlock *b = (HeapBlock *) heap;
-
     (void) head;
     (void) size;
-    b->size = HEAP_BYTES;
-    b->used = 0;
-    heap_ready = 1;
-}
-
-void *malloc3(u32 size) {
-    u32 at, need = ((size - MALLOC_SHORT + 15) & ~15u) + sizeof(HeapBlock);
-
-    if (!heap_ready) {
-        InitHeap3(NULL, 0);
-    }
-    if (size < MALLOC_SHORT || need < size) {
-        return NULL;
-    }
-    for (at = 0; at < HEAP_BYTES;) {
-        HeapBlock *b = (HeapBlock *) &heap[at];
-
-        /* the free blocks after a free one are part of it */
-        while (!b->used && at + b->size < HEAP_BYTES && !((HeapBlock *) &heap[at + b->size])->used) {
-            b->size += ((HeapBlock *) &heap[at + b->size])->size;
-        }
-        if (!b->used && b->size >= need) {
-            if (b->size > need) {
-                HeapBlock *rest = (HeapBlock *) &heap[at + need];
-
-                rest->size = b->size - need;
-                rest->used = 0;
-                b->size = need;
-            }
-            b->used = 1;
-            return (u8 *) (b + 1) - MALLOC_SHORT;
-        }
-        at += b->size;
-    }
-    port_log("malloc3: no %u bytes left\n", size);
-    return NULL;
-}
-
-void free3(void *block) {
-    if (block != NULL) {
-        ((HeapBlock *) ((u8 *) block + MALLOC_SHORT) - 1)->used = 0;
-    }
 }
 
 void FlushCache(void) {

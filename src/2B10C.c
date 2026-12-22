@@ -3,6 +3,7 @@
 #include "game/object.h"
 #include "14FA8.h"
 #include "2B10C.h"
+#include "228E4.h"
 #include "2FD70.h"
 #include "30BD0.h"
 #include "34DB0.h"
@@ -61,7 +62,7 @@ void func_8003A960(UnkStruct_8003BA50 *arg0, UnkStruct_8003CDAC *mesh, s32 index
     last = first + grp->unk4 - 1;
     i = faces->unk0;
     for (e = faces->unk4; i > 0; e++, i--) {
-        word = &arg0->unkA8.unk0[i / 32];
+        word = &arg0->unkA8[i / 32];
         bits = *word;
         if ((bits & (1 << (i & 31)))
             && (e->unk4[0] < first || e->unk4[0] > last || e->unk4[1] < first || e->unk4[1] > last
@@ -106,7 +107,7 @@ s32 func_8003AA94(s32 msg, UnkStruct_8003BA50 *arg1, UnkStruct_8003AA94 *arg2) {
 
     src = arg2->unk8.unk1;
     from = src->unk0;
-    arg1->unkC8.unk0 = func_80017EBC(sizeof(UnkStruct_8003B144) * 12, 3);
+    arg1->unkC8 = ALLOC_ARRAY(12, UnkStruct_8003B144, 3);
     arg1->unk0.unk28 = from->unk28;
     arg1->unkA0 = src->unkC;
     arg1->unk0.unk22 = -1;
@@ -129,7 +130,7 @@ s32 func_8003AA94(s32 msg, UnkStruct_8003BA50 *arg1, UnkStruct_8003AA94 *arg2) {
     }
     count = 0;
     mesh = arg1->unk0.unk28.unk0;
-    p = arg1->unkC8.unk0;
+    p = arg1->unkC8;
     g = mesh->unk14;
     if (src->unk4 != NULL) {
         /* fake: *&, a plain word to the compiler: it orders the copy */
@@ -237,7 +238,7 @@ s32 func_8003AA94(s32 msg, UnkStruct_8003BA50 *arg1, UnkStruct_8003AA94 *arg2) {
     arg1->unkA4 = (i - arg1->unk0.unk28.unk34.unk4) >> 3;
     arg1->unkA1 = count;
     for (i = 0; i < 8; i++) {
-        arg1->unkA8.unk0[i] = 0;
+        arg1->unkA8[i] = 0;
     }
     i = mesh->unk24->unk0;
     for (e = mesh->unk24->unk4; i > 0; e++, i--) {
@@ -252,7 +253,7 @@ s32 func_8003AA94(s32 msg, UnkStruct_8003BA50 *arg1, UnkStruct_8003AA94 *arg2) {
                 if (v >= first && v <= last) {
                     v = e->unk4[3];
                     if (((e->unk0 >> 8) & 0xF) != 4 || (v >= first && v <= last)) {
-                        arg1->unkA8.unk0[i / 32] |= 1 << (i & 31);
+                        arg1->unkA8[i / 32] |= 1 << (i & 31);
                     }
                 }
             }
@@ -267,7 +268,7 @@ void func_8003B144(s32 arg0, UnkStruct_8003BA50 *arg1, s32 dt) {
     UnkStruct_8003B144 *p;
     s32 i;
 
-    p = arg1->unkC8.unk0;
+    p = arg1->unkC8;
     for (i = 0; i < arg1->unkA2; p++, i++) {
         if (p->unk10 != 0) {
             if (p->unk2 < arg1->unkA4) {
@@ -293,7 +294,7 @@ void func_8003B144(s32 arg0, UnkStruct_8003BA50 *arg1, s32 dt) {
 s32 func_8003B2D0(s32 msg, UnkStruct_8003BA50 *arg1, uintptr_t arg2, s32 arg3) {
     switch (msg) {
         case 1:
-            return sizeof(UnkStruct_8003BA50);
+            return SIZES_OF(UnkStruct_8003BA50);
         case 2:
             return func_8003AA94(msg, arg1, (UnkStruct_8003AA94 *) arg2);
         case 6:
@@ -303,14 +304,14 @@ s32 func_8003B2D0(s32 msg, UnkStruct_8003BA50 *arg1, uintptr_t arg2, s32 arg3) {
             if (arg1->unk0.unk92 != 0 || arg1->unk0.unk93 != 0) {
                 func_80013AA0(arg1->unk0.unk92, arg1->unk0.unk93);
             }
-            func_800175A0(&arg1->unk0.unk28, arg1->unkA0, arg1->unkC8.unk0, arg1->unkA8.unk0);
+            func_800175A0(&arg1->unk0.unk28, arg1->unkA0, arg1->unkC8, arg1->unkA8);
             if (arg1->unk0.unk92 != 0 || arg1->unk0.unk93 != 0) {
                 func_80013AA0(0, 0);
             }
             return 0;
         case 5:
-            if (arg1->unkC8.unk0 != NULL) {
-                func_800181D4(arg1->unkC8.unk0);
+            if (arg1->unkC8 != NULL) {
+                func_800181D4(arg1->unkC8);
             }
             return 0;
         case 16:
@@ -555,7 +556,7 @@ void func_8003BC7C(UnkStruct_8003BC7C *record) {
     if (D_800A0C70[record->unk14] != NULL) {
         func_800181D4(D_800A0C70[record->unk14]);
     }
-    entry = func_80017EBC(sizeof(UnkStruct_800A0C70), 2);
+    entry = ALLOC(UnkStruct_800A0C70, 2);
     D_800A0C70[record->unk14] = entry;
     entry->unk0 = record->unk18;
     entry->unk1 = record->unk19;
@@ -586,10 +587,13 @@ void func_8003BDEC(UnkStruct_8003BE2C *pool) {
 u8 func_8003BE2C(UnkStruct_8003BE2C *pool, s32 size, s32 count) {
     s32 i;
 
-    pool->unk0 = func_80017EBC(size * count, 1);
+    pool->unk0 = ALLOC_BOTH(size * count, 1);
     if (pool->unk0 == NULL) {
         return 0;
     }
+#ifdef TARGET_PC
+    size = PORT_SIZES_HOST(size);
+#endif
     for (i = 0; i < count - 1; i++) {
         ((UnkStruct_8003BEF0 *) (pool->unk0 + i * size))->unk0 = (UnkStruct_8003BEF0 *) (pool->unk0 + (i + 1) * size);
     }
@@ -633,15 +637,26 @@ s32 func_8003BF50(UnkStruct_8002AD58 *arg0) {
                 ret = 1;
                 break;
             case 7:
-                arg0 = ((UnkStruct_8003BA50 *) arg0)->unkA8.unk1.unk18;
+                arg0 = ((UnkStruct_80036E6C *) arg0)->unkC0;
+                ret = 0;
+                if (arg0 != NULL) {
+                    ret = arg0->unk16 == 0x12;
+                }
+                break;
+#ifdef TARGET_PC
+            case 0xF: /* (its pointer isn't as far on as kind 2's) */
+                arg0 = ((UnkStruct_80037708 *) arg0)->unkC8;
                 ret = 0;
                 if (arg0 != NULL) {
                     ret = arg0->unk16 == 0x12;
                 }
                 break;
             case 2:
+#else
+            case 2:
             case 0xF:
-                arg0 = ((UnkStruct_8003BA50 *) arg0)->unkC8.unk1;
+#endif
+                arg0 = ((UnkStruct_80036624 *) arg0)->unkC8;
                 ret = 0;
                 if (arg0 != NULL) {
                     ret = arg0->unk16 == 0x12;
@@ -752,7 +767,7 @@ u8 func_8003C2A4(UnkStruct_8003C2A4 *record) {
     if (record == NULL || !(record->unk32 & 1)) {
         return 0;
     }
-    b = func_80017EBC(sizeof(UnkStruct_8003D680), 2);
+    b = ALLOC(UnkStruct_8003D680, 2);
     b->unk49 = 4;
     func_800188D0(record->unk18, -record->unk1A, 0, &m);
     b->unk10 = record->unk8;
@@ -999,7 +1014,12 @@ u8 func_8003CDAC(UnkStruct_8003CF6C *arg0, s8 index) {
             return 0;
         }
     } else {
+#ifdef TARGET_PC
+        /* (no point, -1, is before the four: a pointer's last byte, 0x80) */
+        if ((u32) index < ARRAY_COUNT(p->unk30) && p->unk30[index] == 0xFF) {
+#else
         if (p->unk30[index] == 0xFF) {
+#endif
             return 0;
         }
     }
@@ -1119,7 +1139,7 @@ void func_8003D240(void) {
     for (g = D_8009F320; g != NULL; g = next) {
         next = g->unk0;
         if (g->unk38 == 0 && g->unk4.unk1.unk0 != NULL && g->unk4.unk1.unk0->unk8 != g->unk4.unk1.unk4) {
-            if (!(g->unk39 & 4) && (g->unk34 = func_80017EBC(sizeof(UnkStruct_8003CF6C), 1)) != NULL) {
+            if (!(g->unk39 & 4) && (g->unk34 = ALLOC(UnkStruct_8003CF6C, 1)) != NULL) {
                 *g->unk34 = g->unk4.unk1.unk0->unk28;
                 g->unk39 |= 2;
             } else {
@@ -1202,7 +1222,7 @@ UnkStruct_8003C980 *func_8003D680(UnkStruct_8002AD58 *arg0, u8 index, s32 table,
     UnkStruct_800A6578 *e;
     s16 size;
 
-    g = func_80017EBC(sizeof(UnkStruct_8003C980), 1);
+    g = ALLOC(UnkStruct_8003C980, 1);
     if (g == NULL) {
         return NULL;
     }

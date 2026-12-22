@@ -114,7 +114,7 @@ UnkStruct_8006C84C *func_8006C84C(s16 step, u8 flags) {
     rings = 0x200 / angle;
     n = rings + 1;
     count = n * 2 - 1;
-    sphere = func_80017EBC(sizeof(UnkStruct_8006C84C), 1);
+    sphere = ALLOC(UnkStruct_8006C84C, 1);
     if (sphere == NULL) {
         return NULL;
     }
@@ -122,12 +122,12 @@ UnkStruct_8006C84C *func_8006C84C(s16 step, u8 flags) {
     sphere->unkD = rings;
     sphere->unkA = n * (n * 2 - 2) + 1;
     sphere->unk8 = n - 1 + rings * (n * 2 - 3);
-    sphere->unk0 = func_80017EBC(sphere->unkA * sizeof(UnkStruct_8009FA08), 1);
+    sphere->unk0 = ALLOC_ARRAY(sphere->unkA, UnkStruct_8009FA08, 1);
     if (sphere->unk0 == NULL) {
         func_800181D4(sphere);
         return NULL;
     }
-    sphere->unk4 = func_80017EBC(sphere->unk8 * sizeof(UnkStruct_8006C768), 1);
+    sphere->unk4 = ALLOC_ARRAY(sphere->unk8, UnkStruct_8006C768, 1);
     if (sphere->unk4 == NULL) {
         func_800181D4(sphere->unk0);
         func_800181D4(sphere);

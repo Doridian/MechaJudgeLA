@@ -52,7 +52,7 @@ void func_80044770(UnkStruct_80044770 *record) {
     if (func_8003C2A4(&record->unk0) != 0) {
         return;
     }
-    copy = func_80017EBC(sizeof(UnkStruct_80044770), 2);
+    copy = ALLOC(UnkStruct_80044770, 2);
     *copy = *record;
     func_8003C404(&copy->unk0);
 }
@@ -60,7 +60,7 @@ void func_80044770(UnkStruct_80044770 *record) {
 UnkStruct_80043430 *func_800447F0(UnkStruct_8003C2A4 *record) {
     UnkStruct_80043430 *obj;
 
-    obj = func_80017EBC(sizeof(UnkStruct_80043430), 1);
+    obj = ALLOC(UnkStruct_80043430, 1);
     if (obj == NULL) {
         return NULL;
     }

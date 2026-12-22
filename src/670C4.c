@@ -103,7 +103,7 @@ UnkStruct_80019C38 *func_80077110_eu(char *name, u32 tag) {
     func_8001E110(path, D_8009F238, &data, &size, 0);
     chunk = NULL;
     if (data != NULL) {
-        chunk = func_80017EBC(size + HEADER_SIZE, 2);
+        chunk = ALLOC_SIZES(size + HEADER_SIZE, size + 0x30, 2);
         if (chunk != NULL) {
 #ifdef TARGET_PC
             chunk->unk0 = (UnkStruct_80019CA0 *) (chunk + 1);
@@ -337,7 +337,7 @@ u8 func_80076EB0(void) {
     u8 ok = 0;
 
     InitHeap3(D_8009EA04, D_8009EA08 / 8 * 8);
-    D_8009FA94 = func_8001E240(sizeof(UnkStruct_8009FA94), 3);
+    D_8009FA94 = ALLOC_MALLOC(UnkStruct_8009FA94, 3);
     for (i = 56; i >= 0; i--) {
         ((s32 *) D_8009FA94)[i] = 0;
     }

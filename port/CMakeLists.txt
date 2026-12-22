@@ -31,6 +31,7 @@ string(TOUPPER "VERSION_${PORT_VERSION}" PORT_VERSION_DEFINE)
 option(PORT_SDL "a window, sound and input (SDL2); off: headless only" ON)
 option(PORT_GL "the OpenGL 3.3 renderer (libepoxy; needs PORT_SDL)" ON)
 option(PORT_SANITIZE "AddressSanitizer and UndefinedBehaviorSanitizer, for the game and the host" OFF)
+option(PORT_MSAN "MemorySanitizer (clang, PORT_SDL=OFF): what is read and was never set; it goes on after a report" OFF)
 option(PORT_TIMING "for make port-check: --timing at each of the game's functions and reads of its clocks" OFF)
 option(PORT_GAME "the game itself; off: the libraries and their tests only (no extract)" ON)
 option(PORT_COMPILE_ONLY "the game compiled and linked without an extract, to check that it does: it can't be played" OFF)
@@ -53,12 +54,19 @@ set(PORT_DEFS TARGET_PC ${PORT_VERSION_DEFINE}=1 PORT_VERSION_NAME="${PORT_VERSI
 set(PORT_C_FLAGS -fsigned-char -fno-strict-aliasing -fwrapv -ffp-contract=off -fno-common
     -ftrivial-auto-var-init=zero)
 if(PORT_SANITIZE)
-    list(APPEND PORT_C_FLAGS -fsanitize=address,undefined -fno-omit-frame-pointer)
+    # (not null: the game takes the address of a field at 0 of objects that
+    # may be NULL, to compare it; a real access to one stops the run anyway)
+    list(APPEND PORT_C_FLAGS -fsanitize=address,undefined -fno-sanitize=null -fno-omit-frame-pointer)
     if(CMAKE_C_COMPILER_ID MATCHES Clang)
         # (the actors' handlers are called through one type, an actor of any kind)
         list(APPEND PORT_C_FLAGS -fno-sanitize=function)
     endif()
     add_link_options(-fsanitize=address,undefined)
+elseif(PORT_MSAN)
+    list(REMOVE_ITEM PORT_C_FLAGS -ftrivial-auto-var-init=zero)
+    list(APPEND PORT_C_FLAGS -fsanitize=memory -fsanitize-recover=memory -fsanitize-memory-track-origins
+        -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=memory)
 endif()
 
 # ---- the Psy-Q libraries the game calls ----
