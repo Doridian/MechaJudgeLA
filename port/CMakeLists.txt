@@ -283,6 +283,14 @@ if(NOT PORT_COMPILE_ONLY)
     set_tests_properties(handwritten PROPERTIES SKIP_RETURN_CODE 77)
 endif()
 
+# the game's memory, with the PlayStation's limits and without
+add_executable(test_heap tests/test_heap.c standins/game_heap.c)
+target_compile_definitions(test_heap PRIVATE ${PORT_DEFS})
+target_include_directories(test_heap PRIVATE ${ROOT}/include ${PORT}/include ${PORT}/gte)
+target_compile_options(test_heap PRIVATE -std=gnu11 ${PORT_C_FLAGS} -Wall)
+add_test(NAME heap COMMAND test_heap)
+add_test(NAME heap-more COMMAND test_heap more)
+
 # ---- what no C has: gen/missing.c's functions stop the run and say so ----
 find_program(HOST_NM NAMES nm llvm-nm REQUIRED)
 set(MISSING_LIBS)

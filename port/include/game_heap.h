@@ -15,6 +15,9 @@
    the books), from where `kind` says (4214's func_80017EBC).  Its bytes
    are 0. */
 void *port_alloc(s32 host, s32 psx, s32 kind);
+/* Without the PlayStation's limits (LIMIT) the pools have so many times
+   more. */
+#define MORE_POOLS 8
 /* A pool (4214's func_800194DC) whose elements have those sizes. */
 struct UnkStruct_800194DC *port_pool(s32 count, s32 host, s32 psx, s32 kind);
 /* CA7C's func_8001E240, malloc3's. */

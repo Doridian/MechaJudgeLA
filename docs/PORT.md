@@ -64,8 +64,9 @@ decides what the game makes, so this is the one that may differ from the
 original; it must stay deterministic. A test or a recording (`--headless`,
 `--hash`, `--input`, `--record-input`, `--wav`, `--gpulog`) is exact whatever
 the settings or `--enhanced` say; only `--more-memory` itself, on the command
-line, changes that. The log's `memory:` line says which it is. So far this
-is only the setting: the heap and the buffers don't read it yet.
+line, changes that. The log's `memory:` line says which it is. What it
+lifts is in "Without the PlayStation's limits", below. The attract loop's
+demos were recorded with the limits, so there they may play another game.
 
 ### The disc
 
@@ -252,6 +253,42 @@ The actors' pools have a block on the host for each of the PlayStation's:
 the game goes on reading an actor that has gone, and finds the next one in
 its block, as there. A block that isn't of the pools has 64 zero bytes
 after it, for the few loops that read past an end.
+
+### Without the PlayStation's limits
+
+With `--more-memory` the books are those of a PlayStation with 128 MB, 64
+of them the game's heap, and what else says no when it is full is larger
+too: `LIMIT(n, more)` (`include/common.h`) is `n` in the original and in
+exact mode, `more` without the limits. It stays deterministic: the same
+code, only the numbers differ.
+
+| What | There | Full, it | Lifted |
+| --- | --- | --- | --- |
+| the heap (4214) | 0x15A000 bytes at most | gives nothing: no shot, effect or actor | 64 MB |
+| the heap in 193 pieces or more (`func_80017B88`) | | effects make half | never |
+| the actors' pools | 130, 100, 325 | goes on to the heap | 8 times |
+| the other pools: 2FD70's list of actors 256, 39C00's quads on the ground 384, 73BA8's models 250, the stream's (190BC) 640 | | leaves it out, or lets the oldest go | 8 times |
+| a frame's primitives (A874) | 2200 and 1024 | the last is written over | 8 times |
+| emitters, particles (30BD0), pieces of wrecks (3B290) | 351, 700, 200 | no more are made | 8 times |
+| actors near a player (3D084) | 200, 254 or 300 | looks less far; within 10 of it nobody can shoot | 4096 |
+| actors that may touch (51FD8) | 255, and 256 for each player | writes over what is after the table (the port leaves them out) | 4096 |
+| actors to stand on (51FD8) | 24 | the next can't be | 1024 |
+| sounds with a place (356F8) | 30 | the next isn't heard | 120 (the index is an s8) |
+| shields (48F14) | 4 | the next has none | 32 |
+| messages that wait (3D084) | 16 | the next is lost | 31 |
+
+Left as they are:
+
+- the game's rules: Precinct Assault's 20 units of each kind (228E4), the
+  most particles one emitter may ask for (700);
+- the hardware's: 24 voices, 8 sounds with a place heard at once;
+- what a mission's file fills, which can't be more than the disc has: 32
+  paths, 110 sounds, 16 weapons' records, 256 effects (their number is a
+  u8), 6 players' weapons.
+
+`port/tests/test_heap.c` fills the heap in both modes, and
+`port/tools/missions.py --more-memory` plays the missions without the
+limits.
 
 ### What was never set
 
@@ -440,9 +477,8 @@ while `src/` still moves.
 
 - eu's English menus (its check is in French).
 - Listening: the sound has only been seen not to be silent.
-- `make port-check` in missions, with the demo recordings (`make demo-check`
-  has their reference). The port's heap is twice the original's, and in a
-  crowded match it matters how much is free (docs/LAYOUT.md, "Test beds").
+- `make port-check` in missions: only the game's state has been compared
+  there (`port-demos`), not the pictures and the sound.
 - The memory card: loading and saving were never compared (above).
 - What only a person at a screen can say: that the picture is smooth and
   doesn't tear, how the sound and a real controller's sticks and motors

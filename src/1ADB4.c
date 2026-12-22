@@ -3266,7 +3266,7 @@ void func_80031DE8(s32 dt) {
                 if (box->unk16 < dt) {
                     near = NULL;
                     for (i = 0; i < D_800A8F90.unk0; i++) {
-                        actor = D_800A8F90.unk8[i];
+                        actor = NEAR_ACTORS[i];
                         if (actor->unk8 > 0 && actor->unk14 == box->unk12 && actor->unk16 != 0x15 && actor->unk16 != 0x12) {
                             dz = actor->unk28.unk4.unk24.unk0 - (box->unk0 << 8);
                             dz = ABS_SHIFT(dz);

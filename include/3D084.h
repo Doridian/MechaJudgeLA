@@ -81,6 +81,13 @@ extern UnkStruct_80019CA0 *D_8009F9F4; /* func_8004D924's entry's */
 extern UnkStruct_8004D9EC D_800A2090[16];
 extern s32 D_800A6F60[32]; /* colours (func_8004CAE4, func_8004CC68) */
 extern UnkStruct_8004CD6C D_800A8F90;
+#ifdef TARGET_PC
+#define NEAR_MORE 0x1000
+extern UnkStruct_8002AD58 *port_near_actors[NEAR_MORE];
+#define NEAR_ACTORS LIMIT(D_800A8F90.unk8, port_near_actors)
+#else
+#define NEAR_ACTORS D_800A8F90.unk8
+#endif
 
 void func_8004C884(UnkStruct_8004C920 *record);
 UnkStruct_8003C14C *func_8004C920(UnkStruct_8004C920 *record);

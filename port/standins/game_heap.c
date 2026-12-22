@@ -4,7 +4,12 @@
    (func_80017BA0 to func_800181D4, and the pools func_800194DC makes) and
    Psy-Q's malloc3, run on the words they would keep in main RAM, with the
    PlayStation's addresses; and an arena, where the blocks are.  A block's
-   header has its address in the books. */
+   header has its address in the books.
+
+   With port_more_memory the books are those of a PlayStation with more of
+   it: the same code, with 128 MB of RAM, 64 of them the game's heap, and
+   MORE_POOLS times as many blocks in the pools. */
+#include <stdlib.h>
 #include <string.h>
 #include "common.h"
 #include "4214.h"
@@ -28,8 +33,8 @@ void __msan_unpoison(const volatile void *addr, size_t size);
 
 /* ==== the PlayStation's books ==== */
 
-#define RAM_SIZE 0x200000
-static u32 ram[RAM_SIZE / 4];
+#define RAM_SIZE (port_more_memory ? 0x8000000u : 0x200000u)
+static u32 *ram;
 #define WORD(address) (ram[((address) & (RAM_SIZE - 1)) / 4])
 
 /* ---- malloc3: a free list in the order of the addresses, a ring; a
@@ -46,7 +51,11 @@ static u32 ram[RAM_SIZE / 4];
 #else
 #define HEAP_START 0x800ABA18u
 #endif
-#define HEAP_END 0x801FBFF8u
+#define HEAP_END (port_more_memory ? 0x87FFFFF8u : 0x801FBFF8u)
+/* the game's part of it (func_80017BE8), or less if that isn't free */
+#define GAME_HEAP (port_more_memory ? 0x4000000 : 0x15A000)
+/* the table of its ranges, which nothing checks (0x204 words there) */
+#define RANGES (port_more_memory ? 0x10000 : 0x204)
 
 static u32 free_list; /* 0: not set up */
 
@@ -54,6 +63,10 @@ static void psx_heap_init(void) {
     u32 size = (HEAP_END - HEAP_START) / 8 * 8;
     u32 last = HEAP_START + size - 8;
 
+    ram = calloc(1, RAM_SIZE);
+    if (ram == NULL) {
+        port_fatal("no memory\n");
+    }
     HEAD_NEXT(last) = HEAP_START;
     HEAD_SIZE(last) = 0;
     HEAD_NEXT(HEAP_START) = last;
@@ -386,7 +399,7 @@ static void psx_free(u32 block) {
 
 /* An arena, so that a block's contents and place are the same on every run.
    First fit, blocks a multiple of 16 bytes with a header of 16. */
-#define ARENA_BYTES (32 * 1024 * 1024)
+#define ARENA_BYTES ((port_more_memory ? 256u : 32u) * 1024 * 1024)
 /* Raw data (a file's) may be read a little past its end, as the original
    does (78EC8's func_80089BBC, a script's last word), and that is zeros. */
 #define SLACK 0x40
@@ -403,7 +416,7 @@ typedef struct HostBlock {
     u32 psx;  /* where the books have it, or 0 */
 } HostBlock;
 
-static _Alignas(16) u8 arena[ARENA_BYTES];
+static u8 *arena;
 static u32 arena_first; /* no free block before it */
 
 #define BLOCK(at) ((HostBlock *) &arena[at])
@@ -413,7 +426,11 @@ static void *host_alloc(s32 size, s32 slack, u32 psx) {
     u32 need = ((size + slack + GUARD + 15) & ~15u) + sizeof(HostBlock);
     u32 at;
 
-    if (BLOCK(0)->room == 0) {
+    if (arena == NULL) {
+        arena = calloc(1, ARENA_BYTES); /* (aligned to 16: 64-bit hosts' are) */
+        if (arena == NULL) {
+            port_fatal("no memory\n");
+        }
         BLOCK(0)->room = ARENA_BYTES;
     }
     for (at = arena_first; at < ARENA_BYTES; at += BLOCK(at)->room) {
@@ -480,10 +497,12 @@ static void host_free(HostBlock *b) {
    it was: 3F8F0's func_8004F330), and finds there what the PlayStation has,
    its last state until the block is given out again, then the next actor. */
 #define SLOTS (0x82 + 0x64 + 0x145)
+#define POOL_TIMES (port_more_memory ? MORE_POOLS : 1)
 #define SLOT_ROOM(psx) (((psx) * 2 + 0x40 + 15) & ~15) /* (pointers take twice as much) */
 static u32 slots[3];     /* where in slot_room each pool's start */
 static u32 slot_size[3]; /* their size there */
-static _Alignas(16) u8 slot_room[SLOTS * (SLOT_ROOM(0x168) + sizeof(HostBlock))];
+static u8 *slot_room;
+#define SLOT_BYTES (SLOTS * POOL_TIMES * (SLOT_ROOM(0x168) + sizeof(HostBlock)))
 
 static void slots_reset(void) {
     u32 at = 0;
@@ -494,13 +513,16 @@ static void slots_reset(void) {
         slot_size[i] = POOL_SIZE(pools[i]);
         at += POOL_LEFT(pools[i]) * (SLOT_ROOM(slot_size[i]) + sizeof(HostBlock));
     }
-    if (at > sizeof(slot_room)) {
+    if (at > SLOT_BYTES) {
         port_fatal("the actors' pools are larger than the port's\n");
     }
+    if (slot_room == NULL && (slot_room = malloc(SLOT_BYTES)) == NULL) {
+        port_fatal("no memory\n");
+    }
 #ifdef HEAP_ASAN
-    __asan_unpoison_memory_region(slot_room, sizeof(slot_room));
+    __asan_unpoison_memory_region(slot_room, SLOT_BYTES);
 #endif
-    memset(slot_room, 0, sizeof(slot_room));
+    memset(slot_room, 0, SLOT_BYTES);
 }
 
 /* The block for one of the pools', or NULL if it isn't of them. */
@@ -538,7 +560,7 @@ static void *slot_alloc(s32 size, u32 psx) {
 static void host_reset(void) {
     u32 at;
 
-    for (at = 0; at < ARENA_BYTES && BLOCK(at)->room != 0; at += BLOCK(at)->room) {
+    for (at = 0; arena != NULL && at < ARENA_BYTES && BLOCK(at)->room != 0; at += BLOCK(at)->room) {
         HostBlock *b = BLOCK(at);
 
         if (b->used && (b->psx == 0 || (b->psx >= heap && b->psx < heap + heap_size))) {
@@ -605,7 +627,7 @@ u32 port_heap_address(const void *block) {
 }
 
 s32 func_80017B88(void) {
-    return count >= 0x182;
+    return !port_more_memory && count >= 0x182;
 }
 
 void func_80017BA0(void) {
@@ -617,8 +639,8 @@ void func_80017BA0(void) {
 }
 
 void func_80017BE8(void) {
-    ranges = psx_malloc(0x204 * 4);
-    heap_size = 0x15A000;
+    ranges = psx_malloc(RANGES * 4);
+    heap_size = GAME_HEAP;
     while ((heap = psx_malloc(heap_size)) == 0) {
         heap_size -= 0x1000;
     }
@@ -632,9 +654,9 @@ void func_80017C68(s32 size0, s32 count0, s32 size1, s32 count1, s32 size2, s32 
     RANGE(1) = heap;
     RANGE(2) = heap + heap_size;
     RANGE(3) = heap + heap_size;
-    pools[2] = psx_pool(count0, size0, 2);
-    pools[0] = psx_pool(count2, size2, 2);
-    pools[1] = psx_pool(count1, size1, 2);
+    pools[2] = psx_pool(count0 * POOL_TIMES, size0, 2);
+    pools[0] = psx_pool(count2 * POOL_TIMES, size2, 2);
+    pools[1] = psx_pool(count1 * POOL_TIMES, size1, 2);
     slots_reset();
 }
 
@@ -653,6 +675,7 @@ UnkStruct_800194DC *port_pool(s32 n, s32 host, s32 psx, s32 kind) {
     void **block;
     void *prev;
 
+    n *= POOL_TIMES;
     host = (host + 15) & ~15;
     pool = port_alloc(n * host + POOL_HEADER, n * ((psx + 3) & ~3) + POOL_BYTES, kind);
     if (pool != NULL) {

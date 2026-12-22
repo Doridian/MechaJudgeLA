@@ -18,6 +18,18 @@
    0x20000 on (func_800458E8). */
 #define VOLUME(d) CLAMP((s32) D_8009F330 - ((CLAMP(d, 0, 0x20000) * (s32) D_8009F330) >> 17), 0, (s32) D_8009F330)
 
+/* The sounds with a place, of which the nearest 8 are heard. */
+#ifdef TARGET_PC
+#define MORE_SOUNDS 120 /* (an actor has its sound's index in an s8) */
+static UnkStruct_800A1160 more_sounds[MORE_SOUNDS];
+static UnkStruct_800A1160 *more_sound_list[MORE_SOUNDS];
+#define SOUNDS LIMIT(D_800A1160, more_sounds)
+#define SOUND_LIST LIMIT(D_800A1780, more_sound_list)
+#else
+#define SOUNDS D_800A1160
+#define SOUND_LIST D_800A1780
+#endif
+
 /* .sdata */
 s32 D_8009F32C = 0; /* how many of D_800A10C0 are held */
 u32 D_8009F330 = 0; /* func_800451F8: 0 to 0x7F; unsigned, func_800458E8 casts it for its arithmetic */
@@ -375,7 +387,7 @@ s32 func_80045678(s32 id, s32 arg1, s32 x, s32 z, s32 arg4) {
 
     index = -1;
     bank = func_80045494(id, D_800A1830, 0x47);
-    if (bank != 0xFF && D_8009F720 < 30) {
+    if (bank != 0xFF && D_8009F720 < LIMIT(30, MORE_SOUNDS)) {
         p = D_8009F724;
         p->unk0 = arg1;
         p->unk28 = NULL;
@@ -394,7 +406,7 @@ void func_8004572C(s32 arg0, s32 x, s32 z, s32 arg3, s32 index) {
     UnkStruct_800A1160 *p;
 
     if (index >= 0) {
-        p = &D_800A1160[index];
+        p = &SOUNDS[index];
         p->unkC = x;
         p->unk10 = z;
     }
@@ -404,8 +416,8 @@ u8 func_80045768(s32 arg0, s32 index) {
     u8 ret;
 
     ret = 0;
-    if (index >= 0 && D_800A1160[index].unk0 != -1) {
-        ret = D_800A1160[index].unk4 != 0;
+    if (index >= 0 && SOUNDS[index].unk0 != -1) {
+        ret = SOUNDS[index].unk4 != 0;
     }
     return ret;
 }
@@ -416,7 +428,7 @@ void func_800457B8(s32 arg0, s32 index) {
     if (index < 0) {
         return;
     }
-    p = &D_800A1160[index];
+    p = &SOUNDS[index];
     if (p->unk0 == -1) {
         return;
     }
@@ -431,8 +443,8 @@ void func_8004582C(void) {
     UnkStruct_800A1160 *p;
     s32 i;
 
-    p = D_800A1160;
-    for (i = 0; i < 30; i++) {
+    p = SOUNDS;
+    for (i = 0; i < LIMIT(30, MORE_SOUNDS); i++) {
         p->unk0 = -1;
         p->unkA = i;
         p->unk2C = p + 1;
@@ -440,7 +452,7 @@ void func_8004582C(void) {
     }
     p[-1].unk2C = NULL;
     D_8009F720 = 0;
-    D_8009F724 = D_800A1160;
+    D_8009F724 = SOUNDS;
     D_8009F728 = NULL;
     D_8009F72C = NULL;
 }
@@ -615,7 +627,7 @@ void func_800462D0(void) {
     if (D_8009F720 == 0 || D_8009F739 == 0) {
         return;
     }
-    for (p = D_8009F72C, list = D_800A1780; p != NULL; p = p->unk30, list++) {
+    for (p = D_8009F72C, list = SOUND_LIST; p != NULL; p = p->unk30, list++) {
         *list = p;
         if (func_800458E8(p->unkC, p->unk10, &p->unk14, NULL) != 0) {
             p->unk4 = p->unk14.unk0 + D_800A7938[p->unk8].unk13 * 16;
@@ -623,7 +635,7 @@ void func_800462D0(void) {
             p->unk4 = 0;
         }
     }
-    list = D_800A1780;
+    list = SOUND_LIST;
     n = D_8009F720;
     D_8009F728 = NULL;
     D_8009F72C = NULL;
