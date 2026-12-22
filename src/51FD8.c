@@ -138,8 +138,6 @@ s32 func_800618CC(UnkStruct_800175F8 *box, UnkStruct_80044610 *pos, s32 radius, 
 
 /* Which of count boxes one more, turned and moved by m, touches: a bit
    each, from bit 31 down. */
-#ifdef NON_MATCHING
-/* 39 differing words (us 39, eu 39, de 39): the sums' and the mask's registers, the first loads' order */
 s32 func_800619C0(UnkStruct_8009AA38 *m, UnkStruct_800175F8 *box, UnkStruct_800175F8 *boxes, s32 count, s32 stride) {
     UnkStruct_80044610 in[4];
     UnkStruct_80044610 out[4];
@@ -149,6 +147,8 @@ s32 func_800619C0(UnkStruct_8009AA38 *m, UnkStruct_800175F8 *box, UnkStruct_8001
     s32 x0;
     s32 y0;
     s32 z0;
+    s32 px;
+    s32 pz;
     s32 t;
     s32 mask;
     s32 n;
@@ -167,12 +167,16 @@ s32 func_800619C0(UnkStruct_8009AA38 *m, UnkStruct_800175F8 *box, UnkStruct_8001
     in[2].unk8 = box->unkA << 4;
     func_80010820(&m->unk0);
     func_8001006C(in, out, 4);
-y = z = 0;
-x = out[0].unk0;
-out[3].unk8 += m->unk24.unk8;
-out[3].unk4 += m->unk24.unk4;
-out[3].unk0 += m->unk24.unk0;
-if (x < 0) {x = -x;}
+    y = z = 0;
+    x = out[0].unk0;
+    px = out[3].unk0 + m->unk24.unk0;
+    out[3].unk4 += m->unk24.unk4;
+    pz = out[3].unk8 + m->unk24.unk8;
+    out[3].unk0 = px;
+    out[3].unk8 = pz;
+    if (x < 0) {
+        x = -x;
+    }
     t = out[1].unk0;
     ADD_ABS(x, t);
     t = out[2].unk0;
@@ -211,18 +215,18 @@ if (x < 0) {x = -x;}
         boxes = (UnkStruct_800175F8 *) ((u8 *) boxes + stride);
     }
     for (; n > 0; n--, boxes = (UnkStruct_800175F8 *) ((u8 *) boxes + stride)) {
-        mask <<= 1;
-        if (boxes->unk0.vx - boxes->unk0.pad < x && x0 < boxes->unk0.vx + boxes->unk0.pad &&
-            boxes->unk0.vy - boxes->unk8 < y && y0 < boxes->unk0.vy + boxes->unk8 &&
-            boxes->unk0.vz - boxes->unkA < z && z0 < boxes->unk0.vz + boxes->unkA) {
-            mask |= 1;
-        }
+        /* (a do .. while (0), a macro's: mask's register needs the depth) */
+        do {
+            mask <<= 1;
+            if (boxes->unk0.vx - boxes->unk0.pad < x && x0 < boxes->unk0.vx + boxes->unk0.pad &&
+                boxes->unk0.vy - boxes->unk8 < y && y0 < boxes->unk0.vy + boxes->unk8 &&
+                boxes->unk0.vz - boxes->unkA < z && z0 < boxes->unk0.vz + boxes->unkA) {
+                mask |= 1;
+            }
+        } while (0);
     }
     return mask << (0x20 - count);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/51FD8", func_800619C0);
-#endif
 
 s32 func_80061CAC(UnkStruct_8003CF6C *a, UnkStruct_8003CF6C *b) {
     UnkStruct_8009AA38 m1;
@@ -483,19 +487,18 @@ void func_80062504(UnkStruct_800A2990 *acell, UnkStruct_800A2990 *bcell) {
     } while (acell != NULL);
 }
 
+/* func_80062504 with the actors of another cell. */
+#define NEAR_CELL(c)                                                                \
+    do {                                                                            \
+        s32 n = (c);                                                                \
+                                                                                    \
+        if (n != 0) {                                                               \
+            func_80062504(entry, &entries[n]);                                      \
+        }                                                                           \
+    } while (0)
+
 /* Each pair of actors in the same cell of the grid, or in cells next to
    each other. */
-/* func_80062504 with the actors of another cell. */
-static inline void func_80062504_cell(UnkStruct_800A2990 *entry, UnkStruct_800A2990 *entries, u8 *cell) {
-    u8 n = *cell;
-
-    if (n != 0) {
-        func_80062504(entry, &entries[n]);
-    }
-}
-
-#ifdef NON_MATCHING
-/* 74 differing words (us 74, eu 74, de 74): cell + width is computed in each cell, where the original steps it as a second pointer; the counters' registers */
 void func_80062614(void) {
     UnkStruct_800A2990 *entry;
     UnkStruct_800A2990 *entries;
@@ -503,6 +506,7 @@ void func_80062614(void) {
     s32 width;
     s32 i;
     s32 j;
+    u8 last;
 
     entries = D_800A2990;
     cell = D_8009F820;
@@ -511,27 +515,27 @@ void func_80062614(void) {
         if (*cell != 0) {
             entry = &entries[*cell];
             func_800623FC(entry);
-            func_80062504_cell(entry, entries, &cell[1]);
-            func_80062504_cell(entry, entries, &cell[width]);
-            func_80062504_cell(entry, entries, &cell[width + 1]);
+            NEAR_CELL(cell[1]);
+            NEAR_CELL(cell[width]);
+            NEAR_CELL(cell[width + 1]);
         }
         cell++;
         for (i = width - 2; i > 0; i--) {
             if (*cell != 0) {
                 entry = &entries[*cell];
                 func_800623FC(entry);
-                func_80062504_cell(entry, entries, &cell[1]);
-                func_80062504_cell(entry, entries, &cell[width]);
-                func_80062504_cell(entry, entries, &cell[width + 1]);
-                func_80062504_cell(entry, entries, &cell[width - 1]);
+                NEAR_CELL(cell[1]);
+                NEAR_CELL(cell[width]);
+                NEAR_CELL(cell[width + 1]);
+                NEAR_CELL(cell[width - 1]);
             }
             cell++;
         }
         if (*cell != 0) {
             entry = &entries[*cell];
             func_800623FC(entry);
-            func_80062504_cell(entry, entries, &cell[width]);
-            func_80062504_cell(entry, entries, &cell[width - 1]);
+            NEAR_CELL(cell[width]);
+            NEAR_CELL(cell[width - 1]);
         }
         cell++;
     }
@@ -539,17 +543,15 @@ void func_80062614(void) {
         if (*cell != 0) {
             entry = &entries[*cell];
             func_800623FC(entry);
-            func_80062504_cell(entry, entries, &cell[1]);
+            NEAR_CELL(cell[1]);
         }
         cell++;
     }
-    if (*cell != 0) {
-        func_800623FC(&entries[*cell]);
+    last = *cell;
+    if (last != 0) {
+        func_800623FC(&entries[last]);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/51FD8", func_80062614);
-#endif
 
 /* out = what is nearest to at, no more than size from it, on the way to
    to. */

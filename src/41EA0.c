@@ -136,8 +136,6 @@ void func_800516A0(UnkStruct_80047088 *obj) {
     obj->unkAC->unk25C.unk34 = obj->unk0.unk28.unk34;
 }
 
-#ifdef NON_MATCHING
-/* 2 differing words (us 2, eu 2, de 2): the loads of w and z the other way round */
 /* Its box from the model's frame and how far it is from unkAD 0 (0) to 1
    (0x10000), and its unk25C's size. */
 void func_800518A8(UnkStruct_8003CF6C *model, UnkStruct_800518A8 *box, s32 t, UnkStruct_80047088 *obj) {
@@ -150,22 +148,25 @@ void func_800518A8(UnkStruct_8003CF6C *model, UnkStruct_800518A8 *box, s32 t, Un
     s32 y;
     s32 h;
     s32 top;
+    s32 bottom;
     s32 v;
+    s32 level;
+    s32 flat;
 
     frame = &model->unk0->unk34->unk8[model->unk48];
     d = frame->unkA;
-    w = frame->unk0.pad;
     z = frame->unk0.vz;
+    w = frame->unk0.pad;
     x = frame->unk0.vx;
-    v = (-(t * 77 << 1) >> 16) + 174;
     z += (d * t) >> 16;
+    level = (-(t * 77 << 1) >> 16) + 174;
+    w += (w * (t >> 2)) >> 16;
     d *= (t >> 4) + 0x1000;
     d >>= 12;
-    w += (w * (t >> 2)) >> 16;
-    box->unk0[0].vy = v;
-    box->unk0[1].vy = v;
-    box->unk0[2].vy = v;
-    box->unk0[3].vy = v;
+    box->unk0[0].vy = level;
+    box->unk0[1].vy = level;
+    box->unk0[2].vy = level;
+    box->unk0[3].vy = level;
     box->unk0[0].vx = x - w;
     box->unk0[0].vz = z + d;
     box->unk0[1].vx = x + w;
@@ -179,32 +180,28 @@ void func_800518A8(UnkStruct_8003CF6C *model, UnkStruct_800518A8 *box, s32 t, Un
     y = (-(t * 358) >> 17) + 294;
     h = ((0x10000 - t) * 51) >> 17;
     top = y + h;
-    h = y - h;
+    bottom = y - h;
     own = &obj->unkAC->unk25C;
     own->unk44 = y;
-    y *= y;
     frame = &obj->unkAC->unk2A8.unk34->unk8[0];
     frame->unk0.vx = x;
     frame->unk0.pad = w;
-    w *= w;
+    y *= y;
     frame->unkA = d;
     d *= d;
+    w *= w;
     frame->unk0.vy = top;
     frame->unk0.vz = z;
-    frame->unk8 = h;
+    frame->unk8 = bottom;
     v = SquareRoot12((w + y + d) >> 8);
-    w += d;
-    w >>= 8;
+    flat = (w + d) >> 8;
     own->unk40 = v << 2;
-    frame->unkC = v << 2 >> 4;
-    v = SquareRoot12(w) << 2;
+    frame->unkC = own->unk40 >> 4;
+    v = SquareRoot12(flat) << 2;
     v >>= 4;
     own->unk46 = v;
     frame->unkE = v;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/41EA0", func_800518A8);
-#endif
 
 void func_80051AC8(UnkStruct_80047088 *obj, s32 arg1) {
     UnkStruct_800175F8 *frame;
