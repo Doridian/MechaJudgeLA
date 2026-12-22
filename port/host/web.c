@@ -26,6 +26,7 @@
 
 #include "host.h"
 #include "sha1.h"
+#include "wide.h"
 
 /* ---- the disc's file ---- */
 
@@ -160,9 +161,10 @@ EMSCRIPTEN_KEEPALIVE double web_waited_ms(void) {
     return waited * 1000;
 }
 
-/* --gl-check's counts so far (a page's program has no atexit) */
+/* --gl-check's counts so far, and the views built beside (a page's program has no atexit) */
 EMSCRIPTEN_KEEPALIVE void web_gl_check(void) {
     host_gl_check_report();
+    port_wide_report();
 }
 
 /* ---- the memory card ---- */

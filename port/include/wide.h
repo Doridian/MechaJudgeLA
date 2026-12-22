@@ -43,6 +43,9 @@ void port_wide_hud(s32 on);
    split: the list is a half of the split screen. */
 void port_wide_draw(s32 lo, s32 shift, s32 split);
 
+/* the views built so far, on stderr */
+void port_wide_report(void);
+
 /* A874's: the first primitives of the frame being built (they are in the
    wide view too). */
 void port_prims_first(union UnkStruct_8009F9F0 **p34, union UnkStruct_8009FA90 **p1C);

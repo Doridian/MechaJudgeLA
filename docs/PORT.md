@@ -201,6 +201,8 @@ attract loop and matches by a script, in which each player stops the game,
 with and without `--view` and `--aspect`: the variables, the game's picture
 and `--gl-check` have to be the same every frame, the sound too for
 `--aspect` alone (and not for `--view`), and `--view-check` to find nothing.
+Three of the matches are played with `--more-memory` too. In the page the view
+is a setting of WebGL 2's (`web-test`: `view`).
 
 ### Input
 

@@ -24,6 +24,7 @@ function start(): void {
     if (on('nowobble')) args.push('--no-wobble');
     if (on('bilinear')) args.push('--bilinear');
     if (on('nodither')) args.push('--no-dither');
+    if (val('view') !== 'split') args.push('--view', val('view'));
   }
   if (on('morememory')) args.push('--more-memory');
   if (!on('sound')) args.push('--no-sound');

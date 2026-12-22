@@ -146,7 +146,7 @@ void port_wide_keep(void *page) {
     memcpy(pages[npages++].was, page, PORT_WIDE_KEPT);
 }
 
-static void report(void) {
+void port_wide_report(void) {
     fprintf(stderr, "wide: %lu views, at most %lu and %lu primitives; %zu bytes kept for each, and %lu pages of the heap's books\n",
             st.views, st.most34, st.most1C, st.bytes, st.pages);
 }
@@ -222,7 +222,7 @@ static int begin(int off, int is_full) {
             port_fatal("out of memory\n");
         }
         if (host_pace_stats || host_gl_check) {
-            atexit(report);
+            atexit(port_wide_report);
         }
     }
     if (host_view_check) {
