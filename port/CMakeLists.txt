@@ -143,6 +143,8 @@ endif()
 if(MATH_LIBRARY)
     target_link_libraries(port_host PUBLIC ${MATH_LIBRARY})
 endif()
+port_test(pace tests/test_pace.c port_host)
+port_test(host tests/test_host.c port_host)
 target_compile_options(port_host PRIVATE -std=gnu11 ${PORT_C_FLAGS} -Wall -Wextra -Wno-unused-parameter)
 
 if(NOT PORT_GAME)

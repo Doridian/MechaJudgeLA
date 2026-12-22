@@ -85,3 +85,32 @@ size_t drift_run(Drift *d, const int16_t *in, size_t n, double step, int16_t *ou
     }
     return made;
 }
+
+int feed_next(Feed *f, uint32_t level, uint32_t *silence, double *step) {
+    double d;
+
+    *silence = 0;
+    if (!f->playing || level == 0) {
+        if (f->playing) {
+            f->dry++;
+            f->target = f->target + f->rise < f->most ? f->target + f->rise : f->most;
+        }
+        f->playing = 1;
+        *silence = (uint32_t) f->target;
+        level = *silence;
+        f->smooth = f->target;
+    }
+    if (level > f->target * 4) { /* (no pace, or the device stopped) */
+        f->dropped++;
+        return 0;
+    }
+    f->smooth += (level - f->smooth) / 32;
+    d = (f->smooth - f->target) / f->target * 0.01;
+    *step = 1 + (d < -0.005 ? -0.005 : d > 0.005 ? 0.005 : d);
+    if (f->pieces++ == 0 || level < f->lowest) {
+        f->lowest = level;
+    }
+    f->levels += level;
+    f->steps += *step;
+    return 1;
+}

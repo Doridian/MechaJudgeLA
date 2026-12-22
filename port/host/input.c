@@ -72,6 +72,7 @@ static const struct {
     { "START", PAD_START }, { "SELECT", PAD_SELECT }, { "UP", PAD_UP },         { "DOWN", PAD_DOWN },
     { "LEFT", PAD_LEFT },   { "RIGHT", PAD_RIGHT },   { "L1", PAD_L1 },         { "R1", PAD_R1 },
     { "L2", PAD_L2 },       { "R2", PAD_R2 },
+    { "L3", PAD_L3 },       { "R3", PAD_R3 },
 };
 
 static void script(const char *path, int pad) {
@@ -120,6 +121,9 @@ static void script(const char *path, int pad) {
                 tok += 2;
                 into = b2;
                 uses_other = 1;
+                if (strcmp(tok, "-") == 0) {
+                    continue;
+                }
             }
             {
                 static const char *const stick[4] = { "RX=", "RY=", "LX=", "LY=" };
@@ -298,7 +302,76 @@ void host_input_event(const void *sdl_event) {
 #endif
 }
 
+/* --record-input FILE: what the pads gave, in --input's format, so that a
+   run in the window can be played again */
+static FILE *record;
+
+static void record_close(void) {
+    fclose(record);
+}
+
+void host_input_record(const char *path) {
+    static int closing;
+
+    if (record) {
+        fclose(record);
+    }
+    record = fopen(path, "w");
+    if (!record) {
+        port_fatal("can't write %s\n", path);
+    }
+    if (!closing) {
+        atexit(record_close);
+        closing = 1;
+    }
+}
+
+static void record_frame(void) {
+    static uint16_t was[2];
+    static uint8_t was_axes[2][4];
+    static int was_analog[2], was_there = -1;
+    static const char *const stick[4] = { "RX", "RY", "LX", "LY" };
+    int there = port_pad_present(1);
+    int i, a;
+    size_t k;
+
+    if (there == was_there && memcmp(was, down, sizeof(was)) == 0 && memcmp(was_axes, axes, sizeof(axes)) == 0 &&
+        memcmp(was_analog, analog, sizeof(analog)) == 0) {
+        return;
+    }
+    was_there = there;
+    memcpy(was, down, sizeof(was));
+    memcpy(was_axes, axes, sizeof(axes));
+    memcpy(was_analog, analog, sizeof(analog));
+    fprintf(record, "%u", port_vblanks + 1);
+    for (i = 0; i < 1 + there; i++) {
+        const char *pad = i ? "2:" : "";
+
+        if (!down[i] && !analog[i]) {
+            fprintf(record, i ? " 2:-" : " -");
+        }
+        for (k = 0; k < sizeof(button_names) / sizeof(button_names[0]); k++) {
+            if (down[i] & button_names[k].bit) {
+                fprintf(record, " %s%s", pad, button_names[k].name);
+            }
+        }
+        for (a = 0; analog[i] && a < 4; a++) {
+            fprintf(record, " %s%s=%d", pad, stick[a], axes[i][a]);
+        }
+    }
+    fputc('\n', record);
+}
+
+static void poll_pads(void);
+
 void host_input_poll(void) {
+    poll_pads();
+    if (record) {
+        record_frame();
+    }
+}
+
+static void poll_pads(void) {
 #ifdef PORT_HAVE_SDL
     static const SDL_GameControllerAxis stick[4] = { SDL_CONTROLLER_AXIS_RIGHTX, SDL_CONTROLLER_AXIS_RIGHTY,
                                                      SDL_CONTROLLER_AXIS_LEFTX, SDL_CONTROLLER_AXIS_LEFTY };

@@ -6,7 +6,7 @@
    (audio.c), so no picture is shown twice.  Otherwise a timer is the
    clock, and each picture is shown at the display's next refresh.  A
    driver that doesn't wait, or a window that isn't shown, makes the first
-   way run too fast: four frames ahead of the clock it is left for the
+   way run too fast: 2.5 frames ahead of the clock it is left for the
    timer, and tried again later. */
 #include <errno.h>
 #include <math.h>
@@ -22,7 +22,7 @@ static double next;        /* the timer: when the next frame is due */
 static double locked_hz;   /* the display's rate while it is the clock, else 0 */
 static double lock_start;  /* when it became the clock */
 static double lock_frames; /* the frames since */
-static double retry_at, retry_wait = 5;
+static double retry_at, retry_wait = 30;
 static double last;        /* the last host_pace()'s end */
 static int skipped;        /* pictures not shown in a row */
 
@@ -91,9 +91,9 @@ void host_pace(double hz) {
     if (locked_hz != 0) {
         lock_frames++;
         if (t - lock_start > 60) {
-            retry_wait = 5; /* (it works) */
+            retry_wait = 30; /* (it works) */
         }
-        if (lock_start + lock_frames / locked_hz - t > 4 / locked_hz) {
+        if (lock_start + lock_frames / locked_hz - t > 2.5 / locked_hz) {
             locked_hz = 0;
             retry_at = t + retry_wait;
             retry_wait = fmin(retry_wait * 2, 300);
@@ -107,8 +107,8 @@ void host_pace(double hz) {
         }
     }
     if (locked_hz == 0) {
-        if (next == 0 || t > next + 0.25) {
-            next = t; /* (the first, or a stop: no hurry after it) */
+        if (next == 0 || t > next + 4 * period) {
+            next = t; /* (the first, or a stop the sound has run dry in: no hurry after it) */
         }
         next += period;
         st.late += t > next;
@@ -119,8 +119,10 @@ void host_pace(double hz) {
     last = t;
 }
 
+/* (next: when this frame was due, so its picture has a frame's time, and
+   half of one more is let pass) */
 int host_pace_skip(void) {
-    if (host_no_pace || locked_hz != 0 || next == 0 || skipped >= 4 || now_s() < next + 0.5 / PORT_VBLANK_RATE) {
+    if (host_no_pace || locked_hz != 0 || next == 0 || skipped >= 4 || now_s() < next + 1.5 / PORT_VBLANK_RATE) {
         skipped = 0;
         return 0;
     }

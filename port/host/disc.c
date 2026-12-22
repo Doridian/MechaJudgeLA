@@ -505,6 +505,7 @@ static int changed(const char *path, const uint8_t sum[20]) {
 static int image_check(void) {
     char *list = host_path_in(host_cache_dir(), "disc-checked.txt");
     char line[2400], mine[2400] = "";
+    char *full;
     uint8_t sum[20];
     uint8_t *buf;
     struct stat st;
@@ -512,10 +513,16 @@ static int image_check(void) {
     Sha1 s;
     size_t n;
 
-    if (stat(bin_path, &st) == 0) {
+#ifdef _WIN32
+    full = _fullpath(NULL, bin_path, 0);
+#else
+    full = realpath(bin_path, NULL);
+#endif
+    if (full && stat(full, &st) == 0) {
         snprintf(mine, sizeof(mine), "%s %lld %lld %s\n", PORT_VERSION_NAME, (long long) st.st_size,
-                 (long long) st.st_mtime, bin_path);
+                 (long long) st.st_mtime, full);
     }
+    free(full);
     f = list ? fopen(list, "r") : NULL;
     if (f) {
         while (fgets(line, sizeof(line), f)) {

@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""The port's window, pace, keyboard and sound without a screen (make
+port-window-check; docs/PORT.md, "Tests").  Everything runs on a virtual
+display of its own (Xvfb), with SDL's sound
+driver that writes to a file, and with a home directory of its own: the
+user's display, sound device, settings and saves are never touched.
+
+    port/tools/window_check.py --exe build/port-us/mechajudgela --disc DISC [--frames N] [--only NAME...]
+
+Needs Xvfb and xdotool (in the PATH, or $XVFB and $XDOTOOL).  Checks:
+
+  pace      the frames a second, and that the sound doesn't run dry (once
+            at the start may be: the machine's first frames)
+  same      a run in the window gives the frame hashes a headless one does,
+            with either renderer and every picture option
+  keys      keys pressed (xdotool) reach the pad; the run recorded with
+            --record-input, played again headless, gives the same hashes
+  disc      the disc remembered; a zip, damaged and wrong files refused,
+            each with its reason
+"""
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+failed = []
+
+
+def check(name, ok, what):
+    print('%-5s %s: %s' % ('ok' if ok else 'FAIL', name, what), flush=True)
+    if not ok:
+        failed.append(name)
+
+
+class Display:
+    """an Xvfb of its own, and the environment of what runs on it"""
+
+    def __init__(self, xvfb, work):
+        r, w = os.pipe()
+        self.p = subprocess.Popen([xvfb, '-displayfd', str(w), '-screen', '0', '1280x800x24',
+                                   '-nolisten', 'tcp'], pass_fds=[w], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        os.close(w)
+        n = os.read(r, 16).decode().strip()
+        os.close(r)
+        if not n:
+            sys.exit('window_check.py: Xvfb doesn\'t start')
+        home = os.path.join(work, 'home')
+        os.makedirs(home, exist_ok=True)
+        # nothing of the user's session: no Wayland, no D-Bus, no PATH with dialogs
+        self.env = {'DISPLAY': ':' + n, 'HOME': home, 'PATH': os.path.join(work, 'bin'), 'LANG': 'C.UTF-8',
+                    'SDL_VIDEODRIVER': 'x11', 'SDL_VIDEO_DRIVER': 'x11', 'SDL_AUDIODRIVER': 'disk',
+                    'SDL_AUDIO_DRIVER': 'disk', 'SDL_DISKAUDIOFILE': os.path.join(work, 'sound.raw'),
+                    'SDL_AUDIO_DISK_OUTPUT_FILE': os.path.join(work, 'sound.raw'), 'LIBGL_ALWAYS_SOFTWARE': '1',
+                    # (else SDL's D-Bus starts a session's daemons on this display)
+                    'DBUS_SESSION_BUS_ADDRESS': 'unix:path=' + os.path.join(work, 'no-bus'), 'XDG_RUNTIME_DIR': work}
+        for k in ('LD_LIBRARY_PATH', 'LIBGL_DRIVERS_PATH', '__EGL_VENDOR_LIBRARY_DIRS'):
+            if k in os.environ:
+                self.env[k] = os.environ[k]
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        self.p.terminate()
+        self.p.wait()
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('--exe', required=True)
+    ap.add_argument('--disc', required=True)
+    ap.add_argument('--zip', help='the zip the disc came in')
+    ap.add_argument('--work', default=os.path.join(ROOT, 'build', 'window-check'))
+    ap.add_argument('--frames', type=int, default=600)
+    ap.add_argument('--rate', type=float, default=59.94, help='the game\'s frames a second')
+    ap.add_argument('--only', nargs='*', default=['pace', 'same', 'keys', 'disc'])
+    a = ap.parse_args()
+    xvfb = os.environ.get('XVFB') or shutil.which('Xvfb')
+    xdotool = os.environ.get('XDOTOOL') or shutil.which('xdotool')
+    if not xvfb or not xdotool:
+        print('window_check.py: skipped: no Xvfb or no xdotool')
+        return
+    work = os.path.abspath(a.work)
+    shutil.rmtree(work, ignore_errors=True)
+    os.makedirs(os.path.join(work, 'bin'))
+    exe, disc = os.path.abspath(a.exe), os.path.abspath(a.disc)
+    script = os.path.join(work, 'menu.txt')
+    open(script, 'w').write('0 -\n420 START\n424 -\n560 START\n564 -\n')
+
+    def run(d, *opts, disc=disc, timeout=120, env=None):
+        r = subprocess.run([exe, '--no-dialogs', '--no-settings', *opts] + ([disc] if disc else []),
+                           env=env or d.env, capture_output=True, text=True, timeout=timeout)
+        return r
+
+    if 'pace' in a.only:
+        # (Xvfb says 60 Hz whatever it is asked for: other rates are
+        # port/tests/test_pace.c's.  The sound's file takes 441 samples each 10 ms)
+        for o in (['--renderer', 'soft'], ['--renderer', 'gl'], ['--no-vsync']):
+            with Display(xvfb, work) as d:
+                r = run(d, *o, '--pace-stats', '--sound-buffer', '441', '--frames', str(a.frames))
+            m = re.search(r'pace: \d+ frames, ([\d.]+) a second.*', r.stderr)
+            s = re.search(r'sound: .*run dry (\d+) times, (\d+)', r.stderr)
+            ok = r.returncode == 0 and m and s and abs(float(m.group(1)) - a.rate) < a.rate * 0.012
+            ok = ok and int(s.group(1)) <= 1 and s.group(2) == '0'
+            check('pace', ok, ' '.join(o) + ': ' + (m.group(0) + '\n      ' + s.group(0) if m and s else r.stderr))
+
+    if 'same' in a.only:
+        with Display(xvfb, work) as d:
+            base = ['--hash', '--input', script, '--frames', str(a.frames)]
+            want = run(d, '--headless', *base).stdout
+            check('same', want.count('\n') == a.frames, 'headless, %d frames' % want.count('\n'))
+            for o in (['--renderer', 'soft'], ['--renderer', 'gl'], ['--fullscreen', '--scale', '0'],
+                      ['--scale', '3', '--msaa', '4', '--perspective', '--no-wobble', '--bilinear', '--no-dither']):
+                r = run(d, '--fast', *base, *o)
+                check('same', r.stdout == want, 'window, ' + ' '.join(o))
+
+    if 'keys' in a.only:
+        rec, shots = os.path.join(work, 'rec.txt'), os.path.join(work, 'keys.hash')
+        with Display(xvfb, work) as d:
+            with open(shots, 'w') as o:
+                p = subprocess.Popen([exe, '--no-dialogs', '--no-settings', '--key', 'L1=Left Shift', '--hash',
+                                      '--record-input', rec, '--frames', '900', disc], env=d.env, stdout=o,
+                                     stderr=subprocess.DEVNULL)
+
+            def x(*args):
+                return subprocess.run([xdotool, *args], env=d.env, capture_output=True, text=True).stdout.strip()
+
+            win = x('search', '--sync', '--name', 'MechaJudgeLA').split('\n')[0]
+            x('windowfocus', win)
+            time.sleep(3)
+            keys = [('Return', 'START'), ('x', 'CROSS'), ('Up', 'UP'), ('Left', 'LEFT'), ('q', None),
+                    ('shift', 'L1'), ('z', 'SQUARE'), ('Return', 'START')]
+            for k, b in keys:
+                x('keydown', k)
+                time.sleep(0.15)
+                x('keyup', k)
+                time.sleep(0.25)
+            x('keydown', 'alt', 'key', 'Return', 'keyup', 'alt') # (fullscreen: not a START)
+            p.wait(timeout=60)
+            pressed = [l.split()[1:] for l in open(rec) if not l.rstrip().endswith('-')]
+            want = [[b] for k, b in keys if b]
+            check('keys', pressed == want, 'pressed %s' % ' '.join('+'.join(q) for q in pressed))
+            again = run(d, '--headless', '--hash', '--input', rec, '--frames', '900').stdout
+            check('keys', again == open(shots).read() and len(again) > 0, 'played again headless: the same frames')
+
+    if 'disc' in a.only:
+        with Display(xvfb, work) as d:
+            shutil.rmtree(d.env['HOME'])
+            os.makedirs(d.env['HOME'])
+            r = run(d, '--frames', '5')
+            check('disc', r.returncode == 0 and 'checking' in r.stderr, 'given, its sha1 checked')
+            r = run(d, '--frames', '5', disc=None)
+            check('disc', r.returncode == 0 and 'played last' in r.stderr and 'checking' not in r.stderr, 'remembered')
+            bad = os.path.join(work, 'other.zip')
+            open(bad, 'wb').write(b'PK' + bytes(5000))
+            iso = os.path.join(work, 'game.iso')
+            open(iso, 'wb').write(bytes(32769) + b'CD001' + bytes(9000))
+            dam = os.path.join(work, 'damaged.bin')
+            b = disc if disc.endswith('.bin') else os.path.join(os.path.dirname(disc), next(
+                f for f in os.listdir(os.path.dirname(disc)) if f.endswith('.bin')))
+            shutil.copyfile(b, dam)
+            with open(dam, 'r+b') as f:
+                f.seek(200 << 20)
+                f.write(b'x')
+            for f, why in ((os.path.join(work, 'none.cue'), "can't open"), (bad, "isn't a zip"), (iso, 'an .iso'),
+                           (dam, "isn't the original disc")):
+                r = run(d, '--frames', '5', disc=f)
+                check('disc', r.returncode == 1 and why in r.stderr, r.stderr.strip().split('\n')[-1])
+            r = run(d, '--frames', '5', '--any-disc', disc=dam)
+            check('disc', r.returncode == 0, 'the damaged one with --any-disc')
+            os.remove(dam)
+            if a.zip:
+                r = run(d, '--frames', '5', disc=os.path.abspath(a.zip))
+                check('disc', r.returncode == 0 and 'unpacking' in r.stderr, 'the zip, unpacked')
+                r = run(d, '--frames', '5', disc=os.path.abspath(a.zip))
+                check('disc', r.returncode == 0 and 'unpacking' not in r.stderr, 'the zip again, as it was unpacked')
+            # a dialog (a zenity of the test's own)
+            home2 = dict(d.env, HOME=os.path.join(work, 'home2'))
+            z = os.path.join(work, 'bin', 'zenity')
+            open(z, 'w').write('#!%s\necho "%s"\n' % (shutil.which('sh'), disc))
+            os.chmod(z, 0o755)
+            r = subprocess.run([exe, '--no-settings', '--frames', '5'], env=home2, capture_output=True, text=True,
+                               timeout=60)
+            check('disc', r.returncode == 0, 'picked in the file dialog')
+    shutil.rmtree(os.path.join(work, 'home'), ignore_errors=True)
+    shutil.rmtree(os.path.join(work, 'home2'), ignore_errors=True)
+    if failed:
+        sys.exit('window_check.py: %d failed' % len(failed))
+
+
+if __name__ == '__main__':
+    main()

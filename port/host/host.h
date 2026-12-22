@@ -105,6 +105,8 @@ extern int host_pace_stats;
 /* ---- the input (input.c) ---- */
 /* --input: a script, the pads' buttons by frame */
 void host_input_script(const char *path);
+/* --record-input: such a script written */
+void host_input_record(const char *path);
 void host_input_event(const void *sdl_event);
 /* --key BUTTON=KEY, --keyboard 1|2, --analog on|off */
 void host_input_key(const char *spec);
@@ -118,6 +120,7 @@ void host_input_poll(void);
 /* wav_path: --wav's file or NULL */
 void host_audio_init(const char *wav_path);
 extern double host_volume;        /* --volume, 0 to 1 */
+extern int host_sound_buffer;     /* --sound-buffer: the device's, in samples */
 
 /* ---- the memory cards (cards.c) ---- */
 int host_cards_option(int argc, char **argv, int *i);

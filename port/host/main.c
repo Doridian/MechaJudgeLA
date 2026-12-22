@@ -133,7 +133,7 @@ static void usage(int code) {
           "  --bilinear           textures smoothed (above scale 1)\n"
           "  --no-dither          smooth shades in place of the dither pattern\n"
           "  --no-vsync           pictures shown without waiting for the display\n"
-          "Sound: --volume 0-100, --no-sound\n"
+          "Sound: --volume 0-100, --no-sound, --sound-buffer SAMPLES (512; more if it crackles)\n"
           "Controls (docs/PORT.md, \"Controls\"):\n"
           "  --key BUTTON=KEY     a button's key (CROSS=Space); again to add one\n"
           "  --keyboard 1|2       the pad the keyboard is\n"
@@ -153,6 +153,7 @@ static void usage(int code) {
           "  --gl-check           the OpenGL picture compared with the software one's (scale 1)\n"
           "  --gl-shots DIR       a BMP of it every 60 frames\n"
           "  --input FILE         the pads' buttons by frame (docs/PORT.md, \"Input\")\n"
+          "  --record-input FILE  the pads' buttons written so, to play them again\n"
           "  --wav FILE           the sound to a .wav\n"
           "  --gpulog FILE        what the GPU is fed (FutureTankSR's tools/src/psx_run.c's format)\n"
           "  --check-disc         the disc's sha1 checked, headless too\n"
@@ -241,6 +242,8 @@ static void options(int argc, char **argv, const char *from) {
             host_renderer = HOST_GL;
         } else if (strcmp(a, "--volume") == 0) {
             host_volume = number(a, v, 0, 100) / 100.0;
+        } else if (strcmp(a, "--sound-buffer") == 0) {
+            host_sound_buffer = (int) number(a, v, 64, 8192);
         } else if (strcmp(a, "--key") == 0) {
             host_input_key(v);
         } else if (strcmp(a, "--keyboard") == 0) {
@@ -253,6 +256,8 @@ static void options(int argc, char **argv, const char *from) {
             shot_every = number(a, v, 1, 0x7FFFFFFF);
         } else if (strcmp(a, "--input") == 0) {
             host_input_script(v);
+        } else if (strcmp(a, "--record-input") == 0) {
+            host_input_record(v);
         } else if (strcmp(a, "--wav") == 0) {
             wav_path = v;
         } else if (strcmp(a, "--gpulog") == 0) {
