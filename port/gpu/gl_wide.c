@@ -131,10 +131,14 @@ void psxgl__wide_free(PsxGl *gl) {
     gl->wide = NULL;
 }
 
-void psxgl_set_aspect(PsxGl *gl, double aspect) {
+int psxgl_has_wide(const PsxGl *gl) { return gl->wide != NULL; }
+
+void psxgl_set_aspect(PsxGl *gl, double aspect, int always) {
     if (aspect > 32.0 / 9.0)
         aspect = 32.0 / 9.0;
-    if (!(aspect > 4.0 / 3.0 + 1e-6)) {
+    if (!(aspect > 4.0 / 3.0 + 1e-6))
+        aspect = always ? 4.0 / 3.0 : 0;
+    if (aspect == 0) {
         if (gl->wide) {
             psxgl_flush(gl);
             psxgl__wide_free(gl);
@@ -321,7 +325,7 @@ void psxgl__wide_prim(PsxGl *gl, const PsxPrim *p, int kind) {
     const PsxDrawState *st = &p->st;
     int whole = st->clip_x0 == s->x && st->clip_x1 == s->x + s->w - 1 && st->clip_y0 == s->y &&
                 st->clip_y1 == s->y + s->h - 1;
-    int open = w->world && whole;
+    int open = w->world && w->world != PSXGL_WORLD_NARROW && whole;
     int dx = s->off - s->x, dy = -s->y;
     const PsxGlWideHint *hint = open ? psxhint_find(p->hint, PSXGL_WIDE_MAGIC) : NULL;
     int shift = hint ? hint->side * s->off : 0;

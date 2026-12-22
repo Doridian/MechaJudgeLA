@@ -144,6 +144,8 @@ static void usage(int code) {
           "  --scale N            the resolution, 1 to 8 times the PlayStation's; 0: the window's\n"
           "  --aspect W:H|window  a wide picture in missions with one player: 16:9, ... or the\n"
           "                       window's shape (4:3)\n"
+          "  --view split|1|2     matches of two: the split screen (the default), or that\n"
+          "                       player's view, sound and rumble alone, over the whole picture\n"
           "  --msaa N             edges smoothed, 2 to 8 samples (above scale 1)\n"
           "  --perspective        textures without the PlayStation's warping (above scale 1)\n"
           "  --no-wobble          corners not cut to whole pixels (above scale 1)\n"
@@ -169,6 +171,8 @@ static void usage(int code) {
           "  --hash               each frame's number and picture hash on stdout\n"
           "  --shots DIR          a BMP of the picture every --shot-every N frames (60)\n"
           "  --gl-check           the OpenGL picture compared with the software one's (scale 1)\n"
+          "  --view-check         that a view built for the picture alone leaves nothing changed\n"
+          "                       (port/tools/view_check.py)\n"
           "  --gl-shots DIR       a BMP of it every 60 frames\n"
           "  --input FILE         the pads' buttons by frame (docs/PORT.md, \"Input\")\n"
           "  --record-input FILE  the pads' buttons written so, to play them again\n"
@@ -217,7 +221,7 @@ static const struct {
     { "--check-disc", &check_disc, 1, 0 },      { "--no-dialogs", &host_no_dialogs, 1, 0 },
     { "--fast", &host_no_pace, 1, 0 },          { "--hash", &hash_frames, 1, 0 },
     { "--gl-check", &host_gl_check, 1, 1 },     { "--pace-stats", &host_pace_stats, 1, 0 },
-    { "-q", &host_quiet, 1, 0 },
+    { "--view-check", &host_view_check, 1, 0 }, { "-q", &host_quiet, 1, 0 },
 };
 
 /* --enhanced and --original: every enhancement on or off together (the next
@@ -293,6 +297,12 @@ static void options(int argc, char **argv, const char *from) {
                 port_fatal("--aspect %s: 4:3 or wider (16:9, 21:9), or window\n", v);
             }
             if (host_gl_aspect == 0 || w * 3 > h * 4) {
+                host_renderer = HOST_GL;
+            }
+        } else if (strcmp(a, "--view") == 0
+                   && (strcmp(v, "split") == 0 || strcmp(v, "1") == 0 || strcmp(v, "2") == 0)) {
+            host_view = v[0] == 's' ? 0 : v[0] - '0';
+            if (host_view) {
                 host_renderer = HOST_GL;
             }
         } else if (strcmp(a, "--msaa") == 0) {

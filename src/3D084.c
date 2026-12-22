@@ -1272,12 +1272,12 @@ void func_8004EDC8(UnkStruct_80047088 *obj) {
     func_8005A9C4(obj);
 #if VERSION_US
     size = 0x5C;
-    if (obj->unkAC->unkC1 == 0) {
+    if (HUD_SIDE(obj->unkAC->unkC1) == 0) {
         size = 0xC;
     }
 #else
     size = 0xC;
-    if (obj->unkAC->unkC1 == 1) {
+    if (HUD_SIDE(obj->unkAC->unkC1) == 1) {
         size = 0x5C;
     }
 #endif

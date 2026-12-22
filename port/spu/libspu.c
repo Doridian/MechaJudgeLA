@@ -112,7 +112,8 @@ uint16_t libspu_reg_read(unsigned reg) {
     return read_hook ? read_hook(read_hook_ctx, reg, v) : v;
 }
 
-#define W(reg, v) libspu_reg_write((reg), (uint16_t)(v))
+int port_spu_deaf; /* 1: the registers aren't written (port/include/wide.h) */
+#define W(reg, v) (port_spu_deaf ? (void)0 : libspu_reg_write((reg), (uint16_t)(v)))
 #define R(reg)    libspu_reg_read(reg)
 
 /* ---- the library's state ---- */

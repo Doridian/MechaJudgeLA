@@ -32,6 +32,20 @@ u8 func_800241D0(u16 key, u8 group, s8 id, s8 bank, UnkStruct_80047344 *def);
 u8 func_800242B4(s32 index, u8 group);
 void func_80023478(void);
 
+/* For the port's --view: the voice's sound is where who speaks is. */
+#ifdef TARGET_PC
+#define EAR_AT_SPEAKER(voice) ear_at_speaker(voice)
+static void ear_at_speaker(UnkStruct_800AACC8 *voice) {
+    UnkStruct_8002AD58 *who = D_800A0A80.unk18 != 0 ? func_80045164(D_800A0A80.unkC) : NULL;
+
+    if (who != NULL) {
+        port_ear_at(voice, who->unk28.unk4.unk24.unk0, who->unk28.unk4.unk24.unk8, NULL);
+    }
+}
+#else
+#define EAR_AT_SPEAKER(voice)
+#endif
+
 /* Called each vertical blank (EB18's func_8001F0FC). */
 void func_80023314(void) {
     if (D_8009F26C != 0) {
@@ -384,6 +398,7 @@ void func_80023D78(void) {
     }
     if (D_8009F26C != 0 && D_800A0A80.unk8 != 0 && D_800A0A80.unk18 != 0) {
         if (func_800450A4(D_800A0A80.unkC, &place) && func_800474C4(&D_800A0A80.unk0) == 1) {
+            EAR_AT_SPEAKER(D_800A0A80.unk0.unk0);
             func_80047800(D_800A0A80.unk0.unk0, place.unk1, place.unk0, -1);
         } else {
             func_80023E84();
@@ -430,6 +445,7 @@ u8 func_80023F08(void) {
             place.unk1 = 0x40;
         }
         if (voice != NULL) {
+            EAR_AT_SPEAKER(voice);
             req.unk0 = 0x400;
             req.unk4 = place.unk0;
             req.unk8 = place.unk1;

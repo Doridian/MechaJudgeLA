@@ -266,7 +266,7 @@ u8 func_80019D90(SVECTOR *arg0, s32 arg1) {
     if (z <= 0x1000) {
         return 1;
     }
-    if (D_8009FA0C == 1) {
+    if (D_8009FA0C == 1 || port_full) {
         limit = z + ((arg0->vz << 6) + (arg1 << 4) + ((arg1 + arg1 * 2) >> 2));
         x = arg0->vx << 8;
     } else {
@@ -305,7 +305,7 @@ s32 func_80019E70(SVECTOR *arg0, s32 arg1) {
     if (z + arg1 < 0x406) {
         return 1;
     }
-    if (D_8009FA0C == 1) {
+    if (D_8009FA0C == 1 || port_full) {
         limit = z + ((arg0->vz << 6) + (arg1 << 4) + ((arg1 + arg1 * 2) >> 2));
         x = arg0->vx << 8;
     } else {

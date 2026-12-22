@@ -3,6 +3,9 @@
 #include "12C84.h"
 #include "psyq/libsnd.h"
 #include "4214.h"
+#ifdef TARGET_PC
+#include "wide.h"
+#endif
 
 void (*D_8009F9AC)(void); /* LIBSPU's transfer callback before func_800211FC */
 s32 D_8009FA14; /* LIBSPU's transfer mode before func_800211FC */
@@ -364,6 +367,14 @@ void func_80021AD0(UnkStruct_800A07B4 *voice, s32 pitch, s32 left, s32 right) {
     SpuVoiceAttr attr;
     UnkStruct_80021AD0 *inst = voice->unk0;
 
+#ifdef TARGET_PC
+    s32 volume;
+    s32 pan;
+
+    if (port_heard_asked(voice->unkC, &volume, &pan)) {
+        func_800223B0(inst, volume, pan, &left, &right);
+    }
+#endif
     attr.voice = 1 << voice->unkC;
     attr.mask = 0x70093;
     attr.volume.left = left;
@@ -544,6 +555,9 @@ s32 func_80021F98(s32 bank, s32 group, s32 inst, s32 arg3, s32 index, UnkStruct_
         g = func_80021800(D_800A07A8.unk4[bank], group);
         if (g != NULL) {
             in = &g->unk4[inst];
+#ifdef TARGET_PC
+            port_ear_asked(index, req->unk4, req->unk8);
+#endif
             func_800223B0(in, req->unk4, req->unk8, &left, &right);
             voice = &D_800A07A8.unkC[index];
             voice->unk0 = in;
@@ -573,6 +587,9 @@ s32 func_800220C4(s32 arg0, s32 index, UnkStruct_80021F98 *req, u32 addr) {
     result = -1;
     left = 0;
     right = 0;
+#ifdef TARGET_PC
+    port_ear_asked(index, req->unk4, req->unk8);
+#endif
     func_800223B0(NULL, req->unk4, req->unk8, &left, &right);
     voice = &D_800A07A8.unkC[index];
     voice->unk0 = NULL;
@@ -630,7 +647,15 @@ void func_800222CC(s32 index, UnkStruct_80021F98 *req) {
     s32 right;
     UnkStruct_800A07B4 *voice = &D_800A07A8.unkC[index];
 
+#ifdef TARGET_PC
+    s32 volume = req->unk4;
+    s32 pan = req->unk8;
+
+    port_heard(voice->unkC, &volume, &pan);
+    func_800223B0(voice->unk0, volume, pan, &vol[0], &vol[1]);
+#else
     func_800223B0(voice->unk0, req->unk4, req->unk8, &vol[0], &vol[1]);
+#endif
     pitch = req->unk0;
     left = vol[0];
     right = vol[1];

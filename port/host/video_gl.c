@@ -17,6 +17,7 @@ int host_gl_perspective;
 int host_gl_no_wobble;
 int host_gl_bilinear;
 double host_gl_aspect = 4.0 / 3.0;
+int host_view_check;
 int host_gl_check;
 const char *host_gl_shots;
 
@@ -100,20 +101,29 @@ static void set_aspect(void) {
         SDL_GL_GetDrawableSize(win, &dw, &dh);
         a = dh > 0 ? (double) dw / dh : 0;
     }
-    psxgl_set_aspect(gl, a);
+    psxgl_set_aspect(gl, a, host_view != 0);
 }
 
 int host_gl_wide_columns(void) {
     return gl ? psxgl_wide_off(gl, 320) : 0;
 }
 
-/* the list with a wide view of its own is the next: this one is it */
+int host_gl_view(void) {
+    return gl && psxgl_has_wide(gl);
+}
+
+/* 1, 3: this list is a wide view (3: 320 columns of it); 2: the next has
+   one of its own */
 static int own_next;
 
-void host_gl_wide_draw(const void *ot) {
+void host_gl_wide_own(void) {
+    own_next = 2;
+}
+
+void host_gl_wide_draw(const void *ot, int narrow) {
     PsxRenderer r = psxgl_wide_renderer(gl);
 
-    own_next = 1;
+    own_next = narrow ? 3 : 1;
     libgpu_port_draw_alt(ot, &r, NULL);
     own_next = 2;
 }
@@ -123,7 +133,7 @@ static void draw_hook(int begin) {
         if (own_next == 2) {
             psxgl_wide_own(gl, 1);
         } else {
-            psxgl_wide_begin(gl, own_next);
+            psxgl_wide_begin(gl, own_next == 3 ? PSXGL_WORLD_NARROW : own_next);
         }
     } else if (own_next == 2) {
         psxgl_wide_own(gl, 0);
@@ -192,7 +202,7 @@ void *host_gl_init(PsxSoft *soft) {
     two[0] = psxsoft_renderer(soft);
     two[1] = psxgl_renderer(gl);
     libgpu_port_init(&tee);
-    if (host_gl_aspect <= 0 || host_gl_aspect > 1.334) {
+    if (host_gl_aspect <= 0 || host_gl_aspect > 1.334 || host_view) {
         libgpu_port_set_draw_hook(draw_hook);
         set_aspect();
     }
@@ -268,7 +278,7 @@ void host_gl_frame(const PsxSoft *soft) {
     if (!host_gl_check) {
         return;
     }
-    if (psxgl_aspect(gl) > 1.334) {
+    if (psxgl_has_wide(gl)) {
         his = psxgl_display_rgba_narrow(gl, &gw, &gh); /* (the 4:3 picture is still drawn beside) */
     }
     if (chk.frames++ == 0) {
@@ -312,7 +322,13 @@ int host_gl_wide_columns(void) {
     return 0;
 }
 
-void host_gl_wide_draw(const void *ot) {}
+int host_gl_view(void) {
+    return 0;
+}
+
+void host_gl_wide_own(void) {}
+
+void host_gl_wide_draw(const void *ot, int narrow) {}
 
 void host_gl_frame(const struct PsxSoft *soft) {}
 

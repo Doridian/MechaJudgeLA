@@ -39,7 +39,7 @@
 #define GTE_NCLIP 0x4B400006 /* which way round SXY0 to SXY2 are */
 
 /* the screen's halves func_8001047C and func_800646BC keep to */
-#define SCREEN_WIDTH() (D_8009FA0C == 1 ? 0x140 + 2 * port_wide : 0xA0)
+#define SCREEN_WIDTH() (D_8009FA0C == 1 || port_full ? 0x140 + 2 * port_wide : 0xA0)
 #if VERSION_US
 #define SCREEN_HEIGHT 0xF0
 #else

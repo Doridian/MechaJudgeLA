@@ -214,4 +214,8 @@ u8 func_8004772C(UnkStruct_800A7938 *bank, UnkStruct_800AACC8 *voice, s32 arg2, 
 void func_800477D8(UnkStruct_800AACC8 *voice, s32 arg1, s32 arg2, s32 arg3);
 void func_80047800(UnkStruct_800AACC8 *voice, s32 arg1, s32 arg2, s32 arg3);
 
+#ifdef TARGET_PC
+void port_ear_at(UnkStruct_800AACC8 *voice, s32 x, s32 z, UnkStruct_80047088 *obj);
+#endif
+
 #endif /* OBJ_356F8_H */

@@ -1040,7 +1040,7 @@ void func_8005A9C4(UnkStruct_80047088 *obj) {
     s32 i;
 
     x = 0x280000;
-    if (obj->unkAC->unkC1 == 1) {
+    if (HUD_SIDE(obj->unkAC->unkC1) == 1) {
         x = 0x780000;
     }
     angle = -obj->unkB0 - 0x800;
@@ -1082,7 +1082,7 @@ void func_8005AB8C(UnkStruct_80047088 *obj, UnkStruct_80044610 *pos, UnkStruct_8
     D_8009F7E8.unk0 = pos->unk8;
     left = 0;
     func_8001846C(-0x400 - func_80018580(dir->unk8, dir->unk0) * 16, &D_8009F7E0, &D_8009F7E4);
-    if (obj->unkAC->unkC1 != 0) {
+    if (HUD_SIDE(obj->unkAC->unkC1) != 0) {
         left = 80;
     }
     if (obj->unkAC->unk310 == 0) {

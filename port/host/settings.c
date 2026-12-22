@@ -21,6 +21,7 @@ static const char template[] =
     "#renderer gl\n"
     "#scale 4          # + the picture's resolution, times the PlayStation's (0: the window's)\n"
     "#aspect window    # + a wide picture in missions with one player (or 16:9, ...)\n"
+    "#view 1           # matches of two: player 1's (or 2's) view alone, not the split screen\n"
     "#msaa 4           # + edges smoothed\n"
     "#perspective      # + textures without the PlayStation's warping\n"
     "#no-wobble        # + corners where they are, not on the nearest pixel\n"

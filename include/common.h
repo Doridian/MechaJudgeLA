@@ -41,6 +41,11 @@ void port_idle(void);
    (port/include/wide.h). */
 extern s32 port_wide;
 void port_wide_hud(s32 on);
+/* 1 while a view of a game of two is built over the whole screen for the
+   port (--view), as a game of one player has it, else 0; and what places a
+   player's HUD in it: the second's is where the first's is. */
+extern s32 port_full;
+#define HUD_SIDE(player) (port_full ? 0 : (player))
 /* A text the game writes into: string literals are read-only on the host. */
 #define TEXT(s) ((u8[]) { s })
 /* The game's two clocks, which the vertical blank's callback steps
@@ -57,6 +62,8 @@ volatile int32_t *port_clock(volatile int32_t *clock, int which);
 #define port_idle()
 #define port_wide 0
 #define port_wide_hud(on)
+#define port_full 0
+#define HUD_SIDE(player) (player)
 #define TEXT(s) s
 typedef u32 uintptr_t;
 typedef s32 intptr_t;

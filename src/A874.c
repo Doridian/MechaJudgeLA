@@ -598,6 +598,10 @@ void port_prims_first(UnkStruct_8009F9F0 **p34, UnkStruct_8009FA90 **p1C) {
     *p34 = D_8009F5E0;
     *p1C = D_8009F5E4;
 }
+
+s32 port_prims_depths(void) {
+    return D_8009F5FC;
+}
 #endif
 
 /* The frame's end (arg0 not 0) or a view's (two players: func_8001BBAC):
@@ -802,7 +806,7 @@ void func_8001B4A8(s32 arg0) {
     hi = top + 1;
     DrawSync(0);
 #ifdef TARGET_PC
-    port_wide_draw(lo, shift);
+    port_wide_draw(lo, shift, arg0 == 0 && D_8009FA0C >= 2);
 #endif
     DrawOTag(&ot[hi]);
     if (arg0 != 0) {

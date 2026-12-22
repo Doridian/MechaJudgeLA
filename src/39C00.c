@@ -394,7 +394,7 @@ s32 func_80049F4C(SVECTOR *v) {
     px = MUL_FIXED16(x, scale);
     y <<= 13;
     py = MUL_FIXED16(y, scale);
-    if (D_8009FA0C == 1) {
+    if (D_8009FA0C == 1 || port_full) {
         offset = 0xA00000;
     }
     v[0].vx = (px + offset) >> 15;

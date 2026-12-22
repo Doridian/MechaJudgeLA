@@ -52,6 +52,7 @@ static uint32_t shaken_at[2];
 int host_input_keyboard = 1;
 int host_input_digital;
 int host_no_rumble;
+int host_view; /* (whose machine this is) */
 
 /* --input: from FRAME on, BUTTON... held, and the ones after `every N`
    pressed for the last 4 of every N frames, until the next line;
@@ -457,6 +458,9 @@ void port_pad_motors(int port, int fast, int slow) {
     uint32_t want = (uint32_t) (fast != 0) << 8 | (uint32_t) (slow & 0xFF);
 
     port &= 1;
+    if (host_view != 0 && port != host_view - 1) { /* (the other player's hands are elsewhere) */
+        return;
+    }
     if (host_headless || host_no_rumble || !pads[port] ||
         (want == shaking[port] && (want == 0 || port_vblanks - shaken_at[port] < 20))) {
         return;
