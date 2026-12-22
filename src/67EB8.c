@@ -1313,6 +1313,15 @@ s32 func_80078C88(void) {
     return 0;
 }
 
+#ifdef TARGET_PC
+/* Who the menu that is shown listens to (unk5), for a match online: 0
+   either, 1 the first player, 2 each for their own, 3 the second; -1: none
+   is shown. */
+s32 port_menu_of(void) {
+    return D_8009F464 == 0 || D_8009F468 == NULL ? -1 : D_8009F468->unk5;
+}
+#endif
+
 /* A frame of the menus: the buttons of both players, the demonstrations
    when nothing is pressed, what is chosen and what is drawn. */
 void func_80078DD0(void) {
@@ -2751,7 +2760,7 @@ void func_8007CA30(UnkStruct_800A35F8 *menu) {
         func_80046A34(D_8009F91C);
         D_8009F91C = NULL;
     }
-    if (func_80045288() == 0 && func_8002A58C() == 1) {
+    if (port_match_shared(func_80045288()) == 0 && func_8002A58C() == 1) {
         func_80024630(0);
     }
 }
@@ -2800,13 +2809,13 @@ s32 func_8007CACC(s32 arg0, s32 arg1) {
                 D_8009F91C = NULL;
             }
             if (D_8009F91C == NULL) {
-                D_8009F91C = func_80046A58(func_8004522C(), 10, 0, 0x4A);
+                D_8009F91C = func_80046A58(port_match_shared(func_8004522C()), 10, 0, 0x4A);
                 if (D_8009F91C != NULL) {
                     func_80046E88(0x4A, 0, 0, -1, D_8009F91C, NULL);
                     D_8009F920 = 0x4A;
                 }
             } else {
-                func_80047800(D_8009F91C, D_8009F91C->unk6, func_8004522C(), -1);
+                func_80047800(D_8009F91C, D_8009F91C->unk6, port_match_shared(func_8004522C()), -1);
             }
         } else if (kind == 2) {
             if (D_8009F91C != NULL && D_8009F920 != 0x4B) {
@@ -2814,13 +2823,13 @@ s32 func_8007CACC(s32 arg0, s32 arg1) {
                 D_8009F91C = NULL;
             }
             if (D_8009F91C == NULL) {
-                D_8009F91C = func_80046A58(func_800452C8(), 10, 0, 0x4B);
+                D_8009F91C = func_80046A58(port_match_shared(func_800452C8()), 10, 0, 0x4B);
                 if (D_8009F91C != NULL) {
                     func_80046E88(0x4B, 0, 0, -1, D_8009F91C, NULL);
                     D_8009F920 = 0x4B;
                 }
             } else {
-                func_80047800(D_8009F91C, D_8009F91C->unk6, func_800452C8(), -1);
+                func_80047800(D_8009F91C, D_8009F91C->unk6, port_match_shared(func_800452C8()), -1);
             }
         } else if (D_8009F91C != NULL) {
             func_80046A34(D_8009F91C);
@@ -4214,7 +4223,7 @@ void func_80080984(UnkStruct_80080A5C *options, u8 arg1) {
     func_8001EC04(1, options->unkA[1]);
     func_8007BFCC(0, options->unk8[0]);
     func_8007BFCC(1, options->unk8[1]);
-    if (func_80045288() == 0) {
+    if (port_match_shared(func_80045288()) == 0) {
         if (func_8002A58C() == 1) {
             func_80024630(0);
         }

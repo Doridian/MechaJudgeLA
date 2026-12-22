@@ -46,6 +46,16 @@ void port_wide_hud(s32 on);
    player's HUD in it: the second's is where the first's is. */
 extern s32 port_full;
 #define HUD_SIDE(player) (port_full ? 0 : (player))
+/* A match online (port/include/port_match.h): each player's own volumes, in
+   the player's menu, and what the game itself takes the volume for. */
+s32 port_match_set(s32 which, s32 value);
+s32 port_match_get(s32 which, s32 game);
+s32 port_match_shared(s32 volume);
+/* which of these a voice of the SPU's plays (until 356F8 gives it out
+   again: the sounds), and a movie's, as this machine's player has it */
+enum { PORT_SOUNDS, PORT_MUSIC, PORT_VOICES, PORT_STEREO, PORT_VOLUMES };
+void port_ear_kind(s32 voice, s32 kind);
+s32 port_movie_volume(s32 volume);
 /* A text the game writes into: string literals are read-only on the host. */
 #define TEXT(s) ((u8[]) { s })
 /* The game's two clocks, which the vertical blank's callback steps
@@ -70,6 +80,11 @@ void port_step(void);
 #define port_wide_hud(on)
 #define port_full 0
 #define HUD_SIDE(player) (player)
+#define port_match_set(which, value) 0
+#define port_match_get(which, game) (game)
+#define port_match_shared(volume) (volume)
+#define port_ear_kind(voice, kind)
+#define port_movie_volume(volume) (volume)
 #define TEXT(s) s
 typedef u32 uintptr_t;
 typedef s32 intptr_t;

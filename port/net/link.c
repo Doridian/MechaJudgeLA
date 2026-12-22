@@ -218,6 +218,10 @@ int nl_rooms(void) {
 #endif
 }
 
+int nl_selftest(double seconds) {
+    return nt_selftest(seconds);
+}
+
 NetLink *nl_room(const NetRoom *room, const NetSim *sim, char *err, size_t errlen) {
     NetLink *l;
     char url[600];

@@ -21,6 +21,9 @@ void port_game_frame(void);
 #define PORT_PLAYER_WORDS 5
 void port_game_player(s32 player, s32 out[PORT_PLAYER_WORDS]);
 s32 port_game_nudge(void);
+/* The mission over, as the game ends it: player 1 has lost Crime War, or
+   Precinct Assault's last word was said; 0 if there is no mission. */
+s32 port_game_over(void);
 
 /* The random numbers' two states (4214's, private to it), as the log has
    them: each one's place in its sums and the first of these. */

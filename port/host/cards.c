@@ -216,12 +216,30 @@ static void load(int slot, const char *path) {
     port_log("card %d: %s\n", slot + 1, path);
 }
 
+static const char *own[2]; /* the player's own specs, during a match */
+
 void host_cards_match(void) {
     if (nchanges) {
         port_fatal("--card-event: not in an online match\n");
     }
+    own[0] = cards[0].spec;
+    own[1] = cards[1].spec;
     cards[0].spec = "blank";
     cards[1].spec = "none";
+}
+
+void host_cards_match_over(void) {
+    int slot;
+
+    for (slot = 0; slot < 2; slot++) {
+        char *def = slot == 0 && !own[slot] && !host_headless ? default_path() : NULL;
+        const char *spec = own[slot] ? own[slot] : def ? def : slot == 0 ? "blank" : "none";
+
+        /* (out first: a card that has just been put in is a new one to the game) */
+        host_card_change(slot, "out");
+        host_card_change(slot, spec);
+        free(def);
+    }
 }
 
 void host_cards_init(void) {

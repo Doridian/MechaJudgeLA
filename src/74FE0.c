@@ -864,8 +864,8 @@ void func_80086C74(s32 voice, u32 addr, s32 pitch) {
     SpuSetCommonAttr(&common);
     attr.voice = voice;
     attr.mask = 0xFF93;
-    attr.volume.left = voice == D_8009F4D8->unk7B64 ? func_800452C8() * 0x7F : 0;
-    attr.volume.right = voice == D_8009F4D8->unk7B68 ? func_800452C8() * 0x7F : 0;
+    attr.volume.left = voice == D_8009F4D8->unk7B64 ? port_movie_volume(func_800452C8()) * 0x7F : 0;
+    attr.volume.right = voice == D_8009F4D8->unk7B68 ? port_movie_volume(func_800452C8()) * 0x7F : 0;
     attr.pitch = pitch;
     attr.addr = addr;
     attr.a_mode = 1;

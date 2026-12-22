@@ -27,6 +27,7 @@ const char *host_gl_shots;
 #include "gl_api.h"
 #include "gpu_gl.h"
 #include "libgpu_port.h"
+#include "overlay.h"
 
 static SDL_Window *win;
 static PsxGl *gl;
@@ -214,6 +215,46 @@ void *host_gl_init(PsxSoft *soft) {
     return win;
 }
 
+void host_gl_set_view(int view) {
+    host_view = view;
+    if (gl) {
+        set_aspect();
+    }
+}
+
+/* overlay.c's words over the window */
+static void overlay_show(int dw, int dh) {
+    static GLuint tex, fbo;
+    static int made = -1;
+    int w, h, which, x, y, scale;
+    const uint32_t *words = host_overlay_picture(&w, &h, &which);
+
+    if (!words) {
+        return;
+    }
+    if (!tex) {
+        glGenTextures(1, &tex);
+        glGenFramebuffers(1, &fbo);
+    }
+    if (which != made) {
+        glActiveTexture(GL_TEXTURE3); /* (gpu_gl.c: a unit no program samples) */
+        glBindTexture(GL_TEXTURE_2D, tex);
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, words);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glBindTexture(GL_TEXTURE_2D, 0);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, fbo);
+        glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, 0);
+        made = which;
+    }
+    host_overlay_place(dw, dh, w, h, &x, &y, &scale);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, fbo);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+    /* (its first row is the top one, and the window's the bottom one) */
+    glBlitFramebuffer(0, 0, w, h, x, dh - y, x + w * scale, dh - y - h * scale, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+}
+
 /* the picture to the window, in its shape, in the middle */
 void host_gl_present(void) {
     int dw, dh, w, h;
@@ -236,6 +277,7 @@ void host_gl_present(void) {
     glClearColor(0, 0, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT);
     psxgl_present(gl, 0, (dw - w) / 2, (dh - h) / 2, w, h);
+    overlay_show(dw, dh);
     SDL_GL_SwapWindow(win);
     if (host_gl_aspect <= 0) {
         set_aspect(); /* (the window may have another shape now) */
@@ -322,6 +364,10 @@ void *host_gl_init(struct PsxSoft *soft) {
 }
 
 void host_gl_present(void) {}
+
+void host_gl_set_view(int view) {
+    host_view = view;
+}
 
 int host_gl_wide_columns(void) {
     return 0;

@@ -95,6 +95,18 @@ s32 port_game_nudge(void) {
     return 1;
 }
 
+s32 port_game_over(void) {
+    if (D_8009FA58[0] == NULL) {
+        return 0;
+    }
+    if (D_8009FA94->unk5C == 1) {
+        D_8009FA70 = 1;
+    } else {
+        func_80025CFC(D_8009FA58[0]);
+    }
+    return 1;
+}
+
 void port_game_frame(void) {
     static FILE *f;
     static int match;

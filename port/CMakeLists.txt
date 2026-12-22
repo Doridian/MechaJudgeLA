@@ -384,6 +384,8 @@ file(GLOB_RECURSE BUILD_ID_SRCS CONFIGURE_DEPENDS ${ROOT}/src/*.c ${ROOT}/includ
     ${PORT}/gpu/*.c ${PORT}/gpu/*.h ${PORT}/spu/*.c ${PORT}/spu/*.h ${PORT}/mdec/*.c ${PORT}/mdec/*.h
     ${PORT}/xa/*.c ${PORT}/xa/*.h ${PORT}/host/*.c ${PORT}/host/*.h ${PORT}/net/*.c ${PORT}/net/*.h)
 list(FILTER BUILD_ID_SRCS EXCLUDE REGEX "/tests/|/tools/|/include/include_asm\\.h$")
+# (what only carries the messages: a match's own hello says whether both understand them)
+list(FILTER BUILD_ID_SRCS EXCLUDE REGEX "/net/(rtc|json|nice_detach)\\.[ch]$")
 string(REPLACE ";" "\n" BUILD_ID_LIST "${BUILD_ID_SRCS}")
 file(CONFIGURE OUTPUT ${GEN}/build_id.txt CONTENT "${BUILD_ID_LIST}\n" @ONLY)
 add_custom_command(OUTPUT ${GEN}/build_id.h
@@ -394,7 +396,7 @@ add_custom_command(OUTPUT ${GEN}/build_id.h
 # ---- the host ----
 add_executable(mechajudgela
     net/netplay.c net/session.c net/link.c net/state.c net/rtc.c net/json.c net/nice_detach.c ${GEN}/build_id.h
-    host/main.c host/exefill.c host/video.c host/video_gl.c host/wide.c host/ear.c host/precise.c host/audio.c
+    host/main.c host/exefill.c host/video.c host/video_gl.c host/wide.c host/ear.c host/overlay.c host/precise.c host/audio.c
     host/timing.c host/spulog.c host/digest.c ${GEN}/digest.c ${GEN}/game_vars.c
     ${GEN}/exe_fill.c ${GEN}/missing.c $<TARGET_OBJECTS:game>)
 target_compile_options(mechajudgela PRIVATE -std=gnu11 ${PORT_C_FLAGS} -Wall -Wextra -Wno-unused-parameter)

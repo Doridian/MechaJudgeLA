@@ -45,6 +45,8 @@ typedef struct NetRoom {
 } NetRoom;
 /* whether this build has them */
 int nl_rooms(void);
+/* two ends of a data channel in this process: 0 if a message went each way */
+int nl_selftest(double seconds);
 NetLink *nl_room(const NetRoom *room, const NetSim *sim, char *err, size_t errlen);
 
 void nl_close(NetLink *l);

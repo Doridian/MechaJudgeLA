@@ -12,17 +12,27 @@
    at the first that differs both stop, exchange that frame's digests part
    by part, and say which parts differ.
 
+   The rules around it (docs/NETPLAY.md, "The rules") are the game's part
+   (port/standins/match.c), the same on both machines; here is what a machine
+   does by itself: the words its player reads, and the game going on alone
+   in its menu once the other player is gone.
+
    After FutureTankSR's port/host/netplay.c (the same author: NOTICES.md). */
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#ifdef PORT_WEB
+#include <emscripten.h>
+#endif
 
 #include "build_id.h"
 #include "host.h"
 #include "link.h"
 #include "netplay.h"
+#include "overlay.h"
+#include "port_match.h"
 #include "session.h"
 #include "state.h"
 
@@ -32,6 +42,8 @@
 #define RESEND 0.016
 #define WAIT_MS 8
 #define CODE_MAX 24
+#define NO_PAD 0xFF /* a pad's kind: the controller isn't plugged in */
+#define FRAMES(seconds) ((seconds) * (VERSION_US ? 60u : 50u))
 
 /* the messages besides the session's: their first four bytes */
 #define M_HELLO "MJHI"
@@ -49,6 +61,7 @@ static struct {
     int simulated;
     NetSim sim;
     int delay;
+    int rules; /* --match-rules */
     const char *log, *report;
 } opt = { .delay = DEFAULT_DELAY };
 
@@ -63,6 +76,11 @@ static FILE *net_log;
 static int over;
 static unsigned long waits;
 static double waited, longest_wait;
+
+/* what the player reads (host/overlay.c) */
+static char told[200];     /* something that happened */
+static uint32_t told_until;
+static s32 quits_told;
 
 /* the last frames' pads, for the report */
 #define PADS_KEPT 16
@@ -151,6 +169,17 @@ int net_option(int argc, char **argv, int *i) {
         opt.room.log = 1;
         return 1;
     }
+    if (strcmp(a, "--net-selftest") == 0) { /* (a package's check: no disc, no other machine) */
+        if (nl_selftest(20) != 0) {
+            port_fatal("--net-selftest: no message through a data channel of this program's own\n");
+        }
+        printf("online matches: a data channel opened and a message went each way\n");
+        exit(0);
+    }
+    if (strcmp(a, "--match-rules") == 0) {
+        opt.rules = 1;
+        return 1;
+    }
     if (!v) {
         return 0;
     }
@@ -215,17 +244,28 @@ static void send_message(const char *kind, const void *data, size_t size) {
 }
 
 /* (more than once: one may be lost) */
-static void goodbye(void) {
+static void say_goodbye(void) {
     int i;
 
+    for (i = 0; link_to && i < 5; i++) {
+        send_message(M_BYE, "", 0);
+    }
+}
+
+static void goodbye(void) {
     if (link_to) {
-        for (i = 0; i < 5; i++) {
-            send_message(M_BYE, "", 0);
-        }
+        say_goodbye();
         nl_close(link_to);
         link_to = NULL;
     }
 }
+
+#ifdef PORT_WEB
+/* the page is about to go (port/web/net.ts) */
+EMSCRIPTEN_KEEPALIVE void web_net_leave(void) {
+    say_goodbye();
+}
+#endif
 
 static void stop(int status, const char *why) {
     char text[512];
@@ -267,7 +307,7 @@ static void hello_make(void) {
     for (i = 0; i < 20; i++) {
         unsigned byte = 0;
 
-        sscanf(PORT_BUILD_ID + 2 * i, "%2x", &byte);
+        sscanf(&PORT_BUILD_ID[2 * i], "%2x", &byte);
         hello[12 + i] = (uint8_t) byte;
     }
     put32(hello + 32, (uint32_t) exe_sum);
@@ -549,11 +589,122 @@ static void differs(uint32_t now) {
     stop(4, why);
 }
 
+/* ---- what the player reads ---- */
+
+static void show(const char *text) {
+    static char now[200];
+    size_t i;
+
+    if (strcmp(text, now) == 0) {
+        return;
+    }
+    snprintf(now, sizeof(now), "%s", text);
+    host_overlay(now);
+    if (now[0]) {
+        char line[200];
+
+        snprintf(line, sizeof(line), "%s", now);
+        for (i = 0; line[i]; i++) {
+            line[i] = line[i] == '\n' ? ' ' : line[i];
+        }
+        port_log("online match: (frame %u) %s\n", port_vblanks, line);
+    }
+}
+
+/* it happened: for a while, unless there is something to say about now */
+static void tell(const char *text, unsigned seconds) {
+    snprintf(told, sizeof(told), "%s", text);
+    told_until = port_vblanks + FRAMES(seconds);
+}
+
+/* about the frame that starts, with these pads */
+static void say(const NsPad *pads) {
+    int mine = 1 << me, theirs = 2 >> me;
+    static s32 place;
+    s32 where = port_match_where(), who, stopped = port_match_stopped(), again = port_match_again(), quits = port_match_quits(&who);
+
+    if (where != place) {
+        port_log("online match: (frame %u) %s\n", port_vblanks,
+                 where == 'm' ? "the menu" : where == 'p' ? "a mission begins" : place == 'm' ? "the menu is left" : "the mission ends");
+        place = where;
+    }
+    if (quits != quits_told) {
+        quits_told = quits;
+        if (who != me) {
+            tell("The other player quit the match", 8);
+        }
+    }
+    if (pads[me].kind == NO_PAD) {
+        show("Your controller is unplugged:\nplug it in, or press a key");
+    } else if (pads[1 - me].kind == NO_PAD) {
+        show("The other player's controller\nis unplugged");
+    } else if ((stopped & theirs) && !(stopped & mine)) {
+        show("The other player paused the game");
+    } else if ((again & theirs) && !(again & mine)) {
+        show("The other player wants to play again");
+    } else if (again & mine) {
+        show("Waiting for the other player's choice");
+    } else {
+        show(port_vblanks < told_until ? told : "");
+    }
+}
+
+/* ---- the other player is gone: the game goes on here alone, in its menu ---- */
+
+static void alone_pads(uint16_t down[2], uint8_t axes[2][4], int analog[2], int there[2]) {
+    static int in_menu;
+
+    (void) down;
+    (void) axes;
+    (void) analog;
+    (void) there; /* (player 1's are this machine's own, and there is no player 2) */
+    if (!in_menu && port_match_leave(me)) {
+        in_menu = 1;
+        port_log("online match: over, and in the menu at frame %u\n", port_vblanks);
+        host_cards_match_over();
+    }
+    show(port_vblanks < told_until ? told : "");
+    if (in_menu && port_vblanks >= told_until) {
+        host_input_match = NULL;
+    }
+}
+
+static void account(void) {
+    unsigned long came = 0, lost = 0;
+
+    if (link_to) {
+        nl_counts(link_to, &came, &lost);
+    }
+    port_log("online match: %lu digests compared, %lu frames waited for (%.2f s, the longest %.3f), %lu messages, %lu "
+             "lost on purpose\n", ns_compared(session), waits, waited, longest_wait, came, lost);
+}
+
+static void log_close(void) {
+    if (net_log) {
+        fclose(net_log);
+        net_log = NULL;
+    }
+}
+
+static void other_gone(const char *why) {
+    account();
+    goodbye();
+    ns_free(session);
+    session = NULL;
+    log_close();
+    tell(why, 10);
+    host_input_player = -1;
+    if (host_view == me + 1) {
+        host_gl_set_view(0);
+    }
+    host_input_match = alone_pads;
+}
+
 /* ---- a frame ---- */
 
-/* what every wait does; since: when it began */
-static void wait_turn(double since) {
-    static double events;
+/* what every wait does; since: when it began.  0: the other is gone */
+static int wait_turn(double since) {
+    static double events, shown;
     double t = now_s();
 
     pump();
@@ -566,9 +717,18 @@ static void wait_turn(double since) {
         }
     }
     if (other >= 0 && (nl_gone(link_to, other) || t - (last_heard > since ? last_heard : since) > SILENCE)) {
-        stop(1, "the connection to the other player is lost");
+        return 0;
+    }
+    /* (the last picture stays; these words are new) */
+    if (t - since > 1 && t - shown > 0.2) {
+        shown = t;
+        if (session) {
+            show("Waiting for the other player");
+        }
+        host_video_again();
     }
     nl_wait(link_to, WAIT_MS);
+    return 1;
 }
 
 static void log_frame(uint32_t f, const NsPad *p, uint64_t h) {
@@ -583,7 +743,7 @@ static void log_frame(uint32_t f, const NsPad *p, uint64_t h) {
 }
 
 /* the pads of the frame that starts (host_input_poll's: input.c) */
-static void match_pads(uint16_t down[2], uint8_t axes[2][4], int analog[2]) {
+static void match_pads(uint16_t down[2], uint8_t axes[2][4], int analog[2], int there[2]) {
     uint32_t f = port_vblanks - 1;
     NsPad pad, out[NS_MAXP];
     uint64_t h;
@@ -594,14 +754,19 @@ static void match_pads(uint16_t down[2], uint8_t axes[2][4], int analog[2]) {
         memset(down, 0, 2 * sizeof(*down));
         memset(axes, 0x80, 8);
         analog[0] = analog[1] = 0;
+        there[0] = there[1] = 1;
         return;
     }
     h = net_state(f);
     ns_hash(session, f, h);
     memset(&pad, 0, sizeof(pad));
-    pad.buttons = down[0];
-    pad.kind = analog[0] ? 0x73 : 0;
-    memcpy(pad.sticks, axes[0], 4);
+    if (there[0]) {
+        pad.buttons = down[0];
+        pad.kind = analog[0] ? 0x73 : 0;
+        memcpy(pad.sticks, axes[0], 4);
+    } else {
+        pad.kind = NO_PAD;
+    }
     while (ns_next_local(session) <= f + (uint32_t) opt.delay) {
         ns_local(session, ns_next_local(session), pad);
     }
@@ -614,9 +779,13 @@ static void match_pads(uint16_t down[2], uint8_t axes[2][4], int analog[2]) {
 
         while (!ns_ready(session, f) && !split.asked && !ns_desync(session, NULL, NULL)) {
             if (gone) {
-                stop(5, "the other player left");
+                other_gone("The other player left");
+                return;
             }
-            wait_turn(t0);
+            if (!wait_turn(t0)) {
+                other_gone("The connection\nto the other player is lost");
+                return;
+            }
             if (now_s() - last_sent > RESEND) {
                 send_packet();
             }
@@ -631,10 +800,16 @@ static void match_pads(uint16_t down[2], uint8_t axes[2][4], int analog[2]) {
     }
     ns_pads(session, f, out);
     ns_played(session, f);
+    say(out);
+    if (!port_match_guest()) { /* (the host chooses: the guest's pad is there, and nobody touches it) */
+        out[1].buttons = 0;
+        memset(out[1].sticks, 0x80, 4);
+    }
     for (i = 0; i < 2; i++) {
+        there[i] = out[i].kind != NO_PAD;
         down[i] = out[i].buttons;
-        analog[i] = out[i].kind != 0;
-        if (out[i].kind) {
+        analog[i] = there[i] && out[i].kind != 0;
+        if (analog[i]) {
             memcpy(axes[i], out[i].sticks, 4);
         } else {
             memset(axes[i], 0x80, 4);
@@ -707,12 +882,22 @@ static void meet(void) {
     int failed = 0, i;
 
     hello_make();
+    if (opt.port) {
+        show("Waiting for the other player");
+    } else {
+        char text[100];
+
+        snprintf(text, sizeof(text), "Waiting for the other player\nthe code: %s", opt.code);
+        show(text);
+    }
     while (other < 0 || !met_us) {
         if (now_s() - sent > 0.1) {
             hello_send();
             sent = now_s();
         }
-        wait_turn(t0);
+        if (!wait_turn(t0)) {
+            stop(1, "the connection to the other player is lost");
+        }
         if (gone) {
             stop(5, "the other player left before the match");
         }
@@ -733,6 +918,9 @@ static void meet(void) {
 }
 
 void net_init(void) {
+    if (opt.on || opt.rules) {
+        port_match_begin();
+    }
     if (!opt.on) {
         return;
     }
@@ -753,12 +941,12 @@ void net_init(void) {
     host_input_player = me;
     host_input_match = match_pads;
     port_log("online match: it begins (input delay %d)\n", opt.delay);
+    tell(me == 0 ? "The other player is here" : "The other player is here\nand chooses in the menus", 8);
 }
 
 /* (the other may lack our last pads, and either the other's last digests) */
 void net_finish(void) {
     double t0 = now_s(), acked = 0;
-    unsigned long came = 0, lost = 0;
 
     if (!session || over) {
         return;
@@ -780,9 +968,7 @@ void net_finish(void) {
         }
         nl_wait(link_to, WAIT_MS);
     }
-    nl_counts(link_to, &came, &lost);
-    port_log("online match: %lu digests compared, %lu frames waited for (%.2f s, the longest %.3f), %lu messages, %lu "
-             "lost on purpose\n", ns_compared(session), waits, waited, longest_wait, came, lost);
+    account();
     if (acked != 0) { /* (the other may still lack this one's last digests) */
         for (t0 = now_s(); !gone && now_s() - t0 < 0.3;) {
             if (now_s() - last_sent > RESEND) {
@@ -793,8 +979,5 @@ void net_finish(void) {
         }
     }
     goodbye();
-    if (net_log) {
-        fclose(net_log);
-        net_log = NULL;
-    }
+    log_close();
 }
