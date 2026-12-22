@@ -247,7 +247,8 @@ signaling server of their own on 127.0.0.1.
 the page, the other way round, two pages by the host's link, and the page's
 words, Leave and errors.
 
-Each was seen to fail with that rule broken in the C.
+The checks from `leave` down were seen to fail with what they check broken in
+the port or the page, but for the page's "a server that isn't there".
 
 Not tested: two machines, a real network, STUN and TURN servers, `wss://`, the link at a real
 connection's worst at the game's own pace, big stretches of a match as people
