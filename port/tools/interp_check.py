@@ -47,6 +47,8 @@ WAYS = {
 # (us's m1a1 with two has 1569 after frame 3113, and rightly: the camera swings past a wall beside it, whose edge goes
 # 60 pixels in that frame)
 LEAST, MEAN, WORST, OVER, UNMOVED, STRETCHED, LEAPT = 1000, 12, 2500, 0.01, 0.2, 1e-4, 1e-5
+# the demos play about 2.4 times as fast as a mission in the port, so what moves is further from both frames
+MEAN_DEMO, OVER_DEMO = 25, 0.03
 FRAMES = 6000
 
 
@@ -83,7 +85,7 @@ def play(port, cue, tmp, version, what, run, frames, more, broken):
     return code, out
 
 
-def compare(a, b):
+def compare(a, b, demo):
     bad = [f"exit {code}" for code, _ in (a, b) if code]
     (_, a), (_, b) = a, b
     if not a["digest"].read_bytes():
@@ -110,11 +112,11 @@ def compare(a, b):
         bad.append(f"pictures before {n} frames only")
     if differ:
         bad.append(f"{differ} frames drawn again differ, the first {at}")
-    if mean > MEAN:
+    if mean > (MEAN_DEMO if demo else MEAN):
         bad.append(f"{mean} pixels a picture in neither frame")
     if worst > WORST:
         bad.append(f"{worst} pixels in neither frame after {worst_at}")
-    if over > n * OVER:
+    if over > n * (OVER_DEMO if demo else OVER):
         bad.append(f"{over} pictures with much that is in neither frame, the first after {over_at}")
     if unmoved > n * UNMOVED:
         bad.append(f"{unmoved} of {n} pictures are but the next frame")
@@ -147,7 +149,7 @@ def main():
 
         def both(name):
             one, two = (play(port, cue, tmp, a.version, name, every[name], a.frames, more, a.broken) for more in (0, 1))
-            bad, text = compare(one, two)
+            bad, text = compare(one, two, every[name][0] is None)
             if not a.keep:
                 for _, out in (one, two):
                     for f in out.values():

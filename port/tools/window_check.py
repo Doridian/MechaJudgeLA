@@ -150,7 +150,7 @@ def main():
         base = ['--input', os.path.abspath(a.mission), '--card1', 'blank', '--card2', 'blank', '--hash', '--frames', str(frames)]
         with Display(xvfb, work) as d:
             want = run(d, '--headless', *base).stdout
-        for hz in (2 * a.rate, 60 if a.rate < 55 else 90, 144):
+        for hz in (2 * round(a.rate), 60 if a.rate < 55 else 90, 144):
             for _ in range(3): # (as above)
                 with Display(xvfb, work) as d:
                     r = run(d, '--interpolate', '--test-hz', '%g' % hz, '--pace-stats', '--sound-buffer', '441', *base, timeout=300)
