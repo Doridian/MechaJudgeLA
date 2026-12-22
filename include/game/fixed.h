@@ -34,6 +34,18 @@
     })
 #endif
 
+#ifdef TARGET_PC
+/* What the original has for the second of
+       x = MUL_FIXED16((c * a) >> 12, r);
+       y = MUL_FIXED16((c * b) >> 12, r);
+   where GCC has multiplied c * b before the first one's asm: that overwrites
+   lo without saying so, and it is the first one's product that is shifted
+   and multiplied again (5A31C's func_8006B23C, 8006B494 to 8006B4BC in us;
+   48F14's func_8005F018, 8005F1C0 to 8005F1E8).  So a beam's end hardly
+   leaves its target's middle up and down.  ca: the first one's c * a. */
+#define MUL_FIXED16_LOST(ca, r) MUL_FIXED16((s32) ((u32) ((ca) >> 12) * (u32) (r)) >> 12, r)
+#endif
+
 /* The same with multu: the unsigned product's bits 16 to 47 (3D084's
    func_8004E5F0). */
 #if defined(TARGET_PC) || defined(M2CTX) || defined(PERMUTER)

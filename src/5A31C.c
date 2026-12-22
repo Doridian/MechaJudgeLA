@@ -699,12 +699,7 @@ void func_8006B23C(UnkStruct_80047088 *obj, s32 which, s32 arg2) {
         a2[1] >>= 2;
         to.unk0 = MUL_FIXED16((a2[1] * a1[0]) >> 12, radius);
 #ifdef TARGET_PC
-        /* The original's product here is lost: GCC has it in lo while
-           MUL_FIXED16's mult, of the line above, runs (its asm doesn't say
-           that it uses lo; 8006B494 to 8006B4BC in us).  What is read is
-           that one's: up and down, the beam's end hardly leaves the
-           target's middle. */
-        to.unk4 = MUL_FIXED16((s32) ((u32) ((a2[1] * a1[0]) >> 12) * (u32) radius) >> 12, radius);
+        to.unk4 = MUL_FIXED16_LOST(a2[1] * a1[0], radius);
 #else
         to.unk4 = MUL_FIXED16((a2[1] * a1[1]) >> 12, radius);
 #endif
