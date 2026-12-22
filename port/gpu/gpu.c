@@ -4,6 +4,12 @@
 
 #include <stdlib.h>
 #include <string.h>
+#if defined(__has_feature)
+#if __has_feature(memory_sanitizer)
+void __msan_unpoison(const volatile void *a, size_t size);
+#define GPU_MSAN
+#endif
+#endif
 
 static inline int sext11(uint32_t v) { return (int)((v & 0x7FF) ^ 0x400) - 0x400; }
 
@@ -371,6 +377,10 @@ void psxgpu_gp0(PsxGpu *g, uint32_t w) {
 }
 
 void psxgpu_gp0_words(PsxGpu *g, const uint32_t *words, size_t n) {
+#ifdef GPU_MSAN
+    /* (primitives have padding nobody sets) */
+    __msan_unpoison(words, (size_t) n * 4);
+#endif
     for (size_t i = 0; i < n; i++)
         psxgpu_gp0(g, words[i]);
 }

@@ -13,17 +13,15 @@ document has what is different here and what anyone changing `src/` needs.
 
 ## Where it is
 
-All three versions play the game's start: the legal screen, the EA
-movie, the intro (picture and sound), the title, the menus of the front
-end (their 3D background, movies, memory card check, zone map, weapons),
-with no report from AddressSanitizer or UBSan in the runs tried (us's
-most: scripted walks through the menus; eu and de one straight walk
-each). Starting a mission stops it at `func_80063428`, the first function
-of 550BC the loader needs, which has no C on main yet (exit code 3, "What
-is missing"). Nothing after that has run.
+All three versions play from the legal screen through the menus into
+every mission, Crime War's and Precinct Assault's, with one player and
+two, and on through winning, losing and the attract loop ("The
+missions" and "The demos against the emulator", below).
 
-Up to there it is the original's, frame for frame, in all three versions:
-`make port-check` and `port-ram-check`, below.
+The menus, Crime War's first mission and the attract loop's four demos are
+the original's, frame for frame, in the drawing, the picture and what the
+SPU is told: `make port-check` and `port-ram-check`, below. The other
+missions have run, but haven't been compared.
 
 ## Building and running
 
@@ -35,7 +33,7 @@ build/port-us/mechajudgela "disc/us/<the disc>.cue"
 ```
 
 `make port PORT_FLAGS="..."` passes CMake options: `PORT_SANITIZE=ON`
-(ASan and UBSan), `PORT_SDL=OFF` (headless only), `PORT_GAME=OFF` (the
+(ASan and UBSan), `PORT_MSAN=ON` ("What was never set"), `PORT_SDL=OFF` (headless only), `PORT_GAME=OFF` (the
 libraries and their tests, no extract), `CMAKE_C_COMPILER`. It needs
 CMake, Ninja, clang (`exe_data.py` reads the C through clang's AST even
 when gcc compiles it) and SDL2 for the window. A build is for one version
@@ -288,8 +286,14 @@ value, so that every host plays the same game:
 
 The seed of a demo's cameras is another thing the port can't have the
 same: the frames drawn in the menus so far, which is how fast the machine
-was. All but the walls and the seed go through `port_unset()`, and
+was. All but the walls' go through `port_unset()`, the seed too, and
 `--unset FILE` gives them other values.
+
+`PORT_MSAN=ON` (clang, with `PORT_SDL=OFF`) builds with MemorySanitizer,
+which finds such reads and goes on (`MSAN_OPTIONS=halt_on_error=0`). In
+de's attract loop it reports these and a few that don't matter: the
+health and the last hit of a wreck (kind 4, which ignores both messages
+they send), parts of effects' pictures, an argument nobody uses.
 
 ### Busy waits
 
@@ -361,6 +365,28 @@ then.
 each with its reason. `D_800A6E20`'s name is compared up to its tenth
 character. The ordering tables' links and unions that hold a pointer are
 left out.
+
+### The demos against the emulator
+
+`make VERSION=<v> port-demos` (`port/tools/port_demos.py`) runs the attract
+loop in PCSX-ReARMed and in the port, and compares every frame of the
+four demos: the clock, the buttons, both random generators, where the
+players are, their headings and health. The recordings hold the length of
+each frame, so the two play the same frames. The port is given what the
+emulator had in the memory never set and the cameras' seeds; with its own
+values the demos part from the PlayStation's sooner or later. All
+four are the same game to their last frame in all three versions.
+
+`--game-log FILE` writes those lines for any run of the port.
+
+### The missions
+
+`make VERSION=<v> port-missions` (`port/tools/missions.py`) goes through
+the menus to each of Crime War's nine missions and Precinct Assault's
+five, with one player and two, and drives and shoots; then again with the
+match won, and again with the first player killed, on through what comes
+after. gdb changes the mission and ends the match. It passes if every run
+gets to its end and a build with `PORT_SANITIZE=ON` reports nothing.
 
 ### References
 
@@ -446,22 +472,9 @@ executable (`exe_data.py`), or a snapshot of what it reads there, as
 FutureTankSR commits; it would change with every object's data, so not
 while `src/` still moves.
 
-### The demos against the emulator
-
-`make VERSION=<v> port-demos` (`port/tools/port_demos.py`) runs the attract
-loop in PCSX-ReARMed and in the port, and compares every frame of the
-four demos: the clock, the buttons, both random generators, where the
-players are, their headings and health. The recordings hold the length of
-each frame, so the two play the same frames. The port is given what the
-emulator had in the memory never set and the cameras' seeds; with its own
-values the demos part from the PlayStation's sooner or later. All
-four are the same game to their last frame in all three versions.
-
-`--game-log FILE` writes those lines for any run of the port.
-
 ## Not done yet
 
-- eu's English menus and its missions, de's missions.
+- eu's English menus (its check is in French).
 - Listening: the sound has only been seen not to be silent.
 - `make port-check` in more missions: so far Crime War's first and the four
   demos (one player and two, Crime War and Precinct Assault).

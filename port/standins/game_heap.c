@@ -447,11 +447,11 @@ static void *host_alloc(s32 size, s32 slack, u32 psx) {
             __asan_poison_memory_region(b + 1, need - sizeof(*b));
             __asan_unpoison_memory_region(b + 1, size + slack);
 #endif
-#if defined(HEAP_MSAN)
-            __msan_allocated_memory(b + 1, need - sizeof(*b));
-            memset((u8 *) (b + 1) + size, 0, slack);
-#else
             memset(b + 1, 0, size + slack);
+#if defined(HEAP_MSAN)
+            if (psx != 0) { /* (the port's own are zeros by contract) */
+                __msan_allocated_memory(b + 1, size);
+            }
 #endif
             return b + 1;
         }

@@ -314,6 +314,12 @@ static void options(int argc, char **argv, const char *from) {
         } else if (strcmp(a, "--spulog") == 0 && !from) {
             host_spulog_open(v);
             test_run = 1;
+        } else if (strcmp(a, "--unset") == 0 && !from) {
+            port_unset_path = v;
+            test_run = 1;
+        } else if (strcmp(a, "--game-log") == 0 && !from) {
+            port_game_log_path = v;
+            test_run = 1;
         } else if (strcmp(a, "--digest-log") == 0 && !from) {
             host_digest_open(v);
             test_run = 1;

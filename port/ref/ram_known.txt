@@ -2,10 +2,9 @@
 # the port for a known reason (make port-ram-check; port/tools/ram_compare.py
 # has the format), in all three versions.
 
-# The books of the game's allocator (4214): the port keeps them, with the
-# PlayStation's sizes and addresses, in port/standins/game_heap.c, and
-# these variables stay unset.  What it answers is checked by what the game
-# does with it.
+# 4214's allocator: the block it shares out and its size, the sizes given
+# out, its ranges and pools.  The port keeps the PlayStation's books for it
+# elsewhere (port/standins/game_heap.c), and doesn't use these.
 D_8009F9E8
 D_80010028
 D_8009F590
