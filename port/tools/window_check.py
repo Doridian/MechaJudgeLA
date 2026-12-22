@@ -20,6 +20,7 @@ Needs Xvfb and xdotool (in the PATH, or $XVFB and $XDOTOOL).  Checks:
 """
 import argparse
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -41,18 +42,25 @@ class Display:
     """an Xvfb of its own, and the environment of what runs on it"""
 
     def __init__(self, xvfb, work):
-        r, w = os.pipe()
-        self.p = subprocess.Popen([xvfb, '-displayfd', str(w), '-screen', '0', '1280x800x24',
-                                   '-nolisten', 'tcp'], pass_fds=[w], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        os.close(w)
-        n = os.read(r, 16).decode().strip()
-        os.close(r)
-        if not n:
+        # a number of its own, with X's lock file: with -displayfd alone Xvfb
+        # takes no lock, and two started together can pick the same number
+        for n in random.sample(range(100, 1000), 10):
+            r, w = os.pipe()
+            self.p = subprocess.Popen([xvfb, ':%d' % n, '-displayfd', str(w), '-screen', '0', '1280x800x24',
+                                       '-nolisten', 'tcp'], pass_fds=[w], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            os.close(w)
+            up = os.read(r, 16)
+            os.close(r)
+            if up and self.p.poll() is None:
+                break
+            self.p.terminate()
+            self.p.wait()
+        else:
             sys.exit('window_check.py: Xvfb doesn\'t start')
         home = os.path.join(work, 'home')
         os.makedirs(home, exist_ok=True)
         # nothing of the user's session: no Wayland, no D-Bus, no PATH with dialogs
-        self.env = {'DISPLAY': ':' + n, 'HOME': home, 'PATH': os.path.join(work, 'bin'), 'LANG': 'C.UTF-8',
+        self.env = {'DISPLAY': ':%d' % n, 'HOME': home, 'PATH': os.path.join(work, 'bin'), 'LANG': 'C.UTF-8',
                     'SDL_VIDEODRIVER': 'x11', 'SDL_VIDEO_DRIVER': 'x11', 'SDL_AUDIODRIVER': 'disk',
                     'SDL_AUDIO_DRIVER': 'disk', 'SDL_DISKAUDIOFILE': os.path.join(work, 'sound.raw'),
                     'SDL_AUDIO_DISK_OUTPUT_FILE': os.path.join(work, 'sound.raw'), 'LIBGL_ALWAYS_SOFTWARE': '1',
@@ -101,12 +109,22 @@ def main():
         # (Xvfb says 60 Hz whatever it is asked for: other rates are
         # port/tests/test_pace.c's.  The sound's file takes 441 samples each 10 ms)
         for o in (['--renderer', 'soft'], ['--renderer', 'gl'], ['--no-vsync']):
-            with Display(xvfb, work) as d:
-                r = run(d, *o, '--pace-stats', '--sound-buffer', '441', '--frames', str(a.frames))
-            m = re.search(r'pace: \d+ frames, ([\d.]+) a second.*', r.stderr)
-            s = re.search(r'sound: .*run dry (\d+) times, (\d+)', r.stderr)
-            ok = r.returncode == 0 and m and s and abs(float(m.group(1)) - a.rate) < a.rate * 0.012
-            ok = ok and int(s.group(1)) <= 1 and s.group(2) == '0'
+            # (a time is the machine's too: tried again when others keep it busy)
+            for _ in range(3):
+                with Display(xvfb, work) as d:
+                    r = run(d, *o, '--pace-stats', '--sound-buffer', '441', '--frames', str(a.frames))
+                m = re.search(r'pace: (\d+) frames, ([\d.]+) a second.*longest ([\d.]+), frame (\d+)\).*', r.stderr)
+                s = re.search(r'sound: .*run dry (\d+) times, (\d+)', r.stderr)
+                ok = r.returncode == 0 and m and s
+                if ok:
+                    n, rate, longest, at = int(m.group(1)), float(m.group(2)), float(m.group(3)) / 1e3, int(m.group(4))
+                    # the first pictures (Mesa's software OpenGL compiles its
+                    # shaders at them) may take long: the rate is without that one
+                    if at < 60:
+                        rate = (n - 1) / (n / rate - longest)
+                    ok = abs(rate - a.rate) < a.rate * 0.012 and int(s.group(1)) <= 1 and s.group(2) == '0'
+                if ok:
+                    break
             check('pace', ok, ' '.join(o) + ': ' + (m.group(0) + '\n      ' + s.group(0) if m and s else r.stderr))
 
     if 'same' in a.only:

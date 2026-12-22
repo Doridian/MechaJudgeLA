@@ -29,6 +29,7 @@ static int skipped;        /* pictures not shown in a row */
 static struct {
     double first, sum2, worst;
     unsigned long frames, locked, late, skipped;
+    uint32_t worst_at;
 } st;
 
 static double now_s(void) {
@@ -54,9 +55,9 @@ static void report(void) {
     double n = st.frames > 1 ? (double) (st.frames - 1) : 1;
     double mean = (last - st.first) / n;
 
-    fprintf(stderr, "pace: %lu frames, %.3f a second; from frame to frame %.2f ms (spread %.2f, longest %.2f); "
+    fprintf(stderr, "pace: %lu frames, %.3f a second; from frame to frame %.2f ms (spread %.2f, longest %.2f, frame %u); "
             "%lu by the display's clock, %lu late, %lu pictures left out\n",
-            st.frames, 1 / mean, mean * 1e3, sqrt(fmax(0, st.sum2 / n - mean * mean)) * 1e3, st.worst * 1e3, st.locked,
+            st.frames, 1 / mean, mean * 1e3, sqrt(fmax(0, st.sum2 / n - mean * mean)) * 1e3, st.worst * 1e3, st.worst_at, st.locked,
             st.late, st.skipped);
 }
 
@@ -71,7 +72,10 @@ static void count(double t) {
         double d = t - last;
 
         st.sum2 += d * d;
-        st.worst = fmax(st.worst, d);
+        if (d > st.worst) {
+            st.worst = d;
+            st.worst_at = port_vblanks;
+        }
     }
     st.locked += locked_hz != 0;
 }

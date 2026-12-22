@@ -33,6 +33,7 @@ static int fake_sleep(const struct timespec *ts, struct timespec *rest) {
 #undef nanosleep
 
 int host_no_pace;
+uint32_t port_vblanks;
 static int failed;
 
 static double noise(void) {
