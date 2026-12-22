@@ -232,8 +232,8 @@ how it is built, the rules for `src/`, and how far it runs:
       user's decision (docs/PORT.md, "Publishing").
 - [ ] Packages built by CI: AppImage (x86-64, arm64), Windows `.exe`,
       macOS app, the page's zip; none carries the disc's data. The workflow
-      is written and its steps tried locally (docs/PORT.md, "Packages"); it
-      has to run once, and Windows and macOS need trying on a real one.
+      runs, by hand only, and builds all of them (docs/PORT.md, "Packages");
+      Windows, macOS and arm64 need trying on a real machine.
 
 # Online matches
 

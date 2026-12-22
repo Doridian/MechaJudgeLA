@@ -23,12 +23,13 @@ adapting, not copying blind.
 docs/ROADMAP.md has the phases and the end goals: all three releases
 matching from one tree, every object typed, the port, and online
 two-player matches with each player at full screen (no split screen).
-Phase 4, decompilation, is under way: docs/DECOMPILING.md is the method
-and has the compiler (Sony's GCC 2.7.2-970404, `-O2 -G8`, one setting for
-the whole game). Upstream's 522 matching functions (`src/game/<address>.c`,
-`config/us/matching_units.json`) stay verified as their own lane, and are
-drafts for the objects they belong to: taken into `src/<object>.c` and
-typed when that object is decompiled.
+Phase 4, decompilation, is done but for three near misses (their C is
+beside their asm); the work now is the port and online matches (phases 6
+and 7). docs/DECOMPILING.md is the method and has the compiler (Sony's GCC
+2.7.2-970404, `-O2 -G8`, one setting for the whole game). Upstream's 522
+matching functions (`src/game/<address>.c`, `config/us/matching_units.json`)
+stay verified as their own lane; the game's 435 of them are in
+`src/<object>.c` too, typed, and that is the C to work on.
 
 ## Versions
 
@@ -126,6 +127,8 @@ under `nice -n 10`, headless.
 - docs/LIBRARIES.md: Psy-Q's objects, how they are found, the release.
 - docs/PORT.md: the PC port: building it, the rules for C that is also the
   port's, what is missing.
+- docs/NETPLAY.md: online matches: the rules, what keeps two machines the
+  same, the checks.
 - `../FutureTankSR`: CLAUDE.md, docs/LAYOUT.md (disc and executable
   rebuild, objects, the shift check), docs/LIBRARIES.md,
   docs/DECOMPILING.md, docs/PORT.md, docs/NETPLAY.md, and their tools.

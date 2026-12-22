@@ -384,8 +384,11 @@ and the Windows programs played Crime War's first mission
 (`port/tests/inputs/mission1.<v>.txt`) and the attract loop's first demo of
 each version with the native build's pictures.
 The macOS program was linked with zig without SDL, for both architectures,
-and the SDL files only compiled. The workflow itself has never run, and
-nothing was run on Windows, a Mac or an arm64 machine.
+and the SDL files only compiled. The workflow has since built every package
+on GitHub's machines (Windows, macOS and arm64 among them) and run the tests
+there; its x86-64 AppImage plays the three discs, and its Linux x86-64 and
+Windows programs passed the check above against them. Nobody has played on
+Windows, a Mac or an arm64 machine.
 
 **Publishing** is the user's decision, and no job does it. A release would
 need a job on a tag `v*` with `contents: write` that takes the artifacts and
@@ -775,6 +778,5 @@ builds that can be played are `build.yml`'s ("Packages").
 - The wide picture in every mission: us's m1a1, m2c, m3a, m4a1, hk and joke
   (its results too) and the demos were seen.
 - Saves of the whole state (rollback).
-- The packages on a real Windows, a Mac and an arm64 machine, and the
-  workflow that builds them, which has never run; a release, and the page
-  published ("Packages").
+- The packages on a real Windows, a Mac and an arm64 machine; a release,
+  and the page published ("Packages").
