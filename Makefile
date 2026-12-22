@@ -98,7 +98,7 @@ ASSET_LIBS = build/tools/libvag.so build/tools/libmdec.so
 .PHONY: all setup toolchain check disc-check extract exe disc clean distclean selftest layout-check \
 	find-abs shift-check shift-build move-check demo-check stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
-	units-check offline-decomp-status assets assets-check movies-check views port port-test port-demos port-missions port-view-check port-compilers port-determinism-check port-net-check port-window-check port-check port-check-build port-ram-check port-check-missions port-check-cards port-check-plays \
+	units-check offline-decomp-status assets assets-check movies-check views port port-test port-demos port-missions port-view-check port-compilers port-determinism-check port-net-check port-window-check port-check port-check-build port-ram-check port-check-missions port-check-cards port-check-plays port-check-french \
 	port-ref port-ref-check port-exceptions port-exceptions-check port-snapshot port-snapshot-check web web-test assets-kept always
 
 all: disc
@@ -516,6 +516,11 @@ port_check_all = @printf '%s\n' $(1) | xargs -r -P $(PORT_JOBS) -I{} bash -c '$(
 port-check-missions: port-check-build $(PSX_RUN) $(GPU_ORACLE)
 	@mkdir -p $(BUILD_DIR)/missions
 	$(call port_check_all,$(PORT_MISSIONS),port/tools/mission_input.py,/ram)
+
+# eu's in French, and its menus in English (the others' are the other way round)
+port-check-french: port-check-build $(PSX_RUN) $(GPU_ORACLE)
+	@test $(VERSION) = eu || { echo "port-check-french: only eu has two languages"; exit 1; }
+	$(MAKE) VERSION=eu PORT_MISSIONS="$(shell python3 port/tools/mission_input.py --list-french)" port-check-missions
 
 # Games of two, and games won and lost (port/tools/play_input.py)
 PORT_PLAYS ?= $(shell python3 port/tools/play_input.py --list)
