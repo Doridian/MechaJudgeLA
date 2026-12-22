@@ -106,15 +106,13 @@ void func_8002A5F4(UnkStruct_8002AD58 *obj, UnkStruct_8004D444 *def) {
     func_8003FA34(obj);
 }
 
-#ifdef NON_MATCHING
-/* 3 differing words (us 3, eu 3, de 3): the actor's kind in $v1, not $a1 */
 /* The actor goes (message 4): 0 if it was going already.  arg2: what its
    unk20 makes; arg1: its text (3D084's func_8004D958). */
 s32 func_8002A810(UnkStruct_8002AD58 *obj, u8 arg1, u8 arg2) {
     UnkStruct_8003D680 desc;
     UnkStruct_8003D680 *p;
     UnkStruct_8002AD58 *by;
-    s32 dz;
+    s32 kind;
 
     if (obj->unk24 & 0x1000000) {
         return 0;
@@ -126,13 +124,17 @@ s32 func_8002A810(UnkStruct_8002AD58 *obj, u8 arg1, u8 arg2) {
     }
     if (obj->unk20 != 0) {
         p = NULL;
-        if (by != NULL && by->unk16 == 2) {
-            desc.unk49 = 2;
-            dz = by->unk78.unk0;
+        if (by != NULL && (kind = by->unk16) == 2) {
+            s32 x;
+
+            desc.unk49 = kind;
+            x = by->unk78.unk0;
+            /* fake: a use of kind as late as this keeps it out of $v1, x's register */
+            __asm__("" : "=r"(x) : "0"(x), "r"(kind));
             desc.unk4.unk4 = by->unk78.unk4;
             desc.unk4.unk8 = by->unk78.unk8;
             desc.unk40 = by->unk1A;
-            desc.unk4.unk0 = dz;
+            desc.unk4.unk0 = x;
             p = &desc;
         }
         if (arg2) {
@@ -147,9 +149,6 @@ s32 func_8002A810(UnkStruct_8002AD58 *obj, u8 arg1, u8 arg2) {
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/1ADB4", func_8002A810);
-#endif
 
 /* Message 9: hit by what went off near it; how much. */
 s32 func_8002A940(UnkStruct_8002AD58 *obj, UnkStruct_800410BC *msg) {

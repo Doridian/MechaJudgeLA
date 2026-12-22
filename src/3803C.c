@@ -488,13 +488,12 @@ s32 func_800489EC(UnkStruct_80048BF8 *image) {
     return ret;
 }
 
-#ifdef NON_MATCHING
-/* 83 differing words (us 83, eu 83, de 83): one instruction short before the loop (the original has slt and beqz where this has blez), the rest the same but shifted */
 void func_80048A14(UnkStruct_80048A14 *data, UnkStruct_80048A14 *block) {
     UnkStruct_800A19A0 *font;
     UnkStruct_80048BF8 *image;
     UnkStruct_800489C8 *c;
     s32 i;
+    s32 more;
 
     if (D_8009F364 < 4) {
         font = &D_800A19A0[D_8009F364];
@@ -508,9 +507,12 @@ void func_80048A14(UnkStruct_80048A14 *data, UnkStruct_80048A14 *block) {
         font->unk10 = (UnkStruct_800489C8 *) ((u8 *) data + data->unk14);
         font->unk8 = 0;
         font->unkA = 0;
+        more = font->unkC > 0;
         c = font->unk10;
         i = 0;
-        if (font->unkC > 0) {
+        if (more) {
+            /* fake: a use of more past its test, without which the two become one branch (blez) */
+            __asm__("" : "=r"(c) : "0"(c), "r"(more));
             do {
                 font->unk1C[c->unk0] = i;
                 font->unkA += c->unk2;
@@ -534,9 +536,6 @@ void func_80048A14(UnkStruct_80048A14 *data, UnkStruct_80048A14 *block) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/3803C", func_80048A14);
-#endif
 
 void func_80048BF8(s32 index) {
     RECT rect;
