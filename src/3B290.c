@@ -702,6 +702,7 @@ void func_8004C5C8(UnkStruct_8004C324 *list, UnkStruct_80044610 *pos) {
                     func_8001006C(&d, &m.unk24, 1);
                     func_8001006C(turn.unk0.unk0, m.unk0.unk0, 3);
                     func_80010750(&m);
+                    port_object_once(piece);
                     func_8001047C(piece->unk0, at.unk0, clip, corners);
                     if (!((clip[0] | clip[1] | clip[2] | clip[corners - 1]) & 1)) {
                         at.unk20 = piece->unk20;

@@ -42,11 +42,15 @@ typedef struct PsxGlOptions {
    from the integer vertices moved by (dx, dy) (sub-pixel: each within a
    pixel); with perspective and w[] given, its texture coordinates are
    interpolated perspective-correctly; with a filter, its texels are
-   filtered.  The hint is read when the primitive is drawn (it needn't
-   outlive the renderer's polygon call). */
+   filtered.  With moved (the pictures between the game's frames, below) the
+   offsets are any, and count at any scale and whatever the options.  The
+   hint is read when the primitive is drawn (it needn't outlive the
+   renderer's polygon call). */
 #define PSXGL_PRECISE_MAGIC 0x56585350u /* "PSXV" */
 typedef struct PsxGlPrecise {
     PsxHint h;
+    uint8_t moved;        /* moved vertices */
+    uint8_t flat;         /* and nothing else: neither w nor the filter */
     float dx[4], dy[4];   /* added to the integer vertices (v[].x, v[].y) */
     float w[4];           /* each vertex's 1 / depth (any common scale, > 0), or w[0] 0: none */
 } PsxGlPrecise;
@@ -112,6 +116,39 @@ PsxRenderer psxgl_wide_renderer(PsxGl *gl);
 void psxgl_wide_own(PsxGl *gl, int own);
 /* the columns each side of a picture `w` native pixels wide at the aspect */
 int psxgl_wide_off(const PsxGl *gl, int w);
+
+/* ---- the pictures between the game's frames (--interpolate:
+   port/host/interp.c) ----
+
+   With the tape on, the renderer keeps the primitives and fills of the
+   frame being drawn, from the one that covers the whole screen on, as the
+   wide picture has them (psxgl_set_aspect() with always, at least).
+   psxgl_between() draws them again into an image of its own, the corners
+   moved as `move` says, and psxgl_between_present() and
+   psxgl_between_rgba() show that one as the display would.  Neither VRAM,
+   the target nor the screens change.
+
+   A primitive is known to `move` by its PsxGlTag hint's id; those without
+   one are drawn as they were.  idle (psxgl_tape's 2): the screens' own
+   images aren't drawn, being only for the tape (the 4:3 picture). */
+#define PSXGL_TAG_MAGIC 0x47415450u /* "PTAG" */
+typedef struct PsxGlTag {
+    PsxHint h;
+    int id;               /* >= 0 */
+    int first;            /* the hint's vertex 0 is this one of the primitive's (a quad's second triangle: 1) */
+} PsxGlTag;
+/* the primitive's vertices (nverts of them, from its first'th on): where
+   each is to be drawn, from where it was (its integer place), and its
+   1 / depth (0: as it was); 0: not moved */
+typedef int (*PsxGlMove)(void *ctx, int id, int first, int nverts, const PsxGlPrecise *was, float dx[4], float dy[4],
+                         float w[4]);
+void psxgl_tape(PsxGl *gl, int on);
+/* whether the frame on the tape can be drawn again: it has primitives, it
+   began with the whole screen, and nothing was uploaded into it since */
+int psxgl_tape_whole(const PsxGl *gl);
+int psxgl_between(PsxGl *gl, PsxGlMove move, void *ctx); /* 0: it can't */
+void psxgl_between_present(PsxGl *gl, unsigned fb, int x, int y, int w, int h);
+const uint32_t *psxgl_between_rgba(PsxGl *gl, int *w, int *h);
 
 typedef struct PsxGlStats {
     uint64_t prims, tris, draws, batches;

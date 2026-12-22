@@ -121,6 +121,12 @@ struct PsxSoft;
    attached beside `soft` */
 void *host_gl_init(struct PsxSoft *soft);
 void host_gl_present(void);
+/* the picture host_interp_draw() made: shown; as a BMP; its hash */
+void host_gl_between_present(void);
+void host_gl_between_shot(const char *path);
+uint32_t host_gl_between_hash(void);
+/* the frame's own picture's hash */
+uint32_t host_gl_hash(void);
 /* after each frame, for --gl-check and --gl-shots */
 void host_gl_frame(const struct PsxSoft *soft);
 /* --gl-check's counts so far, on stderr (at the exit too, but in the page) */
@@ -128,6 +134,26 @@ void host_gl_check_report(void);
 /* the precise GTE path (precise.c), for --perspective and --no-wobble */
 struct PsxGl;
 void host_precise_attach(struct PsxGl *gl);
+/* its hooks into libgpu, for interp.c's to call (NULL: none) */
+extern const void *(*host_precise_hint)(const void *prim);
+extern void (*host_precise_drawn)(void);
+
+/* ---- the pictures between the game's frames (interp.c) ---- */
+extern int host_interpolate;      /* --interpolate */
+extern int host_interp_stats;     /* --interp-stats */
+extern int host_interp_break;     /* --interp-break: wrong on purpose, for the check */
+extern double host_fps;           /* --fps: the pictures a second at most, headless exactly; 0: the display's */
+/* idle: the renderer's wide picture is there for this alone */
+void host_interp_attach(struct PsxGl *gl, int idle);
+/* the display has moved to the frame drawn last */
+void host_interp_flip(void);
+/* whether the frame drawn last is about to be shown and there are pictures
+   between the one that is and it */
+int host_interp_ready(void);
+/* the one at t (0 to 1) drawn, for host_gl_between_*() */
+void host_interp_draw(double t);
+/* the frame drawn last as it is, the same way (the check's) */
+void host_interp_same(void);
 
 /* ---- the frame's pace (pace.c) ---- */
 /* waits until the next frame is due; hz: host_video_sync_hz()'s */

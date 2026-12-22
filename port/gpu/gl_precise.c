@@ -34,7 +34,9 @@ int psxgl__true_color(const PsxGl *gl) { return gl->scale > 1 && gl->enh.true_co
 
 const PsxGlPrecise *psxgl__precise(const PsxGl *gl, const PsxPrim *p) {
     const PsxGlPrecise *pr = psxhint_find(p->hint, PSXGL_PRECISE_MAGIC);
-    if (!pr || gl->scale == 1)
+    if (!pr || pr->moved)
+        return pr;
+    if (gl->scale == 1)
         return NULL;
     if (!gl->enh.subpixel && !gl->enh.perspective && gl->enh.filter == PSXGL_FILTER_NEAREST)
         return NULL;
@@ -54,6 +56,8 @@ static void plane(float out[3], const float x[3], const float y[3], const double
 
 void psxgl__precise_tri(const PsxGl *gl, GlVtx *t, const PsxGlPrecise *pr, const float x[3], const float y[3],
                         const int u[3], const int v[3], const float w[3]) {
+    if (pr->flat || gl->scale == 1)
+        return;
     int lo_u = u[0], hi_u = u[0], lo_v = v[0], hi_v = v[0];
     for (int i = 1; i < 3; i++) {
         if (u[i] < lo_u) lo_u = u[i];

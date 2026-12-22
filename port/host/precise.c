@@ -32,6 +32,9 @@
 #include "gte_watch.h"
 #include "libgpu_port.h"
 
+const void *(*host_precise_hint)(const void *prim);
+void (*host_precise_drawn)(void);
+
 #define BITS 15
 #define SAME 4 /* projections kept at one position */
 
@@ -213,6 +216,8 @@ void host_precise_attach(PsxGl *gl) {
     if (!port_gtewatch_add(&watch)) {
         port_fatal("no room for another GTE watcher\n");
     }
+    host_precise_hint = hint;
+    host_precise_drawn = drawn;
     libgpu_port_set_prim_hint(hint);
     libgpu_port_set_after_otag(drawn);
     if (!host_quiet) {

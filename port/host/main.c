@@ -43,6 +43,7 @@ static int more_memory_asked;   /* --more-memory on the command line itself */
 static int test_run;            /* a test or a recording: exact unless that asks */
 static long test_stall;         /* --test-stall: ms */
 static int view_asked;          /* --view given */
+static int interp_check;        /* --interp-check */
 static int check_disc = -1;     /* --check-disc, --any-disc; -1: with a window */
 
 /* the game's main (670C4) */
@@ -115,6 +116,65 @@ static void stall(void) {
     }
 }
 
+/* --interp-check: the frame about to be shown, drawn again as the pictures
+   between are but not moved, against itself when it is shown */
+static struct {
+    uint32_t same;
+    int wait;
+    unsigned long frames, differ;
+    uint32_t first;
+} chk;
+
+static void interp_report(void) {
+    fprintf(stderr, "interp-check: %lu frames drawn again, %lu differ (the first: %u)\n", chk.frames, chk.differ, chk.first);
+}
+
+static void interp_checked(void) {
+    if (chk.wait) {
+        chk.wait = 0;
+        if (chk.frames++ == 0) {
+            atexit(interp_report);
+        }
+        if (host_gl_hash() != chk.same && chk.differ++ == 0) {
+            chk.first = port_vblanks;
+        }
+    }
+    if (host_interp_ready()) {
+        host_interp_same();
+        chk.same = host_gl_between_hash();
+        if (host_gl_shots && (port_vblanks + 1) % (uint32_t) host_shot_every == 0) {
+            char path[1024];
+
+            snprintf(path, sizeof(path), "%s/%06u_again.bmp", host_gl_shots, port_vblanks + 1);
+            host_gl_between_shot(path);
+        }
+        chk.wait = 1;
+    }
+}
+
+/* headless, --fps: the pictures between this frame and the next that a
+   display of so many a second would show, by the vertical blanks' clock */
+static void between_headless(void) {
+    uint64_t n = (uint64_t) (host_fps + 0.5), at = (uint64_t) port_vblanks * n, j;
+    char path[1024];
+    int i = 0;
+
+    if ((n <= PORT_VBLANK_HZ && !host_interp_stats) || !host_interp_ready()) {
+        return;
+    }
+    for (j = at / PORT_VBLANK_HZ + 1; j * PORT_VBLANK_HZ < at + n; j++) {
+        host_interp_draw((double) (j * PORT_VBLANK_HZ - at) / (double) n);
+        i++;
+        if (hash_frames) {
+            printf("%u.%d %08x\n", port_vblanks, i, host_gl_between_hash());
+        }
+        if (host_gl_shots && port_vblanks % (uint32_t) host_shot_every == 0) {
+            snprintf(path, sizeof(path), "%s/%06u_%d.bmp", host_gl_shots, port_vblanks, i);
+            host_gl_between_shot(path);
+        }
+    }
+}
+
 void port_host_vblank(void) {
     port_vblanks++;
     if (test_stall) {
@@ -131,6 +191,12 @@ void port_host_vblank(void) {
 
         snprintf(path, sizeof(path), "%s/%06u.bmp", shot_dir, port_vblanks);
         host_frame_shot(path);
+    }
+    if (interp_check) {
+        interp_checked();
+    }
+    if (host_headless) {
+        between_headless();
     }
     if (!host_no_pace) {
         host_pace(host_video_sync_hz());
@@ -177,7 +243,10 @@ static void usage(int code) {
           "  --no-wobble          corners not cut to whole pixels (above scale 1)\n"
           "  --bilinear           textures smoothed (above scale 1)\n"
           "  --no-dither          smooth shades in place of the dither pattern\n"
-          "                       (--no-perspective, --wobble, --no-bilinear, --dither: off again)\n"
+          "                       (--no-perspective, --wobble, --no-bilinear, --dither, --no-interpolate: off)\n"
+          "  --interpolate        pictures between the game's frames, as many as the display shows:\n"
+          "                       smoother above the game's 60 a second (eu, de: 50); later by nothing\n"
+          "  --fps N              N pictures a second at most (0: the display's)\n"
           "  --no-vsync           pictures shown without waiting for the display\n"
           "Sound: --volume 0-100, --no-sound, --sound-buffer SAMPLES (512; more if it crackles)\n"
           "Controls (docs/PORT.md, \"Controls\"):\n"
@@ -205,6 +274,11 @@ static void usage(int code) {
           "  --view-check         that a view built for the picture alone leaves nothing changed\n"
           "                       (port/tools/view_check.py)\n"
           "  --gl-shots DIR       a BMP of it, as often\n"
+          "  --fps N              headless with --interpolate: the pictures a display of N a second\n"
+          "                       would show between the frames too, in --hash and --gl-shots\n"
+          "  --interp-check       --interpolate's way of drawing a frame again gives the frame\n"
+          "  --interp-stats       what it knew of the frames, at the end (--interp-each: and what may streak)\n"
+          "  --interp-break N     it goes wrong: 1 across cuts, 2 wrong pairs, 3 nothing moves\n"
           "  --input FILE         the pads' buttons by frame (docs/PORT.md, \"Input\")\n"
           "  --record-input FILE  the pads' buttons written so, to play them again\n"
           "  --wav FILE           the sound to a .wav\n"
@@ -260,6 +334,9 @@ static const struct {
     { "--check-disc", &check_disc, 1, 0 },      { "--no-dialogs", &host_no_dialogs, 1, 0 },
     { "--pace", &host_no_pace, 0, 0 },          { "--fast", &host_no_pace, 1, 0 },          { "--hash", &hash_frames, 1, 0 },
     { "--gl-check", &host_gl_check, 1, 1 },     { "--pace-stats", &host_pace_stats, 1, 0 },
+    { "--interpolate", &host_interpolate, 1, 1 }, { "--no-interpolate", &host_interpolate, 0, 0 },
+    { "--interp-check", &interp_check, 1, 1 },  { "--interp-stats", &host_interp_stats, 1, 1 },
+    { "--interp-each", &host_interp_stats, 2, 1 },
     { "--view-check", &host_view_check, 1, 0 }, { "-q", &host_quiet, 1, 0 },
 };
 
@@ -356,6 +433,10 @@ static void options(int argc, char **argv, const char *from) {
         } else if (strcmp(a, "--msaa") == 0) {
             host_gl_msaa = (int) number(a, v, 0, 16);
             host_renderer = HOST_GL;
+        } else if (strcmp(a, "--fps") == 0) {
+            host_fps = number(a, v, 0, 1000);
+        } else if (strcmp(a, "--interp-break") == 0 && !from) {
+            host_interp_break = (int) number(a, v, 1, 3);
         } else if (strcmp(a, "--gl-shots") == 0) {
             host_gl_shots = v;
             host_renderer = HOST_GL;

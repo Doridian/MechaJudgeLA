@@ -393,7 +393,7 @@ add_custom_command(OUTPUT ${GEN}/build_id.h
 # ---- the host ----
 add_executable(mechajudgela
     net/netplay.c net/session.c net/link.c net/state.c ${GEN}/build_id.h
-    host/main.c host/exefill.c host/video.c host/video_gl.c host/wide.c host/ear.c host/precise.c host/audio.c
+    host/main.c host/exefill.c host/video.c host/video_gl.c host/wide.c host/ear.c host/precise.c host/interp.c host/audio.c
     host/timing.c host/spulog.c host/digest.c ${GEN}/digest.c ${GEN}/game_vars.c
     ${GEN}/exe_fill.c ${GEN}/missing.c $<TARGET_OBJECTS:game>)
 target_compile_options(mechajudgela PRIVATE -std=gnu11 ${PORT_C_FLAGS} -Wall -Wextra -Wno-unused-parameter)

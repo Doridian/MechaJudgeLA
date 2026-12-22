@@ -15,6 +15,7 @@
 #include "4214.h"
 #include "CA7C.h"
 #include "game_heap.h"
+#include "interp.h"
 #include "port.h"
 #include "wide.h"
 
@@ -628,6 +629,13 @@ u32 port_heap_history(void) {
     return history;
 }
 
+static void *born(void *block, s32 size) {
+    if (port_interp && block != NULL) {
+        port_interp_born(block, size);
+    }
+    return block;
+}
+
 void *port_alloc(s32 host, s32 psx, s32 kind) {
     u32 address = 0;
 
@@ -640,10 +648,10 @@ void *port_alloc(s32 host, s32 psx, s32 kind) {
             return NULL;
         }
         if (kind == 3 && (slot = slot_alloc(host, address)) != NULL) {
-            return slot;
+            return born(slot, host);
         }
     }
-    return host_alloc(host, 0, address);
+    return born(host_alloc(host, 0, address), host);
 }
 
 void *port_alloc_sizes(s32 sizes, s32 kind) {
@@ -754,7 +762,7 @@ void *func_800195A4(UnkStruct_800194DC *pool) {
         pool->unk10 = *block;
         pool->unkC--;
     }
-    return block;
+    return born(block, pool->unk0);
 }
 
 void func_800195D0(UnkStruct_800194DC *pool, void *block) {

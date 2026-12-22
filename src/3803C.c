@@ -140,6 +140,7 @@ void func_80047888(UnkStruct_80047088 *obj) {
         v[i].vz = (pts[i].unk8 - D_8009F9E4->unk58.unk24.unk8) >> 4;
     }
     func_80010820(&D_8009F9E4->unk28.unk0);
+    port_object_once(obj);
     func_8001047C(v, (UnkStruct_8001047C *) v, flags, 3);
     if (flags[2] & 1) {
         return;
@@ -267,6 +268,7 @@ void func_80047F30(UnkStruct_80047088 *obj) {
     s32 blink;
     s32 left;
 
+    port_flat();
     if (D_8009FA00 == 4) {
         func_80047888(obj);
         port_wide_hud(1);
@@ -684,6 +686,7 @@ void func_80049100(u8 *text, s32 x, s32 y, u16 colour) {
     if (D_8009F768 == 0) {
         return;
     }
+    port_flat();
     p = &(D_8009FA90 < D_8009F9C0 ? D_8009FA90++ : D_8009FA90)->tpage;
     setaddr(p, 0);
     setlen(p, 1);

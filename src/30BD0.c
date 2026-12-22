@@ -782,6 +782,7 @@ void func_80042128(UnkStruct_80042330 *obj) {
             && ((obj->unkA1 & 1)
                 || v.vx * m.unk0.unk0[2].unk0 + v.vy * m.unk0.unk0[2].unk4 + v.vz * m.unk0.unk0[2].unk8 <= 0)) {
             func_80010750(&m);
+            port_object_once(obj);
             func_8001047C(obj->unkA8, pts, flags, 15);
             for (i = 0, uv = 0xCC00; i < 10; uv += 0xC00, i += 2) {
                 func_80042004(uv, &pts[i], &flags[i]);

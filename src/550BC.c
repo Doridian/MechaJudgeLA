@@ -1175,6 +1175,7 @@ void func_80066E98(s32 player, UnkStruct_80047088 *actor) {
     func_80084398(z, x, tiles);
     func_80062EB8(player);
     func_8003F6E4(player);
+    port_flat();
 }
 
 /* A shift by 0, of the normal's: by 32 in the original, whose low five bits

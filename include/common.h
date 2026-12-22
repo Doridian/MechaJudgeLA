@@ -46,6 +46,16 @@ void port_wide_hud(s32 on);
    player's HUD in it: the second's is where the first's is. */
 extern s32 port_full;
 #define HUD_SIDE(player) (port_full ? 0 : (player))
+/* For the port's pictures between the frames (port/include/interp.h), and
+   nothing else: the model or effect that what is projected from here on is
+   of, the same address in each frame (port_object_once(): the next call
+   alone), NULL: nothing known; and that the primitives from here on, until something is projected, are the 2D's. */
+extern s32 port_interp;
+void port_interp_object(const void *object, s32 calls);
+void port_interp_flat(void);
+#define port_object(object) (port_interp ? port_interp_object(object, 0) : (void) 0)
+#define port_object_once(object) (port_interp ? port_interp_object(object, 1) : (void) 0)
+#define port_flat() (port_interp ? port_interp_flat() : (void) 0)
 /* A text the game writes into: string literals are read-only on the host. */
 #define TEXT(s) ((u8[]) { s })
 /* The game's two clocks, which the vertical blank's callback steps
@@ -70,6 +80,9 @@ void port_step(void);
 #define port_wide_hud(on)
 #define port_full 0
 #define HUD_SIDE(player) (player)
+#define port_object(object)
+#define port_object_once(object)
+#define port_flat()
 #define TEXT(s) s
 typedef u32 uintptr_t;
 typedef s32 intptr_t;

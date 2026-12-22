@@ -278,6 +278,7 @@ void func_8006F310(UnkStruct_8006EEF8 *beam, UnkStruct_80044610 *pos) {
         v.vx = d.unk0 >> 4;
         v.vy = d.unk4 >> 4;
         v.vz = d.unk8 >> 4;
+        port_object_once(beam);
         func_80010704(&v, q);
         if (q->vz < 0x40) {
             return;
@@ -526,6 +527,7 @@ void func_80070158(UnkStruct_8003C14C *list, UnkStruct_80044610 *pos) {
         func_80010820(&D_8009F9E4->unk28.unk0);
         func_8001010C(&v, &out, 1);
         if (func_80019D90(&out, obj->unk0.unk12 * 16) == 2) {
+            port_object_once(obj);
             func_80010704(&v, &out);
             if (obj->unk8C & 2) {
                 func_8001484C(&out, obj->unk78.unk0, obj->unk7C.unk0, obj->unk8E, obj->unk0.unk12, 0x200,
@@ -1361,6 +1363,7 @@ void func_80072F7C(UnkStruct_8007377C *arc, UnkStruct_80044610 *pos) {
             pts.in[i].vz = (arc->unk10[s].unk0[i].unk8 - D_8009F9E4->unk58.unk24.unk8) >> 4;
         }
         func_80010820(&D_8009F9E4->unk28.unk0);
+        port_object_once(arc);
         func_8001047C(pts.in, pts.out, flags, arc->unk10[s].unk8 + 1);
         for (i = 0; i < arc->unk10[s].unk8; i++) {
             a = &pts.in[i];

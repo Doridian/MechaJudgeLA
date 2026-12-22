@@ -69,9 +69,15 @@ static void tee_copy(void *ctx, int sx, int sy, int dx, int dy, int w, int h, ui
     two[1].vram_copy(two[1].ctx, sx, sy, dx, dy, w, h, set, check);
 }
 
+static PsxDisplay shown;
+
 static void tee_display(void *ctx, const PsxDisplay *d) {
     two[0].display(two[0].ctx, d);
     two[1].display(two[1].ctx, d);
+    if (d->x != shown.x || d->y != shown.y) {
+        shown = *d;
+        host_interp_flip();
+    }
 }
 
 /* ---- the window ---- */
@@ -101,7 +107,7 @@ static void set_aspect(void) {
         SDL_GL_GetDrawableSize(win, &dw, &dh);
         a = dh > 0 ? (double) dw / dh : 0;
     }
-    psxgl_set_aspect(gl, a, host_view != 0);
+    psxgl_set_aspect(gl, a, host_view != 0 || host_interpolate);
 }
 
 int host_gl_wide_columns(void) {
@@ -207,7 +213,10 @@ void *host_gl_init(PsxSoft *soft) {
     two[0] = psxsoft_renderer(soft);
     two[1] = psxgl_renderer(gl);
     libgpu_port_init(&tee);
-    if (host_gl_aspect <= 0 || host_gl_aspect > 1.334 || host_view) {
+    if (host_interpolate) {
+        host_interp_attach(gl, host_gl_aspect > 0 && host_gl_aspect <= 1.334 && !host_view);
+    }
+    if (host_gl_aspect <= 0 || host_gl_aspect > 1.334 || host_view || host_interpolate) {
         libgpu_port_set_draw_hook(draw_hook);
         set_aspect();
     }
@@ -215,7 +224,7 @@ void *host_gl_init(PsxSoft *soft) {
 }
 
 /* the picture to the window, in its shape, in the middle */
-void host_gl_present(void) {
+static void present(void (*show)(PsxGl *gl, unsigned fb, int x, int y, int w, int h)) {
     int dw, dh, w, h;
     double aspect;
 
@@ -235,11 +244,66 @@ void host_gl_present(void) {
     glViewport(0, 0, dw, dh);
     glClearColor(0, 0, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT);
-    psxgl_present(gl, 0, (dw - w) / 2, (dh - h) / 2, w, h);
+    show(gl, 0, (dw - w) / 2, (dh - h) / 2, w, h);
     SDL_GL_SwapWindow(win);
     if (host_gl_aspect <= 0) {
         set_aspect(); /* (the window may have another shape now) */
     }
+}
+
+void host_gl_present(void) {
+    present(psxgl_present);
+}
+
+void host_gl_between_present(void) {
+    present(psxgl_between_present);
+}
+
+static uint32_t hash(const uint32_t *px, int w, int h) {
+    uint32_t v = 2166136261u;
+    int i;
+
+    for (i = 0; px && i < w * h; i++) {
+        v = (v ^ px[i]) * 16777619u;
+    }
+    return v;
+}
+
+uint32_t host_gl_between_hash(void) {
+    int w = 0, h = 0;
+    const uint32_t *px = psxgl_between_rgba(gl, &w, &h);
+
+    return hash(px, w, h);
+}
+
+uint32_t host_gl_hash(void) {
+    int w = 0, h = 0;
+    const uint32_t *px = psxgl_display_rgba(gl, &w, &h);
+
+    return hash(px, w, h);
+}
+
+/* RGBA bytes as a BMP */
+static void shot(const char *path, const uint32_t *px, int w, int h) {
+    uint32_t *out = px && w > 0 && h > 0 ? malloc(sizeof(*out) * (size_t) w * (size_t) h) : NULL;
+    int i;
+
+    for (i = 0; out && i < w * h; i++) {
+        const uint8_t *c = (const uint8_t *) &px[i];
+
+        out[i] = (uint32_t) c[0] << 16 | (uint32_t) c[1] << 8 | c[2];
+    }
+    if (out) {
+        host_bmp_write(path, out, w, h);
+    }
+    free(out);
+}
+
+void host_gl_between_shot(const char *path) {
+    int w = 0, h = 0;
+    const uint32_t *px = psxgl_between_rgba(gl, &w, &h);
+
+    shot(path, px, w, h);
 }
 
 /* ---- --gl-check, --gl-shots ---- */
@@ -265,20 +329,11 @@ void host_gl_frame(const PsxSoft *soft) {
         return;
     }
     his = psxgl_display_rgba(gl, &gw, &gh);
-    if (host_gl_shots && port_vblanks % host_shot_every == 0 && his && gw > 0 && gh > 0) {
-        uint32_t *px = malloc(sizeof(*px) * (size_t) gw * (size_t) gh);
+    if (host_gl_shots && port_vblanks % host_shot_every == 0) {
         char path[1024];
 
-        for (i = 0; px && i < gw * gh; i++) {
-            const uint8_t *c = (const uint8_t *) &his[i];
-
-            px[i] = (uint32_t) c[0] << 16 | (uint32_t) c[1] << 8 | c[2];
-        }
         snprintf(path, sizeof(path), "%s/%06u.bmp", host_gl_shots, port_vblanks);
-        if (px) {
-            host_bmp_write(path, px, gw, gh);
-        }
-        free(px);
+        shot(path, his, gw, gh);
     }
     if (!host_gl_check) {
         return;
@@ -322,6 +377,18 @@ void *host_gl_init(struct PsxSoft *soft) {
 }
 
 void host_gl_present(void) {}
+
+void host_gl_between_present(void) {}
+
+void host_gl_between_shot(const char *path) {}
+
+uint32_t host_gl_between_hash(void) {
+    return 0;
+}
+
+uint32_t host_gl_hash(void) {
+    return 0;
+}
 
 int host_gl_wide_columns(void) {
     return 0;

@@ -581,6 +581,7 @@ void func_8004A048(UnkStruct_800498F0 *obj, s32 x, s32 z) {
         if ((u8) func_80019E70(v, obj->unk14) != 2) {
             return;
         }
+        port_object_once(obj);
         func_8001047C(&in[1], SCREEN(&v[1]), flags, 4);
         all = flags[3] | (flags[2] | (flags[0] | flags[1]));
         if ((all & 1) || all != 0xC0) {

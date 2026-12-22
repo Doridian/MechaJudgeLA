@@ -129,6 +129,8 @@ struct PsxGl {
     GlWide *wide;                 /* the wide picture (gl_wide.c), NULL when off */
     int wide_own;                 /* the list being drawn has a wide view of its own, drawn already: not mirrored */
     int narrow;                   /* the display is asked for without the wide picture */
+    int between;                  /* ... is psxgl_between()'s picture */
+    int tape;                     /* psxgl_tape's */
     double aspect;                /* psxgl_set_aspect's (0: off) */
     PsxGlEnhance enh;             /* psxgl_set_enhance's */
     GLint u_draw_true, u_disp_true;
@@ -190,4 +192,5 @@ void psxgl__wide_flip(PsxGl *gl); /* the display moved to another place in VRAM 
 /* the display, wide: 1 if done (out as render_display leaves it) */
 int psxgl__wide_display(PsxGl *gl, int *wp, int *hp);
 int psxgl__wide_display_size(const PsxGl *gl, int *w, int *h);
+int psxgl__between_display(PsxGl *gl, int *wp, int *hp);
 #endif /* PORT_GPU_GL_INT_H */
