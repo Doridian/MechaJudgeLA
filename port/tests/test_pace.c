@@ -45,14 +45,17 @@ static double noise(void) {
 
 /* `real`: the display's rate, `says` what it says it is; waits: whether
    showing a picture waits for the refresh; work: the game's ms a frame.
-   Two minutes, with a stop of a second in the middle. */
+   Two minutes, with a stop of a second in the middle; loads: a frame of 45 ms
+   every 2 seconds, as when the game loads. */
+static int loads;
+
 static void pace_case(double says, double real, int waits, double work, double least, double most, int all_shown) {
     double start = now = 1000 * ceil(now / 1000 + 1), stop = 0, rate, sound_at, device = 44100 * 1.0003, waiting = 0;
     Feed f = { 44100 * 0.040, 44100 * 0.120, 44100 * 0.010, 0, 0, 0, 0, 0, 0, 0, 0 };
     unsigned long before = st.skipped;
     int i, n = (int) (120 * PORT_VBLANK_RATE), ok;
 
-    next = locked_hz = retry_at = last = 0;
+    next = locked_hz = retry_at = last = behind = 0;
     retry_wait = 30;
     skipped = 0;
     sound_at = now;
@@ -65,6 +68,9 @@ static void pace_case(double says, double real, int waits, double work, double l
             now += stop;
         }
         now += work * 1e-3 * (0.5 + noise());
+        if (loads && i % 120 == 60) {
+            now += 0.045;
+        }
         if (!host_pace_skip()) {
             now += 0.0005;
             if (waits) {
@@ -82,9 +88,10 @@ static void pace_case(double says, double real, int waits, double work, double l
         }
     }
     rate = n / (now - start - stop);
-    ok = rate >= least && rate <= most && f.dry <= (real < PORT_VBLANK_RATE * 0.99 ? 3u : 1u) && f.dropped == 0 && (!all_shown || st.skipped - before <= 60);
-    printf("%s display %.2f Hz (says %.0f)%s, %.0f ms of work: %.3f frames a second, %lu pictures left out; sound run "
-           "dry %lu times, %.1f ms waiting\n", ok ? "ok  " : "FAIL", real, says, waits ? "" : ", not waited for", work, rate,
+    ok = rate >= least && rate <= most && f.dry <= (loads || real < PORT_VBLANK_RATE * 0.99 ? 3u : 1u) && f.dropped == 0 && (!all_shown || st.skipped - before <= 60u + (loads ? 4u * (unsigned) n / 120 : 0));
+    printf("%s display %.2f Hz (says %.0f)%s, %.0f ms of work%s: %.3f frames a second, %lu pictures left out; sound run "
+           "dry %lu times, %.1f ms waiting\n", ok ? "ok  " : "FAIL", real, says, waits ? "" : ", not waited for", work,
+           loads ? " and loads" : "", rate,
            st.skipped - before, f.dry, f.levels / (double) f.pieces / 44.1);
     failed += !ok;
 }
@@ -134,6 +141,13 @@ int main(void) {
     pace_case(60, 60, 0, 3, lo, hi, 1);   /* a driver that doesn't wait */
     pace_case(0, 60, 0, 3, lo, hi, 1);    /* --no-vsync */
     pace_case(144, 144, 1, 14, lo, hi, 0); /* a slow machine */
+    loads = 1; /* (a display slower than the game has no time to catch up in) */
+    for (i = 0; i < sizeof(hz) / sizeof(hz[0]); i++) {
+        if (hz[i] >= r * 0.99) {
+            pace_case(floor(hz[i] + 0.5), hz[i], 1, 3, lo, hi, 1);
+        }
+    }
+    pace_case(0, 60, 0, 3, lo, hi, 1);
     drift_case();
     return failed != 0;
 }

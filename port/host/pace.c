@@ -7,7 +7,8 @@
    clock, and each picture is shown at the display's next refresh.  A
    driver that doesn't wait, or a window that isn't shown, makes the first
    way run too fast: 2.5 frames ahead of the clock it is left for the
-   timer, and tried again later. */
+   timer, and tried again later.  Either way, frames that took too long (the
+   game loading) are caught up by leaving pictures out, up to 4 frames. */
 #include <errno.h>
 #include <math.h>
 #include <stdio.h>
@@ -22,6 +23,7 @@ static double next;        /* the timer: when the next frame is due */
 static double locked_hz;   /* the display's rate while it is the clock, else 0 */
 static double lock_start;  /* when it became the clock */
 static double lock_frames; /* the frames since */
+static double behind;      /* how late the last frame was by that clock, in frames */
 static double retry_at, retry_wait = 30;
 static double last;        /* the last host_pace()'s end */
 static int skipped;        /* pictures not shown in a row */
@@ -91,6 +93,7 @@ void host_pace(double hz) {
         locked_hz = hz;
         lock_start = t;
         lock_frames = 0;
+        behind = 0;
     }
     if (locked_hz != 0) {
         lock_frames++;
@@ -103,10 +106,16 @@ void host_pace(double hz) {
             retry_wait = fmin(retry_wait * 2, 300);
             next = t;
         } else {
-            /* (behind: the display's clock is a little slower than its rate says) */
-            if (t > lock_start + lock_frames / locked_hz) {
-                lock_start = t - lock_frames / locked_hz;
+            behind = (t - lock_start) * locked_hz - lock_frames;
+            if (behind > 4) { /* (a stop, as below) */
+                lock_start += behind / locked_hz;
+                behind = 0;
+            } else if (behind > 0) {
+                /* (the display's clock may be a little slower than its rate
+                   says: followed, more slowly than a frame's lateness is) */
+                lock_start += behind * 0.02 / locked_hz;
             }
+            st.late += behind > 0.75;
             next = t + period;
         }
     }
@@ -126,7 +135,9 @@ void host_pace(double hz) {
 /* (next: when this frame was due, so its picture has a frame's time, and
    half of one more is let pass) */
 int host_pace_skip(void) {
-    if (host_no_pace || locked_hz != 0 || next == 0 || skipped >= 4 || now_s() < next + 1.5 / PORT_VBLANK_RATE) {
+    int late = locked_hz != 0 ? behind > 0.75 : next != 0 && now_s() >= next + 1.5 / PORT_VBLANK_RATE;
+
+    if (host_no_pace || !late || skipped >= 4) {
         skipped = 0;
         return 0;
     }
