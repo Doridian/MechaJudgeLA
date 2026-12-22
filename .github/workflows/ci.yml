@@ -2,8 +2,8 @@ name: CI
 
 # What can be checked without a disc: the tools install, the toolchain
 # compiles, the sector framing's C and Python agree, the Python parses and
-# the disc-free tests pass.  The matching builds need the discs and run
-# locally (README, "Build").
+# the disc-free tests pass; the port compiles with gcc and clang.  The
+# matching builds need the discs and run locally (README, "Build").
 
 on:
   push:
@@ -36,3 +36,29 @@ jobs:
 
       - name: Self-tests
         run: make selftest
+
+  # The port, compiled and linked without the game's data
+  # (PORT_COMPILE_ONLY: port/tools/exe_data.py; docs/PORT.md, "CI"), and its
+  # tests that need no disc.  Nothing is kept or published.
+  port:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang cmake ninja-build pkg-config libsdl2-dev libepoxy-dev
+
+      - name: Build and test us, eu and de
+        run: |
+          for v in us eu de; do
+            cmake -S port -B build/port-$v -G Ninja -DPORT_VERSION=$v -DPORT_COMPILE_ONLY=ON \
+              -DCMAKE_C_COMPILER=${{ matrix.compiler }}
+            cmake --build build/port-$v
+            ctest --test-dir build/port-$v --output-on-failure
+          done

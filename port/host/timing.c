@@ -135,12 +135,14 @@ static uint32_t log_from = 1, log_to; /* $PORT_TIMING_LOG=A-B: each call in fram
 static void (*deliver[PORT_TIMING_HOOKS])(uint32_t a0, uint32_t a1);
 static uint32_t last_words[PORT_TIMING_HOOKS], last_nwords[PORT_TIMING_HOOKS];
 
-/* where the port is: the main line (0), or in a callback (1) */
+/* where the port is: the main line (0), or in a callback (1), or in one
+   that came during another (2 and on) */
+#define LEVELS 8
 static struct {
     size_t next; /* the emulator's next event */
     size_t end;
     uint32_t used; /* of a clock's N reads in a row at `next`, those made */
-} line[2];
+} line[LEVELS];
 static int level;
 static uint32_t steps; /* functions entered or left since the main line's last event */
 static size_t idle_at; /* port_timing_idle(): where the last was */
@@ -233,7 +235,7 @@ void host_timing_load(const char *path) {
     FILE *f = fopen(path, "r");
     char text[1024];
     size_t cap = 0, wcap = 0, nw = 0;
-    size_t open = 0; /* the callback read (an index + 1) */
+    size_t open[LEVELS]; /* the callbacks being read */
     int depth = 0;
 
     if (!f) {
@@ -271,14 +273,10 @@ void host_timing_load(const char *path) {
             continue;
         }
         if (kind == 'O') {
-            if (depth > 0 && --depth == 0) {
-                ev[open - 1].end = (uint32_t) nev;
-                open = 0;
+            if (depth > 0) {
+                ev[open[--depth]].end = (uint32_t) nev;
             }
             continue;
-        }
-        if (kind == 'I' && depth++ > 0) {
-            continue; /* (a callback that calls another: its calls are the first's) */
         }
         if (kind == 'L' || kind == 'W') {
             (void) sscanf(text + used, "%lu %lx %lu", &a, &b, &n);
@@ -302,12 +300,15 @@ void host_timing_load(const char *path) {
         e->sync = strchr(hooks[h].flags, 'S') != NULL;
         e->end = (uint32_t) nev;
         if (kind == 'I') {
-            open = nev;
+            if (depth == LEVELS - 1) {
+                port_fatal("%s: more than %d callbacks in one another\n", path, LEVELS - 1);
+            }
+            open[depth++] = nev - 1;
         }
     }
     fclose(f);
-    if (open) {
-        ev[open - 1].end = (uint32_t) nev;
+    while (depth > 0) {
+        ev[open[--depth]].end = (uint32_t) nev;
     }
     active = 1;
     line[0].next = 0;
@@ -341,8 +342,11 @@ static void sync_to(uint32_t frame) {
     }
 }
 
-/* one of the emulator's callbacks, event i of the main line */
+static size_t pass(size_t upto);
+
+/* one of the emulator's callbacks, event i of the line the port is on */
 static void callback(size_t i) {
+    size_t n;
     const Event *e = &ev[i];
 
     sync_to(e->frame);
@@ -354,40 +358,42 @@ static void callback(size_t i) {
         return;
     }
     delivered++;
-    level = 1;
-    line[1].next = i + 1;
-    line[1].end = e->end;
-    line[1].used = 0;
+    level++;
+    line[level].next = i + 1;
+    line[level].end = e->end;
+    line[level].used = 0;
     deliver[e->hook](e->a, e->b);
-    for (i = line[1].next; i < line[1].end; i++) {
-        if (!ev[i].sync && !(i == line[1].next && line[1].used)) {
-            skipped++;
-            report("%s: the emulator's went on to %s %c\n", hook_name(e->hook), hook_name(ev[i].hook), ev[i].kind);
-            break;
-        }
+    /* (those that came during it, after its last call) */
+    i = line[level].next;
+    n = pass(e->end);
+    if (n) {
+        skipped += n;
+        report("%s: the emulator's went on to %s %c\n", hook_name(e->hook), hook_name(ev[i].hook), ev[i].kind);
     }
-    level = 0;
-    steps = 0;
+    level--;
+    if (level == 0) {
+        steps = 0;
+    }
 }
 
-/* the main line's next event passed over up to event `upto`, its callbacks
+/* the line's next event passed over up to event `upto`, its callbacks
    made; *n counts the calls among them */
 static size_t pass(size_t upto) {
     size_t n = 0;
 
-    while (line[0].next < upto) {
-        size_t i = line[0].next;
+    while (line[level].next < upto) {
+        size_t i = line[level].next;
         const Event *e = &ev[i];
 
         if (e->kind == 'I') {
-            line[0].next = e->end;
-            line[0].used = 0;
+            line[level].next = e->end;
+            line[level].used = 0;
             callback(i);
             continue;
         }
-        n += !e->sync && line[0].used == 0;
-        line[0].next = i + 1;
-        line[0].used = 0;
+        n += !e->sync && line[level].used == 0;
+        line[level].next = i + 1;
+        line[level].used = 0;
     }
     return n;
 }
@@ -425,17 +431,8 @@ static size_t find(int hook, char kind, int sync_only) {
 /* the event found: everything before it, then its frame */
 static const Event *arrive(size_t i) {
     int hook = ev[i].hook;
-    size_t n = 0;
+    size_t n = pass(i);
 
-    if (level == 0) {
-        n = pass(i);
-        line[0].next = i;
-    } else {
-        for (; line[1].next < i; line[1].next++) {
-            n += !ev[line[1].next].sync && line[1].used == 0;
-            line[1].used = 0;
-        }
-    }
     if (n) {
         report("%zu of the emulator's calls and reads passed over, to its %s in frame %u\n", n, hook_name(hook),
                ev[i].frame);
@@ -600,7 +597,7 @@ int port_timing_idle(void) {
     if (!active || line[0].next >= nev) {
         return 0;
     }
-    if (level == 1) {
+    if (level > 0) {
         return 1; /* (a callback's waits are for its own calls' answers) */
     }
     if (idle_at == line[0].next) {

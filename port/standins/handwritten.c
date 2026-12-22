@@ -32,7 +32,7 @@
 #include "standin.h"
 
 /* the commands, as the original has them */
-#define GTE_RTPS  0x4A180001 /* perspective transform of V0 */
+/* (RTPS is port_gte_rtps(), which a watcher of the GTE sees: port/host/precise.c) */
 #define GTE_RT    0x4A480012 /* rotation x V0 + translation */
 #define GTE_RTV0  0x4A486012 /* rotation x V0 */
 #define GTE_OP    0x4B78000C /* outer product */
@@ -139,7 +139,7 @@ STANDIN s32 func_8001047C(SVECTOR *in, UnkStruct_8001047C *out, u8 *flags, s32 n
 
     for (; n > 0; n--, in++, out++, flags++) {
         vector(halves(in->vx, in->vy), in->vz);
-        psx_gte_op(port_gte(), GTE_RTPS);
+        port_gte_rtps();
         flag = psx_gte_read_ctrl(port_gte(), 31);
         all |= flag;
         if (flag & 0x1C66000) {
@@ -160,7 +160,7 @@ STANDIN s32 func_80010704(SVECTOR *in, SVECTOR *out) {
     u32 xy;
 
     vector(halves(in->vx, in->vy), in->vz);
-    psx_gte_op(port_gte(), GTE_RTPS);
+    port_gte_rtps();
     xy = data(14);
     out->vx = xy;
     out->vy = xy >> 16;
@@ -336,7 +336,7 @@ STANDIN void func_80044260(UnkStruct_8003C14C *obj, UnkStruct_80044610 *pos) {
         }
         p = NEW_PRIM();
         vector(halves(part->unk4.vx, part->unk4.vy), part->unk4.vz);
-        psx_gte_op(port_gte(), GTE_RTPS);
+        port_gte_rtps();
         p->rect.r0 = part->unk15;
         p->rect.g0 = part->unk16;
         p->rect.b0 = part->unk17;
@@ -426,7 +426,7 @@ STANDIN void func_800646BC(UnkStruct_8006429C *tile, UnkStruct_8009FA08 *verts, 
                         continue;
                     }
                     vector(halves(x, at->unk0.vy + (*height << 4)), z);
-                    psx_gte_op(port_gte(), GTE_RTPS);
+                    port_gte_rtps();
                     xy = data(14);
                     depth = data(19);
                     out->unk0 = xy;
