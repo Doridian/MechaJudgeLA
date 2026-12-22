@@ -1,0 +1,10 @@
+# The SPU's writes that differ between the original in the emulator and the
+# port for a known reason (make VERSION=eu PORT_SCRIPT=attract port-check;
+# port/tools/spu_check.c): FRAME REGISTER...
+
+# A sound still in 356F8's list after the bank with its instrument was
+# freed: 119FC's func_800223B0 reads the instrument's volumes from memory
+# that is another block's by then, and the port's heap has other blocks
+# there.  The voice is silent: its volume was 0 since frame 16423, and
+# nothing keyed it on after.
+16814 C00

@@ -351,6 +351,12 @@ emulator counts it to one frame and the port to the next. The checks carry
 such a remainder over to the next frame, where it has to come, and say how
 many frames had one.
 
+**The sound's writes that differ for a reason** are in
+`port/ref/<script>.<version>.sound.txt`, by frame and register. There is
+one: in eu's attract loop a sound outlives the bank its instrument was in,
+and its volume is worked out once from memory that is another block's by
+then.
+
 **The variables that differ for a reason** are in `port/ref/ram_known.txt`,
 each with its reason. `D_800A6E20`'s name is compared up to its tenth
 character. The ordering tables' links and unions that hold a pointer are

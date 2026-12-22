@@ -1,7 +1,7 @@
 /* MechaJudgeLA: what the port feeds its SPU against what the original does
  * in an emulator, frame by frame (make port-check).
  *
- *   spu_check [--frames A-B] [--list N] EMU.spulog PORT.spulog
+ *   spu_check [--frames A-B] [--list N] [--known FILE] EMU.spulog PORT.spulog
  *
  * Both are recordings in tools/src/psx_run.c's $PSX_RUN_SPULOG format (the
  * port's: --spulog, port/host/spulog.c): the register writes with their
@@ -15,6 +15,10 @@
  * PlayStation sends what follows it in memory; the port sends zeros.  So a
  * transfer whose last block differs only where the port's is zero is the
  * same.
+ *
+ * FILE has the writes whose values differ for a known reason: a line
+ * FRAME REGISTER... each (port/ref/<script>.<version>.sound.txt); the write
+ * itself still has to be there, in its place.
  *
  * Exit status: 0 when every frame compared is the same, 1 otherwise, 2 on
  * a bad recording.
@@ -89,6 +93,61 @@ static int next_frame(Log *l) {
     return 0;
 }
 
+/* --known: the registers, as Op.a's upper half, whose values may differ in
+   a frame */
+static struct {
+    uint32_t frame, reg;
+    int seen;
+} known[64];
+static size_t nknown;
+
+static void read_known(const char *path) {
+    FILE *f = fopen(path, "r");
+    char line[512];
+
+    if (!f) {
+        die(path, "can't open it");
+    }
+    while (fgets(line, sizeof(line), f)) {
+        char *p = line, *end;
+        uint32_t frame;
+
+        line[strcspn(line, "#\n")] = '\0';
+        frame = (uint32_t) strtoul(p, &end, 10);
+        if (end == p) {
+            continue;
+        }
+        for (p = end; ; p = end) {
+            uint32_t reg = (uint32_t) strtoul(p, &end, 16);
+
+            if (end == p) {
+                break;
+            }
+            if (nknown == sizeof(known) / sizeof(known[0]) || (reg & ~0x3FEu) != 0xC00) {
+                die(path, "too many, or not a register");
+            }
+            known[nknown].frame = frame;
+            known[nknown++].reg = reg & 0x3FF;
+        }
+    }
+    fclose(f);
+}
+
+static int is_known(uint32_t frame, const Op *e, const Op *p) {
+    size_t i;
+
+    if (e->kind != 16 || p->kind != 16 || e->a >> 16 != p->a >> 16) {
+        return 0;
+    }
+    for (i = 0; i < nknown; i++) {
+        if (known[i].frame == frame && known[i].reg == (e->a >> 16 & 0x3FF)) {
+            known[i].seen = 1;
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static int same(const Op *e, const Op *p) {
     uint32_t i;
 
@@ -134,6 +193,7 @@ int main(int argc, char **argv) {
     unsigned from = 0, to = ~0u, list = 1, frames = 0, bad = 0, first = 0, carries = 0, carried = 0;
     unsigned long ops = 0;
     int i, np = 0;
+    unsigned seen = 0;
 
     for (i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--frames") == 0 && i + 1 < argc) {
@@ -142,6 +202,8 @@ int main(int argc, char **argv) {
             }
         } else if (strcmp(argv[i], "--list") == 0 && i + 1 < argc) {
             list = (unsigned) atoi(argv[++i]);
+        } else if (strcmp(argv[i], "--known") == 0 && i + 1 < argc) {
+            read_known(argv[++i]);
         } else if (argv[i][0] != '-' && np < 2) {
             (np++ ? &port : &emu)->path = argv[i];
         } else {
@@ -149,7 +211,7 @@ int main(int argc, char **argv) {
         }
     }
     if (np != 2) {
-        fprintf(stderr, "usage: spu_check [--frames A-B] [--list N] EMU.spulog PORT.spulog\n");
+        fprintf(stderr, "usage: spu_check [--frames A-B] [--list N] [--known FILE] EMU.spulog PORT.spulog\n");
         return 2;
     }
     if (!(emu.f = fopen(emu.path, "rb"))) {
@@ -174,7 +236,7 @@ int main(int argc, char **argv) {
         }
         frames++;
         n = emu.n < port.n ? emu.n : port.n;
-        for (k = 0; k < n && same(&emu.ops[k], &port.ops[k]); k++) {
+        for (k = 0; k < n && (same(&emu.ops[k], &port.ops[k]) || is_known(emu.frame, &emu.ops[k], &port.ops[k])); k++) {
         }
         carried = k == n && emu.n != port.n ? carried + 1 : 0;
         carries += carried != 0;
@@ -203,6 +265,12 @@ int main(int argc, char **argv) {
     printf("sound: %u frames, %u with the same writes to the SPU (%lu writes and transfers; %u frames with some across "
            "the blank after them); ",
            frames, frames - bad, ops, carries);
+    for (i = 0; i < (int) nknown; i++) {
+        seen += (unsigned) known[i].seen;
+    }
+    if (seen) {
+        printf("%u values differ for a known reason; ", seen);
+    }
     if (first) {
         printf("the first to differ is %u\n", first);
     } else {

@@ -690,7 +690,13 @@ static unsigned at_most(unsigned v, unsigned max) {
     return v > max ? max : v;
 }
 
-void SpuNSetVoiceAttr(int32_t voice, SpuVoiceAttr *arg) {
+static void (*voice_call)(void); /* (libspu_port.h) */
+
+void libspu_port_set_voice_call(void (*fn)(void)) {
+    voice_call = fn;
+}
+
+static void set_voice(int32_t voice, SpuVoiceAttr *arg) {
     uint32_t mask = arg->mask ? arg->mask : 0xFFFFFFFF; /* (0: all of them) */
     unsigned v, mode;
 
@@ -739,10 +745,16 @@ void SpuNSetVoiceAttr(int32_t voice, SpuVoiceAttr *arg) {
     }
 }
 
+void SpuNSetVoiceAttr(int32_t voice, SpuVoiceAttr *arg) {
+    if (voice_call)
+        voice_call();
+    set_voice(voice, arg);
+}
+
 void SpuSetVoiceAttr(SpuVoiceAttr *arg) {
     for (int32_t v = 0; v < 24; v++)
         if (arg->voice & (1u << v))
-            SpuNSetVoiceAttr(v, arg);
+            set_voice(v, arg);
 }
 
 /* ---- s_stm.c, s_gtm.c, s_stc.c, s_stsa.c, s_it.c, s_itc.c, s_r.c, s_w.c ---- */

@@ -152,6 +152,7 @@ enum {
     PORT_T_PAD, PORT_T_PAD_LAST = PORT_T_PAD + 1,
     /* calls that only bring the frame */
     PORT_T_SYNC_ONLY, PORT_T_SETDISPMASK = PORT_T_SYNC_ONLY, PORT_T_PUTDISPENV, PORT_T_LOADIMAGE, PORT_T_DRAWOTAG,
+    PORT_T_SPUVOICE,
     PORT_TIMING_HOOKS
 };
 /* whether one is followed */

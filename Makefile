@@ -366,6 +366,9 @@ PORT_CHECK_DIR  = $(BUILD_DIR)/port-check-$(PORT_SCRIPT)
 PORT_EMU_LOG    = $(PORT_CHECK_DIR)/emu.$(PORT_FRAMES).log
 PORT_TRACE      = $(PORT_CHECK_DIR)/emu.$(PORT_FRAMES).trace
 PORT_HOOKS      = $(PORT_CHECK_DIR)/hooks.txt
+# (the sound's writes that differ for a known reason, with it)
+PORT_SOUND_FILE = port/ref/$(PORT_SCRIPT).$(VERSION).sound.txt
+PORT_SOUND_KNOWN = $(if $(wildcard $(PORT_SOUND_FILE)),--known $(PORT_SOUND_FILE))
 
 # (rewritten only when what it holds changes, so that the recording stays)
 $(PORT_HOOKS): port-check-build always
@@ -392,7 +395,7 @@ port-check: port-check-build $(PORT_EMU_LOG)
 		--unset $(PORT_CHECK_DIR)/unset.txt --timing $(PORT_TRACE) --timing-skip $(PORT_CHECK_DIR)/skip.txt --gpulog $(PORT_CHECK_DIR)/port.log --spulog $(PORT_CHECK_DIR)/port.spulog \
 		$(PORT_RUN_FLAGS) disc/$(VERSION)/*.cue
 	status=0; $(PORT_CHECK_BUILD)/port_check --frames 8-$(PORT_FRAMES) $(PORT_EXCEPTIONS) $(PORT_CHECK_FLAGS) $(PORT_EMU_LOG) $(PORT_CHECK_DIR)/port.log || status=1; \
-	$(PORT_CHECK_BUILD)/spu_check --frames 8-$(PORT_FRAMES) $(PORT_CHECK_DIR)/emu.spulog $(PORT_CHECK_DIR)/port.spulog || status=1; \
+	$(PORT_CHECK_BUILD)/spu_check --frames 8-$(PORT_FRAMES) $(PORT_SOUND_KNOWN) $(PORT_CHECK_DIR)/emu.spulog $(PORT_CHECK_DIR)/port.spulog || status=1; \
 	exit $$status
 
 # The pixels PCSX-ReARMed's GPU plugin draws wrong: where it and the port

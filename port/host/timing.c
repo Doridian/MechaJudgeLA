@@ -77,6 +77,9 @@ static const struct {
     { PORT_T_LOADIMAGE, "LoadImage", "LoadImage", "ES" },
     /* (its entry: psx_run's $PSX_RUN_RAM_AT, --digest-at's point too) */
     { PORT_T_DRAWOTAG, "DrawOTag", "DrawOTag", "ES" },
+    /* (119FC's func_800222CC works a voice's volume out, then sets it: the
+       vertical blank's callback can come between the two) */
+    { PORT_T_SPUVOICE, "SpuNSetVoiceAttr", "SpuNSetVoiceAttr", "ES" },
     /* the callbacks the game sets.  VSyncCallback's: EB18's (the clocks),
        its card's, the movies' */
     { PORT_T_VSYNC_CB, "VSyncCallback", "func_8001EFF8", "I" },
@@ -207,6 +210,10 @@ static int gpu_call(int call, uint32_t *value) {
     return port_timing_call(hook[call].hook, hook[call].kind, -1, value);
 }
 
+static void spu_voice_call(void) {
+    (void) port_timing_call(PORT_T_SPUVOICE, 'E', -1, NULL);
+}
+
 static void spu_transfer_cb(uint32_t a0, uint32_t a1) {
     (void) a0;
     (void) a1;
@@ -318,6 +325,7 @@ void host_timing_load(const char *path) {
     }
     libgpu_port_set_timing(gpu_call);
     libspu_port_callbacks_by_host();
+    libspu_port_set_voice_call(spu_voice_call);
     port_timing_set_callback(PORT_T_SPU_TRANSFER_CB, spu_transfer_cb);
     port_timing_set_callback(PORT_T_SPU_IRQ_CB, spu_irq_cb);
     atexit(summary);
