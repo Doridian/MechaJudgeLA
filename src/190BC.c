@@ -903,13 +903,10 @@ void func_80029F50(char *name) {
     D_8009FA48 = buf;
     for (n = STREAM_BUFFERS; n != 0; n--) {
         buf->unk0 = last;
+        buf->unk8 = 0;
+        buf->unkC = 0;
         last = buf;
-        /* fake: the block (a macro of the original's?) keeps the stores first */
-        do {
-            last->unk8 = 0;
-            last->unkC = 0;
-        } while (0);
-        buf = (UnkStruct_80028918 *) ((u8 *) last + step);
+        buf = (UnkStruct_80028918 *) ((u8 *) buf + step);
     }
     stream = &D_800A0B70;
     stream->unk10 = last;
