@@ -183,10 +183,6 @@ port: exe
 port-test: port
 	ctest --test-dir build/port-$(VERSION) --output-on-failure
 
-# the attract loop's demos in the port and in the emulator, frame by frame
-port-demos: disc port $(PSX_RUN)
-	$(PYTHON) port/tools/port_demos.py $(VERSION) $(if $(KEEP),--keep $(KEEP))
-
 # what CI checks without a disc
 selftest: $(CDSECTOR_LIB) $(ASSET_LIBS)
 	$(PYTHON) $(TOOLS_DIR)/disc.py selftest
@@ -329,6 +325,10 @@ move-check: $(PSX_RUN) assets/disc/layout.yaml
 # in the attract loop (tools/demo_play.py, docs/ASSETS.md "Demos").
 demo-check: disc $(PSX_RUN)
 	$(PYTHON) $(TOOLS_DIR)/demo_play.py $(VERSION)
+
+# the attract loop's demos in the port and in the emulator, frame by frame
+port-demos: disc port $(PSX_RUN)
+	$(PYTHON) port/tools/port_demos.py $(VERSION) $(if $(KEEP),--keep $(KEEP))
 
 $(PSX_CORE): $(TOOLS_DIR)/get_psx_core.sh $(TOOLS_DIR)/pcsx_gpulog.patch $(TOOLS_DIR)/pcsx_spulog.patch
 	$(TOOLS_DIR)/get_psx_core.sh

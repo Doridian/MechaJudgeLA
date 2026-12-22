@@ -14,11 +14,9 @@ headings and health.  All must be the same.  --keep keeps the files.
 """
 import argparse
 import bisect
-import os
 import subprocess
 import sys
 import tempfile
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -40,16 +38,15 @@ def field(s, struct, *names):
     return demo_play.offset(s, struct, *names)
 
 
-def unset(v, s, sym, cue, script, out):
-    """The lines for --unset, from a trace of the emulator's run."""
-    walk, player, turner = "UnkStruct_8005027C", "UnkStruct_80047088", "UnkStruct_8002C3F0"
+def write_hooks(sym, path):
     hooks = [("func_800197A8", "seed", "E"), ("func_80056924", "cameras", "E"), ("func_8004F330", "path", "R@4x16"),
              ("func_800579D4", "player", "R@4x48"), ("func_8002AF94", "turner", "R@5x88")]
-    out.mkdir(parents=True, exist_ok=True)
-    (out / "hooks.txt").write_text("".join(f"{sym[f]:x} {name} {flags}\n" for f, name, flags in hooks))
-    env = dict(os.environ, PSX_RUN_HOOKS=str(out / "hooks.txt"), PSX_RUN_TRACE=str(out / "trace.txt"))
-    subprocess.run(["nice", "-n", "10", str(shift_check.RUNNER), str(shift_check.CORE), str(cue), str(out),
-                    str(FRAMES), str(script)], check=True, env=env)
+    path.write_text("".join(f"{sym[f]:x} {name} {flags}\n" for f, name, flags in hooks))
+
+
+def unset(s, sym, trace, path):
+    """The lines for --unset, from the trace of the emulator's run."""
+    walk, player, turner = "UnkStruct_8005027C", "UnkStruct_80047088", "UnkStruct_8002C3F0"
     starts = sorted(a for name, a in sym.items() if name.startswith("func_"))
     start = sym["func_80050E0C"]
     end = starts[bisect.bisect_right(starts, start)]
@@ -58,7 +55,7 @@ def unset(v, s, sym, cue, script, out):
     def at(words, offset, bits):
         return signed(words[offset // 4] >> (offset % 4 * 8), bits)
 
-    for line in (out / "trace.txt").read_text().splitlines():
+    for line in trace.read_text().splitlines():
         _, kind, name, *rest = line.split()
         if kind == "E" and name == "seed":
             seed = int(rest[0])
@@ -75,9 +72,7 @@ def unset(v, s, sym, cue, script, out):
                 lines.append(f"halves {at(words, field(s, player, 'unkB7'), 8)}")
             elif name == "turner":
                 lines.append(f"turn {at(words, field(s, turner, 'unk15C'), 16)}")
-    path = out / "unset.txt"
     path.write_text("\n".join(lines) + "\n")
-    return path
 
 
 def read_log(path):
@@ -106,11 +101,12 @@ def main():
                  for name in demo_play.DEMOS}
     with tempfile.TemporaryDirectory(dir=ROOT / "build") as tmp:
         base = a.keep.resolve() if a.keep else Path(tmp)
-        with ThreadPoolExecutor(2) as pool:
-            values = pool.submit(unset, v, s, sym, cue, script, base / "unset")
-            seen = pool.submit(demo_play.run, cue, FRAMES, script, base / "watch",
-                               demo_play.play_file(sym, frames_of, "watch"))
-            values, seen = values.result(), seen.result()
+        base.mkdir(parents=True, exist_ok=True)
+        hooks, trace, values = base / "hooks.txt", base / "trace.txt", base / "unset.txt"
+        write_hooks(sym, hooks)
+        seen = demo_play.run(cue, FRAMES, script, base, demo_play.play_file(sym, frames_of, "watch"),
+                             PSX_RUN_HOOKS=str(hooks), PSX_RUN_TRACE=str(trace))
+        unset(s, sym, trace, values)
         log = base / "port.log"
         subprocess.run(["nice", "-n", "10", str(port), "--headless", "--no-sound", "-q", "--frames", str(FRAMES),
                         "--input", str(script), "--card1", "blank", "--card2", "blank", "--unset", str(values),

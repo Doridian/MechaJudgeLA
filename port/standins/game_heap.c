@@ -42,9 +42,9 @@ static u32 ram[RAM_SIZE / 4];
 #if VERSION_US
 #define HEAP_START 0x800AB6D8u
 #elif VERSION_EU
-#define HEAP_START 0x800AB6D8u /* TODO */
+#define HEAP_START 0x800AC4F8u
 #else
-#define HEAP_START 0x800AB6D8u /* TODO */
+#define HEAP_START 0x800ABA18u
 #endif
 #define HEAP_END 0x801FBFF8u
 
