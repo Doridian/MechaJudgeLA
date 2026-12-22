@@ -18,6 +18,8 @@
 //   same      the page gives the native hashes over the walk: both renderers,
 //             and every enhancement; and WebGL's picture compared with the
 //             software renderer's (the hashes are always the latter's)
+//   mission   the same for a mission played (tools/inputs/mission1.<v>.txt):
+//             node's build, and the page with both renderers
 //   pace      the frames a second, and that the sound's queue doesn't run dry
 //   keys      the keyboard, a game controller (a made-up one) and the on-screen
 //             buttons reach the game's pads
@@ -30,7 +32,7 @@ import path from 'node:path';
 import { chromium } from 'playwright-core';
 import type { BrowserContext, Page } from 'playwright-core';
 
-const opt: Record<string, string> = { version: 'us', only: 'node,disc,same,pace,keys,card', work: 'build/web-check', secs: '12' };
+const opt: Record<string, string> = { version: 'us', only: 'node,disc,same,mission,pace,keys,card', work: 'build/web-check', secs: '12' };
 for (let i = 2; i < process.argv.length; i += 2) opt[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
 /* an option that must be given */
 function given(name: string): string {
@@ -57,9 +59,13 @@ function check(name: string, ok: boolean, what: string): void {
 }
 
 const here = path.dirname(new URL(import.meta.url).pathname);
-const walk = path.resolve(here, `../../tools/inputs/menus.${V}.txt`);
-const walkText = fs.readFileSync(walk, 'utf8');
-const FRAMES = Number(there(/^# length: (\d+)/m.exec(walkText), '# length in ' + walk)[1]);
+/* a walk: its script, its frames, and what the native build gives */
+interface Walk { name: string; file: string; text: string; frames: number; native: string }
+function script(name: string, length: RegExp): Walk {
+  const file = path.resolve(here, `../../tools/inputs/${name}.${V}.txt`), text = fs.readFileSync(file, 'utf8');
+  return { name, file, text, frames: Number(there(length.exec(text), 'length in ' + file)[1]), native: '' };
+}
+const menus = script('menus', /^# length: (\d+)/m);
 const disc = path.resolve(given('disc'));
 const bin = path.join(path.dirname(disc), there(fs.readdirSync(path.dirname(disc)).find(f => f.endsWith('.bin')), '.bin beside ' + disc));
 const nativeProgram = path.resolve(given('native')), site = path.resolve(given('page'));
@@ -70,14 +76,27 @@ function run(cmd: string, args: string[]): string {
   if (r.status !== 0) console.log(r.stderr.split('\n').slice(-15).join('\n'));
   return r.stdout;
 }
-const base = ['--headless', '--hash', '--frames', String(FRAMES), '--input', walk];
-const native = run(nativeProgram, [...base, '--wav', path.join(work, 'native.wav'), disc]);
-check('native', native.split('\n').length === FRAMES + 1, `${FRAMES} frames, ${new Set(native.split('\n').map(l => l.split(' ')[1])).size} different pictures`);
-if (only.includes('node')) {
-  const got = run(process.execPath, [path.resolve(given('node')), ...base, '--wav', path.join(work, 'node.wav'), disc]);
-  check('node', got === native, 'the native pictures');
+const args = (w: Walk, wav: string): string[] =>
+  ['--headless', '--hash', '--frames', String(w.frames), '--input', w.file, '--wav', path.join(work, wav), disc];
+function native(w: Walk): void {
+  w.native = run(nativeProgram, args(w, 'native.wav'));
+  check('native', w.native.split('\n').length === w.frames + 1,
+        `${w.name}: ${w.frames} frames, ${new Set(w.native.split('\n').map(l => l.split(' ')[1])).size} different pictures`);
+}
+/* node's build, just after native(w) */
+function node(w: Walk): void {
+  const got = run(process.execPath, [path.resolve(given('node')), ...args(w, 'node.wav')]);
+  check('node', got === w.native, `${w.name}: the native pictures`);
   check('node', fs.readFileSync(path.join(work, 'node.wav')).equals(fs.readFileSync(path.join(work, 'native.wav'))),
-        'the native sound');
+        `${w.name}: the native sound`);
+}
+native(menus);
+if (only.includes('node')) node(menus);
+/* (its frames: the last the shift check looks at) */
+const mission = script('mission1', /^# frames: (?:\d+,)*(\d+)$/m);
+if (only.includes('mission')) {
+  native(mission);
+  node(mission);
 }
 
 // ---- the page
@@ -198,38 +217,48 @@ check('disc', /Ready/.test(await status()) && await page.isVisible('#play'), 'ke
 const original = { renderer: 'soft', scale: '1', msaa: '0', perspective: '0', nowobble: '0', bilinear: '0', nodither: '0',
                    morememory: '0' };
 
-// ---- the walk through the menus, as the native build's
-async function hashed(settings: Record<string, string>, args: string, what: string): Promise<void> {
-  await open(`--card1 blank --hash --fast --frames ${FRAMES} --input /walk.txt ${args}`.trim());
+// ---- a walk, as the native build's
+async function hashed(w: Walk, settings: Record<string, string>, args: string, what: string): Promise<void> {
+  await open(`--card1 blank --hash --fast --frames ${w.frames} --input /walk.txt ${args}`.trim());
   await set(settings);
-  await page.evaluate(t => FS.writeFile('/walk.txt', t), walkText);
+  await page.evaluate(t => FS.writeFile('/walk.txt', t), w.text);
   await page.click('#play');
   /* (however slow WebGL on a busy CPU is: until two minutes bring no picture) */
-  for (let n = -1; hashes.length > n && hashes.length < FRAMES && !errors.length;) {
+  for (let n = -1; hashes.length > n && hashes.length < w.frames && !errors.length;) {
     n = hashes.length;
-    await until(() => hashes.length >= FRAMES || errors.length > 0, 120000);
+    await until(() => hashes.length >= w.frames || errors.length > 0, 120000);
   }
   const got = hashes.join('\n') + '\n';
   let at = 0;
-  if (got !== native) at = native.split('\n').findIndex((l, i) => l !== hashes[i]) + 1;
-  check('same', got === native, `${what}: ${hashes.length} pictures` + (at > hashes.length ? ', and then no more' : at ? `, the first that differs: ${at}` : '') +
+  if (got !== w.native) at = w.native.split('\n').findIndex((l, i) => l !== hashes[i]) + 1;
+  check('same', got === w.native, `${w.name}, ${what}: ${hashes.length} pictures` +
+        (at > hashes.length ? ', and then no more' : at ? `, the first that differs: ${at}` : '') +
         errors.map(e => '\n      ' + e).join(''));
 }
-if (only.includes('same')) {
-  await hashed(original, '', 'the software renderer');
-  await hashed({ renderer: 'gl' }, '--gl-check', 'WebGL 2');
+/* and WebGL's own picture beside the software renderer's */
+async function hashedGl(w: Walk): Promise<void> {
+  await hashed(w, { renderer: 'gl' }, '--gl-check', 'WebGL 2');
   await page.evaluate(() => loaded(Module._web_gl_check, 'web_gl_check')());
   await page.waitForTimeout(300);
   const said = log.find(l => /^gl-check: /.test(l)) ?? 'gl-check: no report';
   const counts = /^gl-check: (\d+) frames compared, (\d+) differ, (\d+) pixels in all \(most in frame \d+: (\d+)\)/.exec(said);
-  check('same', counts !== null && Number(counts[1]) >= FRAMES - 1 && Number(counts[4]) <= 64, said);
+  check('same', counts !== null && Number(counts[1]) >= w.frames - 1 && Number(counts[4]) <= 64, `${w.name}, ${said}`);
+}
+if (only.includes('same')) {
+  await hashed(menus, original, '', 'the software renderer');
+  await hashedGl(menus);
   await page.click('#opensettings');
   await page.click('#enhanced');
   await page.setViewportSize({ width: 640, height: 480 });   /* (--scale 0 is the window's: less to draw) */
-  await hashed({}, '', 'every enhancement');
+  await hashed(menus, {}, '', 'every enhancement');
   await page.setViewportSize({ width: 1280, height: 800 });
   check('same', log.some(l => /^mechajudgela .*--scale 0.*--msaa 4.*--more-memory/.test(l)), 'the settings\' options given to the program');
   await page.evaluate(() => preset(ORIGINAL));
+}
+
+if (only.includes('mission')) {
+  await hashed(mission, original, '', 'the software renderer');
+  await hashedGl(mission);
 }
 
 if (only.includes('pace')) {
@@ -294,9 +323,9 @@ if (only.includes('keys')) {
 if (only.includes('card')) {
   const readCard = (): Promise<number[] | null> => page.evaluate(() => { try { return Array.from(FS.readFile('/save/card1.mcd')); } catch (e) { return null; } });
   // the walk up to the menu's list of saves, then a slot and its name taken
-  const lines = walkText.slice(walkText.indexOf('# Save')).split('\n');
+  const lines = menus.text.slice(menus.text.indexOf('# Save')).split('\n');
   const at = +lines[3].split(' ')[0];
-  const saving = walkText.slice(0, walkText.indexOf('# Save')) + lines.slice(0, 5).join('\n') + '\n' +
+  const saving = menus.text.slice(0, menus.text.indexOf('# Save')) + lines.slice(0, 5).join('\n') + '\n' +
     [240, 480].map(k => `${at + k} CROSS\n${at + k + 10} -\n`).join('');
   fs.writeFileSync(path.join(work, 'save.txt'), saving);
   const theirs = path.join(work, 'native.mcd'), n = at + 800;

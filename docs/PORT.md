@@ -227,15 +227,21 @@ to the rules below: a call through a pointer of another type than the
 function's own (another number of arguments, another result) works
 natively and traps there. The linker reports the direct ones (its
 warnings are errors); for a function whose address is cast, give it a
-wrapper of the right type (67EB8's `func_8007FACC_menu`).
+wrapper of the right type (67EB8's `func_8007FACC_menu`). And a block that
+has two uses needs the larger of both sizes: with 64-bit pointers a table
+of pointers may be the larger, with 32-bit ones not (51FD8's
+`D_8009FA08`). NULL can be read there without a crash, so such a mistake
+shows late; `-DPORT_SANITIZE=ON` in node's build finds it (AddressSanitizer
+works there, the game's heap included).
 
 **The test** (`port/tools/web_check.mts`, headless Chromium with a profile
 of its own) compares the picture of every frame of
 `tools/inputs/menus.<v>.txt`, a walk through every menu, with the native
 port's: node's build (and its sound), and the page with the software
 renderer, with WebGL 2 and with every enhancement. (The hash is of the
-PlayStation's memory: it says that the game and the GPU's front end agree,
-not what WebGL put on the screen; `--gl-check` compares that.) Also the
+PlayStation's picture memory: it says that the game and the GPU's front end agree,
+not what WebGL put on the screen; `--gl-check` compares that.) The same
+without the enhancements for a mission played, `mission1.<v>.txt`. Also the
 disc's kinds and refusals, the pace, the sound's queue, the keyboard, a
 made-up game controller, the on-screen buttons, and a game saved.
 It took a quarter to half an hour beside other work, and its pace check
