@@ -2,7 +2,9 @@
 """The build's identity (docs/NETPLAY.md, "The same build"): a sha1 of the C
 that decides what the game does, the same for every compiler and host.
 
-  build_id.py OUT ROOT FILE...   writes OUT, a header with PORT_BUILD_ID
+  build_id.py OUT ROOT LIST   writes OUT, a header with PORT_BUILD_ID; LIST has
+                              the files, one a line (too many for a command
+                              line on Windows)
 """
 import hashlib
 import sys
@@ -11,7 +13,7 @@ from pathlib import Path
 
 def main():
     out, root = Path(sys.argv[1]), Path(sys.argv[2]).resolve()
-    names = sorted(Path(f).resolve().relative_to(root).as_posix() for f in sys.argv[3:])
+    names = sorted(Path(f).resolve().relative_to(root).as_posix() for f in Path(sys.argv[3]).read_text(encoding="utf-8").splitlines())
     total = hashlib.sha1()
     for name in names:
         # (a checkout on Windows may have CRLF)

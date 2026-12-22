@@ -383,9 +383,11 @@ file(GLOB_RECURSE BUILD_ID_SRCS CONFIGURE_DEPENDS ${ROOT}/src/*.c ${ROOT}/includ
     ${PORT}/gpu/*.c ${PORT}/gpu/*.h ${PORT}/spu/*.c ${PORT}/spu/*.h ${PORT}/mdec/*.c ${PORT}/mdec/*.h
     ${PORT}/xa/*.c ${PORT}/xa/*.h ${PORT}/host/*.c ${PORT}/host/*.h ${PORT}/net/*.c ${PORT}/net/*.h)
 list(FILTER BUILD_ID_SRCS EXCLUDE REGEX "/tests/|/tools/|/include/include_asm\\.h$")
+string(REPLACE ";" "\n" BUILD_ID_LIST "${BUILD_ID_SRCS}")
+file(CONFIGURE OUTPUT ${GEN}/build_id.txt CONTENT "${BUILD_ID_LIST}\n" @ONLY)
 add_custom_command(OUTPUT ${GEN}/build_id.h
-    COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/build_id.py ${GEN}/build_id.h ${ROOT} ${BUILD_ID_SRCS}
-    DEPENDS ${BUILD_ID_SRCS} ${PORT}/tools/build_id.py
+    COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/build_id.py ${GEN}/build_id.h ${ROOT} ${GEN}/build_id.txt
+    DEPENDS ${BUILD_ID_SRCS} ${GEN}/build_id.txt ${PORT}/tools/build_id.py
     COMMENT "port/tools/build_id.py: the build's identity" VERBATIM)
 
 # ---- the host ----
