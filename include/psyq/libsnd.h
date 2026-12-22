@@ -40,6 +40,7 @@ void SpuQuit(void);
 void SpuSetNoiseVoice(s32 on_off, u32 voice_bit);
 u32 SpuMalloc(s32 size);
 void SpuFree(u32 addr);
+#define SPU_MALLOC_RECSIZ 8 /* bytes of the table a block takes; and one block more */
 s32 SpuInitMalloc(s32 num, char *top);
 u32 SpuSetTransferStartAddr(u32 addr);
 s32 SpuSetTransferMode(s32 mode);

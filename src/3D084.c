@@ -32,9 +32,14 @@ static u32 D_8009F7A8; /* which of D_800A2090 wait */
 static u8 D_8009F7AC;
 static UnkStruct_8004F09C *D_8009F7B0;
 
-/* Commons: the actors, the first and the last. */
-UnkStruct_8002AD58 *D_8009FA40;
-UnkStruct_8002AD58 *D_8009FA88;
+/* .bss */
+static UnkStruct_8004D9EC D_800A2090[32]; /* (the code uses 16: a bit each of D_8009F7A8, up to 0xFFFF) */
+
+/* Commons */
+UnkStruct_8002AD58 *D_8009FA40; /* the actors: the first */
+UnkStruct_8002AD58 *D_8009FA88; /* and the last */
+s32 D_800A6F60[32];
+UnkStruct_8004CD6C D_800A8F90;
 
 void func_8004C884(UnkStruct_8004C920 *record) {
     UnkStruct_8004C920 *copy;

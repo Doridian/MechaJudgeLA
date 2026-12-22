@@ -71,7 +71,6 @@ SIZE_CHECK(UnkStruct_800A19A0, 0x11C);
 #if VERSION_EU
 extern char *D_8009B9C4_eu[7]; /* the cameras' names in English */
 extern char *D_8009B9E0_eu[7]; /* in French */
-extern char **D_800A057C_eu; /* one of them (func_8004783C) */
 extern s8 D_800A0188_eu; /* 4: D_8009B9C4_eu, else D_8009B9E0_eu (its owner not known) */
 #else
 extern char *D_8009AC58[7]; /* the cameras' names */
@@ -82,11 +81,6 @@ extern s32 D_8009F360; /* how many of D_800A1E10 are filled */
 extern s32 D_8009F364; /* how many of D_800A19A0 are loaded */
 
 /* In 4214's pieces, but only 3803C uses them. */
-extern u16 D_8009AAE0[0x14]; /* colours, 5 bits each of blue, green, red */
-extern u16 D_800A1940[0x14]; /* each font's texture page */
-extern u16 D_800A1970[0x14]; /* each font's y in VRAM, from 0x100 */
-extern UnkStruct_800A19A0 D_800A19A0[4];
-extern u16 D_800A1E10[0x14][0x10]; /* palettes: 16 shades of a colour */
 
 void func_8004783C(void);
 void func_80047868(void);

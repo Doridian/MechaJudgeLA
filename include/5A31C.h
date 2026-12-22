@@ -54,13 +54,9 @@ typedef union UnkStruct_80069D68 {
 } UnkStruct_80069D68;
 SIZE_CHECK(UnkStruct_80069D68, 0xF4);
 
-extern s8 D_800A8540[]; /* (libpad's .bss as the objects are cut; 14FA8's) */
+extern s8 D_800A8540[0x80]; /* (14FA8's) */
 extern u32 D_8009F380; /* its beams' colours (func_8006B23C) */
 extern u32 D_8009F384;
-extern u8 D_8009F840; /* 1: the texts don't run */
-extern s32 D_8009F848; /* how many D_800A3340 has */
-extern s32 D_800A3320[8];
-extern UnkStruct_800A3340 D_800A3340[6];
 
 void func_80069B1C(void);
 void func_80069B58(void);

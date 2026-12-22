@@ -385,7 +385,7 @@ static UnkStruct_8005780C D_800A0B10[2];
 static UnkStruct_8005780C D_800A0B20[2]; /* closes it */
 static char D_800A0B30[0x40]; /* the mission's file */
 
-/* Commons, gp-relative here. */
+/* Commons */
 #if VERSION_EU
 u8 **D_800A07B4_eu; /* us's D_8009F2C0, for the language */
 #define D_8009F2C0 D_800A07B4_eu
@@ -419,11 +419,13 @@ volatile s32 D_8009FA60;
 #endif
 s32 D_8009FA6C; /* how many menus are open */
 s32 D_8009FA70;
+s32 D_8009FA78[2];
 s32 D_8009FA84;
 UnkStruct_8009FA94 *D_8009FA94;
 s32 D_8009FAA4;
 u8 D_8009FAA8;
 s32 D_8009FAC0; /* the sound the menu sets the effects' volume with */
+s8 D_800A8540[0x80];
 
 /* The two lines under the map (us has them in one). */
 #if VERSION_EU

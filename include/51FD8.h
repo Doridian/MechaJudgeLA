@@ -107,14 +107,64 @@ typedef struct UnkStruct_800A8DC0 {
 } UnkStruct_800A8DC0;
 SIZE_CHECK(UnkStruct_800A8DC0, 0x44);
 
+/* An actor in a cell of D_8009F820's grid, and the one below it. */
+typedef struct UnkStruct_800A2990 {
+    UnkStruct_8002AD58 *unk0;
+    struct UnkStruct_800A2990 *unk4;
+} UnkStruct_800A2990;
+SIZE_CHECK(UnkStruct_800A2990, 8);
+
+/* That grid: a cell is 0x8000 of the ground's each way. */
+typedef struct UnkStruct_800A2970 {
+    s32 unk0; /* its first cell, z and x */
+    s32 unk4;
+    s32 unk8; /* its size */
+    s32 unkC;
+    s32 unk10; /* the whole ground's */
+    s32 unk14;
+} UnkStruct_800A2970;
+SIZE_CHECK(UnkStruct_800A2970, 0x18);
+
+/* An actor that can be stood on (func_8006314C). */
+typedef struct UnkStruct_800A31A0 {
+    UnkStruct_8002AD58 *unk0;
+    u8 unk4;
+} UnkStruct_800A31A0;
+SIZE_CHECK(UnkStruct_800A31A0, 8);
+
+/* A place over the ground's map: z, x, the height. */
+typedef struct UnkStruct_800A2600 {
+    s32 unk0; /* z */
+    s32 unk4; /* x */
+    s32 unk8; /* the height */
+} UnkStruct_800A2600;
+SIZE_CHECK(UnkStruct_800A2600, 0xC);
+
+/* The .bss, in address order (GCC puts it in the order it is declared). */
+/* 550BC's func_80067914's: the line's ends and where it meets a wall, from
+   the cell's corner (each wall it meets: D_800A3260 on). */
+extern UnkStruct_800A2600 D_800A2600;
+extern UnkStruct_800A2600 D_800A2610;
+extern UnkStruct_800A2600 D_800A2620;
+extern u8 D_800A2630[0x100]; /* the lights' texture, 16 by 16 (550BC) */
 extern UnkStruct_800A2730 D_800A2730;
 extern UnkStruct_800A2940 D_800A2940;
 extern UnkStruct_800A2950 D_800A2950;
+extern UnkStruct_800A2970 D_800A2970;
+extern UnkStruct_800A2990 D_800A2990[0x100];
 extern UnkStruct_800A3190 D_800A3190[2]; /* one per player */
+extern UnkStruct_800A31A0 D_800A31A0[0x18];
+/* The walls 550BC's func_80067914 meets: where, which side and how high. */
+extern u32 D_800A3260[8];
+extern s32 D_800A3280[8];
+extern UnkStruct_800A2600 D_800A32A0[8];
+extern s32 D_800A3300[8];
+
+/* Commons */
 extern UnkStruct_800A6F38 D_800A6F38;
 extern UnkStruct_800A8DC0 D_800A8DC0[2]; /* one per player */
-/* The ground's textures by number, CLUT << 16 | page (func_80063C5C;
-   libpad's .bss as the objects are cut; 4214's D_800A8EA4 is the last). */
+/* The ground's textures by number, CLUT << 16 | page (func_80063C5C);
+   the last the reflections' (4214). */
 extern u32 D_800A8E80[10];
 /* Per player, the 5 by 5 sectors around where it looks: a mask of their 4
    by 4 parts that show each. */

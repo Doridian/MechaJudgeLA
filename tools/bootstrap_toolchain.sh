@@ -59,6 +59,7 @@ fi
 printf '%s  %s\n' "$maspsx_sha" "$maspsx_archive" | sha256sum -c -
 unzip -q -o "$maspsx_archive" -d "$dest"
 patch -d "$dest/maspsx-$maspsx_commit" -p1 -N < "$root/tools/maspsx_mflo_load.patch"
+patch -d "$dest/maspsx-$maspsx_commit" -p1 -N < "$root/tools/maspsx_bss.patch"
 
 # any MIPS binutils will do (every call passes -EL): mipsel's, or the
 # mips-linux-gnu- the main build uses

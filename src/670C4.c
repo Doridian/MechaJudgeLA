@@ -72,6 +72,8 @@ static s8 D_8009F868;
 static s8 D_8009F869;
 
 /* Commons */
+s32 D_800A6E38[8];
+s32 D_800A6E58[32]; /* (but libspu's .bss begins 0x48 bytes on: what the handler saves overwrites it) */
 s32 D_8009F9A8; /* D_8009FA94's unk10 after a mission: 0 or 3 */
 
 /* The exceptions' handler, which the vector jumps to (func_80077340), and

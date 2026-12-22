@@ -282,6 +282,7 @@ def cut_placed(sec, pieces, end, placed, c_objs):
     follows it in that piece (from the next word: the linker aligns each
     object's section to 4) is asm again, named after the piece and its
     address."""
+    starts = sorted(pieces)
     out = [(addr, name, False) for addr, name in pieces]
     for obj, _, addr, size in sorted(placed, key=lambda p: p[2]):
         assert obj in c_objs, f"data_split.txt: {obj} has {sec} placed but no C (src/{obj}.c)"
@@ -294,7 +295,8 @@ def cut_placed(sec, pieces, end, placed, c_objs):
         new.append((addr, obj, True))
         rest = (addr + size + 3) & ~3
         if rest < p_end:
-            new.append((rest, f"{p_name}_{rest:08X}" if p_name != obj else f"{obj}_{rest:08X}", False))
+            piece = max(p for p in starts if p[0] <= addr)[1]
+            new.append((rest, f"{piece}_{rest:08X}", False))
         out[k:k + 1] = new
     return out
 

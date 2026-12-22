@@ -69,7 +69,6 @@ extern s8 D_8009ACF4[2][10];
 extern UnkStruct_8009AD08 D_8009AD08[];
 
 /* (A common in 4214's .bss that only 41EA0 uses.) */
-extern u8 D_800A2290[2][8]; /* per player, eight random values from 7 to 14 (func_80056924) */
 
 void func_800516A0(UnkStruct_80047088 *obj);
 void func_800518A8(UnkStruct_8003CF6C *model, UnkStruct_800518A8 *arg1, s32 arg2, UnkStruct_80047088 *obj);

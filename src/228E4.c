@@ -20,6 +20,12 @@
 #include "A874.h"
 #include "text0.h"
 
+/* The order func_800331CC tries the four places of D_8009FA94's unkA0 in, by
+   an UnkStruct_800357C0's unk1C.  (GCC puts an array whose size isn't
+   written in .data, however small.) */
+static u8 D_8009AC50[] = { 3, 2, 1, 0 };
+static u8 D_8009AC54[] = { 1, 0, 3, 2 };
+
 /* |x| without a branch (x evaluated more than once). */
 #define ABS(x) ((((x) >> 31) + (x)) ^ ((x) >> 31))
 

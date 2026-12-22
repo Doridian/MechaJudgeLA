@@ -78,7 +78,6 @@ typedef struct UnkStruct_8004F09C {
 SIZE_CHECK(UnkStruct_8004F09C, 0xC); /* (the part known) */
 
 extern UnkStruct_80019CA0 *D_8009F9F4; /* func_8004D924's entry's */
-extern UnkStruct_8004D9EC D_800A2090[16];
 extern s32 D_800A6F60[32]; /* colours (func_8004CAE4, func_8004CC68) */
 extern UnkStruct_8004CD6C D_800A8F90;
 
