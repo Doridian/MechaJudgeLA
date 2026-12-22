@@ -98,7 +98,8 @@ ASSET_LIBS = build/tools/libvag.so build/tools/libmdec.so
 .PHONY: all setup toolchain check disc-check extract exe disc clean distclean selftest layout-check \
 	find-abs shift-check shift-build move-check demo-check stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
-	units-check offline-decomp-status assets assets-check movies-check views port port-test port-check port-check-build port-ram-check assets-kept always
+	units-check offline-decomp-status assets assets-check movies-check views port port-test port-check port-check-build port-ram-check \
+	port-ref port-ref-check assets-kept always
 
 all: disc
 
@@ -404,6 +405,27 @@ port-ram-check: port-check-build $(PORT_HOOKS) $(PSX_RUN)
 			$(if $(wildcard $(PORT_RAM_KNOWN)),--allow $(PORT_RAM_KNOWN)) $(PORT_RAM_FLAGS) \
 			$(PORT_RAM_DIR)/$$f.ram $(PORT_RAM_DIR)/port.$$f.ram || status=1; \
 	done; exit $$status
+
+# The committed references (docs/PORT.md, "References"): every 50th frame of
+# the port's own run of the script (its own timing, no emulator), the
+# picture's hash and the digest of the game's variables.  port-ref writes
+# them, port-ref-check compares.
+PORT_REF         = port/ref/$(PORT_SCRIPT).$(VERSION).txt
+PORT_REF_RUN     = mkdir -p $(PORT_CHECK_DIR) && nice -n 10 build/port-$(VERSION)/mechajudgela --headless -q \
+	--no-sound --frames $(PORT_FRAMES) --input $(PORT_INPUT) --digest-log $(PORT_CHECK_DIR)/ref.all \
+	disc/$(VERSION)/*.cue && awk '$$1 % 50 == 0' $(PORT_CHECK_DIR)/ref.all > $(PORT_CHECK_DIR)/ref.txt
+
+port-ref: port
+	$(PORT_REF_RUN)
+	{ echo "# make VERSION=$(VERSION) port-ref: the port's run of $(PORT_INPUT), every"; \
+	  echo "# 50th frame: its number, the picture's hash, the digest of the game's variables."; \
+	  cat $(PORT_CHECK_DIR)/ref.txt; } > $(PORT_REF)
+
+port-ref-check: port
+	$(PORT_REF_RUN)
+	@grep -v '^#' $(PORT_REF) | diff - $(PORT_CHECK_DIR)/ref.txt | head -4 | grep . \
+		&& { echo "$(PORT_REF): differs (above, < the reference: frame, picture, variables)"; exit 1; } \
+		|| echo "$(PORT_REF): every picture and the game's variables the same"
 
 ### Upstream's lane (TheGh0stShip's tooling, us only): each matching unit
 ### of config/us/matching_units.json compiled on its own and compared with
