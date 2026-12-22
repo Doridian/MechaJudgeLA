@@ -152,7 +152,7 @@ Matching C for all of EA's code, leaves first, one object at a time, in
 - [x] eu and de from the same C, their differences `#if VERSION_EU` /
       `#if VERSION_DE`: both match.
 - [x] NON_MATCHING drafts beside their asm, `make nonmatching-check`.
-- [x] The rest of the game's objects: 40 have their C, 35 of them with no
+- [x] The rest of the game's objects: 40 have their C, 36 of them with no
       asm left; 8 are handwritten asm and stay so, as do 9 handwritten
       functions of 4214, 14FA8, 550BC and 670C4 (docs/DECOMPILING.md,
       "What stays asm").
