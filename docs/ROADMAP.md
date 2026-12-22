@@ -207,6 +207,14 @@ how it is built, the rules for `src/`, and how far it runs:
 - [ ] Enhancements, each optional: widescreen (the HUD to the edges),
       higher resolution, higher frame rates by interpolation, the
       PlayStation's artefacts (wobble, affine textures, dithering) off.
+- [ ] **The PlayStation's memory limits lifted**, as one of the
+      enhancements: the game's heap, its pools and its drawing buffers as
+      large as the PC allows, so that nothing is left out or cut short for
+      want of memory. This changes the game itself (a full heap decides
+      what a crowded match can make), so it is the one enhancement that
+      needn't match the original. Exact mode keeps the PlayStation's
+      limits, and is what port-check and the demo recordings always use;
+      in an online match both machines use the host's setting.
 
 ## Phase 7: WebAssembly and packages
 
