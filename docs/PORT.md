@@ -403,8 +403,10 @@ on GitHub's machines (Windows, macOS and arm64 among them) and run the tests
 there; its x86-64 AppImage plays the three discs, and its Linux x86-64 and
 Windows programs passed the check above against them. That was before online matches
 were in: with them only the x86-64 AppImage has been made, in the container,
-and its programs passed `port-net-check`'s `rtc` and `room`. The Windows and
-macOS jobs' new steps have not run. Nobody has played on
+and its programs passed `port-net-check`'s `rtc` and `room`; the aarch64 program
+passed `--net-selftest` under qemu. libdatachannel compiled for Windows with
+zig, but wasn't linked (no OpenSSL for it here). The Windows and macOS jobs'
+new steps have not run. Nobody has played on
 Windows, a Mac or an arm64 machine.
 
 **Publishing** is the user's decision, and no job does it. A release would
