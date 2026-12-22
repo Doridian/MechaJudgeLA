@@ -1845,6 +1845,7 @@ void func_800371FC(UnkStruct_80037708 *obj, s32 dt) {
                     s32 z;
                     s32 r;
                     s32 t;
+                    s32 dist;
                     s32 reach;
 
                     t = d.unk0 >> 4;
@@ -1853,17 +1854,13 @@ void func_800371FC(UnkStruct_80037708 *obj, s32 dt) {
                     yy = t * t;
                     t = d.unk8 >> 4;
                     z = t * t;
+                    dist = x >> 12;
+                    dist += yy >> 12;
+                    dist += z >> 12;
                     r = (s16) actor->unk28.unk46;
-                    t = r + twice;
-                    reach = t * r;
-                    r = x >> 12;
-                    t = yy >> 12;
-                    r += t;
-                    t = z >> 12;
-                    r += t;
-                    t = reach >> 12;
-                    t = radius - -t; /* fake: radius + t adds them the other way round */
-                    if (r < t) {
+                    reach = r + twice;
+                    reach = (reach * r) >> 12;
+                    if (dist < radius + reach) {
                         obj->unkC4 = 300;
                         obj->unkD2 = 0;
                         obj->unkA0.unk0 = 0;
