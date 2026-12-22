@@ -391,7 +391,23 @@ static size_t cmd_size(const Frame *f, size_t i) {
 typedef struct Cmds {
     uint64_t *h;
     size_t n, cap;
+    uint32_t depth; /* the texture page's colours: 0 4 bits, 1 8 bits, else 15 (psx-spx: no CLUT then) */
 } Cmds;
+
+/* the word of a command with its CLUT, 0 if it has none; a polygon's own
+   texture page is noted */
+static size_t clut_word(Cmds *c, const Frame *f, size_t i, size_t n) {
+    uint32_t op = f->gp0[i] >> 24;
+    if (op == 0xE1)
+        c->depth = f->gp0[i] >> 7 & 3;
+    if (op >= 0x20 && op < 0x40 && (op & 4)) {
+        size_t next = 2 + ((op & 0x10) ? 3 : 2); /* the second vertex's: the page */
+        if (next < n && i + next < f->gp0_n)
+            c->depth = f->gp0[i + next] >> 23 & 3;
+        return 2;
+    }
+    return op >= 0x60 && op < 0x80 && (op & 4) ? 2 : 0;
+}
 
 static void add_cmds(Cmds *c, const Frame *f) {
     for (size_t i = 0; i < f->gp0_n;) {
@@ -399,8 +415,11 @@ static void add_cmds(Cmds *c, const Frame *f) {
         uint32_t op = f->gp0[i] >> 24;
         if (op != 0) {
             uint64_t h = 0xCBF29CE484222325ull;
+            size_t clut = clut_word(c, f, i, n);
             for (size_t k = 0; k < n && i + k < f->gp0_n; k++) {
                 uint32_t w = f->gp0[i + k] & (n < 16 ? cmd_mask(op, (int) k) : 0xFFFFFFFF);
+                if (clut && k == clut && c->depth >= 2)
+                    w &= 0xFFFF;
                 h = fnv(h, &w, 4);
             }
             if (c->n == c->cap) {

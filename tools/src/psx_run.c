@@ -62,7 +62,7 @@
  * code is a line FRAME L NAME VALUE PC N and each store FRAME W NAME VALUE
  * PC N, N the times in a row the same instruction met the same value with
  * nothing else traced in between (a busy wait).
- * With lines `fn ADDR` (the entries of the program's own functions), a
+ * With lines `fn ADDR END` (the program's own functions), a
  * callback's N is how many of them the main line entered or left (`jr $ra`)
  * since the last line of its own: where in its work the interrupt came.
  * `callers LO HI` restricts E, R and M to the calls from [LO, HI).  The
@@ -492,7 +492,8 @@ static struct pending {
 } pending[MAX_PENDING];
 static const uint8_t *trace_ram;
 static int npending;
-static uint32_t fn_map[0x200000 / 4 / 32]; /* `fn` lines */
+static uint32_t fn_map[0x200000 / 4 / 32]; /* `fn` lines: the entries, */
+static uint32_t body_map[0x200000 / 4 / 32]; /* and all of the functions' words */
 static int nfns, in_callback;
 static unsigned fn_steps; /* entries and returns since the main line's last event */
 
@@ -621,7 +622,7 @@ static int nsoftcalls;
 
 static void trace_step(uint32_t pc) {
     uint32_t op, i = (pc & 0x1FFFFF) >> 2;
-    if (in_callback || pc - callers_lo >= callers_hi - callers_lo)
+    if (in_callback || !(body_map[i >> 5] >> (i & 31) & 1))
         return;
     if (fn_map[i >> 5] >> (i & 31) & 1)
         fn_steps++;
@@ -785,9 +786,11 @@ static void read_hooks(const char *path) {
             callers_lo = lo, callers_hi = hi;
             continue;
         }
-        if (sscanf(line, "fn %x", &lo) == 1) {
+        if (sscanf(line, "fn %x %x", &lo, &hi) == 2) {
             uint32_t i = (lo & 0x1FFFFF) >> 2;
             fn_map[i >> 5] |= 1u << (i & 31);
+            for (; i < (hi & 0x1FFFFF) >> 2; i++)
+                body_map[i >> 5] |= 1u << (i & 31);
             nfns++;
             continue;
         }

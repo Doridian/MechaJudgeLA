@@ -359,7 +359,8 @@ PORT_HOOKS      = $(PORT_CHECK_DIR)/hooks.txt
 # (rewritten only when what it holds changes, so that the recording stays)
 $(PORT_HOOKS): port-check-build always
 	@mkdir -p $(PORT_CHECK_DIR)
-	$(PORT_EXE) --timing-hooks | $(PYTHON) $(TOOLS_DIR)/port_hooks.py $(VERSION) $(ELF) > $@.new
+	$(PORT_EXE) --timing-hooks | $(PYTHON) $(TOOLS_DIR)/port_hooks.py $(VERSION) $(ELF) $(PORT_EXE) $(PORT_CHECK_DIR)/skip.txt \
+		$(patsubst src/%.c,$(PORT_CHECK_BUILD)/CMakeFiles/game.dir/gen/vars/%.c.o,$(wildcard src/*.c)) > $@.new
 	@if cmp -s $@.new $@; then rm $@.new; else mv $@.new $@; fi
 
 $(PORT_EMU_LOG): $(CUE) $(PORT_INPUT) $(PORT_HOOKS) $(PSX_RUN)
@@ -375,7 +376,7 @@ port-check-build: exe
 
 port-check: port-check-build $(PORT_EMU_LOG)
 	nice -n 10 $(PORT_EXE) --headless -q --frames $(PORT_FRAMES) --input $(PORT_INPUT) \
-		--timing $(PORT_TRACE) --gpulog $(PORT_CHECK_DIR)/port.log --spulog $(PORT_CHECK_DIR)/port.spulog \
+		--timing $(PORT_TRACE) --timing-skip $(PORT_CHECK_DIR)/skip.txt --gpulog $(PORT_CHECK_DIR)/port.log --spulog $(PORT_CHECK_DIR)/port.spulog \
 		$(PORT_RUN_FLAGS) disc/$(VERSION)/*.cue
 	status=0; $(PORT_CHECK_BUILD)/port_check --frames 8-$(PORT_FRAMES) $(PORT_CHECK_FLAGS) $(PORT_EMU_LOG) $(PORT_CHECK_DIR)/port.log || status=1; \
 	$(PORT_CHECK_BUILD)/spu_check --frames 8-$(PORT_FRAMES) $(PORT_CHECK_DIR)/emu.spulog $(PORT_CHECK_DIR)/port.spulog || status=1; \
@@ -395,7 +396,7 @@ port-ram-check: port-check-build $(PORT_HOOKS) $(PSX_RUN)
 	PSX_RUN_MDEC=1 PSX_RUN_TRACE=$(PORT_RAM_DIR)/emu.trace PSX_RUN_HOOKS=$(PORT_HOOKS) PSX_RUN_RAM_AT=DrawOTag \
 		nice -n 10 $(PSX_RUN) $(PSX_CORE) $(CUE) $(PORT_RAM_DIR) $(PORT_RAM_FRAMES) $(PORT_INPUT) >/dev/null
 	nice -n 10 $(PORT_EXE) --headless -q --no-sound --frames $$(tail -n 1 $(PORT_RAM_DIR)/emu.trace | cut -d' ' -f1) \
-		--input $(PORT_INPUT) --timing $(PORT_RAM_DIR)/emu.trace --digest-log $(PORT_RAM_DIR)/port \
+		--input $(PORT_INPUT) --timing $(PORT_RAM_DIR)/emu.trace --timing-skip $(PORT_CHECK_DIR)/skip.txt --digest-log $(PORT_RAM_DIR)/port \
 		--digest-at $(PORT_RAM_FRAMES) disc/$(VERSION)/*.cue
 	status=0; for f in $(subst $(comma), ,$(PORT_RAM_FRAMES)); do \
 		printf 'frame %s: ' $$f; \

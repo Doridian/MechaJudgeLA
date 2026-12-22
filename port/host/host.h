@@ -58,6 +58,8 @@ void host_digest_point(uint32_t frame);
 
 /* ---- an emulator's timing (timing.c, --timing) ---- */
 void host_timing_load(const char *path);
+/* --timing-skip: the functions the emulator doesn't count */
+void host_timing_skip(const char *path);
 /* --timing-hooks: what psx_run is to trace */
 void host_timing_list(void);
 

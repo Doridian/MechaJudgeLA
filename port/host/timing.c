@@ -537,11 +537,39 @@ volatile int32_t *port_clock(volatile int32_t *clock, int which) {
     return clock;
 }
 
+/* the functions in src/ that only the port has (tools/port_hooks.py):
+   OFFSET NAME, the offset from host_timing_load() */
+static long skips[256];
+static size_t nskips;
+
+void host_timing_skip(const char *path) {
+    FILE *f = fopen(path, "r");
+    char text[256];
+
+    if (!f) {
+        port_fatal("%s: can't read it\n", path);
+    }
+    while (fgets(text, sizeof(text), f)) {
+        if (nskips == sizeof(skips) / sizeof(skips[0])) {
+            port_fatal("%s: too many functions\n", path);
+        }
+        skips[nskips++] = strtol(text, NULL, 10);
+    }
+    fclose(f);
+}
+
 /* A function of the game's entered or left: the callbacks the emulator's
    main line had before it. */
-static void step(void) {
+static void step(void *fn) {
+    size_t i;
+
     if (!active || level != 0) {
         return;
+    }
+    for (i = 0; i < nskips; i++) {
+        if ((char *) fn - (char *) host_timing_load == skips[i]) {
+            return;
+        }
     }
     steps++;
     while (line[0].next < nev && ev[line[0].next].kind == 'I' && ev[line[0].next].n < steps) {
@@ -554,15 +582,13 @@ void __cyg_profile_func_enter(void *fn, void *from);
 void __cyg_profile_func_exit(void *fn, void *from);
 
 void __cyg_profile_func_enter(void *fn, void *from) {
-    (void) fn;
     (void) from;
-    step();
+    step(fn);
 }
 
 void __cyg_profile_func_exit(void *fn, void *from) {
-    (void) fn;
     (void) from;
-    step();
+    step(fn);
 }
 
 /* A busy wait's turn (port_idle()): the emulator's next callback, past the

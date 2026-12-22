@@ -194,6 +194,8 @@ int main(int argc, char **argv) {
             gpulog_path = argv[++i];
         } else if (strcmp(a, "--timing") == 0 && more) {
             timing_path = argv[++i];
+        } else if (strcmp(a, "--timing-skip") == 0 && more) {
+            host_timing_skip(argv[++i]);
         } else if (strcmp(a, "--timing-hooks") == 0) {
             host_timing_list();
             return 0;
