@@ -89,6 +89,28 @@ extern s64 port_scratchpad[0x80];
 #define INCLUDE_ASM(FOLDER, NAME)
 #endif
 
+/* The variables without an initializer (docs/DECOMPILING.md, "Data"):
+   - BSS: of the object's own .sbss or .bss, which GCC gives a `static` only
+     (the original's others are commons).  Other objects may use it all the
+     same, `extern` in the object's header: maspsx makes every .bss symbol
+     global, and BSS_GLOBAL(name) one of the .sbss.
+   - COMMON: another object's, which this one reaches through $gp: a common
+     of the same name, which the link joins to the owner's.
+   The port has them as C does: defined once, `extern` elsewhere. */
+#if defined(TARGET_PC)
+#define BSS
+#define BSS_GLOBAL(name)
+#define COMMON extern
+#elif defined(M2CTX) || defined(PERMUTER)
+#define BSS
+#define BSS_GLOBAL(name)
+#define COMMON
+#else
+#define BSS static
+#define BSS_GLOBAL(name) __asm__(".globl " #name)
+#define COMMON
+#endif
+
 #define ARRAY_COUNT(a) (sizeof(a) / sizeof((a)[0]))
 
 /* After every struct of the game's: fails to compile if a field moved.
