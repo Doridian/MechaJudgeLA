@@ -369,26 +369,16 @@ void func_80051EB8(UnkStruct_80047088 *obj, UnkStruct_8003CF6C *other, s32 hits,
     UnkStruct_80013F08 *info;
     UnkStruct_800175F8 *box;
     s32 d;
-    s32 v;
     s32 i;
     s32 size;
     u32 bit;
 
     if (hits & 1) {
         away[0] = other->unk34.unk0 - obj->unk0.unk28.unk4.unk24.unk0;
-        /* fake: the loop, which only keeps v's register */
-        do {
-            away[1] = other->unk34.unk8 - obj->unk0.unk28.unk4.unk24.unk8;
-            d = func_8001A7AC(away) - (other->unk40 + obj->unk0.unk28.unk40);
-        } while (0);
-        v = -0x1000;
-        if (d >= -0x1000) {
-            v = 0x1000;
-            if (d <= 0x1000) {
-                v = d;
-            }
-        }
-        d = v * D_8009F9FC;
+        away[1] = other->unk34.unk8 - obj->unk0.unk28.unk4.unk24.unk8;
+        d = func_8001A7AC(away) - (other->unk40 + obj->unk0.unk28.unk40);
+        d = d < -0x1000 ? -0x1000 : d > 0x1000 ? 0x1000 : d;
+        d *= D_8009F9FC;
         func_8001ABE0(d * 2, away);
         obj->unkAC->unkEC.unk64.unk0 += away[0];
         obj->unkAC->unkEC.unk64.unk8 += away[1];

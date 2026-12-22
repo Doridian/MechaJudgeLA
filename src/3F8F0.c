@@ -895,8 +895,13 @@ s32 func_800513D0(UnkStruct_80051318 *walk, UnkStruct_80044610 *pos, s32 dt, s32
 s32 func_80051580(UnkStruct_80019C38 *entry, s32 n, UnkStruct_80044610 *out) {
     UnkStruct_80051580 *step;
 
-    if (entry != NULL
-        && ((UnkStruct_80051580_2 *) func_80019A20(TAG_TAPH, entry->unk0, entry->unk20))->unk8 >= n && n > 0) {
+    if (entry == NULL) {
+        out->unk0 = 0;
+        out->unk4 = 0;
+        out->unk8 = 0;
+        return 0;
+    }
+    if (((UnkStruct_80051580_2 *) func_80019A20(TAG_TAPH, entry->unk0, entry->unk20))->unk8 >= n && n > 0) {
         step = (UnkStruct_80051580 *) func_80019A20(TAG_AAPH, entry->unk0, entry->unk20);
         step = &step[n - 1];
         out->unk0 = step->unk4;
@@ -905,13 +910,10 @@ s32 func_80051580(UnkStruct_80019C38 *entry, s32 n, UnkStruct_80044610 *out) {
         func_8001AB78(step->unk8, out);
         return 1;
     }
-    /* fake: the block (the original's may be a macro's) */
-    do {
-        out->unk0 = 0;
-        out->unk4 = 0;
-        out->unk8 = 0;
-        return 0;
-    } while (0);
+    out->unk0 = 0;
+    out->unk4 = 0;
+    out->unk8 = 0;
+    return 0;
 }
 
 /* The loader of a path of steps: it stays in A16C's list. */
