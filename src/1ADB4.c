@@ -106,6 +106,9 @@ void func_8002A5F4(UnkStruct_8002AD58 *obj, UnkStruct_8004D444 *def) {
     obj->unk84 = 0;
     obj->unk88 = 0;
     obj->unk90 = 0x7F00;
+#ifdef TARGET_PC
+    obj->unk8C = port_unset("hit", 0); /* (never set, but a player's) */
+#endif
     func_8003FA34(obj);
 }
 

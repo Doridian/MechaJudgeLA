@@ -40,7 +40,8 @@ def field(s, struct, *names):
 
 def write_hooks(sym, path):
     hooks = [("func_800197A8", "seed", "E"), ("func_80056924", "cameras", "E"), ("func_8004F330", "path", "R@4x16"),
-             ("func_800579D4", "player", "R@4x48"), ("func_8002AF94", "turner", "R@5x88")]
+             ("func_800579D4", "player", "R@4x48"), ("func_8002AF94", "turner", "R@5x88"),
+             ("func_8002A5F4", "actor", "R@4x36")]
     path.write_text("".join(f"{sym[f]:x} {name} {flags}\n" for f, name, flags in hooks))
 
 
@@ -70,6 +71,8 @@ def unset(s, sym, trace, path):
                 lines.append(f"path2E {at(words, field(s, walk, 'unk2E'), 16)}")
             elif name == "player":
                 lines.append(f"halves {at(words, field(s, player, 'unkB7'), 8)}")
+            elif name == "actor":
+                lines.append(f"hit {at(words, field(s, 'UnkStruct_8002AD58', 'unk8C'), 32)}")
             elif name == "turner":
                 lines.append(f"turn {at(words, field(s, turner, 'unk15C'), 16)}")
     path.write_text("\n".join(lines) + "\n")
