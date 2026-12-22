@@ -3,6 +3,8 @@
    waits for the next one (port_host_vblank: the picture shown, the input
    read, the pace kept), then runs what the interrupt would have, in the
    PlayStation's order (the pad buffers, then VSyncCallback's function). */
+#include <string.h>
+
 #include "common.h"
 #include "psyq/libetc.h"
 #include "port.h"
@@ -80,6 +82,21 @@ void port_idle(void) {
         return;
     }
     vblank();
+}
+
+s32 port_idle_turns(s32 timeout, s32 turns) {
+    u32 before = port_vblanks;
+
+    if (port_timing_following()) {
+        if (port_timing_went_on()) {
+            return 0;
+        }
+        port_idle();
+        return timeout;
+    }
+    port_idle();
+    turns *= (s32) (port_vblanks - before);
+    return timeout > turns ? timeout - turns : 0;
 }
 
 void port_vblank(void) {
@@ -168,3 +185,15 @@ void PadStop(void) {
 }
 
 /* (SetVideoMode and GetVideoMode: port/gpu/libgpu.c has them) */
+
+/* A buffer of the streamed sound (src/12C84.c) without a sound; its caller
+   writes the blocks' flags into it. */
+u8 *port_silence(s32 size) {
+    static u8 buffer[0x2FC0]; /* (what 13B14 gives func_80022484) */
+
+    if (size > (s32) sizeof(buffer)) {
+        port_fatal("port_silence: %d bytes\n", size);
+    }
+    memset(buffer, 0, sizeof(buffer));
+    return buffer;
+}

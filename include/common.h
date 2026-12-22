@@ -36,6 +36,10 @@ typedef double f64;
    blank's callback steps, a drive's sector) calls this on the port, which
    has no interrupts: it runs the next vertical blank (port/psyq/libetc.c). */
 void port_idle(void);
+/* The same in a wait that gives up after `timeout` turns, of which the
+   PlayStation makes `turns` in a vertical blank's time. */
+s32 port_idle_turns(s32 timeout, s32 turns);
+#define port_idle_until(timeout, turns) ((timeout) = port_idle_turns(timeout, turns))
 /* The columns past each side of the screen while a view is built for the
    port's wide picture, else 0; and where the HUD's primitives start and end
    (port/include/wide.h). */
@@ -66,6 +70,7 @@ void port_step(void);
 #else
 #define port_step()
 #define port_idle()
+#define port_idle_until(timeout, turns)
 #define port_wide 0
 #define port_wide_hud(on)
 #define port_full 0

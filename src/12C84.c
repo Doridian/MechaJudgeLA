@@ -373,6 +373,14 @@ void func_80022D84(void) {
                 }
             }
         }
+#ifdef TARGET_PC
+        /* (the second channel's turn can come with nothing there any more: the
+           original sets the bit in the kernel's memory and sends that, 0 on,
+           to be played; here it is silence) */
+        if (D_800A0968.unk24[i].unk10 == NULL) {
+            D_800A0968.unk24[i].unk10 = port_silence(D_800A0968.unk24[i].unk14);
+        }
+#endif
         func_80022D1C(D_800A0968.unk24[i].unk10, mode, D_800A0968.unk24[i].unk14);
         transfer.unk0 = D_800A0968.unk24[i].unk20 + D_800A0968.unk78;
         transfer.unk4 = D_800A0968.unk24[i].unk14;

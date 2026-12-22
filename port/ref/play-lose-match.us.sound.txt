@@ -1,0 +1,7 @@
+# The SPU's writes that differ between the original in the emulator and the
+# port for a known reason (make VERSION=us PORT_SCRIPT=play-lose-match
+# port-check; port/tools/spu_check.c): FRAME REGISTER... or FRAME SILENCE
+
+# The music's second channel sent from address 0, the kernel's memory:
+# play-two-lose-match.us.sound.txt says how it comes to that.
+11150 SILENCE

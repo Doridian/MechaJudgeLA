@@ -626,6 +626,13 @@ void __cyg_profile_func_exit(void *fn, void *from) {
     step(fn);
 }
 
+/* No callback comes before the main line's next call or read of a clock: a
+   wait without any of its own, whose condition isn't met, has ended by its
+   timeout. */
+int port_timing_went_on(void) {
+    return active && level == 0 && line[0].next < nev && ev[line[0].next].kind != 'I';
+}
+
 /* A busy wait's turn (port_idle()): the emulator's next callback, past the
    reads of the clocks the wait made before it; a call next instead is the
    wait's own, to be made again.  0: not following. */

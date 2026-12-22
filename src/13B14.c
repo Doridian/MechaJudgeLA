@@ -374,8 +374,12 @@ u8 func_80023CA4(u8 *data, u32 size, s32 first) {
 #endif
         D_8009F650 = 0;
         func_800212F8(&transfer);
+        /* (us: an interrupt of the stream's (12C84) between func_800212F8's
+           start of the transfer and its queue's next place puts its own
+           transfer in the same place, and this one's end is never told: the
+           wait is then the whole of it, 22 vertical blanks) */
         while (D_8009F650 == 0 && timeout-- > 0) {
-            port_idle();
+            port_idle_until(timeout, 0xFFFFF / 22);
         }
         if (timeout > 0) {
             result = 1;

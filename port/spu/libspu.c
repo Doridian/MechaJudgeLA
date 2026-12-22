@@ -140,6 +140,8 @@ static void (*irq_callback)(void);      /* D_801E0DF4 */
 static int32_t dma_reading;     /* D_801E0E08: the DMA under way reads SPU RAM */
 static int32_t started;         /* D_801E0DB4: SpuStart has run */
 static int32_t env_flags;       /* D_801E0DB0 */
+static int by_host;             /* libspu_port_callbacks_by_host() */
+static int transferring;        /* then: a DMA begun whose callback hasn't come */
 static int dma_event;           /* the kernel event (HwSPU, EvSpCOMP): delivered */
 static int callback_due;        /* the transfer's callback is to be called */
 static int irq_due;             /* ... the SPU's interrupt's */
@@ -421,6 +423,10 @@ static uint32_t spu_write(uint16_t *addr, uint32_t size) { /* _spu_write */
     if (!trans_by_io) {
         spu_t(2, (uint32_t)tsa << mem_shift, NULL, 0);
         spu_t(1, 0, NULL, 0);
+        if (transferring) /* (an interrupt's, begun before the last one's end:
+                             the DMA's channel is busy, and its start ignored) */
+            return size;
+        transferring = by_host && transfer_callback;
         spu_t(3, 0, addr, size);
     } else
         write_by_io(addr, size);
@@ -610,13 +616,12 @@ void (*SpuSetIRQCallback(void (*func)(void)))(void) {
 
 /* The interrupts' callbacks made by the host, as another machine's came
    (libspu_port.h); none is due by itself then. */
-static int by_host;
-
 void libspu_port_callbacks_by_host(void) {
     by_host = 1;
 }
 
 void libspu_port_transfer_callback(void) {
+    transferring = 0;
     if (dma_open)
         fi_dma_end();
     if (transfer_callback)

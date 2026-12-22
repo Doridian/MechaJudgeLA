@@ -13,7 +13,8 @@ game's own: with the game stopped and its options open, on their second line,
 buttons are digits (14FA8's func_800267C8), and as the player says yes to Quit
 48F14's func_80060A0C looks the number up; WIN is the one that sets the
 mission's end as its last text does (D_8009FA00 = 11, or in Precinct Assault
-the other side's number as the loser's).
+the other side's number as the loser's).  A match is lost by leaving it to
+the opponent.
 """
 import subprocess
 import sys
@@ -40,6 +41,9 @@ DRIVE = [
 ]
 ROUND = 2600
 PLAYING, SCORES = 4, 13  # D_8009FA00 (14FA8)
+# play-lose-match: driven, then left alone until the opponent has won.  Found by
+# trying: in others of eu's and de's the opponent never gets into the base.
+LOSE = {"us": (0, 9000), "eu": (200, 6800), "de": (700, 13300)}
 
 
 class Play(Script):
@@ -89,6 +93,12 @@ class Play(Script):
         self.tap(pad + "CROSS", 30)
 
 
+    def resume(self):
+        self.note("its options closed, and on: the match ends when the word's 120 are over")
+        self.tap("TRIANGLE", 40)
+        self.tap("START", 40)
+
+
 def mission(version, name):
     """mission_input.py's way to the mission, up to its start."""
     lines = mission_input.script(version, name).splitlines()
@@ -135,6 +145,24 @@ def two_precinct(version):
     return two(version, 3, "conft.mis")
 
 
+def results(s, name, lost):
+    """The results, and START: the next match."""
+    s.at += 400
+    s.shows(D_8009B300=name, D_8009FA00=SCORES, lost=lost)
+    s.at += 200
+    s.shows(D_8009B300=name, D_8009FA00=SCORES, lost=lost)
+    s.tap("START", 900)
+    s.shows(D_8009B300=name, D_8009FA00=PLAYING, lost=0)
+
+
+def leave(s):
+    """The results, and SELECT: the map again."""
+    s.at += 400
+    s.shows(D_8009FA00=SCORES, lost=0)
+    s.tap("SELECT", 900)
+    s.shows(D_8009FA0C=0)
+
+
 def win_mission(version):
     """lax1 won, then lax2 (its second half), its movie, the map."""
     s = mission(version, "lax1")
@@ -154,7 +182,63 @@ def win_mission(version):
     return s
 
 
-SCRIPTS = {"play-two-crime-war": two_crime_war, "play-two-precinct": two_precinct, "play-win-mission": win_mission}
+def win_match(version):
+    """A Precinct Assault match won: the results, the next level's, won too, and out."""
+    s = mission(version, "joke")
+    s.shows(D_8009B300="joke.mis", D_8009FA00=PLAYING)
+    s.drive(1000)  # (later de's player is dead for a while, and nothing stops the game)
+    s.word(WIN)
+    s.resume()
+    results(s, "joke.mis", 0)
+    s.drive(1000)
+    s.word(WIN)
+    s.resume()
+    leave(s)
+    return s
+
+
+def win_last(version):
+    """The tenth level's match won, the last there is: the results, its movie, the map."""
+    s = mission(version, "conft")
+    s.shows(D_8009B300="conft.mis", D_8009FA00=PLAYING)
+    s.drive(600)
+    s.word(WIN)
+    s.resume()
+    s.at += 400
+    s.shows(D_8009B300="conft.mis", D_8009FA00=SCORES, lost=0)
+    s.tap("START", 700)
+    s.shows(D_8009B300="conft.mis", D_8009F9A8=0)
+    s.tap("CROSS", 1000)
+    s.shows(D_8009FA0C=0, D_8009F9A8=0)
+    return s
+
+
+def lose_match(version):
+    """A Precinct Assault match lost, left to the opponent: the results, the match again."""
+    s = mission(version, "joke")
+    s.shows(D_8009B300="joke.mis", D_8009FA00=PLAYING)
+    drive, alone = LOSE[version]
+    if drive:
+        s.drive(drive)
+    s.at += alone
+    results(s, "joke.mis", 1)
+    s.drive(1000)
+    return s
+
+
+def two_lose_match(version):
+    """Precinct Assault, two players: the second has the word and the first has lost; the match again."""
+    s = two(version, 3, "conft.mis", 1)
+    s.word(WIN, "2:")
+    s.tap("2:TRIANGLE", 40)  # (that is enough to go on, with two)
+    results(s, "conft.mis", 1)
+    s.drive(1000, 900)
+    return s
+
+
+SCRIPTS = {"play-two-crime-war": two_crime_war, "play-two-precinct": two_precinct, "play-win-mission": win_mission,
+           "play-win-match": win_match, "play-win-last": win_last, "play-lose-match": lose_match,
+           "play-two-lose-match": two_lose_match}
 
 
 def script(version, name):

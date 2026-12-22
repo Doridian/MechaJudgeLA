@@ -173,5 +173,7 @@ void port_timing_set_callback(int hook, void (*fn)(uint32_t a0, uint32_t a1));
 void port_timing_same(const char *what, uint32_t ours, uint32_t theirs);
 /* port_idle()'s turn: 1 when the emulator's timing gave it */
 int port_timing_idle(void);
+/* 1 when the emulator's main line went on where the port still waits */
+int port_timing_went_on(void);
 
 #endif /* PORT_H */
