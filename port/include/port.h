@@ -34,6 +34,14 @@ void port_missing(const char *name) __attribute__((noreturn));
 /* the run can't go on: says why and exits */
 void port_fatal(const char *fmt, ...) __attribute__((format(printf, 1, 2), noreturn));
 
+/* ---- the PlayStation's memory limits (port/host/main.c: --more-memory) ----
+   0: exact, the game's heap, pools and buffers are the PlayStation's, and
+   so is what a full one leaves out (every test and recording); 1: they may
+   be larger.  The one option that changes the simulation, which stays a
+   function of the disc, the inputs, the cards and this.  Set before the
+   game's main is called, and never changed after. */
+extern int port_more_memory;
+
 /* ---- the disc (port/host/disc.c: a bin/cue image, its data track's ISO 9660) ---- */
 /* the version the disc is ("us", "eu", "de"), from its executable's name */
 const char *port_disc_version(void);
@@ -107,8 +115,7 @@ void port_card_changed(int slot);
    its buttons: active low, bit 0 SELECT ... bit 15 SQUARE */
 uint16_t port_pad_buttons(int port);
 /* whether a pad is plugged in port `port`: 1 always; 2 when something can
-   drive it (a script's 2: buttons or --input2, --pads, an online match, a
-   second game controller), else the BIOS reads no pad there, as the
+   drive it (a script's 2: buttons, a second game controller, --keyboard 2), else the BIOS reads no pad there, as the
    emulator's run without one */
 int port_pad_present(int port);
 
@@ -116,6 +123,9 @@ int port_pad_present(int port);
    mode, 0x53 the analog joystick; 0: the digital pad), its sticks in
    sticks[] as it sends them: RX RY LX LY, 0x80 centred */
 int port_pad_analog(int port, uint8_t sticks[4]);
+/* its two motors, at each vertical blank: the fast one on or off, the slow
+   one from 0 to 255 */
+void port_pad_motors(int port, int fast, int slow);
 
 /* one vertical blank, as VSync() runs it (port/psyq/libetc.c): the
    picture, the input, the pace, then what the interrupt does */

@@ -1,0 +1,249 @@
+/* MechaJudgeLA: the OpenGL renderer in the window (--renderer gl,
+   docs/PORT.md, "The renderers"): an OpenGL 3.3 core context (SDL;
+   headless, its offscreen driver's), and port/gpu's GL renderer (gpu_gl.h)
+   fed everything the software one is.  What the game reads back from VRAM
+   is the software renderer's, so nothing the options here do can reach it.
+   From FutureTankSR's port/host/video_gl.c (the same author: NOTICES.md). */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "host.h"
+
+int host_gl_scale = 1;
+int host_gl_msaa;
+int host_gl_no_dither;
+int host_gl_perspective;
+int host_gl_no_wobble;
+int host_gl_bilinear;
+int host_gl_check;
+const char *host_gl_shots;
+
+#if defined(PORT_HAVE_SDL) && defined(PORT_HAVE_GL)
+#include <SDL.h>
+
+#include "gl_api.h"
+#include "gpu_gl.h"
+#include "libgpu_port.h"
+
+static SDL_Window *win;
+static PsxGl *gl;
+
+/* ---- both renderers at once ---- */
+
+static PsxRenderer two[2]; /* the software one, the GL one */
+
+static void tee_polygon(void *ctx, const PsxPrim *p) {
+    two[0].polygon(two[0].ctx, p);
+    two[1].polygon(two[1].ctx, p);
+}
+
+static void tee_line(void *ctx, const PsxPrim *p) {
+    two[0].line(two[0].ctx, p);
+    two[1].line(two[1].ctx, p);
+}
+
+static void tee_rect(void *ctx, const PsxPrim *p) {
+    two[0].rect(two[0].ctx, p);
+    two[1].rect(two[1].ctx, p);
+}
+
+static void tee_fill(void *ctx, int x, int y, int w, int h, uint16_t color) {
+    two[0].fill(two[0].ctx, x, y, w, h, color);
+    two[1].fill(two[1].ctx, x, y, w, h, color);
+}
+
+static void tee_write(void *ctx, int x, int y, int w, int h, const uint16_t *data, uint16_t set, uint16_t check) {
+    two[0].vram_write(two[0].ctx, x, y, w, h, data, set, check);
+    two[1].vram_write(two[1].ctx, x, y, w, h, data, set, check);
+}
+
+static void tee_read(void *ctx, int x, int y, int w, int h, uint16_t *out) {
+    two[0].vram_read(two[0].ctx, x, y, w, h, out);
+}
+
+static void tee_copy(void *ctx, int sx, int sy, int dx, int dy, int w, int h, uint16_t set, uint16_t check) {
+    two[0].vram_copy(two[0].ctx, sx, sy, dx, dy, w, h, set, check);
+    two[1].vram_copy(two[1].ctx, sx, sy, dx, dy, w, h, set, check);
+}
+
+static void tee_display(void *ctx, const PsxDisplay *d) {
+    two[0].display(two[0].ctx, d);
+    two[1].display(two[1].ctx, d);
+}
+
+/* ---- the window ---- */
+
+/* the scale --scale 0 asks for: the window's height over the picture's (a
+   240-line picture in a 720-line window: 3) */
+static int window_scale(void) {
+    int dw = 0, dh = 0, w = 0, h = 0, s;
+
+    SDL_GL_GetDrawableSize(win, &dw, &dh);
+    psxgpu_display_size(&libgpu_port_gpu()->disp, &w, &h);
+    if (h < 200) {
+        h = 240;
+    }
+    s = (dh + h - 1) / h;
+    return s < 1 ? 1 : s;
+}
+
+void *host_gl_init(PsxSoft *soft) {
+    SDL_GLContext ctx;
+    PsxGlOptions o;
+    PsxGlEnhance e;
+    PsxRenderer tee = { NULL,     tee_polygon, tee_line, tee_rect,   tee_fill,
+                        tee_write, tee_read,   tee_copy, tee_display };
+
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+#ifdef __APPLE__
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG);
+#endif
+    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
+    win = SDL_CreateWindow("MechaJudgeLA", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, host_headless ? 64 : 960,
+                           host_headless ? 64 : 720,
+                           SDL_WINDOW_OPENGL | SDL_WINDOW_ALLOW_HIGHDPI |
+                               (host_headless ? SDL_WINDOW_HIDDEN : SDL_WINDOW_RESIZABLE));
+    ctx = win ? SDL_GL_CreateContext(win) : NULL;
+    if (!ctx) {
+        port_log("no OpenGL 3.3 here: %s\n", SDL_GetError());
+        if (win) {
+            SDL_DestroyWindow(win);
+        }
+        return NULL;
+    }
+    SDL_GL_SetSwapInterval(host_vsync && !host_no_pace ? 1 : 0);
+    o.scale = host_gl_scale > 0 ? host_gl_scale : host_headless ? 1 : window_scale();
+    o.msaa = host_gl_msaa;
+    o.dither = !host_gl_no_dither;
+    gl = psxgl_create(&o);
+    if (!gl) {
+        port_log("the OpenGL renderer can't run here\n");
+        SDL_GL_DeleteContext(ctx);
+        SDL_DestroyWindow(win);
+        return NULL;
+    }
+    port_log("OpenGL: %s, %s; scale %d%s, msaa %d\n", (const char *) glGetString(GL_RENDERER),
+             (const char *) glGetString(GL_VERSION), psxgl_scale(gl), host_gl_scale > 0 ? "" : " (the window's)",
+             host_gl_msaa);
+    e.subpixel = host_gl_no_wobble;
+    e.perspective = host_gl_perspective;
+    e.filter = host_gl_bilinear ? PSXGL_FILTER_BILINEAR : PSXGL_FILTER_NEAREST;
+    e.true_color = host_gl_no_dither;
+    psxgl_set_enhance(gl, &e);
+    if (e.subpixel || e.perspective || host_gl_bilinear) {
+        host_precise_attach(gl);
+    }
+    two[0] = psxsoft_renderer(soft);
+    two[1] = psxgl_renderer(gl);
+    libgpu_port_init(&tee);
+    return win;
+}
+
+/* the picture to the window, 4:3 in the middle */
+void host_gl_present(void) {
+    int dw, dh, w, h;
+
+    if (host_gl_scale <= 0) {
+        psxgl_set_scale(gl, window_scale());
+    }
+    SDL_GL_GetDrawableSize(win, &dw, &dh);
+    w = dw;
+    h = (dw * 3 + 2) / 4;
+    if (h > dh) {
+        h = dh;
+        w = (dh * 4 + 1) / 3;
+    }
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+    glDisable(GL_SCISSOR_TEST);
+    glViewport(0, 0, dw, dh);
+    glClearColor(0, 0, 0, 1);
+    glClear(GL_COLOR_BUFFER_BIT);
+    psxgl_present(gl, 0, (dw - w) / 2, (dh - h) / 2, w, h);
+    SDL_GL_SwapWindow(win);
+}
+
+/* ---- --gl-check, --gl-shots ---- */
+
+static struct {
+    unsigned long frames, differ, pixels;
+    uint32_t worst_frame;
+    int worst;
+} chk;
+
+static void report(void) {
+    fprintf(stderr, "gl-check: %lu frames compared, %lu differ, %lu pixels in all (most in frame %u: %d)\n", chk.frames,
+            chk.differ, chk.pixels, chk.worst_frame, chk.worst);
+}
+
+void host_gl_frame(const PsxSoft *soft) {
+    static uint32_t mine[PSXGPU_DISPLAY_MAX_W * PSXGPU_DISPLAY_MAX_H];
+    const uint32_t *his;
+    int w = 0, h = 0, gw = 0, gh = 0, i, n = 0;
+
+    if (!host_gl_check && !host_gl_shots) {
+        psxgl_flush(gl);
+        return;
+    }
+    his = psxgl_display_rgba(gl, &gw, &gh);
+    if (host_gl_shots && port_vblanks % 60 == 0 && his && gw > 0 && gh > 0) {
+        uint32_t *px = malloc(sizeof(*px) * (size_t) gw * (size_t) gh);
+        char path[1024];
+
+        for (i = 0; px && i < gw * gh; i++) {
+            const uint8_t *c = (const uint8_t *) &his[i];
+
+            px[i] = (uint32_t) c[0] << 16 | (uint32_t) c[1] << 8 | c[2];
+        }
+        snprintf(path, sizeof(path), "%s/%06u.bmp", host_gl_shots, port_vblanks);
+        if (px) {
+            host_bmp_write(path, px, gw, gh);
+        }
+        free(px);
+    }
+    if (!host_gl_check) {
+        return;
+    }
+    if (chk.frames++ == 0) {
+        atexit(report);
+    }
+    if (!psxsoft_display_rgba(soft, mine, &w, &h)) {
+        w = h = 0;
+    }
+    if (w == 0 && !his) {
+        return;
+    }
+    if (w != gw || h != gh) {
+        n = w > 0 ? w * h : gw * gh;
+    } else {
+        for (i = 0; i < w * h; i++) {
+            n += (mine[i] ^ his[i]) != 0;
+        }
+    }
+    if (n) {
+        chk.differ++;
+        chk.pixels += (unsigned long) n;
+        if (n > chk.worst) {
+            chk.worst = n;
+            chk.worst_frame = port_vblanks;
+        }
+    }
+}
+
+#else
+
+struct PsxSoft;
+
+void *host_gl_init(struct PsxSoft *soft) {
+    port_log("this build has no OpenGL renderer (PORT_GL)\n");
+    return NULL;
+}
+
+void host_gl_present(void) {}
+
+void host_gl_frame(const struct PsxSoft *soft) {}
+
+#endif

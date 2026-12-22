@@ -1,7 +1,8 @@
 /* MechaJudgeLA: the picture.  The display area of VRAM (port/gpu's
    software renderer, psxsoft_display_rgba()) as 32-bit pixels, to a window
-   (SDL) or, headless, to BMP screenshots and a hash of each frame.  The
-   window's events go to input.c.  From FutureTankSR's and Fuse64's
+   (SDL) or, headless, to BMP screenshots and a hash of each frame.  With
+   --renderer gl the window's picture is the OpenGL renderer's (video_gl.c),
+   which draws beside the software one.  From FutureTankSR's and Fuse64's
    port/host/video.c (the same author: NOTICES.md). */
 #include <stdio.h>
 #include <stdlib.h>
@@ -14,11 +15,17 @@
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
 static SDL_Window *win;
-static SDL_Renderer *ren;
+static SDL_Renderer *ren; /* NULL: the window is the OpenGL renderer's */
 static SDL_Texture *tex;
 static int tex_w, tex_h;
+static int hidden; /* the window is minimized */
 #endif
 
+int host_renderer = HOST_SOFT;
+int host_fullscreen;
+int host_vsync = 1;
+
+static PsxSoft *soft;
 static int quit;
 
 /* the picture: the display area's pixels as 0x00RRGGBB */
@@ -32,11 +39,10 @@ int host_quit_requested(void) {
 /* the displayed picture into pic: black while the display is off */
 static void make_picture(void) {
     static uint32_t rgba[PSXGPU_DISPLAY_MAX_W * PSXGPU_DISPLAY_MAX_H];
-    const PsxSoft *soft = libgpu_port_soft();
     int w = 0, h = 0;
     int i;
 
-    if (soft == NULL || !psxsoft_display_rgba(soft, rgba, &w, &h) || w <= 0 || h <= 0) {
+    if (!soft || !psxsoft_display_rgba(soft, rgba, &w, &h) || w <= 0 || h <= 0) {
         pic_w = 320;
         pic_h = 240;
         memset(pic, 0, (size_t) pic_w * pic_h * 4);
@@ -71,34 +77,30 @@ static void wle32(uint8_t *p, uint32_t v) {
     p[3] = (uint8_t) (v >> 24);
 }
 
-/* the picture as a 24-bit BMP */
-void host_frame_shot(const char *path) {
+void host_bmp_write(const char *path, const uint32_t *px, int w, int h) {
     uint8_t hdr[54] = { 'B', 'M' };
-    static uint8_t line[PSXGPU_DISPLAY_MAX_W * 3 + 3];
-    uint32_t row;
-    FILE *f;
+    uint32_t row = (uint32_t) ((w * 3 + 3) & ~3);
+    uint8_t *line = calloc(1, row);
+    FILE *f = line ? fopen(path, "wb") : NULL;
     int x, y;
 
-    make_picture();
-    row = (uint32_t) ((pic_w * 3 + 3) & ~3);
-    f = fopen(path, "wb");
     if (!f) {
         port_log("can't write %s\n", path);
+        free(line);
         return;
     }
-    wle32(hdr + 2, 54 + row * (uint32_t) pic_h);
+    wle32(hdr + 2, 54 + row * (uint32_t) h);
     wle32(hdr + 10, 54);
     wle32(hdr + 14, 40);
-    wle32(hdr + 18, (uint32_t) pic_w);
-    wle32(hdr + 22, (uint32_t) pic_h);
+    wle32(hdr + 18, (uint32_t) w);
+    wle32(hdr + 22, (uint32_t) h);
     hdr[26] = 1;
     hdr[28] = 24;
-    wle32(hdr + 34, row * (uint32_t) pic_h);
+    wle32(hdr + 34, row * (uint32_t) h);
     fwrite(hdr, 1, sizeof(hdr), f);
-    memset(line, 0, sizeof(line));
-    for (y = pic_h - 1; y >= 0; y--) {
-        for (x = 0; x < pic_w; x++) {
-            uint32_t c = pic[y * pic_w + x];
+    for (y = h - 1; y >= 0; y--) {
+        for (x = 0; x < w; x++) {
+            uint32_t c = px[y * w + x];
 
             line[x * 3] = (uint8_t) c;
             line[x * 3 + 1] = (uint8_t) (c >> 8);
@@ -107,36 +109,79 @@ void host_frame_shot(const char *path) {
         fwrite(line, 1, row, f);
     }
     fclose(f);
+    free(line);
 }
 
-void host_video_init(void) {
-    libgpu_port_init(NULL); /* the software renderer */
+void host_frame_shot(const char *path) {
+    make_picture();
+    host_bmp_write(path, pic, pic_w, pic_h);
+}
+
 #ifdef PORT_HAVE_SDL
-    if (host_headless) {
-        return;
-    }
-    SDL_SetMainReady();
-    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_EVENTS) != 0) {
-        port_log("SDL: %s: running headless\n", SDL_GetError());
-        host_headless = 1;
-        return;
-    }
+/* the window with SDL's own renderer, for the software renderer's picture */
+static int soft_window(void) {
     win = SDL_CreateWindow("MechaJudgeLA", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 960, 720,
                            SDL_WINDOW_RESIZABLE);
-    ren = win ? SDL_CreateRenderer(win, -1, 0) : NULL;
+    ren = win ? SDL_CreateRenderer(win, -1, host_vsync && !host_no_pace ? SDL_RENDERER_PRESENTVSYNC : 0) : NULL;
+    if (win && !ren) {
+        ren = SDL_CreateRenderer(win, -1, 0);
+    }
     if (!ren) {
-        port_log("SDL: %s: running headless\n", SDL_GetError());
-        host_headless = 1;
-        return;
+        return 0;
     }
     /* (the picture at 4:3, letterboxed or pillarboxed in the window) */
     SDL_RenderSetLogicalSize(ren, 640, 480);
+    return 1;
+}
+
+static void set_fullscreen(int on) {
+    host_fullscreen = on;
+    SDL_SetWindowFullscreen(win, on ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+    SDL_ShowCursor(on ? SDL_DISABLE : SDL_ENABLE);
+}
+#endif
+
+void host_video_init(void) {
+    libgpu_port_init(NULL); /* the software renderer */
+    soft = libgpu_port_soft();
+#ifdef PORT_HAVE_SDL
+    SDL_SetMainReady();
+    SDL_SetHint(SDL_HINT_VIDEO_ALLOW_SCREENSAVER, "0");
+    if (host_headless) {
+        /* (SDL's offscreen driver: a context without a display) */
+        if (host_renderer == HOST_GL) {
+            SDL_SetHint(SDL_HINT_VIDEODRIVER, "offscreen");
+            if (SDL_Init(SDL_INIT_VIDEO) != 0 || !(win = host_gl_init(soft))) {
+                port_fatal("--renderer gl: no OpenGL here (%s)\n", SDL_GetError());
+            }
+        }
+        return;
+    }
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_EVENTS) != 0) {
+        port_fatal("no window can be opened here: %s (--headless runs without one)\n", SDL_GetError());
+    }
+    atexit(SDL_Quit);
+    if (host_renderer == HOST_GL) {
+        win = host_gl_init(soft);
+        if (!win) {
+            port_log("the software renderer's picture is shown instead\n");
+            host_renderer = HOST_SOFT;
+        }
+    }
+    if (!win && !soft_window()) {
+        port_fatal("no window can be opened here: %s (--headless runs without one)\n", SDL_GetError());
+    }
+    if (host_fullscreen) {
+        set_fullscreen(1);
+    }
 #else
-    host_headless = 1;
+    if (!host_headless || host_renderer == HOST_GL) {
+        port_fatal("this build has no window (PORT_SDL): --headless\n");
+    }
 #endif
 }
 
-void host_video_frame(void) {
+void host_video_events(void) {
 #ifdef PORT_HAVE_SDL
     SDL_Event ev;
 
@@ -146,8 +191,54 @@ void host_video_frame(void) {
     while (SDL_PollEvent(&ev)) {
         if (ev.type == SDL_QUIT) {
             quit = 1;
+        } else if (ev.type == SDL_WINDOWEVENT) {
+            if (ev.window.event == SDL_WINDOWEVENT_CLOSE) {
+                quit = 1;
+            } else if (ev.window.event == SDL_WINDOWEVENT_MINIMIZED) {
+                hidden = 1;
+            } else if (ev.window.event == SDL_WINDOWEVENT_RESTORED || ev.window.event == SDL_WINDOWEVENT_SHOWN) {
+                hidden = 0;
+            }
+        } else if (ev.type == SDL_KEYDOWN && !ev.key.repeat &&
+                   (ev.key.keysym.sym == SDLK_F11 || (ev.key.keysym.sym == SDLK_RETURN && (ev.key.keysym.mod & KMOD_ALT)))) {
+            set_fullscreen(!host_fullscreen);
+            continue; /* (not a START as well) */
         }
         host_input_event(&ev);
+    }
+#endif
+}
+
+double host_video_sync_hz(void) {
+#ifdef PORT_HAVE_SDL
+    static uint32_t looked;
+    static double hz;
+    SDL_DisplayMode m;
+
+    if (host_headless || !host_vsync || hidden) {
+        return 0;
+    }
+    if (looked == 0 || port_vblanks - looked >= 60) { /* (the window may be on another display now) */
+        looked = port_vblanks ? port_vblanks : 1;
+        hz = SDL_GetCurrentDisplayMode(SDL_GetWindowDisplayIndex(win), &m) == 0 ? m.refresh_rate : 0;
+    }
+    return hz;
+#else
+    return 0;
+#endif
+}
+
+void host_video_frame(int present) {
+#ifdef PORT_HAVE_SDL
+    if (host_renderer == HOST_GL) {
+        host_gl_frame(soft);
+    }
+    if (host_headless || !present || hidden) {
+        return;
+    }
+    if (host_renderer == HOST_GL) {
+        host_gl_present();
+        return;
     }
     make_picture();
     if (!tex || tex_w != pic_w || tex_h != pic_h) {
@@ -162,5 +253,7 @@ void host_video_frame(void) {
     SDL_RenderClear(ren);
     SDL_RenderCopy(ren, tex, NULL, NULL);
     SDL_RenderPresent(ren);
+#else
+    (void) present;
 #endif
 }
