@@ -139,7 +139,6 @@ s32 main(void) {
     char *credits;
     char *name;
     s32 end;
-    s32 one;
 #if VERSION_EU
     UnkStruct_80019C38 *chunk;
     u32 now0;
@@ -266,7 +265,6 @@ s32 main(void) {
 #else
         func_800780C0(0);
 #endif
-        one = 1; /* fake: a 1 of its own, kept in a register */
         for (;;) {
             if (first) {
                 func_800287F4("FE.mis", 1);
@@ -290,7 +288,7 @@ s32 main(void) {
                 D_8009FA94->unk28[5] = D_8009F864;
                 D_8009FA94->unk8 = D_8009F868;
                 D_8009FA94->unk98 = D_8009F869;
-                if (D_8009FA94->unk4C == 10 && D_8009FA94->unk5C == one && D_8009FA94->unkC == one) {
+                if (D_8009FA94->unk4C == 10 && D_8009FA94->unk5C == 1 && D_8009FA94->unkC == 1) {
                     D_8009FA94->unk10 = 0;
                 }
                 D_8009F9A8 = D_8009FA94->unk10;
@@ -302,13 +300,14 @@ s32 main(void) {
                         D_8009F9A8 = 3;
                         D_8009F3EC = NULL;
                         D_8009F3F0 = 5;
-                        break;
-                    }
-                case 3:
-                    do { /* fake: the loop's depth, for eu's registers */
-                        D_8009F3F0 = one;
+                    } else {
+                        D_8009F3F0 = 1;
                         first = 1;
-                    } while (0);
+                    }
+                    break;
+                case 3:
+                    D_8009F3F0 = 1;
+                    first = 1;
                     break;
                 }
                 if (D_8009F9A8 == 0) {
