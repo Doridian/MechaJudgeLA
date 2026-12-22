@@ -32,6 +32,8 @@ typedef struct Picture {
 
 static struct {
     Picture last, half, own, again;
+    Picture way, last_way, next; /* of a picture that stays: what is shown in its place now, and was a blank ago; the next one */
+    unsigned long steps, stuck;
     Picture low, high, tmp; /* the least and the most of each colour around */
     int off; /* the most pixels a frame drawn again was off by */
     int wait;
@@ -44,9 +46,10 @@ static struct {
 static void report(void) {
     fprintf(stderr, "interp-check: %lu frames drawn again, %lu differ (the first: %u; by %d pixels at most)\n"
             "interp-check: half way %.2f pixels a picture are in neither frame, at most %d (%u), %lu pictures have over %d (the first: %u), "
-            "%lu are but the next frame\n",
+            "%lu are but the next frame\n"
+            "interp-check: %lu pictures in place of one that stays, %lu are the one before them or the next frame\n",
             chk.frames, chk.differ, chk.first, chk.off, chk.frames ? (double) chk.strange / (double) chk.frames : 0, chk.worst, chk.worst_at,
-            chk.over, host_interp_limit, chk.first_over, chk.unmoved);
+            chk.over, host_interp_limit, chk.first_over, chk.unmoved, chk.steps, chk.stuck);
 }
 
 int host_interp_limit = 200;
@@ -236,7 +239,26 @@ void host_interp_checked(void) {
     } else {
         keep(&chk.last, px, w, h);
     }
-    if (host_interp_ready()) {
+    /* a picture that stays for several blanks (a demo's): at each after the first something else is to be shown, on the
+       way to the next one, if that is another */
+    if (host_interp_under_way()) {
+        host_interp_same();
+        px = host_gl_picture(1, &w, &h);
+        keep(&chk.next, px, w, h);
+        host_interp_draw(host_interp_at(0));
+        px = host_gl_picture(1, &w, &h);
+        keep(&chk.way, px, w, h);
+        if (other(&chk.next, &chk.last_way, 0) > 0) {
+            chk.steps++;
+            chk.stuck += other(&chk.way, &chk.last_way, 0) == 0 || other(&chk.way, &chk.next, 0) == 0;
+        }
+        was = chk.last_way;
+        chk.last_way = chk.way;
+        chk.way = was;
+    } else {
+        keep(&chk.last_way, (const uint32_t *) chk.last.px, chk.last.w, chk.last.h);
+    }
+    if (host_interp_due()) {
         host_interp_draw(0.5);
         px = host_gl_picture(1, &w, &h);
         keep(&chk.half, px, w, h);

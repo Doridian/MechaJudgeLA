@@ -123,11 +123,12 @@ static void between_headless(void) {
     char path[1024];
     int i = 0;
 
-    if ((n <= PORT_VBLANK_HZ && !host_interp_stats) || !host_interp_ready()) {
+    if ((n < PORT_VBLANK_HZ && !host_interp_stats) || !host_interp_ready()) {
         return;
     }
-    for (j = at / PORT_VBLANK_HZ + 1; j * PORT_VBLANK_HZ < at + n; j++) {
-        host_interp_draw((double) (j * PORT_VBLANK_HZ - at) / (double) n);
+    /* (one at the blank itself where the picture shown isn't new) */
+    for (j = host_interp_under_way() ? (at + PORT_VBLANK_HZ - 1) / PORT_VBLANK_HZ : at / PORT_VBLANK_HZ + 1; j * PORT_VBLANK_HZ < at + n; j++) {
+        host_interp_draw(host_interp_at((double) (j * PORT_VBLANK_HZ - at) / (double) n));
         i++;
         if (hash_frames) {
             printf("%u.%d %08x\n", port_vblanks, i, host_gl_between_hash());
@@ -166,6 +167,7 @@ void port_host_vblank(void) {
     if (!host_no_pace) {
         host_pace(host_video_sync_hz(), host_video_between_hz());
     }
+    host_interp_blank();
     /* (the pads after the wait: as late as can be) */
     host_video_events();
     host_cards_frame();

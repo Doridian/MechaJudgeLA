@@ -12,7 +12,9 @@
 #include "3D084.h"
 #include "41EA0.h"
 #include "4214.h"
+#include "EB18.h"
 #include "port.h"
+#include "interp.h"
 #include "port_game.h"
 
 extern s32 D_8009F7C0[2]; /* 41EA0's: the buttons */
@@ -65,6 +67,38 @@ s32 port_unset(const char *what, s32 fixed) {
         }
     }
     return fixed;
+}
+
+static s32 demo_owed; /* the time a demo's frame has until the next begins */
+static s32 demo_began; /* its clock as it did */
+
+static int demo_runs(void) {
+    return D_8009FA84 > 0 && !port_timing_following();
+}
+
+s32 port_frame_least(void) {
+    return demo_runs() && D_8009FA50 > 1 && demo_owed > 5 ? demo_owed : 5;
+}
+
+void port_demo_frame(s32 elapsed, s32 step) {
+    const s32 blank = 300 / PORT_VBLANK_HZ;
+
+    if (demo_runs()) {
+        /* (the mission's first has nothing before it) */
+        demo_owed = (D_8009FA50 == 1 ? 0 : demo_owed - elapsed) + step;
+        demo_began = D_8009FA60;
+        port_interp_span((demo_owed + blank - 1) / blank);
+    }
+}
+
+void port_demo_hold(void) {
+    const s32 blank = 300 / PORT_VBLANK_HZ;
+
+    if (demo_runs()) {
+        while (D_8009FA60 - demo_began + blank < demo_owed) {
+            port_idle();
+        }
+    }
 }
 
 /* (with -q too: a comparison with the console that fails should show it) */

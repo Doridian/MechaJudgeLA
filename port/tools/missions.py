@@ -29,6 +29,8 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 CRIME_WAR = ["m1a1", "lax1", "lax2", "m2c", "m3a", "m3b", "m4a1", "ov", "un"]
 PRECINCT = ["conft", "hk", "joke", "ovmp", "slim"]
 FRAMES = {"play": 8000, "win": 6500, "die": 9000, "end": 8000, "menu": 5600}
+# the attract loop's: its fourth demo and what comes after it, its second (each demo is a minute)
+ATTRACT, ATTRACT_HALF = 36000, 19000
 TIME, LOG = 1800, 16 << 20  # a run's most: seconds, bytes it may print
 CLOCK = 3000  # when it is won or lost (the game's clock, 300 a second)
 

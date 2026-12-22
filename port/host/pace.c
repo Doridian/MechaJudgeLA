@@ -254,7 +254,8 @@ void host_pace(double hz, double between_hz) {
     int n = 1, i;
 
     keeps_pace(t);
-    host_interp_on(between_on(between_hz));
+    /* (a display of the game's own rate too: a demo's pictures stay for several blanks) */
+    host_interp_on(keeps && between_hz > PORT_VBLANK_RATE * 0.98 && (host_fps <= 0 || host_fps > PORT_VBLANK_RATE * 0.98));
     if (!between_on(between_hz)) {
         between_hz = 0;
     } else if (hz != 0 && (host_fps <= 0 || host_fps > hz * 0.99)) {

@@ -264,7 +264,7 @@ int host_video_between(double t) {
     if (!host_interp_ready()) {
         return 0;
     }
-    host_interp_draw(t);
+    host_interp_draw(host_interp_at(t));
     host_gl_between_present();
     return 1;
 }
@@ -284,7 +284,9 @@ void host_video_frame(int present) {
     if (host_renderer == HOST_GL) {
         double t = host_pace_first(host_video_between_hz());
 
-        if (t == 0 || (t > 0 && !host_video_between(t))) {
+        if (t == 0 && host_interp_under_way()) {
+            host_video_between(0);
+        } else if (t == 0 || (t > 0 && !host_video_between(t))) {
             host_gl_present();
         }
         return;

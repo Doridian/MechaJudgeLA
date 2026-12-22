@@ -73,7 +73,7 @@ def play(port, cue, tmp, version, what, run, frames, more, broken):
         script.write_text(missions.script(version, False, 2 * (name in missions.PRECINCT) + players - 1, players, "play"))
     options = way + (["--interpolate", "--interp-check", "--interp-stats"] + (["--interp-break", str(broken)] if broken else [])
                      if more else [])
-    args = (f"--no-settings --any-disc --headless -q --frames {frames if name else 30000 if not way else 16000} --input '{script}' "
+    args = (f"--no-settings --any-disc --headless -q --frames {frames if name else missions.ATTRACT if not way else missions.ATTRACT_HALF} --input '{script}' "
             f"--card1 blank --card2 blank --hash --gl-hash --digest-log '{out['digest']}' --wav '{out['wav']}' "
             f"{' '.join(options)} '{cue}' > '{out['hash']}' 2> '{out['log']}' < /dev/null")
     if name:
@@ -107,6 +107,8 @@ def compare(a, b, demo):
     if not again or not half or not stats:
         return bad + ["no counts"], ""
     n, differ, at = map(int, again.groups())
+    ways = re.search(r"interp-check: (\d+) pictures in place of one that stays, (\d+) are the one before", log)
+    steps, stuck = map(int, ways.groups())
     mean, worst, worst_at, over, over_at, unmoved = float(half[1]), *map(int, half.groups()[1:])
     prims, stretched, stretched_at, leapt, leapt_at = map(int, stats.groups())
     if n < LEAST:
@@ -121,12 +123,17 @@ def compare(a, b, demo):
         bad.append(f"{over} pictures with much that is in neither frame, the first after {over_at}")
     if unmoved > n * UNMOVED:
         bad.append(f"{unmoved} of {n} pictures are but the next frame")
+    if demo and steps < n / 2:
+        bad.append(f"only {steps} pictures in place of one that stays")
+    if stuck > steps * UNMOVED:
+        bad.append(f"{stuck} of {steps} pictures in place of one that stays don't move")
     if stretched > prims * STRETCHED:
         bad.append(f"{stretched} primitives stretched, the first at {stretched_at}")
     if leapt > prims * LEAPT:
         bad.append(f"{leapt} leapt, the first at {leapt_at}")
     return bad, (f"{n} pictures, {mean} pixels in neither frame, at most {worst} ({worst_at}), {over} over 200, "
-                 f"{unmoved} unmoved, {stretched} stretched, {leapt} leapt")
+                 f"{unmoved} unmoved, {stretched} stretched, {leapt} leapt"
+                 + (f", {stuck} of {steps} stay" if steps else ""))
 
 
 def main():

@@ -168,6 +168,13 @@ int host_interp_ready(void);
 void host_interp_draw(double t);
 /* the frame drawn last as it is, the same way (the check's) */
 void host_interp_same(void);
+/* a picture may stay for several vertical blanks (a demo's: port_interp_span()): how far on the way to the next one
+   t of the way from this blank to the next is; whether some have passed, so that what is shown in place of the picture
+   itself is one on the way; whether the next is shown at the next blank; a blank has passed */
+double host_interp_at(double t);
+int host_interp_under_way(void);
+int host_interp_due(void);
+void host_interp_blank(void);
 
 /* ---- the frame's pace (pace.c) ---- */
 /* waits until the next frame is due; hz: host_video_sync_hz()'s, and

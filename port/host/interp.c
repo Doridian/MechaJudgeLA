@@ -1,7 +1,8 @@
 /* MechaJudgeLA: the pictures between the game's frames (--interpolate;
    docs/PORT.md, "Pictures between the frames").
 
-   The game draws a picture every vertical blank.  When one is shown, the
+   The game draws a picture every vertical blank (a demo's stay for several:
+   port_interp_span()).  When one is shown, the
    next is drawn already (the PlayStation's double buffer), so what lies
    between the two can be shown before it is due, later by nothing.  Such a
    picture is the next frame's primitives, which the renderer keeps
@@ -136,6 +137,8 @@ static int cur = -1, left; /* the call being projected, and how many of its vert
 static int paired;       /* `now` is worked out: 1 there can be a picture, -1 there can't */
 static PsxGl *gl;
 static int tape;         /* psxgl_tape()'s flags */
+static int span = 1;     /* the vertical blanks the picture shown stays for (port_interp_span) */
+static int shown;        /* those that have passed */
 static int asleep;       /* the frames to be shown before it knows them again (host_interp_on) */
 
 /* the vertices by group and place on the screen */
@@ -1063,10 +1066,16 @@ static void look(void) {
     }
 }
 
+void port_interp_span(s32 blanks) {
+    span = blanks < 1 ? 1 : blanks;
+}
+
+/* (the next one is drawn as soon as the last is shown.  Whether it is shown at the next blank says D_8009FA3C;
+   else it is known to be only when the game has said how long it will be) */
 int host_interp_ready(void) {
     int had = paired;
 
-    if (!port_interp || asleep > 0 || D_8009FA3C == 0 || pair() < 0) {
+    if (!port_interp || asleep > 0 || (D_8009FA3C == 0 && span == 1) || pair() < 0) {
         return 0;
     }
     if (host_interp_stats && !had) {
@@ -1086,6 +1095,22 @@ void host_interp_same(void) {
     psxgl_between(gl, NULL, NULL);
 }
 
+double host_interp_at(double t) {
+    return span == 1 ? t : fmin((shown + t) / span, 1);
+}
+
+int host_interp_under_way(void) {
+    return span > 1 && shown > 0 && host_interp_ready();
+}
+
+int host_interp_due(void) {
+    return D_8009FA3C != 0 && host_interp_ready();
+}
+
+void host_interp_blank(void) {
+    shown++;
+}
+
 void host_interp_flip(void) {
     Frame *f = before;
 
@@ -1093,6 +1118,8 @@ void host_interp_flip(void) {
         return;
     }
     asleep -= asleep > 0;
+    span = 1;
+    shown = 0;
     before = now;
     now = f;
     clear(f);
@@ -1130,6 +1157,7 @@ void host_interp_on(int on) {
     once = alt_only = paired = used = 0;
     cur = -1;
     stamp++;
+    span = 1;
     asleep = 3;
 }
 
@@ -1156,6 +1184,8 @@ void port_interp_points(const void *in, s32 n, s32 still) {}
 
 void port_interp_born(const void *block, s32 size) {}
 
+void port_interp_span(s32 blanks) {}
+
 void host_interp_on(int on) {}
 
 int host_interp_ready(void) {
@@ -1165,4 +1195,18 @@ int host_interp_ready(void) {
 void host_interp_draw(double t) {}
 
 void host_interp_same(void) {}
+
+double host_interp_at(double t) {
+    return t;
+}
+
+int host_interp_under_way(void) {
+    return 0;
+}
+
+int host_interp_due(void) {
+    return 0;
+}
+
+void host_interp_blank(void) {}
 #endif
