@@ -1840,7 +1840,9 @@ s32 func_800549F0(UnkStruct_80047088 *obj, s32 dt, s32 steps, u32 buttons) {
             func_80053188(obj, kind);
         }
         func_8001A6F8(&n, &p->unkEC.unk7C);
-        /* fake: ends the first cse's path */ do {
+        /* fake: the loop ends the first cse's path (the calls and tests around it in a
+           macro's loop, or a test more, don't) */
+        do {
             func_8001A180(&p->unkEC.unk7C);
         } while (0);
         if (obj->unk0.unk28.unk4.unk24.unk4 < h) {

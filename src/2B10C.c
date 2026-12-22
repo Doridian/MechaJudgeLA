@@ -941,7 +941,8 @@ s32 func_8003C980(s32 msg, UnkStruct_8003C14C *obj, uintptr_t arg2, s32 arg3) {
                 p->unk4(0xE, p, (uintptr_t) &ev, 0);
             }
             break;
-        case 1: /* fake: an empty case below 7 (which isn't known) makes 7 the tree's root */
+        case 1: /* fake: an empty case below 7 makes 7 the tree's root (the
+                   original had one; which number isn't known) */
             break;
     }
     return 0;

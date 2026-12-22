@@ -832,7 +832,8 @@ void func_80070E48(UnkStruct_8007377C *arc, UnkStruct_80070E48 *strand, u8 arg2)
             }
         }
     }
-    /* fake: the loop puts w in s0 */
+    /* fake: the loop puts w in s0 (so does w set at the end of each of the
+       three ways through the tests above, which is no better) */
     do {
         w = arc->unk16 >> 7;
     } while (0);
@@ -852,7 +853,8 @@ void func_80070E48(UnkStruct_8007377C *arc, UnkStruct_80070E48 *strand, u8 arg2)
     for (m = 1; m < 3; m++) {
         ADD_VECTORS((s32 *) &s[m], (s32 *) &s[0], (s32 *) &s[m - 1]);
     }
-    /* fake: p[1] holds the sizes until it is filled */
+    /* fake: p[1] holds the sizes until it is filled (the original's: its
+       code really stores them in p[1]'s place) */
     p[1].unk0 = d.unk0 < 0 ? -d.unk0 : d.unk0;
     p[1].unk4 = d.unk4 < 0 ? -d.unk4 : d.unk4;
     p[1].unk8 = d.unk8 < 0 ? -d.unk8 : d.unk8;

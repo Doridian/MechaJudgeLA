@@ -276,8 +276,8 @@ code goes beside it under `#ifdef TARGET_PC`.
   `mflo tmp; srl`, `v = x * k; v >>= 1;` keeps one register.
 - **Two instructions combine would have made one** (`slt` and `beqz` for
   `blez`, `move` and `negu`): the first's result was used again, or was in
-  another block, when combine ran.  3803C's `func_80048A14` and 280BC's
-  `func_80037EB4` only match with a fake that says so.
+  another block, when combine ran.  3803C's `func_80048A14` only matches
+  with a fake that says so.  For a `move` see "read again" below.
 - **Clamps and tests whose result is never used** were kept alive by a use
   that combine removed later (3D084's `func_8004F09C`).
 - **A `$gp`-relative global in us can be another object's array in eu and de**
@@ -292,10 +292,31 @@ code goes beside it under `#ifdef TARGET_PC`.
   instruction, as cse drops the second, but its value stays live up to
   there and gets another register (5F2F0's `func_8006EB80`: `$a2`, past the
   call's `$a0` and `$a1`).
-- **A value copied, then shifted in the copy** (`move $s1, $v0; sra $s1,
-  $s1, 17`) where the C gives one `sra $s1, $v0, 17`: the value's variable
-  is set again later, or combine would have made one of the two (550BC's
-  `func_80066C9C`, with a fake).
+- **Memory read again after a store** leaves a `move`: cse has forgotten the
+  value, but the pass after reload finds it still in a register.  So `move
+  $s1, $v0; sra $s1, $s1, 17` or `move $v1, $a1; negu $v1, $v1`, where the C
+  gives one instruction, is a field read again, not a local of it (550BC's
+  `func_80066C9C`, 280BC's `func_80037EB4`).
+- **The same statement in both branches** is one in the code (cross-jumping,
+  after the registers are given), but counts twice before.  It was behind
+  most of the fakes that only moved a register or stopped cse: write the
+  statement in the `if` and in the `else`, or a test's two halves as `if (a)
+  { x; } else if (b) { x; }` (3803C's `func_800487CC`, 41EA0's
+  `func_800549F0`, 73BA8's `func_800841C4`, 670C4's `main`), and the same
+  for an early exit's stores (3F8F0's `func_80051580`).  It also ends cse's
+  path, so a copy of a variable stays a copy (74FE0's `func_800879DC`).
+  The priority in the global allocation is log2(uses) * uses / length:
+  `cc1 -dl -dg` shows both and who comes first.
+- **Vectors are `s32 *`** in many functions: `v[0]` through a pointer is a
+  plain word to the scheduler, `v[1]` and `v[2]` are a struct's.  When only
+  the first word moves, use `AXIS`, `ADD_VECTORS` and `COPY_MATRIX`
+  (include/4214.h), not the fields (2B10C, 5F2F0, 30BD0).
+- **A clamp as one expression**, `d = d < -k ? -k : d > k ? k : d;`, into
+  the variable it reads, needs no second variable (41EA0's
+  `func_80051EB8`).
+- **`x * 2` of an `s16` loads it signed, `x << 1` or `x + x` as `lhu`** when
+  the result is a halfword (64904's `func_800752E0`); `y++; y++;` isn't
+  `y += 2` to the allocator (67EB8's `func_8007D7CC`).
 - **When hand variants stall**, search: a template of the function with
   alternatives and permutable statements, enumerated or climbed at about a
   thousand variants a second, found most of the last near misses

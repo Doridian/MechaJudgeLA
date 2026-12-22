@@ -60,7 +60,8 @@ void func_800403D0(UnkStruct_80040E60 *obj) {
 }
 
 /* fake: s32, though it returns nothing (func_80040A00's call only matches
-   so: $v0 is the call's) */
+   so: $v0 is the call's).  Most likely the original's, a definition whose
+   type wasn't written. */
 s32 func_80040550(UnkStruct_80040E60 *obj, s32 n) {
     if (obj->unk6C->unk9 == 0) {
         return;
