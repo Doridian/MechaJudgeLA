@@ -55,6 +55,7 @@
 #include <strings.h>
 
 #include "common.h"
+#include "psyq/libapi.h"
 #include "psyq/libcd.h"
 #include "port.h"
 #include "libcd_int.h"
@@ -590,6 +591,26 @@ void port_cdrom_audio_hq(void *ctx, float out[2]) {
 
 /* ---- the library ---- */
 
+/* EVENT.OBJ's callbacks until the game sets its own (which gets them back
+   as the ones before it): the events */
+static void def_cbsync(u8 intr, u8 *result) {
+    (void) intr;
+    (void) result;
+    DeliverEvent(0xF0000003, 0x20); /* (HwCdRom, EvSpCOMP) */
+}
+
+static void def_cbready(u8 intr, u8 *result) {
+    (void) intr;
+    (void) result;
+    DeliverEvent(0xF0000003, 0x40); /* (EvSpDR) */
+}
+
+static void def_cbread(u8 intr, u8 *result) {
+    (void) intr;
+    (void) result;
+    DeliverEvent(0xF0000003, 0x40);
+}
+
 s32 CdInit(void) {
     uint32_t v;
 
@@ -603,9 +624,9 @@ s32 CdInit(void) {
     motor_on = 1;
     muted = 0;
     sync_pending = 0;
-    sync_cb = NULL;
-    ready_cb = NULL;
-    read_cb = NULL;
+    sync_cb = def_cbsync;
+    ready_cb = def_cbready;
+    read_cb = def_cbread;
     CD_initvol(); /* (EVENT.OBJ: after the reset, before it returns) */
     return 1;
 }

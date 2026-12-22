@@ -94,7 +94,7 @@ ASSET_LIBS = build/tools/libvag.so build/tools/libmdec.so
 .PHONY: all setup toolchain check disc-check extract exe disc clean distclean selftest layout-check \
 	find-abs shift-check shift-build move-check stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
-	units-check offline-decomp-status assets assets-check movies-check views port port-test FORCE
+	units-check offline-decomp-status assets assets-check movies-check views port port-test port-check port-check-build port-ram-check FORCE
 
 all: disc
 
@@ -360,6 +360,31 @@ port-check: port-check-build $(PORT_EMU_LOG)
 	status=0; $(PORT_CHECK_BUILD)/port_check --frames 8-$(PORT_FRAMES) $(PORT_CHECK_FLAGS) $(PORT_EMU_LOG) $(PORT_CHECK_DIR)/port.log || status=1; \
 	$(PORT_CHECK_BUILD)/spu_check --frames 8-$(PORT_FRAMES) $(PORT_CHECK_DIR)/emu.spulog $(PORT_CHECK_DIR)/port.spulog || status=1; \
 	exit $$status
+
+# The game's variables against the emulator's RAM at the script's
+# checkpoints (its "# frames:" line), the port on the emulator's timing as
+# in port-check (port/host/digest.c, port/tools/ram_compare.py).  What
+# differs for a known reason is in port/ref/ram_known.txt, with it.
+comma := ,
+PORT_RAM_FRAMES ?= $(shell sed -n 's/^\# frames: *//p' $(PORT_INPUT) 2>/dev/null)
+PORT_RAM_DIR     = $(PORT_CHECK_DIR)/ram
+PORT_RAM_KNOWN   = port/ref/ram_known.txt
+
+port-ram-check: port-check-build $(PORT_HOOKS) $(PSX_RUN)
+	@mkdir -p $(PORT_RAM_DIR)
+	PSX_RUN_MDEC=1 PSX_RUN_TRACE=$(PORT_RAM_DIR)/emu.trace PSX_RUN_HOOKS=$(PORT_HOOKS) PSX_RUN_RAM_AT=DrawOTag \
+		nice -n 10 $(PSX_RUN) $(PSX_CORE) $(CUE) $(PORT_RAM_DIR) $(PORT_RAM_FRAMES) $(PORT_INPUT) >/dev/null
+	nice -n 10 $(PORT_EXE) --headless -q --no-sound --frames $$(tail -n 1 $(PORT_RAM_DIR)/emu.trace | cut -d' ' -f1) \
+		--input $(PORT_INPUT) --timing $(PORT_RAM_DIR)/emu.trace --digest-log $(PORT_RAM_DIR)/port \
+		--digest-at $(PORT_RAM_FRAMES) disc/$(VERSION)/*.cue
+	status=0; for f in $(subst $(comma), ,$(PORT_RAM_FRAMES)); do \
+		printf 'frame %s: ' $$f; \
+		test $(PORT_RAM_DIR)/port.$$f.ram -nt $(PORT_RAM_DIR)/$$f.ram \
+			|| { echo "the port wrote no RAM image"; status=1; continue; }; \
+		$(PYTHON) port/tools/ram_compare.py --gen $(PORT_CHECK_BUILD)/gen --mask $(PORT_RAM_DIR)/port.mask \
+			$(if $(wildcard $(PORT_RAM_KNOWN)),--allow $(PORT_RAM_KNOWN)) $(PORT_RAM_FLAGS) \
+			$(PORT_RAM_DIR)/$$f.ram $(PORT_RAM_DIR)/port.$$f.ram || status=1; \
+	done; exit $$status
 
 ### Upstream's lane (TheGh0stShip's tooling, us only): each matching unit
 ### of config/us/matching_units.json compiled on its own and compared with

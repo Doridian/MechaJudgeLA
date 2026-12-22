@@ -1,0 +1,18 @@
+# The game's variables that differ between the original in the emulator and
+# the port for a known reason (make port-ram-check; port/tools/ram_compare.py
+# has the format), in all three versions.
+
+# 4214's block that the game's allocator shares out, and the sizes given
+# out: HEAP_SIZE is twice as large on the port, whose structures have
+# 8-byte pointers.
+D_8009F9E8
+D_80010028
+
+# Where the heap starts: snmain.obj's (the original's start code) sets it
+# from the link; the port's InitHeap3 has its own memory.
+D_8009EA04
+
+# CdSearchFile's result, its name after the ";1": what the library's table
+# of the directory held before, past the terminator.  The position, the size
+# and the name's first ten characters are compared.
+D_800A6E20 +0x12:6

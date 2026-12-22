@@ -470,6 +470,9 @@ int port_timing_call(int hook, char kind, long key, uint32_t *value) {
         return 0;
     }
     e = arrive(i);
+    if (hook == PORT_T_DRAWOTAG) {
+        host_digest_point(e->frame); /* (--digest-at's dumps: psx_run's $PSX_RUN_RAM_AT) */
+    }
     if (value) {
         *value = e->a;
     }

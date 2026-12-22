@@ -140,7 +140,7 @@ foreach(src ${GAME_SRCS} ${STANDIN_SRCS})
     list(APPEND GAME_TUS ${GEN}/tu/${name})
 endforeach()
 add_custom_command(
-    OUTPUT ${GAME_TUS} ${GEN}/exe_fill.c ${GEN}/port_aliases.h
+    OUTPUT ${GAME_TUS} ${GEN}/exe_fill.c ${GEN}/digest.c ${GEN}/port_aliases.h
     COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/exe_data.py --root ${ROOT}
         --version ${PORT_VERSION} --gen ${GEN} --clang ${PORT_AST_CLANG} --nm ${NM}
         --extra ${PORT}/standins --port-include ${PORT}/include --port-include ${PORT}/gte
@@ -166,7 +166,24 @@ else()
         -Wno-unknown-warning-option)
 endif()
 
-add_library(game OBJECT ${GAME_TUS})
+# each through gen/vars/<object>.c, which adds the table of every variable
+# it defines (port/tools/game_vars.py, for port/host/digest.c)
+set(GAME_VARS_TUS)
+foreach(tu ${GAME_TUS})
+    get_filename_component(name ${tu} NAME)
+    list(APPEND GAME_VARS_TUS ${GEN}/vars/${name})
+endforeach()
+add_custom_command(
+    OUTPUT ${GAME_VARS_TUS} ${GEN}/game_vars.c
+    COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/game_vars.py --gen ${GEN} --clang ${PORT_AST_CLANG}
+        --flag=-std=gnu89 --flag=-Wno-return-type --flag=-fsigned-char --flag=-DTARGET_PC --flag=-D${PORT_VERSION_DEFINE}=1
+        --flag=-DNON_MATCHING --flag=-DPORT_ALIASES --flag=-Dmain=func_80076A2C
+        --flag=-I${ROOT}/include --flag=-I${PORT}/include --flag=-I${PORT}/gte
+        --flag=-include --flag=${GEN}/port_aliases.h ${GAME_TUS}
+    DEPENDS ${GAME_TUS} ${GEN}/port_aliases.h ${PORT}/tools/game_vars.py
+    COMMENT "port/tools/game_vars.py: the game's variables"
+    VERBATIM)
+add_library(game OBJECT ${GAME_VARS_TUS})
 target_compile_definitions(game PRIVATE ${PORT_DEFS} NON_MATCHING PORT_ALIASES main=func_80076A2C)
 target_include_directories(game PRIVATE ${ROOT}/include ${PORT}/include ${PORT}/gte)
 target_compile_options(game PRIVATE ${GAME_FLAGS})
@@ -175,7 +192,7 @@ if(PORT_TIMING)
     # (the C that is src/'s: the original's handwritten functions aren't counted)
     foreach(src ${GAME_SRCS})
         get_filename_component(name ${src} NAME)
-        set_source_files_properties(${GEN}/tu/${name} PROPERTIES COMPILE_OPTIONS -finstrument-functions)
+        set_source_files_properties(${GEN}/vars/${name} PROPERTIES COMPILE_OPTIONS -finstrument-functions)
     endforeach()
 endif()
 
@@ -211,6 +228,7 @@ add_custom_command(
 # ---- the host ----
 add_executable(mechajudgela
     host/main.c host/disc.c host/exefill.c host/video.c host/input.c host/audio.c host/cards.c host/timing.c host/spulog.c
+    host/digest.c ${GEN}/digest.c ${GEN}/game_vars.c
     ${GEN}/exe_fill.c ${GEN}/missing.c $<TARGET_OBJECTS:game>)
 target_compile_definitions(mechajudgela PRIVATE ${PORT_DEFS})
 target_include_directories(mechajudgela PRIVATE ${PORT}/host ${PORT}/include)

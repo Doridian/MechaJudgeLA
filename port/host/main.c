@@ -108,6 +108,9 @@ void port_host_vblank(void) {
     host_video_frame();
     host_cards_frame();
     host_input_poll();
+    if (host_digest_on()) {
+        host_digest_frame(port_vblanks, host_frame_hash());
+    }
     if (hash_frames) {
         printf("%u %08x\n", port_vblanks, host_frame_hash());
     }
@@ -139,6 +142,9 @@ static void usage(int code) {
           "  --wav FILE        the sound to a .wav\n"
           "  --no-sound        no sound device\n"
           "  --spulog FILE     what the SPU is fed (host/spulog.c)\n"
+          "  --digest-log FILE each frame's picture hash and a digest of the game's variables\n"
+          "                    as the PlayStation lays them out (host/digest.c)\n"
+          "  --digest-at N,... and at those frames, the variables: FILE.N.ram, FILE.mask\n"
           "  --gpulog FILE     what the GPU is fed (FutureTankSR's tools/src/psx_run.c's format)\n"
           "  --timing FILE     an emulator's timing followed (make port-check)\n"
           "  --timing-hooks    what the emulator's trace is to have, for psx_run\n"
@@ -180,6 +186,10 @@ int main(int argc, char **argv) {
             host_no_sound = 1;
         } else if (strcmp(a, "--spulog") == 0 && more) {
             host_spulog_open(argv[++i]);
+        } else if (strcmp(a, "--digest-log") == 0 && more) {
+            host_digest_open(argv[++i]);
+        } else if (strcmp(a, "--digest-at") == 0 && more) {
+            host_digest_at(argv[++i]);
         } else if (strcmp(a, "--gpulog") == 0 && more) {
             gpulog_path = argv[++i];
         } else if (strcmp(a, "--timing") == 0 && more) {

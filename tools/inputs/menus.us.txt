@@ -5,6 +5,7 @@
 # its timing (docs/PORT.md, "Checking the port against the emulator").
 #
 # length: 11360
+# frames: 400,900,1500,2200,3000,4000,5000,5800,6500,7400,8000,8800,9500,10200,11000
 #
 # the legal screen and the EA movie to its end, the intro for some seconds
 # the title
