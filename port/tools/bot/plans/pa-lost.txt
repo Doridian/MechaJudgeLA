@@ -1,0 +1,8 @@
+# Precinct Assault lost to the computer: nothing is done against it.
+# start: joke
+mission joke
+peace
+wait 60
+end lost
+mark lost
+wait 1200

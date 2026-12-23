@@ -335,11 +335,11 @@ static void read_line(char *text) {
    Its trace comes a frame at a time, once it has the pads for it; the frame
    ends with a line "F".  Lines "U WHAT VALUE" are --unset's. */
 static FILE *live_trace, *live_pads;
-static uint32_t live_frame;
 static uint16_t (*live_buttons)(uint32_t frame);
 
 static int fetch(void) {
 #ifdef PORT_BOT
+    static uint32_t live_frame;
     char text[1024], what[16];
     int value;
 

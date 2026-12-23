@@ -221,7 +221,7 @@ static int screen_make(PsxGl *gl, Screen *s, int x, int y, int w, int h) {
     int S = gl->scale;
     psxgl__make_target(&s->tex, &s->fbo, GL_RGB10_A2, s->iw * S, h * S);
     psxgl__make_target(&s->copy_tex, &s->copy_fbo, GL_RGB10_A2, s->iw * S, h * S);
-    psxgl__make_ms(&s->ms_rb, &s->ms_fbo, gl->msaa, s->iw * S, h * S);
+    psxgl__make_ms(&s->ms_rb, &s->ms_fbo, psxgl__msaa(gl), s->iw * S, h * S);
     float black[4] = {0, 0, 0, 0};
     glBindFramebuffer(GL_FRAMEBUFFER, s->fbo);
     glClearBufferfv(GL_COLOR, 0, black);

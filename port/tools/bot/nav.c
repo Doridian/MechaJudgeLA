@@ -30,7 +30,7 @@ enum {
     JUMP = 0x2700,      /* how high it jumps */
     FALL = 0x4000,      /* how far down it may */
     WATER = 1,
-    ORTHO = 10, DIAGONAL = 14, JUMPING = 250 /* what a step costs, and a jump */
+    ORTHO = 10, DIAGONAL = 14, JUMPING = 250, EDGE = 6 /* what a step costs, a jump, and a way down beside it */
 };
 enum { UNKNOWN = -2, NONE = -1 };
 enum { LASERS = 0xC }; /* the kind of actor that burns who is in it */
@@ -41,6 +41,7 @@ extern UnkStruct_8009F80C *D_8009F80C;
 typedef struct Node {
     s32 height;
     u8 kind;        /* what the ground is (func_80066F78's) */
+    u8 edge;        /* how many ways it falls down a step from there */
     s8 to[LINKS];   /* the level it leads to there, UNKNOWN or NONE */
     u8 far[DIRS];   /* a jump's length, in steps */
 } Node;
@@ -187,7 +188,7 @@ int nav_sees(const UnkStruct_80044610 *a, const UnkStruct_80044610 *b) {
 }
 
 /* Walks from (x, z) at *height to (x1, z1): the height there. */
-static int walk(s32 x, s32 z, s32 x1, s32 z1, s32 *height, s32 *kind) {
+static int walk(s32 x, s32 z, s32 x1, s32 z1, s32 *height, s32 *kind, s32 fall) {
     s32 dx = x1 - x, dz = z1 - z;
     s32 length = (s32) sqrt((double) dx * dx + (double) dz * dz);
     s32 n = length / 0x400 + 1;
@@ -212,7 +213,7 @@ static int walk(s32 x, s32 z, s32 x1, s32 z1, s32 *height, s32 *kind) {
                    func_80067684(&(UnkStruct_80044610) { qx, h + 0xCCC, qz }, -1),
                    func_80067684(&(UnkStruct_80044610) { qx, h + 0xCCC, qz }, -2));
         }
-        if (!ground(qx, qz, h, &next, kind) || next - h > CLIMB || h - next > FALL || deadly(*kind) || *kind == WATER) {
+        if (!ground(qx, qz, h, &next, kind) || next - h > CLIMB || h - next > fall || deadly(*kind) || *kind == WATER) {
             return 0;
         }
         if (next - h > 0x640) { /* (steeper than it climbs, unless a step) */
@@ -235,7 +236,7 @@ static int walk(s32 x, s32 z, s32 x1, s32 z1, s32 *height, s32 *kind) {
 
 static s32 level_of(s32 cx, s32 cz, s32 height, s32 kind) {
     Cell *cell = &cells[(size_t) cx * size_z + cz];
-    s32 i;
+    s32 i, k;
 
     for (i = 0; i < cell->count; i++) {
         if (abs(cell->at[i].height - height) < 0x200) {
@@ -247,6 +248,14 @@ static s32 level_of(s32 cx, s32 cz, s32 height, s32 kind) {
     }
     cell->at[i].height = height;
     cell->at[i].kind = (u8) kind;
+    cell->at[i].edge = 0;
+    for (k = 0; k < DIRS; k++) {
+        s32 there, what;
+
+        if (ground((cx + dir_x[k]) << 12, (cz + dir_z[k]) << 12, height, &there, &what) && height - there > 0x900) {
+            cell->at[i].edge++;
+        }
+    }
     memset(cell->at[i].to, UNKNOWN, sizeof(cell->at[i].to));
     cell->count++;
     return i;
@@ -264,7 +273,7 @@ static void link_node(s32 cx, s32 cz, s32 level, s32 dir) {
     if (nx < low || nz < low || nx > high_x || nz > high_z) {
         return;
     }
-    if (walk(x, z, PLACE(nx), PLACE(nz), &h, &kind)) {
+    if (walk(x, z, PLACE(nx), PLACE(nz), &h, &kind, FALL)) {
         s32 to = level_of(nx, nz, h, kind);
 
         cells[(size_t) cx * size_z + cz].at[level].to[dir] = (s8) to;
@@ -455,7 +464,8 @@ int nav_straight(const UnkStruct_80044610 *a, const UnkStruct_80044610 *b) {
             return 0;
         }
     }
-    return walk(a->unk0, a->unk8, b->unk0, b->unk8, &h, &kind) && abs(h - b->unk4) < 0x800;
+    /* (no short cut through a pit) */
+    return walk(a->unk0, a->unk8, b->unk0, b->unk8, &h, &kind, 0x900) && abs(h - b->unk4) < 0x800;
 }
 
 void nav_avoid(s32 x, s32 z) {
@@ -536,10 +546,11 @@ int nav_find(const UnkStruct_80047088 *player, s32 x, s32 y, s32 z, s32 radius, 
             continue;
         }
         h = at->unk4;
-        if (!walk(at->unk0, at->unk8, PLACE(sx), PLACE(sz), &h, &kind)) {
-            if (i >= 0 || !ground(PLACE(sx), PLACE(sz), at->unk4, &h, &kind) || heap_count != 0) {
+        if (!walk(at->unk0, at->unk8, PLACE(sx), PLACE(sz), &h, &kind, FALL)) {
+            if (i >= 0) {
                 continue;
             }
+            (void) ground(PLACE(sx), PLACE(sz), at->unk4, &h, &kind); /* (whatever it is) */
         }
         level = level_of(sx, sz, h, kind);
         if (level >= 0) {
@@ -600,7 +611,8 @@ int nav_find(const UnkStruct_80047088 *player, s32 x, s32 y, s32 z, s32 radius, 
             if (more < 0) {
                 continue;
             }
-            price = cost[node] + (dir_x[d] && dir_z[d] ? DIAGONAL : ORTHO) * steps + (dir < DIRS ? 0 : JUMPING) + more;
+            price = cost[node] + (dir_x[d] && dir_z[d] ? DIAGONAL : ORTHO) * steps + (dir < DIRS ? 0 : JUMPING) + more +
+                    cells[(size_t) nx * size_z + nz].at[here->to[dir]].edge * EDGE;
             if (price < cost[next]) {
                 cost[next] = price;
                 from[next] = (s32) (node << 1 | (dir >= DIRS));
@@ -710,8 +722,8 @@ void nav_picture(const char *file, const NavPath *path) {
 
 void nav_probe(s32 x, s32 z, s32 h, s32 x1, s32 z1) {
     s32 kind;
-    probing = 1;
-    printf("probe: %d\n", walk(x, z, x1, z1, &h, &kind));
+    probing = getenv("BOT_PROBE_ALL") ? 2 : 1;
+    printf("probe: %d\n", walk(x, z, x1, z1, &h, &kind, FALL));
     probing = 0;
     for (kind = 0; kind < body_count; kind++) {
         const Body *b = &bodies[kind];

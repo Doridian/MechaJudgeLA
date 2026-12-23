@@ -30,6 +30,8 @@
      peace, war, stand       it does not stop to fight; it does (as it begins);
                              it does and stays where it is when it shoots
      mark NAME               a moment to compare the run at (bot_play.py)
+     roam N                  N blanks from one actor to another, whichever, as
+                             often as it dies (pads that see much of a mission)
      end won|lost            waits until the mission is over, and it has to be so
 
    The run ends with the plan, with status 0; with 5 when an order takes too
@@ -77,8 +79,8 @@ static const struct {
     { "CROSS", CROSS }, { "SQUARE", SQUARE },
 };
 
-typedef enum Kind { MISSION, GO, WALK, LEAP, USE, HEAL, SKIP, KILL, FIRE, HUNT, UNTIL, IF, WAIT, TAP, HOLD, PEACE, WAR, STAND, MARK, END } Kind;
-static const char *const kinds[] = { "mission", "go", "walk", "jump", "use", "heal", "skip", "kill", "fire", "hunt", "until", "if", "wait", "tap", "hold", "peace", "war", "stand", "mark", "end" };
+typedef enum Kind { MISSION, GO, WALK, LEAP, USE, HEAL, SKIP, KILL, FIRE, HUNT, UNTIL, IF, WAIT, TAP, HOLD, PEACE, WAR, STAND, MARK, ROAM, END } Kind;
+static const char *const kinds[] = { "mission", "go", "walk", "jump", "use", "heal", "skip", "kill", "fire", "hunt", "until", "if", "wait", "tap", "hold", "peace", "war", "stand", "mark", "roam", "end" };
 
 typedef struct Order {
     Kind kind;
@@ -206,7 +208,7 @@ void bot_open(const char *file) {
         case GO: case WALK: case LEAP: case USE: least = 2; most = 3; break;
         case KILL: least = 1; most = 16; break;
         case FIRE: case SKIP: least = most = 1; break;
-        case WAIT: case HOLD: case HEAL: least = most = 1; break;
+        case WAIT: case HOLD: case HEAL: case ROAM: least = most = 1; break;
         case TAP: most = 1; break;
         case PEACE: case WAR: case STAND: break;
         }
@@ -439,7 +441,14 @@ static int go(const UnkStruct_80047088 *p, s32 x, s32 y, s32 z, s32 radius, uint
         return 1;
     }
     if (jump_until > now) {
-        *buttons |= jump_until - now > 40 ? UP | JUMP : UP;
+        const s32 ahead = abs(turn_to(p, heading(at, &jump_to)));
+
+        if (getenv("BOT_JUMPS") != NULL) {
+            port_log("bot: blank %u: in the air at %d %d (0x%x)\n", now, at->unk0 >> 8, at->unk8 >> 8, at->unk4);
+        }
+        *buttons |= jump_until - now > 40 ? JUMP : 0;
+        /* (it goes on for a while, and what it jumps on may be small) */
+        *buttons |= distance(at, &jump_to) > 0xC00 && ahead < 0x400 ? UP : distance(at, &jump_to) > 0x600 && ahead > 0x400 ? DOWN : 0;
         return 0;
     }
     if (jumped) {
@@ -656,6 +665,23 @@ static void next_order(void) {
     }
 }
 
+/* An actor to go to next, any that stands on the map. */
+static const UnkStruct_8002AD58 *somewhere(void) {
+    static u32 seed;
+    const UnkStruct_8002AD58 *a, *best = NULL;
+    s32 n = 0;
+
+    seed = seed == 0 ? variant + 1 : seed;
+    for (a = D_8009FA40; a != NULL; a = a->unk0) {
+        if (a->unk8 > 0 && a->unk28.unk34.unk0 > 0 && a->unk28.unk34.unk8 > 0) {
+            seed = seed * 1103515245 + 12345;
+            n++;
+            best = (seed >> 16) % (u32) n == 0 ? a : best;
+        }
+    }
+    return best;
+}
+
 /* The order can't be done: on from the mark it names, if it does. */
 static int otherwise(const Order *o) {
     static s32 times;
@@ -747,7 +773,7 @@ again:
     case END:
         /* (D_8009FA94's unk10: 0 won, 1 lost, 14FA8's func_80025B7C; until then 1) */
         if (D_8009FA00 == PLAYING) {
-            if (t > (strcmp(o->what, "lost") == 0 ? 18000 : 3600)) {
+            if (t > (strcmp(o->what, "lost") == 0 ? 60000 : 3600)) {
                 fail("the mission goes on");
             }
             if (strcmp(o->what, "lost") == 0) { /* (it only waits for it) */
@@ -764,19 +790,29 @@ again:
         printf("bot: blank %u: %s %s\n", now, D_8009B300, o->what);
         next_order();
         goto again;
+    case ROAM:
+        if (t >= (uint32_t) o->n[0]) {
+            next_order();
+            goto again;
+        }
+        if (!in_mission() || D_8009FA58[0]->unk0.unk1C <= 0) {
+            path.count = 0;
+            return t % 100 < 4 && D_8009FA00 != PLAYING ? CROSS : 0;
+        }
+        break;
     default:
         break;
     }
     if (!in_mission()) {
         fail("the mission is over (%d)", D_8009FA00);
     }
-    if (t > 18000) {
+    if (t > 18000 && o->kind != ROAM) {
         fail("%s takes too long", kinds[o->kind]);
     }
     p = D_8009FA58[0];
     nav_begin(p);
     if (p->unk0.unk1C <= 0 || (p->unk0.unk24 & 0x1000000)) {
-        if (o->kind != END || strcmp(o->what, "lost") != 0) {
+        if (o->kind != ROAM && (o->kind != END || strcmp(o->what, "lost") != 0)) {
             fail("dead");
         }
         return 0;
@@ -788,9 +824,9 @@ again:
     }
     health_was = p->unk0.unk1C;
     if (t % 600 < THINK) {
-        port_log("bot: blank %u: at %d %d (0x%x, kind %d) health %d, ammunition %d %d %d\n", now,
+        port_log("bot: blank %u: at %d %d (0x%x, kind %d%s) health %d, ammunition %d %d %d\n", now,
                  p->unk0.unk28.unk4.unk24.unk0 >> 8, p->unk0.unk28.unk4.unk24.unk8 >> 8, p->unk0.unk28.unk4.unk24.unk4,
-                 nav_kind(&p->unk0.unk28.unk4.unk24), p->unk0.unk1C, p->unkAC->unk84[0], p->unkAC->unk84[1], p->unkAC->unk84[2]);
+                 nav_kind(&p->unk0.unk28.unk4.unk24), p->unkAC->unkAD ? ", hovering" : "", p->unk0.unk1C, p->unkAC->unk84[0], p->unkAC->unk84[1], p->unkAC->unk84[2]);
     }
     if (getenv("BOT_WATCH") != NULL && t % 120 < THINK) { /* (for whoever writes a plan) */
         const UnkStruct_8002AD58 *w = find_actor(atoi(getenv("BOT_WATCH")));
@@ -799,6 +835,9 @@ again:
             port_log("bot: blank %u: %d is at %d %d (0x%x), health %d, flags 0x%x\n", now, w->unk14, w->unk28.unk34.unk0 >> 8,
                      w->unk28.unk34.unk8 >> 8, w->unk28.unk34.unk4, w->unk1C, w->unk24);
         }
+    }
+    if (p->unkAC->unkAD != 0 && p->unkAC->unkC0 == 0 && now % 180 < THINK) {
+        return ACTION | TARGET; /* on its feet: it begins some missions hovering */
     }
     if (o->kind == IF) {
         if (!holds(o)) {
@@ -897,6 +936,25 @@ again:
         }
         next_order();
         goto again;
+    }
+    case ROAM: {
+        static UnkStruct_80044610 to;
+
+        if (t < THINK || now - (uint32_t) order_step > 1500 || lost > 2) {
+            a = (UnkStruct_8002AD58 *) somewhere();
+            if (a == NULL) {
+                return 0;
+            }
+            to = a->unk28.unk34;
+            order_step = (s32) now;
+            lost = 0;
+            path.count = 0;
+        }
+        if (go(p, to.unk0, NAV_ANY, to.unk8, 0x3000, &b)) {
+            order_step = (s32) now - 1500;
+            return ACTION;
+        }
+        return b;
     }
     case KILL:
         while (order_step < o->count && find_actor(o->n[order_step]) == NULL && (kill_seen || now - kill_since > 1200)) {

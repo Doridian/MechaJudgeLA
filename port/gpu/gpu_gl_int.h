@@ -149,6 +149,7 @@ extern const char *psxgl__vs_quad;
 void psxgl__make_target(GLuint *tex, GLuint *fbo, GLenum fmt, int w, int h);
 void psxgl__free_target(GLuint *tex, GLuint *fbo);
 /* a multisampled renderbuffer and its framebuffer of w x h, n samples; 0 if it can't be had */
+int psxgl__msaa(const PsxGl *gl);
 int psxgl__make_ms(GLuint *rb, GLuint *fbo, int n, int w, int h);
 void psxgl__quad_add(Quads *q, float x0, float y0, float x1, float y1);
 void psxgl__quads_draw(PsxGl *gl, Quads *q);

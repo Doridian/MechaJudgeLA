@@ -353,7 +353,13 @@ u8 func_8004B5F8(UnkStruct_8004C324 *obj, UnkStruct_8003D680 *hit) {
         left[i] = 0;
     }
     n = 32 - (count & 0x1F);
+#ifdef TARGET_PC
+    /* 32 when there are a multiple of 32: the PlayStation shifts by none then, all of the word's
+       bits are set, and the ones past the last piece are never come to (its shift is 5 bits) */
+    left[words] = (0xFFFFFFFF >> (n & 0x1F)) << (n & 0x1F);
+#else
     left[words] = (0xFFFFFFFF >> n) << n;
+#endif
     n = func_80019668() & 0xFF;
     while (n >= count) {
         n /= 2;

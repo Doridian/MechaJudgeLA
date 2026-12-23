@@ -1,0 +1,21 @@
+# Zuma Beach.
+# start: m3a easy
+mission m3a
+kill 218 91         # (it keeps the gate to the west shut)
+go 3618 2818 24
+mark inside
+go 3599 3408 40
+mark one
+go 3497 3841 40
+mark two
+go 2618 3970 40
+mark three
+go 2632 3171 40
+mark four
+kill 166 167 173 174
+kill 199
+mark tower
+kill 288
+end won
+mark won
+wait 3800
