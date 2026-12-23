@@ -60,7 +60,7 @@ skip 0
 heal 95             # (all of it, kept for this)
 go 3200 4304 8 @23   # (what it has in its hands gets there)
 wait 10
-stand
+stand 24
 save 0 0
 fire 358
 peace

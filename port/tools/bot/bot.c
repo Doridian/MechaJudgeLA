@@ -31,6 +31,7 @@
      hold BUTTON... N        held for N blanks
      peace, war, stand       it does not stop to fight; it does (as it begins);
                              it does and stays where it is when it shoots
+                             (stand N: a step aside and back every N blanks)
      mark NAME               a moment to compare the run at (bot_play.py)
      again NAME              from then on, where a death isn't the end (Precinct
                              Assault): on from the mark NAME, in its base again
@@ -128,6 +129,7 @@ static UnkStruct_80044610 moved_from;
 static UnkStruct_8002AD58 *foe;
 static s32 foe_id, foe_health;
 static u8 standing;
+static s32 weave;    /* standing, it steps aside and back every so many blanks */
 static s32 reach = 0xB400;
 static u32 variant; /* $BOT_VARIANT: another of the ways to play the same plan */
 static uint32_t foe_since;
@@ -211,12 +213,13 @@ void bot_open(const char *file) {
             least = most = 2;
             break;
         case SAVE: least = most = 2; break;
+        case STAND: most = 1; break;
         case GO: case WALK: case LEAP: case USE: least = 2; most = 3; break;
         case KILL: least = 1; most = 16; break;
         case FIRE: case SKIP: least = most = 1; break;
         case WAIT: case HOLD: case HEAL: case ROAM: least = most = 1; break;
         case TAP: most = 1; break;
-        case PEACE: case WAR: case STAND: break;
+        case PEACE: case WAR: break;
         }
         while ((word = strtok(NULL, " \t")) != NULL) {
             char *end;
@@ -374,8 +377,9 @@ static uint16_t shoot(const UnkStruct_80047088 *p, const UnkStruct_8002AD58 *a) 
             b |= SPECIAL;
         }
     }
-    if (d < 0x18000 && !standing) { /* aside, one way or the other, but not off a roof; or up */
-        const s32 first = (now / (90 + variant * 7)) & 1;
+    if (d < 0x18000 && (!standing || weave > 0)) { /* aside, one way or the other, but not off a roof; or up */
+        const s32 first = (now / (standing ? (u32) weave : 90 + variant * 7)) & 1;
+        const s32 step = standing ? 0x1800 : 0x3000;
         s32 i;
 
         for (i = 0; i < 2; i++) {
@@ -383,14 +387,14 @@ static uint16_t shoot(const UnkStruct_80047088 *p, const UnkStruct_8002AD58 *a) 
             const double angle = (p->unkB0 + (left ? -0x400 : 0x400)) * 3.14159265358979 / 2048;
             UnkStruct_80044610 side = p->unk0.unk28.unk4.unk24;
 
-            side.unk0 += (s32) (sin(angle) * 0x3000);
-            side.unk8 += (s32) (cos(angle) * 0x3000);
+            side.unk0 += (s32) (sin(angle) * step);
+            side.unk8 += (s32) (cos(angle) * step);
             if (nav_straight(&p->unk0.unk28.unk4.unk24, &side)) {
                 b |= left ? JINK_LEFT : JINK_RIGHT;
                 break;
             }
         }
-        if (i == 2 && now % 90 < 20) {
+        if (i == 2 && !standing && now % 90 < 20) {
             b |= JUMP;
         }
     }
@@ -733,6 +737,7 @@ again:
     case PEACE: case WAR: case STAND:
         warlike = o->kind != PEACE;
         standing = o->kind == STAND;
+        weave = o->n[0];
         next_order();
         goto again;
     case SKIP:
