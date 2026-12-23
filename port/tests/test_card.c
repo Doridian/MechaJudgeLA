@@ -22,7 +22,15 @@ int port_timing_following(void) { return 0; }
 void port_timing_same(const char *what, uint32_t ours, uint32_t theirs) { (void) what; (void) ours; (void) theirs; }
 void port_timing_set_callback(int hook, void (*fn)(uint32_t a0, uint32_t a1)) { (void) hook; (void) fn; }
 
+static int reads; /* so many more, one begun at each one's end, as the game does */
+
 void DeliverEvent(u32 desc, u32 spec) {
+    static u8 buf[128];
+
+    if (desc == HwCARD && reads > 0) {
+        reads--;
+        _card_read(0, reads, buf);
+    }
     sprintf(events + strlen(events), "%d:%s-%s ", blanks, desc == SwCARD ? "sw" : "hw",
             spec == EvSpIOE ? "done" : spec == EvSpTIMOUT ? "timeout" : spec == EvSpNEW ? "new" : "error");
 }
@@ -114,6 +122,23 @@ int main(void) {
         sprintf(want + strlen(want), "%s%d:hw-done ", i == 36 ? "72:sw-done " : "", 2 * i);
     }
     expect("_card_load", want);
+
+    /* with fast loads all of it at once, but the game's own frames one a turn */
+    port_fast_loads = 1;
+    start();
+    _card_load(0);
+    run(8);
+    want[0] = '\0';
+    for (i = 1; i <= 36; i++) {
+        strcat(want, i == 36 ? "1:sw-done 1:hw-done " : "1:hw-done ");
+    }
+    expect("_card_load with fast loads", want);
+    start();
+    reads = 3;
+    _card_read(0, 3, back);
+    run(10);
+    expect("frames read with fast loads", "2:hw-done 4:hw-done 6:hw-done 8:hw-done ");
+    port_fast_loads = 0;
 
     /* a card that isn't formatted: known from its first frame */
     memset(image, 0, 2);
