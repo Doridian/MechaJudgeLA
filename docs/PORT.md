@@ -203,8 +203,11 @@ isn't part of `port-window-check` and `web-test`.
 The software renderer always draws: the game reads its VRAM back, and
 `--hash` and `--shots` are its picture. `--renderer gl` has OpenGL 3.3
 (GLSL ES 3.00 too, for WebGL 2) draw the same beside it, for the window.
-At the original resolution the two are the same pixel for pixel
-(`--gl-check`, and the test `gl` on random primitives). At the others the
+At the original resolution the two are nearly the same pixel for pixel
+(`--gl-check`; the test `gl` on random primitives has them the same): on
+Mesa's llvmpipe a few pixels differ in some frames of a mission, 12 of a
+frame's at most in the first 3000 of `mission1.us.txt` (361 frames have any),
+6 in eu's. The cause isn't known. At the others the
 test `gl` has uploads, fills, copies and rectangles be the software
 renderer's enlarged, copies keep what is finer than a pixel, and the wide
 picture's middle be the 4:3 one. The options, all
@@ -496,14 +499,14 @@ takes 2x, without smoothed edges, pictures between or more memory, where the
 screen is touched, and all of them elsewhere.
 
 **Without a disc** the page is built as the packages are, below, and one of
-them. Nothing is deployed ("Publishing").
+them. `main`'s is on GitHub Pages ("Publishing").
 
 ## Packages
 
-`.github/workflows/build.yml` builds them from the repository alone, and
-keeps them as the workflow's artifacts. It runs only when started by hand
-(`workflow_dispatch`), not on a push or a pull request, until the user
-decides otherwise. Each is for all three releases' discs.
+`.github/workflows/build.yml` builds them from the repository alone, on every
+push to `main`, pull request and tag `v*`, and keeps them as the workflow's
+artifacts; a tag's go on its release ("Publishing"). Each is for all three
+releases' discs.
 
 | Package | Built on | Libraries |
 | --- | --- | --- |
@@ -575,21 +578,26 @@ The macOS program was linked with zig without SDL, for both architectures,
 and the SDL files only compiled. The workflow has since built every package
 on GitHub's machines (Windows, macOS and arm64 among them) and run the tests
 there; its x86-64 AppImage plays the three discs, and its Linux x86-64 and
-Windows programs passed the check above against them. That was before online matches
-were in: with them only the x86-64 AppImage has been made, in the container,
-and its programs passed `port-net-check`'s `rtc` and `room`; the aarch64 program
-passed `--net-selftest` under qemu. libdatachannel compiled for Windows with
-zig, but wasn't linked (no OpenSSL for it here). The Windows and macOS jobs'
-new steps have not run. Nobody has played on
-Windows, a Mac or an arm64 machine.
+Windows programs passed the check above against them. With online matches in,
+the workflow has built all of them again, each passing its tests and
+`--net-selftest` there. Of those, the x86-64 AppImage and the Windows
+programs (in 64-bit Wine: headless, and in a window with either renderer,
+OpenGL by llvmpipe) played the first 3000 frames of `mission1.<v>.txt` on each
+disc with the same pictures; `--gl-check` finds the same few pixels in Wine as
+natively ("The renderers"). Nobody has played on Windows itself, a Mac or an arm64 machine.
 
-**Publishing** is the user's decision, and no job does it. A release would
-need a job on a tag `v*` with `contents: write` that takes the artifacts and
-runs `gh release create` (and the tag's version in `Info.plist`, 0.0.0 now).
-GitHub Pages would need the `web` job's directory given to
-`actions/upload-pages-artifact`, a job with `pages: write` and `id-token:
-write` that runs `actions/deploy-pages`, and Pages set to "GitHub Actions" in
-the repository's settings. FutureTankSR's `build.yml` has both.
+**Publishing.** A push to `main` deploys the page to GitHub Pages,
+<https://doridian.github.io/MechaJudgeLA/> (the `pages` job; the repository's
+Pages are set to "GitHub Actions"). A tag `v*` puts every package on the
+tag's release (the `release` job), once all of them are built, with the tag's
+version in `Info.plist`:
+
+```
+git tag -a v0.1.0 -m "MechaJudgeLA v0.1.0" && git push origin v0.1.0
+```
+
+The page is `main`'s and may be newer than the last release. Then the two
+can't play each other online ([NETPLAY.md](NETPLAY.md), "The same build").
 
 ## What is in port/
 
@@ -1143,5 +1151,4 @@ builds that can be played are `build.yml`'s ("Packages").
 - The wide picture in every mission: us's m1a1, m2c, m3a, m4a1, hk and joke
   (its results too) and the demos were seen.
 - Saves of the whole state (rollback).
-- The packages on a real Windows, a Mac and an arm64 machine; a release,
-  and the page published ("Packages").
+- The packages on a real Windows, a Mac and an arm64 machine ("Packages").

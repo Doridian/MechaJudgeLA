@@ -37,11 +37,14 @@ Online matches
 --------------
 
 Two players, each with a disc of the same release and the same version of
-MechaJudgeLA. Both name the same signaling server (there is none built in);
-the host is told a code, and the other player joins with it:
+MechaJudgeLA. The host is told a code, and the other player joins with it:
 
-  mechajudgela --netplay host --net-server wss://HOST
-  mechajudgela --netplay join --net-server wss://HOST --net-code CODE
+  mechajudgela --netplay host
+  mechajudgela --netplay join --net-code CODE
+
+A server, netplay.doridian.net, introduces the two; the match itself goes
+directly between them, so each learns the other's address (--net-server
+names another server).
 
 The host chooses in the menus. Either player's pause stops both.
 

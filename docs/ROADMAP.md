@@ -238,12 +238,12 @@ how it is built, the rules for `src/`, and how far it runs:
       web-test`; docs/PORT.md, "Firefox and Safari" and "On a phone").
 - [ ] The page tried by a person on a real iPhone, iPad, Android phone and
       Mac.
-- [ ] The page published (GitHub Pages): built without a disc now; the
-      user's decision (docs/PORT.md, "Publishing").
-- [ ] Packages built by CI: AppImage (x86-64, arm64), Windows `.exe`,
-      macOS app, the page's zip; none carries the disc's data. The workflow
-      runs, by hand only, and builds all of them (docs/PORT.md, "Packages");
-      Windows, macOS and arm64 need trying on a real machine.
+- [x] The page published on GitHub Pages at every push to `main`
+      (docs/PORT.md, "Publishing").
+- [x] Packages built by CI: AppImage (x86-64, arm64), Windows `.exe`,
+      macOS app, the page's zip; none carries the disc's data. A tag `v*`
+      makes a release of them (docs/PORT.md, "Packages").
+- [ ] The macOS and arm64 packages played on a real machine.
 
 # Online matches
 

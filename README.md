@@ -6,6 +6,11 @@ WebAssembly, with online two-player matches where each player has their
 own full screen. You need your own disc images. None of the game's code
 or data is in this repository.
 
+Play it in the browser: <https://doridian.github.io/MechaJudgeLA/>. The
+[releases](https://github.com/Doridian/MechaJudgeLA/releases) have packages
+for Linux (x86-64 and arm64), Windows and macOS. Each takes any of the three
+releases' discs: American, European or German (docs/PORT.md).
+
 This is a fork of TheGh0stShip's
 [Future-Cop-L.A.P.D-PS1](https://github.com/TheGh0stShip/Future-Cop-L.A.P.D-PS1)
 (see [Credits](#credits)). It inherits that project's US scaffold: the
@@ -13,8 +18,9 @@ executable verified and split with splat, the compiler pinned, and 522
 functions (51,512 bytes) matched byte for byte, one function per file.
 This fork widens the goal to all three releases from one source tree,
 every object fully typed, and the port. All three executables and discs
-rebuild byte for byte from their pieces, and decompilation by object has
-begun (docs/DECOMPILING.md); docs/ROADMAP.md has the plan.
+rebuild byte for byte from their pieces, and the game's code is decompiled,
+all but EA's handwritten assembly (docs/DECOMPILING.md); docs/ROADMAP.md has
+the plan.
 
 ## Discs
 

@@ -9,17 +9,19 @@ name: Build
 # checked (port/tools/disc_free_check.py --package); the player gives the
 # port their own disc.
 #
-# The packages are the workflow's artifacts and go nowhere else: no release,
-# no GitHub Pages (docs/PORT.md, "Publishing").  From FutureTankSR's
-# build.yml (the same author: NOTICES.md).
-
-# Started by hand only, for now: whether it runs on pushes is the user's
-# decision (docs/PORT.md, "Packages").
+# Runs on every push to main and pull request.  A push to main also deploys
+# the page to GitHub Pages; a tag v* publishes every package on the tag's
+# release (docs/PORT.md, "Publishing").  From FutureTankSR's build.yml (the
+# same author: NOTICES.md).
 #
 # Online matches (docs/NETPLAY.md): the native programs have libdatachannel
 # in them (PORT_NETPLAY=FETCH), with OpenSSL and the C++ library static; the
 # page has the browser's WebRTC.  --net-selftest tries it without a network.
 on:
+  push:
+    branches: ['main']
+    tags: ['v*']
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -278,7 +280,9 @@ jobs:
               lipo "$f" -verify_arch arm64 x86_64
               if otool -L "$f" | grep -v -e "(architecture " -e ":$" -e /System/Library/ -e /usr/lib/; then exit 1; fi
           done
-          sed "s/@VERSION@/0.0.0/" port/res/Info.plist > $c/Info.plist
+          v=0.0.0
+          case "$GITHUB_REF" in refs/tags/v*) v=${GITHUB_REF_NAME#v} ;; esac
+          sed "s/@VERSION@/$v/" port/res/Info.plist > $c/Info.plist
           plutil -lint $c/Info.plist
           mkdir mechajudgela.iconset
           for n in 16 32 128 256 512; do
@@ -355,3 +359,51 @@ jobs:
           name: MechaJudgeLA-web
           path: MechaJudgeLA-web.zip
           if-no-files-found: error
+
+      # (the same files, as the site)
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: MechaJudgeLA-web
+
+  # the page of main's last push: https://doridian.github.io/MechaJudgeLA/
+  pages:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [snapshot, web]
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  # every package on the tag's release, once all of them are built
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [snapshot, appimage, windows, macos, web]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: MechaJudgeLA-*
+          path: dist
+          merge-multiple: true
+
+      - name: Publish on the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ls -l dist
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --verify-tag --generate-notes --title "$TAG"
+          gh release upload "$TAG" dist/* --clobber
