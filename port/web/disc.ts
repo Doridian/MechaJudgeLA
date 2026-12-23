@@ -367,8 +367,21 @@ function zipEntry(file: File, name: string, method: number, csize: number, usize
       return file.slice(start, start + csize);
     });
   }
+  /* (fed by hand, a piece at a time, each freed once it is through: a Blob's own stream leaves them to the
+     garbage collector, some 400 MB of them in Firefox) */
   function stream(raw: Blob): ReadableStream<Uint8Array<ArrayBuffer>> {
-    return method === 8 ? raw.stream().pipeThrough(new DecompressionStream('deflate-raw')) : raw.stream();
+    if (method !== 8) return raw.stream();
+    const inflate = new DecompressionStream('deflate-raw'), w = inflate.writable.getWriter(), read = blobRead(raw);
+    (async function () {
+      for (let off = 0; off < raw.size; off += PART) {
+        const b = await read(off, PART);
+        await w.ready;
+        await w.write(b);
+        drop(b.buffer);
+      }
+      await w.close();
+    })().catch(function (e: unknown) { w.abort(e).catch(function () { /* (the reader has the error) */ }); });
+    return inflate.readable;
   }
   return {
     name: name, size: usize,
@@ -398,7 +411,7 @@ function zipEntry(file: File, name: string, method: number, csize: number, usize
             if (x.done) return (have ? flush() : Promise.resolve()).then(function () { return j; });
             got += x.value.length;
             showStatus('Unpacking ' + name + ': ' + Math.floor(100 * got / usize) + '%');
-            return take(x.value).then(step);
+            return take(x.value).then(function () { drop(x.value.buffer); return step(); });
           });
         }
         return step();
