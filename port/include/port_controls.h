@@ -10,9 +10,9 @@
 #include "41EA0.h"
 #include "port_keys.h"
 
-/* A frame of the game's (or of its menus) begins: what came since the last
-   is this one's. */
-void port_controls_frame(void);
+/* A frame of the game's (menu: of its menus) begins: what came since the
+   last is this one's. */
+void port_controls_frame(s32 menu);
 /* whether player `player` has a keyboard and a mouse now */
 s32 port_controls_on(s32 player);
 /* its action buttons (UnkStruct_800471C4's unk30); 0: it has a pad */
@@ -47,6 +47,10 @@ u32 port_controls_pressed(s32 player);
 u32 port_controls_held(s32 player);
 s32 port_controls_typed(s32 player);
 s32 port_controls_pointer(s32 player, s32 *x, s32 *y, s32 *moved);
+
+/* what leaves a movie out, as the pad's buttons (func_8001EF8C()): a click,
+   Space or Enter this one, Esc those after it too */
+u32 port_controls_skip(s32 player);
 
 /* A text of the game's that names a pad's buttons, with the keys' names if
    the player has them; or the text itself. */

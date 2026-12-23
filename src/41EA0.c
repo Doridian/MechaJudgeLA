@@ -2881,7 +2881,7 @@ void func_80057864(void) {
         D_8009F7C0[i] = func_8001E620(i);
     }
 #ifdef TARGET_PC
-    port_controls_frame();
+    port_controls_frame(0);
 #endif
 }
 

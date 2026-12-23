@@ -60,6 +60,8 @@ typedef struct Controls {
     s32 on;
     s32 look; /* the last blank's: KEYS_LOOK */
     /* since the last frame began */
+    s32 blanks;
+    u32 skip; /* since a movie last looked: it does every few blanks */
     u32 held;
     s32 moved[2];
     u8 typed[TYPED];
@@ -68,6 +70,7 @@ typedef struct Controls {
     /* the frame's */
     u32 now;
     u32 pressed;
+    u32 fresh; /* pressed as the last vertical blank's was new */
     s32 turn[2]; /* 1/16ths of the game's angles */
     s32 pointed[2];
     s32 repointed; /* it points somewhere else than in the last */
@@ -175,6 +178,8 @@ void port_controls_vblank(const PortKeys keys[2]) {
         c->on = 1;
         c->look = k->mode == KEYS_LOOK;
         c->held |= held;
+        c->blanks++;
+        c->skip |= held;
         if (c->look) {
             c->moved[0] += k->x;
             c->moved[1] += k->y;
@@ -193,19 +198,29 @@ uint16_t port_controls_pad(int player) {
     return controls[player].pad;
 }
 
-void port_controls_frame(void) {
+void port_controls_frame(s32 menu) {
     s32 i, j;
+
+    if (menu != (port_menu_of() >= 0)) {
+        return; /* (the frame's start is there in the menus too, beside their own) */
+    }
 
     for (i = 0; i < 2; i++) {
         Controls *c = &controls[i];
         /* (what was pressed stays so for two frames: the third weapon
            fires as its button is held: func_80055E10) */
-        u32 now = c->held | c->pressed;
+        u32 now = c->held | c->fresh;
 
         if (!c->on) {
             continue;
         }
-        c->pressed = now & ~c->now;
+        if (c->blanks == 0) { /* (the menus have several frames in one vertical blank: nothing new came) */
+            c->pressed = 0;
+            c->turn[0] = c->turn[1] = c->repointed = c->letter_count = c->letter_at = 0;
+            continue;
+        }
+        c->blanks = 0;
+        c->pressed = c->fresh = now & ~c->now;
         c->now = now;
         c->held = 0;
         c->repointed = 0;
@@ -221,6 +236,13 @@ void port_controls_frame(void) {
         c->letter_count = c->letters;
         c->letter_at = c->letters = 0;
     }
+}
+
+u32 port_controls_skip(s32 player) {
+    u32 held = controls[player].skip;
+
+    controls[player].skip = 0;
+    return (held & (KEYS_CLICK | KEYS_JUMP | KEYS_ENTER) ? 0x40000000 : 0) | (held & (KEYS_BACK | KEYS_PAUSE) ? 0x80000 : 0);
 }
 
 u32 port_controls_pressed(s32 player) {
@@ -582,7 +604,12 @@ u8 *port_controls_text(s32 player, u8 *text, s32 what) {
     while (*text != 0 && n < (s32) sizeof(text_out) - 16) {
         put = NULL;
         taken = 1;
-        if ((taken = same_word(text, "START")) != 0) {
+        if (what == PORT_TEXT_MENU && same_word(text, "START:") != 0) { /* (its own word: "Start: X") */
+            for (; taken < 5; taken++) {
+                text_out[n++] = *text++;
+            }
+            taken = 1;
+        } else if ((taken = same_word(text, "START")) != 0) {
             put = start;
             started = 1;
         } else if ((taken = same_word(text, "SELECT:")) != 0) { /* (its own word: what a button does) */

@@ -16,6 +16,7 @@
 #include "EB18.h"
 #include "port.h"
 #include "interp.h"
+#include "port_controls.h"
 #include "port_game.h"
 
 extern s32 D_8009F7C0[2]; /* 41EA0's: the buttons */
@@ -283,6 +284,19 @@ void port_game_frame(void) {
 
         port_game_player(i, p);
         fprintf(f, " %x %x %x %x %x", p[0], p[1], p[2], p[3], p[4]);
+    }
+    for (i = 0; i < 2; i++) {
+        if (port_controls_on(i) && D_8009FA58[i] != NULL) {
+            /* (port/tools/keys_check.py's: the view's heading and tilt, what the player is, whether its map and its
+               menu are open, what it aims at and its action buttons) */
+            UnkStruct_800471C4 *own = D_8009FA58[i]->unkAC;
+            UnkStruct_80017994 *view = D_8009F9E4;
+
+            func_80017B60(own->unkAC);
+            fprintf(f, " keys%d=%d,%d,%d,%d,%d,%d,%x", (int) i, (int) D_8009F9E4->unk20 & 0xFFF, (int) D_8009F9E4->unk1C,
+                    own->unkAD, own->unk310, own->unk312, own->unk6C != NULL ? (int) own->unk68 : 0, own->unk30);
+            D_8009F9E4 = view;
+        }
     }
     fputc('\n', f);
     fflush(f);

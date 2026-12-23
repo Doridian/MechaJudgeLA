@@ -1612,7 +1612,7 @@ static void menu_keys(s32 *held) {
     s32 player;
     s32 of;
 
-    port_controls_frame();
+    port_controls_frame(1);
     if (D_8009F464 == 1 || D_8009F468 == NULL || D_8009F468->unk28 == NULL) {
         return;
     }
