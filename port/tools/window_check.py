@@ -189,7 +189,19 @@ def mouse(xvfb, xdotool, work, exe, disc, mission):
         check('mouse', menu, 'Escape opens the menu')
         time.sleep(0.8)
         b, _ = at(lambda q: True)
-        size = dict(l.split('=') for l in x('getwindowgeometry', '--shell', win).split('\n') if '=' in l)
+        # (seen to say nothing once, on a busy machine)
+        for _ in range(10):
+            r = subprocess.run([xdotool, 'getwindowgeometry', '--shell', win], env=d.env, capture_output=True, text=True)
+            size = dict(l.split('=') for l in r.stdout.split('\n') if '=' in l)
+            if 'HEIGHT' in size:
+                break
+            print('      xdotool getwindowgeometry: %d, %r' % (r.returncode, r.stderr), flush=True)
+            time.sleep(0.5)
+        else:
+            check('mouse', False, 'the window has no size (the program: %s)' % p.poll())
+            p.kill()
+            p.wait()
+            return
         w, tall = int(size['WIDTH']), int(size['HEIGHT'])
         # Continue: the first line, 88 of 240 down (as large as the window at 4:3)
         px, py = w // 2 - tall // 10, tall * 88 // 240
