@@ -33,9 +33,42 @@ static int fake_sleep(const struct timespec *ts, struct timespec *rest) {
 #undef nanosleep
 
 int host_no_pace;
+int host_gl_unasked;
+static int failed;
+static int in_a_match, lighter;
+
+int net_on(void) { return in_a_match; }
+void port_log(const char *fmt, ...) { (void) fmt; }
+
+int host_gl_lighter(void) {
+    lighter++;
+    return lighter <= 3 ? lighter : 0;
+}
+
+/* 40 seconds whose pictures take `ms` until they are made to cost less
+   `steps` times */
+static void slow_case(const char *what, double hz, double ms, int steps, int want) {
+    int i;
+
+    now = 1000 * ceil(now / 1000 + 1);
+    next = locked_hz = retry_at = last = behind = 0;
+    retry_wait = 30;
+    skipped = lighter = 0;
+    for (i = 0; i < (int) (40 * PORT_VBLANK_RATE); i++) {
+        now += 0.003;
+        if (!host_pace_skip()) {
+            now += (lighter < steps ? ms : 1) * 1e-3;
+            if (hz > 0) {
+                now = ceil(now * hz) / hz + 1e-5;
+            }
+        }
+        host_pace(hz, 0);
+    }
+    printf("%s pictures of %.0f ms, %s: made to cost less %d times\n", lighter == want ? "ok  " : "FAIL", ms, what, lighter);
+    failed += lighter != want;
+}
 double host_fps;
 uint32_t port_vblanks;
-static int failed;
 
 static double noise(void) {
     static uint32_t s = 1;
@@ -264,6 +297,15 @@ int main(void) {
     between_case(120, 120, 1, 3, 0, 0, 3, 1);
     between_case(144, 144, 1, 3, 0, 0, 0, 1);
     cuts = 0;
+    slow_case("chosen", 60, 45, 2, 0);
+    host_gl_unasked = 1;
+    slow_case("the default", 60, 45, 2, 2);
+    slow_case("the default", 60, 45, 1, 1);
+    slow_case("the default", 60, 5, 1, 0);
+    slow_case("the default, a display of 30 Hz", 30, 5, 1, 0);
+    slow_case("the default, a window that isn't seen", 0, 1000, 1, 0);
+    in_a_match = 1;
+    slow_case("the default, in a match", 60, 45, 2, 0);
     drift_case();
     return failed != 0;
 }

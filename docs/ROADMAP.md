@@ -224,10 +224,14 @@ how it is built, the rules for `src/`, and how far it runs:
       enhancements: the game's heap, its pools and its drawing buffers as
       large as the PC allows, so that nothing is left out or cut short for
       want of memory. This changes the game itself (a full heap decides
-      what a crowded match can make), so it is the one enhancement that
+      what a crowded match can make), so it is an enhancement that
       needn't match the original. Exact mode keeps the PlayStation's
       limits, and is what port-check and the demo recordings always use;
-      in an online match both machines use the host's setting.
+      in an online match they are lifted if both players have it so.
+- [x] **Loads without the drive's time** (`--fast-loads`), the other
+      enhancement that changes the game's frames (docs/PORT.md, "Fast
+      loads"); in an online match the host's setting is both players'.
+- [x] **Every enhancement on by default**, `--original` for the game as it was.
 
 ## Phase 7: WebAssembly and packages
 

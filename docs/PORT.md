@@ -54,26 +54,72 @@ reads no settings and touches none of the user's files; a run in a window
 does, so a script that opens one gives it a `HOME` of its own
 (`port/tools/window_check.py`).
 
-No option but `--more-memory` changes the game: the hashes are the same
-with any of the others.
+No option but `--more-memory` and `--fast-loads` changes the game: the
+hashes are the same with any of the others.
 
 ### The enhancements
 
-All are off by default, the game as it was. `--enhanced` (or `enhanced` in
-the settings) turns them all on: `--scale 0 --aspect window --msaa 4 --perspective
---no-wobble --bilinear --no-dither --interpolate --more-memory`; `--original`
-turns them all off. An option after either changes that one alone (`--enhanced
---no-bilinear`), and the command line comes after the settings.
+All are on by default: `--enhanced` (`--scale 0 --aspect window --msaa 4
+--perspective --no-wobble --bilinear --no-dither --interpolate --more-memory
+--fast-loads`). `--original` (or `original` in the settings) turns them all
+off, the game as it was. An option after either changes that one alone
+(`--original --scale 2`), and the command line comes after the settings: what
+those have named stays as it is, the rest is the default. Where OpenGL 3.3 is
+missing or the processor draws it (Mesa's llvmpipe and the like), the default
+is the software renderer's picture, with a line in the log; so is a chosen
+`--renderer gl` in a window without any, and headless that ends the run. If a
+graphics card can't keep up with the picture that nobody chose, it is made
+lighter a step at a time, as on the page ("Too slow", below; not in a match).
 
 `--more-memory` lifts the PlayStation's memory limits
 (`port_more_memory`, port.h, set once before the game starts). A full heap
 decides what the game makes, so this is the one that may differ from the
-original; it must stay deterministic. A test or a recording (`--headless`,
-`--hash`, `--input`, `--record-input`, `--wav`, `--gpulog`) is exact whatever
-the settings or `--enhanced` say; only `--more-memory` itself, on the command
-line, changes that. The log's `memory:` line says which it is. What it
+original; it must stay deterministic. What it
 lifts is in "Without the PlayStation's limits", below. The attract loop's
-demos were recorded with the limits, so there they may play another game.
+demos were recorded with the limits, so without them they may play another game.
+
+A test or a recording (`--headless`, `--hash`, `--input`, `--record-input`,
+`--wav`, `--gpulog`; main.c's `is_test` has them all) is the original, and
+exact whatever the settings or `--enhanced` say; only `--more-memory` and
+`--fast-loads` themselves, on the command line, change that. The log's
+`memory:` and `loads:` lines say which it is.
+
+### Fast loads
+
+`--fast-loads` (`port_fast_loads`, port.h) leaves out what the PlayStation's
+drive took. Nearly all of a load is that: the data goes at 150 sectors a
+second, and one piece of it is unpacked in each vertical blank, while a bar
+grows on a screen that says only LOADING IN PROGRESS. (A seek takes no time on
+the port in either mode.)
+
+| (us; the frames are the same on any machine) | the drive's pace | `--fast-loads` |
+| --- | --- | --- |
+| to the menus | 129 frames, 2.2 s | 0 frames; 1 ms, in the page 4 |
+| a mission's start, its restart, the next one | 331 to 407 frames, 5.5 to 6.8 s | 0 frames; 4 ms, in the page some 40 |
+| before each movie | 41 frames, 0.7 s | none |
+| the legal text | 300 frames, 5 s | the same, or until START or the cross |
+
+- **What waits** for the disc calls `port_idle_disc()` in place of
+  `port_idle()`: `port_cdrom_now()` (libcd.c) gives it the drive's next sector
+  at once, its callbacks as always. What is played keeps its pace: a movie, its
+  sound, music and speech, and what a mission reads while it is played.
+- **A mission's load** is 14FA8's `load_at_once()`: the same steps in the same
+  order without the frames between, and without the loading screen, which
+  would be there for a picture or two. What was shown stays until the
+  mission's first frame. Sounds still wait for their way to the SPU, which
+  gives their memory back.
+- **A button held** through a load (the cross that chose the mission) counts
+  once it has been let go (EB18's `port_load_held()`): else the mission would
+  begin with a shot, or the pause menu.
+- **The memory cards** keep their pace, but for the look at a new card's
+  directory. The menu asks once a frame of its own whether a save is under
+  way, and one that is over before it has seen it begin is one it waits for
+  without end.
+- It is deterministic: no clock of the host's decides anything. But a load
+  is over in other frames than without it, so a recorded input fits one of the
+  two, and a match needs both players the same (docs/NETPLAY.md).
+
+`--load-stats` prints each load's frames and milliseconds.
 
 ### The disc
 
@@ -210,8 +256,8 @@ frame's at most in the first 3000 of `mission1.us.txt` (361 frames have any),
 6 in eu's. The cause isn't known. At the others the
 test `gl` has uploads, fills, copies and rectangles be the software
 renderer's enlarged, copies keep what is finer than a pixel, and the wide
-picture's middle be the 4:3 one. The options, all
-off by default: `--scale N`, `--no-dither`, and above scale 1 `--msaa N`,
+picture's middle be the 4:3 one. The options (the
+defaults: "The enhancements"): `--scale N`, `--no-dither`, and above scale 1 `--msaa N`,
 `--perspective`, `--no-wobble` and `--bilinear`. Those three need each
 polygon's vertices as the GTE projected them (`port/host/precise.c`).
 
@@ -343,11 +389,15 @@ and has it make the image's sha1 once (`port/host/sha1.c`, as natively);
 one that isn't the original's is refused, unless the address has
 `?args=--any-disc`. `?args=` takes any other option too.
 
-**The rest.** The settings are the program's options, kept in
-localStorage: both renderers (WebGL 2), the enhancements, more memory,
+**The rest.** The settings are the program's options. Every enhancement is on
+unless somebody chose otherwise, and only what was chosen is in localStorage
+(so a choice made when the original was the default stays, and "The original"
+of then leaves the fast loads off too); without WebGL 2, or with one that
+the processor does, the software renderer is the default. There are
+both renderers, the enhancements, more memory, the loads,
 the pictures between the frames (which leave themselves out on a machine
 that can't keep up), the keys, the sound. The picture's shape (`--aspect`) is 4:3, 16:9, 21:9 or
-the window's; "Every enhancement" takes the window's. Slot 1's card is `/save/card1.mcd` in IDBFS, synced
+the window's; the window's is the default. Slot 1's card is `/save/card1.mcd` in IDBFS, synced
 to IndexedDB after the game writes it; it can be downloaded and replaced.
 Pads: the keyboard, game controllers (motors through the browser's
 `vibrationActuator`), a touch screen ("On a phone"). Asyncify unwinds the game's loop
@@ -396,7 +446,9 @@ timing is followed, as `port-check` does. Also the
 disc's kinds and refusals, the pace, the sound's queue, the keyboard, a
 made-up game controller, the on-screen controls, small screens, the page
 hidden and back, WebGL's memory taken away, a machine too slow, the memory at
-its highest, a browser without storage, full screen, and a game saved.
+its highest, a browser without storage, full screen, a game saved, what the settings
+are for somebody new, with a phone, without a graphics card, or with choices of
+before, and a mission with `--fast-loads`, its loads timed.
 It took a quarter to half an hour beside other work, and its pace check
 wants free cores: WebGL runs on the CPU there, and falls behind without
 (`WEB_CHECK_FLAGS="--only pace"` repeats that part alone).
@@ -489,14 +541,15 @@ it):
 
 | | 1x | 4x | 6x |
 | --- | --- | --- | --- |
-| the picture as it was, software renderer (the default) | 1.7 | 8.5 | 12.6 |
+| "The original", software renderer | 1.7 | 8.5 | 12.6 |
 | the same, WebGL 2 | 1.9 | 9.5 | 14.5 |
-| "Every enhancement" on a touch screen | 3.8 | 14.9 | 21.9 |
-| "Every enhancement" elsewhere, 844x390 at 3x | 4.5 | 18.9 | 28.4 |
+| every enhancement on a touch screen (the default there) | 3.8 | 14.9 | 21.9 |
+| every enhancement elsewhere (the default), 844x390 at 3x | 4.5 | 18.9 | 28.4 |
 
-So the picture as it was is the default everywhere. "Every enhancement"
-takes 2x, without smoothed edges, pictures between or more memory, where the
-screen is touched, and all of them elsewhere.
+So where the screen is touched the default ("Every enhancement" too) is 2x,
+without smoothed edges, pictures between or more memory, and elsewhere all of
+them. A device that is too slow even for that steps down by itself ("Too
+slow", above).
 
 **Without a disc** the page is built as the packages are, below, and one of
 them. `main`'s is on GitHub Pages ("Publishing").
@@ -728,7 +781,7 @@ Left as they are:
 
 `port/tests/test_heap.c` fills the heap in both modes, and
 `port/tools/missions.py --more-memory` plays the missions without the
-limits.
+limits (and `--fast-loads` without the drive's time).
 
 ### What was never set
 
@@ -760,7 +813,8 @@ which would be reported every frame.
 
 A loop that waits for something an interrupt changes never ends on the
 port. `port_idle()` in it (an empty macro on the PlayStation) delivers a
-sound transfer that is due, or else runs the next vertical blank. When the
+sound transfer that is due, or else runs the next vertical blank
+(`port_idle_disc()` where it is the disc: "Fast loads"). When the
 port hangs, a debugger's backtrace shows the loop that lacks one. The
 main loops call it only when less than a frame has passed, so the
 port draws a frame every vertical blank where the PlayStation often took two or
@@ -1163,7 +1217,8 @@ dithered like a shaded one (psx-spx, "Dithering").
   kind at random; skipped without OpenGL. Mesa's llvmpipe is let differ in
   a few pixels that edges pass through exactly.
 - `pace`: the pace and the sound's drift on made-up displays (30 to 240
-  Hz) and devices, and how evenly the pictures between the frames come.
+  Hz) and devices, how evenly the pictures between the frames come, and when
+  the default picture is made lighter.
 - `card`: which events the card's operations end in, and when.
 - `net`: an online match's session over a bad link, without the game
   ([NETPLAY.md](NETPLAY.md), "The checks", has those with it).
@@ -1173,7 +1228,8 @@ dithered like a shaded one (psx-spx, "Dithering").
 (`$XVFB`, `$XDOTOOL`), with a `HOME` of its own and the sound to a file:
 pace, the same hashes as headless with every picture option, a demo with
 the wide picture (while the window changes its shape, and with
-`--more-memory`), keys, the disc's
+`--more-memory`), keys, which enhancements are on for which settings and
+options, the disc's
 errors. `--record-input FILE` writes a session as `--input` reads
 it. `gl_replay` puts a `--gpulog` recording through both renderers.
 
