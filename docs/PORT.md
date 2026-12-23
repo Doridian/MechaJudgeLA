@@ -475,9 +475,9 @@ without smoothed edges, then 4:3, then the PlayStation's size. The settings
 stay as they were. In a match only this machine's own work counts, as a late
 frame may be the other's.
 
-**Memory.** Taking a disc of 335 MB costs some 30 to 90 MB (Firefox) or 200 MB
-(Chromium, WebKit) at its highest, the program's own 64 MB among them, and
-playing 64 MB for the program and up to 24 MB for the disc's pieces.
+**Memory.** Taking a disc of 335 MB costs some 30 to 90 MB at its highest in
+Firefox and WebKit and 200 MB in Chromium; playing, 64 MB for the program and
+up to 24 MB for the disc's pieces.
 
 **What it costs**, the processor's milliseconds for a frame of mission 1 in
 Chromium on the machine this was written on, by itself and slowed down 4 and
