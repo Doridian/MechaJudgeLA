@@ -177,8 +177,13 @@ def runs(data, index, src):
 
 def pieces(run, compiled):
     """whether the run is made of pieces of the C's objects, of 8 bytes at
-    least but for the last: it may go over several of the C's variables"""
-    at = 0
+    least but for the last, and up to 7 bytes before the first: it may go
+    over several of the C's variables, and what is beside them may be the
+    same by chance"""
+    return any(pieces_from(run, at, compiled) for at in range(min(8, len(run))))
+
+
+def pieces_from(run, at, compiled):
     while at < len(run):
         n = min(8, len(run) - at)
         if run[at:at + n] not in compiled:
