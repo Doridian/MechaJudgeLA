@@ -423,6 +423,11 @@ static void free_hi(PsxGl *gl) {
     gl->ms_fbo = gl->ms_rb = 0;
 }
 
+/* None at scale 1, where a pixel is taken at the point the GPU takes it at:
+   samples elsewhere reach the texels beside a tile's own, white dashes and
+   dark lines along the ground's edges. */
+int psxgl__msaa(const PsxGl *gl) { return gl->scale > 1 ? gl->msaa : 0; }
+
 int psxgl__make_ms(GLuint *rb, GLuint *fbo, int msaa, int w, int h) {
     GLint maxs = 0;
     *rb = *fbo = 0;
@@ -453,7 +458,7 @@ static void make_hi(PsxGl *gl) {
     gl->hh = VH * gl->scale;
     psxgl__make_target(&gl->hi_tex, &gl->hi_fbo, GL_RGB10_A2, gl->hw, gl->hh);
     psxgl__make_target(&gl->thi_tex, &gl->thi_fbo, GL_RGB10_A2, gl->hw, gl->hh);
-    psxgl__make_ms(&gl->ms_rb, &gl->ms_fbo, gl->msaa, gl->hw, gl->hh);
+    psxgl__make_ms(&gl->ms_rb, &gl->ms_fbo, psxgl__msaa(gl), gl->hw, gl->hh);
     gl->ms_dirty = 0;
 }
 

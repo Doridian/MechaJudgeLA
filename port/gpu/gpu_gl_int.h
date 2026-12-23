@@ -148,6 +148,8 @@ GLuint psxgl__link(PsxGl *gl, const char *vs, const char *fs);
 extern const char *psxgl__vs_quad;
 void psxgl__make_target(GLuint *tex, GLuint *fbo, GLenum fmt, int w, int h);
 void psxgl__free_target(GLuint *tex, GLuint *fbo);
+/* the samples a pixel gets: --msaa's, none at scale 1 */
+int psxgl__msaa(const PsxGl *gl);
 /* a multisampled renderbuffer and its framebuffer of w x h, n samples; 0 if it can't be had */
 int psxgl__make_ms(GLuint *rb, GLuint *fbo, int n, int w, int h);
 void psxgl__quad_add(Quads *q, float x0, float y0, float x1, float y1);

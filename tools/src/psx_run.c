@@ -65,6 +65,7 @@
  * flag P (a word the main line and a callback share): no line, but each store
  * of the callers' code to it is a step of the main line's (N below), and with
  * a line `regs LO HI` each store of any code to the registers [LO, HI) is.
+ * flag L (a word a callback fills): the same for each load of the whole word.
  * With lines `fn ADDR END` (the program's own functions), a
  * callback's N is how many of them the main line entered or left (`jr $ra`)
  * since the last line of its own: where in its work the interrupt came.
@@ -80,6 +81,12 @@
  * "References").  The core's interpreter hook
  * (tools/pcsx_spulog.patch) is $PSX_RUN_SPULOG_CALLS's too: one or the other.
  * Needs the core built by tools/get_psx_core.sh (tools/pcsx_gpulog.patch).
+ *
+ * With $PSX_RUN_LIVE set to a pipe, someone plays along (the port's bot,
+ * port/tools/bot_play.py): before each frame its buttons are read from it, a
+ * hexadecimal number a line (the pad's own bits, controller 2's << 16), and
+ * after each the trace has a line `F` and is flushed.  The run ends with
+ * the pipe, whatever the FRAMEs and the SCRIPT say.
  *
  * With $PSX_RUN_SPULOG set to a file, it records what the SPU is fed from
  * the first frame to the last, for port/spu's replay test
@@ -201,7 +208,6 @@ static const char *button_names[] = {
     [RETRO_DEVICE_ID_JOYPAD_L2] = "L2",         [RETRO_DEVICE_ID_JOYPAD_R2] = "R2",
 };
 #define NBUTTONS (int)(sizeof(button_names) / sizeof(button_names[0]))
-
 struct step {
     unsigned frame;
     unsigned held, tap, every;
@@ -491,7 +497,7 @@ static struct hook {
     char name[64];
     int entry, ret, intr, mem;
     int clock;                  /* a variable: its loads and stores */
-    int step;                   /* (only its stores, counted: flag P) */
+    int step;                   /* (only its stores, counted: flag P; its loads: L) */
     int quiet;                  /* (its lines are no events of the main line) */
     int mem_reg, mem_words; /* @RxW: W words at register R's address, at the return */
 } hooks[MAX_HOOKS];
@@ -612,8 +618,11 @@ static void trace_clock(uint32_t pc, const unsigned int *gpr) {
             continue;
         char kind = code < 0x28 ? 'L' : 'W';
         if (hooks[h].step) {
-            fn_steps += kind == 'W' && !in_callback;
-            return;
+            if (!in_callback && kind == hooks[h].step && (kind == 'W' || code == 0x23)) {
+                fn_steps++;
+                return;
+            }
+            continue;
         }
         traced();
         uint32_t v = gpr[op >> 16 & 31];
@@ -871,7 +880,7 @@ static void read_hooks(const char *path) {
         h->ret = strchr(flags, 'R') != NULL || strchr(flags, 'M') != NULL;
         h->intr = strchr(flags, 'I') != NULL;
         h->mem = strchr(flags, 'M') != NULL;
-        h->step = strchr(flags, 'P') != NULL;
+        h->step = strchr(flags, 'P') ? 'W' : strchr(flags, 'L') ? 'L' : 0;
         h->clock = strchr(flags, 'C') != NULL || h->step;
         h->quiet = strchr(flags, 'Q') != NULL;
         const char *at = strchr(flags, '@');
@@ -1492,8 +1501,17 @@ int main(int argc, char **argv) {
     size_t step = 0, next = 0;
     unsigned frame;
     const unsigned ram_at_wait = 4000; /* (a movie draws nothing: the intro's 3,528 frames, eu) */
-    for (frame = 1; next < nframes || (ram_at_hook >= 0 && ram_at_next < ram_at_n); frame++) {
-        if (next == nframes && frame > frames[nframes - 1] + ram_at_wait)
+    const char *live_path = getenv("PSX_RUN_LIVE");
+    FILE *live = NULL;
+    if (live_path && *live_path) {
+        if (!trace)
+            die("$PSX_RUN_LIVE without $PSX_RUN_TRACE");
+        live = fopen(live_path, "r");
+        if (!live)
+            die("%s: %s", live_path, strerror(errno));
+    }
+    for (frame = 1; live || next < nframes || (ram_at_hook >= 0 && ram_at_next < ram_at_n); frame++) {
+        if (!live && next == nframes && frame > frames[nframes - 1] + ram_at_wait)
             die("$PSX_RUN_RAM_AT: no entry of %s in %u frames past the last", hooks[ram_at_hook].name, ram_at_wait);
         trace_frame = frame;
         while (step < nsteps && steps[step].frame <= frame)
@@ -1522,10 +1540,25 @@ int main(int argc, char **argv) {
         for (size_t i = 0; i < nchanges; i++)
             if (changes[i].frame == frame)
                 p_set_card(changes[i].in);
+        if (live) {
+            unsigned pads;
+            if (fscanf(live, "%x", &pads) != 1)
+                break; /* (who plays has stopped) */
+            buttons = 0;
+            for (int i = 0; i < NBUTTONS; i++)
+                for (int k = 0; k < 2; k++)
+                    if (pads >> 16 * k & pad_bits[i])
+                        buttons |= 1u << (i + 16 * k);
+        }
         audio_hash = FNV_INIT;
         video_hash = 0;
         cyc_frame = frame;
         p_retro_run();
+        if (live) {
+            poll_flush();
+            fprintf(trace, "F\n");
+            fflush(trace);
+        }
         if (cyc_out)
             fprintf(cyc_out, "%u %llu %u\n", frame, (unsigned long long)cyc_n, cyc_last);
         if (gpulog_on) {

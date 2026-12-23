@@ -1,0 +1,9 @@
+# Griffith Park lost: under fire until it is over, and the mission from its start again.
+# start: new
+mission m2c
+peace
+go 4128 3456
+end lost
+mark lost
+mission m2c
+wait 300

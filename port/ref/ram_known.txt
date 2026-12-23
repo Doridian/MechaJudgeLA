@@ -26,6 +26,11 @@ D_8009FAD8
 # original stores what its stack had, the port 0.
 D_800A8EA8 +0x10:4%0x18
 
+# Where a transfer's data are: 0 when the stream's second channel had its turn
+# with nothing left (12C84's func_80022D84): the original sends the kernel's
+# memory, the port silence.
+D_800A8EA8 +0x8:4%0x18
+
 # Where the heap starts, and how big it is: snmain.obj's (the original's
 # start code) sets both, from the link and the size of the RAM; the port
 # doesn't run it, and its InitHeap3 has its own memory.

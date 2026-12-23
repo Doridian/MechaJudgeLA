@@ -211,7 +211,7 @@ frame's at most in the first 3000 of `mission1.us.txt` (361 frames have any),
 test `gl` has uploads, fills, copies and rectangles be the software
 renderer's enlarged, copies keep what is finer than a pixel, and the wide
 picture's middle be the 4:3 one. The options, all
-off by default: `--scale N`, `--msaa N`, `--no-dither`, and above scale 1
+off by default: `--scale N`, `--no-dither`, and above scale 1 `--msaa N`,
 `--perspective`, `--no-wobble` and `--bilinear`. Those three need each
 polygon's vertices as the GTE projected them (`port/host/precise.c`).
 
@@ -940,6 +940,58 @@ card, a blank, a full and an unformatted one, eu's and de's through
 `card-save`. `$PSX_RUN_CARD1` is the card (a file or `none`), `$PSX_RUN_CARD_EVENT`
 takes it out and puts it in.
 
+### Missions played to their ends
+
+A bot plays them: `port/tools/bot/` (`make VERSION=us port-bot`, a build of
+its own with `-DPORT_BOT=ON`; no other build and no package has it). It
+reads the game's variables by their types (the actors, the ground's grid,
+the mission's words) and gives nothing but the pad. What to do is a plan,
+`port/tools/bot/plans/NAME.txt` (the orders are at the top of `bot.c`): where
+to go, what to destroy, which of the mission's words to wait for. The way
+there (`nav.c`), the shooting and the crates are the bot's.
+
+`make VERSION=us port-bot-play PLAN=m2c` plays a plan in step with the
+emulator (the port follows it with `--timing`, the bot says the next frame's
+buttons to both) and writes the pads to `tools/inputs/played-m2c.us.txt`. The
+bot isn't good, so `VARIANTS=0-39` tries that many small differences, and the
+first to get to the plan's end is the one kept. `port/tools/bot_play.py --own`
+is much faster, on the port's own timing; its pads fit nothing else.
+
+`make VERSION=us port-check-played` plays those pads in the emulator and in
+the port, without a bot, and compares the game's variables at each of the
+script's checkpoints (as port-ram-check does, every 1000 frames and at each
+of the plan's marks), and the two memory cards afterwards.
+
+| Plan | | Blanks | |
+| --- | --- | --- | --- |
+| `lost` | the campaign's first mission (`m2c`) lost by dying, and begun again | 5,740 | the same as the emulator |
+| `pa-lost` | a Precinct Assault match (`joke`) lost to the computer, its results, the match again | 16,612 | the same |
+| `pa-won` | the match won with tanks bought and brought to the opponent's base, its results, the next level's begun | 35,664 | the same |
+| `m2c` | the first mission won, its movie, saved on a blank card, the second mission (`m3a`) begun | 49,780 | the same, the card too |
+| `m3a` | not finished: the bot dies on the way | | |
+
+The emulator gets to each script's end. The four take 19 minutes at once on
+a busy server; `played-lost` alone is done in a minute.
+port-view-check needs a real graphics driver: with Mesa's on the CPU
+`--gl-check` finds a few pixels of a few thousand frames different, in the
+attract loop too.
+
+What playing found:
+
+- The pads' buffers are filled by an interrupt, and the game can read the
+  buttons a few instructions before or after it. The port following the
+  emulator took them on the wrong side once, after 17,000 frames, and the game went
+  another way from there. The load is a step of the main
+  line now (`port_step()`, EB18; flag `L` of psx_run's hooks).
+- A wreck whose pieces are a multiple of 32 shifted a word by 32 (3B290):
+  the PlayStation's shift takes five bits, C says nothing.
+- The camera's test for walls (550BC's `func_80067914`) starts from a
+  register nothing sets, the caller's; the port had 0 for it, the console 1,
+  and with two walls at one place the camera could go another way.
+  `port_wall_caller` says it now where the caller's code shows it.
+- `--msaa` (and so `--enhanced`) at scale 1 drew light and dark lines between
+  the ground's tiles; it is off at that scale.
+
 ### The demos against the emulator
 
 `make VERSION=<v> port-demos` (`port/tools/port_demos.py`) runs the attract
@@ -1142,13 +1194,14 @@ builds that can be played are `build.yml`'s ("Packages").
   and WebGL on the CPU. Only a device says how the controls lie under two
   thumbs, whether it keeps its pace and stays cool, how late its sound is,
   and what its browser does with a page in the background.
-- `make port-check` in a mission's own end, played to it ("Won, lost, and two
-  players"), and in Crime War lost.
+- Any Crime War mission but the first won by playing ("Missions played to
+  their ends").
 - What only a person at a screen can say: that the picture is smooth and
   doesn't tear (with `--interpolate` at 100 Hz and more, too, which only
   made-up displays have shown), how the sound and a real controller's sticks and motors
   feel, fullscreen under a window manager, the file dialogs.
-- The wide picture in every mission: us's m1a1, m2c, m3a, m4a1, hk and joke
-  (its results too) and the demos were seen.
+- The wide picture in `lax2` and in the missions' later parts: all thirteen
+  that a menu or password starts were looked at in 16:9 and 21:9 while a bot
+  roamed them for three minutes, and `m2c` to its end.
 - Saves of the whole state (rollback).
 - The packages on a real Windows, a Mac and an arm64 machine ("Packages").

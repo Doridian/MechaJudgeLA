@@ -1,0 +1,95 @@
+# Griffith Park, the first mission.
+# card: blank
+# games: Zone2
+# start: new easy
+mission m2c
+save 140 31         # (for the last)
+skip 721            # (over a pool with walls)
+kill 166            # what holds the gate to the west shut
+mark west
+heal 60
+kill 225 20 381     # what feeds the three gates of beams
+mark beams
+heal 60
+kill 59             # a fence of beams
+heal 60
+go 2955 3362        # (117 begins to come)
+hunt 117 G 21 >= 3
+kill 462            # it breaks the temple's gate as it flees
+mark gate
+heal 60
+go 3246 3887
+use 3057 3750 10    # a lift, to the first of three levers, each for a fence
+hold DOWN 50
+wait 200
+peace
+go 3057 3745 8
+tap L1
+wait 250
+walk 3010 3746 6
+tap L1 60
+tap L1 60
+tap L1 60
+walk 3080 3746 6
+war
+mark lift2
+war
+use 2767 3655 8      # another, to the roofs and the second
+go 2700 3640 12
+wait 200
+peace
+go 2767 3632 8
+tap L1
+wait 250
+walk 2767 3594 6 else lift2
+go 2830 3780 @86 else lift2
+go 2808 4264 @96 else lift2
+war
+mark roofs
+skip 637
+use 2815 4350 14 @96 else lift2
+heal 60
+use 2303 4425 12
+heal 90
+go 3032 4209        # (from there on the two can be hurt)
+heal 90
+go 3212 4100 6
+wait 5
+save 70 20
+kill 110 345
+mark temple
+skip 0
+heal 95             # (all of it, kept for this)
+go 3200 4304 8 @23   # (what it has in its hands gets there)
+wait 10
+stand 24
+save 0 0
+fire 358
+peace
+go 3065 4430 20    # (away from what still shoots)
+end won
+mark won
+wait 3800           # its movie, loading, and the map, on "Save": on the blank card's first place
+tap CROSS 440
+tap CROSS 100
+tap CROSS 440
+mark saved
+tap TRIANGLE 160    # the next zone, its briefing, the weapons
+tap UP 40
+tap UP 40
+tap UP 40
+tap CROSS 80
+tap CROSS 80
+tap CROSS 80
+tap CROSS 80
+tap CROSS 80
+tap CROSS 80
+tap CROSS 80
+tap CROSS 80
+tap CROSS 80
+tap CROSS 80
+tap CROSS 80
+tap CROSS 80
+tap CROSS 80
+mission
+wait 300

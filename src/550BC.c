@@ -1488,9 +1488,11 @@ s32 func_80067684(UnkStruct_80044610 *pos, s32 which) {
 #ifdef TARGET_PC
 /* What func_80067914 has in `best` (its $s1) when no wall's test set it: its
    caller's xline, a line of cells, or, when it needed none, that one's
-   caller's $s1, mostly a small number or a pointer (negative): 0 here, and
-   the last wall found stays. */
+   caller's $s1 (port_wall_caller): what 41EA0's func_80055EE8 (the camera's)
+   and func_80052410 have there, which say so; the others', mostly a pointer
+   (negative) or 0, are 0 here, and the last wall found stays. */
 static s32 port_wall_best;
+s32 port_wall_caller;
 #endif
 
 s32 func_80067914(UnkStruct_800A2600 *from, UnkStruct_800A2600 *to, UnkStruct_80044610 *out, s32 *height, s32 floors) {
@@ -1939,7 +1941,7 @@ s32 func_800684AC(UnkStruct_80044610 *a, UnkStruct_80044610 *b, UnkStruct_800446
     } else {
         atz = 0x40000000;
 #ifdef TARGET_PC
-        xline = 0;
+        xline = port_wall_caller;
 #endif
     }
     to.unk0 = (z0 + 0x10) >> 5;

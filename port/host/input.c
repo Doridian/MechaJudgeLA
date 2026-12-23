@@ -192,8 +192,7 @@ void host_input_script(const char *path) {
 
 /* the script's buttons for the frame the vertical blank starts (psx_run's frame
    F: the BIOS reads the pads in the blank at its start) */
-static uint16_t script_buttons(int pad) {
-    unsigned frame = port_vblanks + 1;
+static uint16_t script_buttons(int pad, uint32_t frame) {
     const struct step *s = NULL;
     uint16_t b;
     int i;
@@ -316,6 +315,10 @@ void host_input_event(const void *sdl_event) {
 #endif
 }
 
+uint16_t host_input_script_at(uint32_t frame) {
+    return nsteps[0] ? script_buttons(0, frame) : 0;
+}
+
 /* --record-input FILE: what the pads gave, in --input's format, so that a
    run in the window can be played again */
 static FILE *record;
@@ -386,9 +389,13 @@ static void poll_pads(void);
 
 int host_input_player = -1;
 void (*host_input_match)(uint16_t down[2], uint8_t axes[2][4], int analog[2], int there[2]);
+uint16_t (*host_input_bot)(uint16_t buttons);
 
 void host_input_poll(void) {
     poll_pads();
+    if (host_input_bot) {
+        down[0] = host_input_bot(down[0]);
+    }
     if (host_input_match) {
         there[0] = !cut[0];
         there[1] = 0;
@@ -413,8 +420,8 @@ static void poll_pads(void) {
 
     analog[0] = analog[1] = 0;
     memset(axes, 0x80, sizeof(axes));
-    down[0] = nsteps[0] ? script_buttons(0) : 0;
-    down[1] = nsteps[1] ? script_buttons(1) : 0;
+    down[0] = nsteps[0] ? script_buttons(0, port_vblanks + 1) : 0;
+    down[1] = nsteps[1] ? script_buttons(1, port_vblanks + 1) : 0;
     if (host_input_player == 1) { /* (its own controls are pad 1's here) */
         down[0] = down[1];
         analog[0] = analog[1];

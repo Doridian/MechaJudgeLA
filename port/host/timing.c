@@ -122,6 +122,10 @@ static const struct {
     { PORT_T_CLOCK, "", "D_800A07A8+0x18", "P" },
     /* a picture to show at the next vertical blank */
     { PORT_T_CLOCK, "", "D_8009FA3C", "P" },
+    /* the pads' buffers as the main line reads their buttons (EB18's
+       func_8001EF8C): they may be filled right before or after */
+    { PORT_T_CLOCK, "", "D_800A78F0", "L" },
+    { PORT_T_CLOCK, "", "D_800A78F0+0x24", "L" },
 };
 #define NHOOKS (sizeof(hooks) / sizeof(hooks[0]))
 
@@ -258,84 +262,161 @@ static void *grow(void *p, size_t n, size_t *cap, size_t size) {
     return p;
 }
 
+/* the trace being read */
+static struct {
+    size_t cap, wcap, nw;
+    size_t open[LEVELS]; /* the callbacks being read */
+    int depth;
+} rd;
+
+static void read_line(char *text) {
+    char name[64], kind;
+    unsigned long frame, a = 0, b = 0, n = 0;
+    size_t h;
+    int used = 0;
+    Event *e;
+
+    if (sscanf(text, "%lu %c %63s %n", &frame, &kind, name, &used) < 3) {
+        return;
+    }
+    for (h = 0; h < NHOOKS && strcmp(hooks[h].psx, name) != 0; h++) {
+    }
+    if (h == NHOOKS) {
+        return;
+    }
+    if (kind == 'M') { /* what the call just returned from wrote */
+        char *p = text + used, *end;
+        unsigned long count = strtoul(p, &end, 10), k;
+
+        if (nev == 0) {
+            return;
+        }
+        ev[nev - 1].words = (uint32_t) rd.nw;
+        ev[nev - 1].nwords = (uint32_t) count;
+        for (k = 0; k < count; k++) {
+            p = end;
+            words = grow(words, rd.nw, &rd.wcap, sizeof(*words));
+            words[rd.nw++] = (uint32_t) strtoul(p, &end, 10);
+        }
+        return;
+    }
+    if (kind == 'O') {
+        if (rd.depth > 0) {
+            ev[rd.open[--rd.depth]].end = (uint32_t) nev;
+        }
+        return;
+    }
+    if (kind == 'L' || kind == 'W') {
+        (void) sscanf(text + used, "%lu %lx %lu", &a, &b, &n);
+        /* (a clock stepped, `lw`, `addiu`, `sw`: one access of the C's) */
+        if (kind == 'W' && nev > 0 && ev[nev - 1].kind == 'L' && ev[nev - 1].hook == hooks[h].hook &&
+            ev[nev - 1].n == 1 && b - ev[nev - 1].b <= 16) {
+            return;
+        }
+    } else {
+        (void) sscanf(text + used, "%lu %lu %lu", &a, &b, &n);
+    }
+    ev = grow(ev, nev, &rd.cap, sizeof(*ev));
+    e = &ev[nev++];
+    memset(e, 0, sizeof(*e));
+    e->frame = (uint32_t) frame;
+    e->a = (uint32_t) a;
+    e->b = (uint32_t) b;
+    e->n = (uint32_t) n;
+    e->hook = (uint8_t) hooks[h].hook;
+    e->kind = kind;
+    e->sync = strchr(hooks[h].flags, 'S') != NULL;
+    e->end = (uint32_t) nev;
+    if (kind == 'I') {
+        if (rd.depth == LEVELS - 1) {
+            port_fatal("the emulator's trace: more than %d callbacks in one another\n", LEVELS - 1);
+        }
+        rd.open[rd.depth++] = nev - 1;
+    }
+}
+
+/* ---- the emulator running beside the port (PORT_BOT: port/tools/bot_play.py) ----
+   Its trace comes a frame at a time, once it has the pads for it; the frame
+   ends with a line "F".  Lines "U WHAT VALUE" are --unset's. */
+static FILE *live_trace, *live_pads;
+static uint16_t (*live_buttons)(uint32_t frame);
+
+static int fetch(void) {
+#ifdef PORT_BOT
+    static uint32_t live_frame;
+    char text[1024], what[16];
+    int value;
+
+    if (!live_trace) {
+        return 0;
+    }
+    do {
+        uint16_t b;
+
+        live_frame++;
+        active = 0; /* (what it asks the game's functions isn't the game's doing) */
+        b = live_buttons(live_frame);
+        active = 1;
+        fprintf(live_pads, "%x\n", b);
+        fflush(live_pads);
+        for (;;) {
+            if (!fgets(text, sizeof(text), live_trace)) {
+                port_fatal("the emulator has stopped\n");
+            }
+            if (text[0] == 'F') {
+                break;
+            }
+            if (text[0] == 'U') {
+                if (sscanf(text + 1, "%15s %d", what, &value) == 2) {
+                    port_unset_add(what, value);
+                }
+                continue;
+            }
+            read_line(text);
+        }
+    } while (rd.depth > 0);
+    line[0].end = nev;
+    return 1;
+#else
+    return 0;
+#endif
+}
+
+/* whether the trace goes on after what the main line has had of it */
+static int more(void) {
+    while (line[0].next >= nev) {
+        if (!fetch()) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+void host_timing_live(const char *pads, uint16_t (*buttons)(uint32_t frame)) {
+    live_pads = fopen(pads, "w");
+    if (!live_pads) {
+        port_fatal("%s: can't write it\n", pads);
+    }
+    live_buttons = buttons;
+}
+
 void host_timing_load(const char *path) {
     FILE *f = fopen(path, "r");
     char text[1024];
-    size_t cap = 0, wcap = 0, nw = 0;
-    size_t open[LEVELS]; /* the callbacks being read */
-    int depth = 0;
 
     if (!f) {
         port_fatal("%s: can't read it\n", path);
     }
-    while (fgets(text, sizeof(text), f)) {
-        char name[64], kind;
-        unsigned long frame, a = 0, b = 0, n = 0;
-        size_t h;
-        int used = 0;
-        Event *e;
-
-        if (sscanf(text, "%lu %c %63s %n", &frame, &kind, name, &used) < 3) {
-            continue;
+    if (live_pads) {
+        live_trace = f;
+    } else {
+        while (fgets(text, sizeof(text), f)) {
+            read_line(text);
         }
-        for (h = 0; h < NHOOKS && strcmp(hooks[h].psx, name) != 0; h++) {
+        fclose(f);
+        while (rd.depth > 0) {
+            ev[rd.open[--rd.depth]].end = (uint32_t) nev;
         }
-        if (h == NHOOKS) {
-            continue;
-        }
-        if (kind == 'M') { /* what the call just returned from wrote */
-            char *p = text + used, *end;
-            unsigned long count = strtoul(p, &end, 10), k;
-
-            if (nev == 0) {
-                continue;
-            }
-            ev[nev - 1].words = (uint32_t) nw;
-            ev[nev - 1].nwords = (uint32_t) count;
-            for (k = 0; k < count; k++) {
-                p = end;
-                words = grow(words, nw, &wcap, sizeof(*words));
-                words[nw++] = (uint32_t) strtoul(p, &end, 10);
-            }
-            continue;
-        }
-        if (kind == 'O') {
-            if (depth > 0) {
-                ev[open[--depth]].end = (uint32_t) nev;
-            }
-            continue;
-        }
-        if (kind == 'L' || kind == 'W') {
-            (void) sscanf(text + used, "%lu %lx %lu", &a, &b, &n);
-            /* (a clock stepped, `lw`, `addiu`, `sw`: one access of the C's) */
-            if (kind == 'W' && nev > 0 && ev[nev - 1].kind == 'L' && ev[nev - 1].hook == hooks[h].hook &&
-                ev[nev - 1].n == 1 && b - ev[nev - 1].b <= 16) {
-                continue;
-            }
-        } else {
-            (void) sscanf(text + used, "%lu %lu %lu", &a, &b, &n);
-        }
-        ev = grow(ev, nev, &cap, sizeof(*ev));
-        e = &ev[nev++];
-        memset(e, 0, sizeof(*e));
-        e->frame = (uint32_t) frame;
-        e->a = (uint32_t) a;
-        e->b = (uint32_t) b;
-        e->n = (uint32_t) n;
-        e->hook = (uint8_t) hooks[h].hook;
-        e->kind = kind;
-        e->sync = strchr(hooks[h].flags, 'S') != NULL;
-        e->end = (uint32_t) nev;
-        if (kind == 'I') {
-            if (depth == LEVELS - 1) {
-                port_fatal("%s: more than %d callbacks in one another\n", path, LEVELS - 1);
-            }
-            open[depth++] = nev - 1;
-        }
-    }
-    fclose(f);
-    while (depth > 0) {
-        ev[open[--depth]].end = (uint32_t) nev;
     }
     active = 1;
     line[0].next = 0;
@@ -375,7 +456,7 @@ static size_t pass(size_t upto);
 /* one of the emulator's callbacks, event i of the line the port is on */
 static void callback(size_t i) {
     size_t n;
-    const Event *e = &ev[i];
+    const Event at = ev[i], *e = &at; /* (ev may move) */
 
     sync_to(e->frame);
     if (logged()) {
@@ -438,8 +519,15 @@ static size_t find(int hook, char kind, int sync_only) {
     size_t i = line[level].next, tried = 0;
     uint32_t from = i < line[level].end ? ev[i].frame : 0;
 
-    for (; i < line[level].end; i = ev[i].kind == 'I' ? ev[i].end : i + 1) {
-        const Event *e = &ev[i];
+    for (;; i = ev[i].kind == 'I' ? ev[i].end : i + 1) {
+        const Event *e;
+
+        while (i >= line[level].end && level == 0 && fetch()) {
+        }
+        if (i >= line[level].end) {
+            break;
+        }
+        e = &ev[i];
 
         if (e->kind == 'I') {
             continue;
@@ -477,7 +565,7 @@ int port_timing_call(int hook, char kind, long key, uint32_t *value) {
     size_t i;
 
     (void) key;
-    if (!active || line[0].next >= nev) {
+    if (!active || !more()) {
         return 0;
     }
     i = find(hook, kind, hook >= PORT_T_SYNC_ONLY);
@@ -524,7 +612,7 @@ volatile int32_t *port_clock(volatile int32_t *clock, int which) {
     const Event *e;
     size_t i;
 
-    if (!active || line[0].next >= nev) {
+    if (!active || !more()) {
         return clock;
     }
     i = find(hook, 'L', 0);
@@ -595,7 +683,7 @@ void port_step(void) {
         return;
     }
     steps++;
-    while (line[0].next < nev && ev[line[0].next].kind == 'I' && ev[line[0].next].n < steps) {
+    while (more() && ev[line[0].next].kind == 'I' && ev[line[0].next].n < steps) {
         pass(ev[line[0].next].end);
         steps = 1;
     }
@@ -630,7 +718,7 @@ void __cyg_profile_func_exit(void *fn, void *from) {
    wait without any of its own, whose condition isn't met, has ended by its
    timeout. */
 int port_timing_went_on(void) {
-    return active && level == 0 && line[0].next < nev && ev[line[0].next].kind != 'I';
+    return active && level == 0 && more() && ev[line[0].next].kind != 'I';
 }
 
 /* A busy wait's turn (port_idle()): the emulator's next callback, past the
@@ -639,7 +727,7 @@ int port_timing_went_on(void) {
 int port_timing_idle(void) {
     size_t i;
 
-    if (!active || line[0].next >= nev) {
+    if (!active || !more()) {
         return 0;
     }
     if (level > 0) {
@@ -650,7 +738,7 @@ int port_timing_idle(void) {
     } else {
         idles = 0;
     }
-    for (i = line[0].next; i < nev && ev[i].kind != 'I'; i++) {
+    for (i = line[0].next; (i < nev || fetch()) && ev[i].kind != 'I'; i++) {
         if (ev[i].kind != 'L' && idles < 2) {
             idle_at = line[0].next;
             return 1;
@@ -658,7 +746,7 @@ int port_timing_idle(void) {
     }
     if (idles >= 2) {
         /* the port still waits where the emulator went on */
-        for (i = line[0].next; i < nev && ev[i].kind != 'I'; i++) {
+        for (i = line[0].next; (i < nev || fetch()) && ev[i].kind != 'I'; i++) {
         }
         report("the port waits, the emulator went on to %s %c in frame %u\n", hook_name(ev[line[0].next].hook),
                ev[line[0].next].kind, ev[line[0].next].frame);

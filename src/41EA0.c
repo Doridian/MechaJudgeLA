@@ -500,12 +500,21 @@ s32 func_80052410(UnkStruct_80047088 *obj, UnkStruct_80044610 *corners, UnkStruc
     hits = 0;
     for (i = 0; i < 4; i++) {
         hits <<= 3;
+#ifdef TARGET_PC
+        port_wall_caller = i;
+#endif
         hits |= func_800684AC(&box->unk20[i], &corners[i], &out[i], 0, 0) & 7;
     }
     for (i = 0; i < 4; i++) {
         hits <<= 3;
+#ifdef TARGET_PC
+        port_wall_caller = i;
+#endif
         hits |= func_800684AC(&corners[i], &corners[(i + 1) & 3], &out[i + 4], 0, 0) & 7;
     }
+#ifdef TARGET_PC
+    port_wall_caller = 0;
+#endif
     return hits;
 }
 
@@ -2135,13 +2144,22 @@ s32 func_80055EE8(UnkStruct_80044610 *from, UnkStruct_80044610 *to) {
     mid.unk8 = (p->unk8 + b.unk8) >> 1;
         } while (mid.unk4 > 0x8000);
     }
+#ifdef TARGET_PC
+    port_wall_caller = 1;
+#endif
     r = func_800684AC(&b, &a, &c, 0, 1);
     if (r & 0x8000) {
         r = func_800684AC(&a, &c, NULL, 0, 1);
         if (r & 0x8000) {
+#ifdef TARGET_PC
+            port_wall_caller = 0;
+#endif
             return 0;
         }
     }
+#ifdef TARGET_PC
+    port_wall_caller = 0;
+#endif
     return r;
 }
 

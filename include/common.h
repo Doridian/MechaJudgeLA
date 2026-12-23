@@ -101,8 +101,9 @@ void port_frame_reset(void);
 volatile int32_t *port_clock(volatile int32_t *clock, int which);
 #define PORT_CLOCK(clock, which) (*port_clock(&(clock), which))
 /* Before a store to a word that the vertical blank's callback reads or sets
-   too (119FC's voices asked for, the picture to show, D_8009FA3C): the callback comes on the side of it that
-   the emulator's came on. */
+   too (119FC's voices asked for, the picture to show, D_8009FA3C), or a load
+   of one that an interrupt fills (the pads' buttons, EB18): the callback
+   comes on the side of it that the emulator's came on. */
 void port_step(void);
 #else
 #define PORT_CLOCK(clock, which) clock
