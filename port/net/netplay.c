@@ -390,9 +390,10 @@ static void hello_came(int who, const uint8_t *h) {
     if (other < 0) {
         nl_choose(link_to, other = who);
         last_heard = now_s(); /* (its silence counts from now, not from when this one began to wait) */
+        /* (both must have the memory for it: a phone hasn't) */
+        port_more_memory = port_more_memory && h[10] != 0;
         if (me == 1) { /* (the host's choices) */
             opt.delay = h[7];
-            port_more_memory = h[10] != 0;
             port_fast_loads = h[11] != 0;
         }
         hello_make();

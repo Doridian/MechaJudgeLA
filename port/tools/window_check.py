@@ -22,8 +22,9 @@ Needs Xvfb and xdotool (in the PATH, or $XVFB and $XDOTOOL).  Checks:
             a run without, and the wide view was drawn
   keys      keys pressed (xdotool) reach the pad; the run recorded with
             --record-input, played again headless, gives the same hashes
-  memory    --more-memory, --enhanced and the settings: who has the last word,
-            and that tests and recordings are exact
+  memory    --more-memory, --enhanced --fast-loads and the settings: every enhancement
+            by default, who has the last word, that tests and recordings are
+            exact, and the software renderer where OpenGL isn't a graphics card's
   disc      the disc remembered; a zip, damaged and wrong files refused,
             each with its reason
 """
@@ -235,9 +236,23 @@ def main():
     if 'memory' in a.only:
         conf = os.path.join(work, 'settings.txt')
         lifted, hashed = 'memory: without', ['--hash']
+        fast = 'loads: as fast'
         with Display(xvfb, work) as d:
+            # (the renderer that nobody asked for: this display's OpenGL is the processor's, or there is none)
+            for opts, env, want in (([], {}, "OpenGL here is the processor's"), (['--original'], {}, None),
+                                    (['--renderer', 'gl'], {}, 'OpenGL: '), (['--enhanced', '--scale', '1'], {}, 'OpenGL: '),
+                                    ([], {'SDL_OPENGL_LIBRARY': '/none.so', 'SDL_VIDEO_GL_DRIVER': '/none.so'}, 'no OpenGL 3.3 here')):
+                r = subprocess.run([exe, '--no-dialogs', '--any-disc', '--fast', '--no-settings', '--frames', '3', *opts, disc],
+                                   env=dict(d.env, **env), capture_output=True, text=True, timeout=60)
+                shown = "software renderer's picture is shown" in r.stderr
+                check('memory', r.returncode == 0 and shown == bool(want and want != 'OpenGL: ') and
+                      (want in r.stderr if want else 'OpenGL' not in r.stderr),
+                      '%s%s: %s' % (' '.join(opts) or 'no option', ', no OpenGL' if env else '',
+                                    'the software renderer, with a word' if shown else (want or 'the software renderer').strip(': ')))
             for lines, opts, want in (
-                    ('', [], 0), ('', ['--more-memory'], 1), ('', ['--enhanced'], 1),
+                    ('', [], 1), ('', ['--original'], 0), ('', ['--original', '--more-memory'], 1), ('', ['--enhanced'], 1),
+                    ('', ['--no-more-memory'], 0), ('no-more-memory', [], 0), ('original', [], 0),
+                    ('original\nmore-memory', [], 1), ('original', ['--enhanced'], 1), ('scale 2', [], 1),
                     ('', ['--enhanced', '--no-more-memory'], 0), ('more-memory', [], 1), ('enhanced', [], 1),
                     ('enhanced\nno-more-memory', [], 0), ('enhanced', ['--original'], 0),
                     ('more-memory', ['--no-more-memory'], 0),
@@ -248,9 +263,21 @@ def main():
                 open(conf, 'w').write(lines + '\n')
                 r = subprocess.run([exe, '--no-dialogs', '--any-disc', '--fast', '--settings', conf, '--frames', '3', *opts, disc],
                                    env=d.env, capture_output=True, text=True, timeout=60)
-                check('memory', r.returncode == 0 and 'memory: ' in r.stderr and (lifted in r.stderr) == bool(want),
+                # (--fast-loads goes as --more-memory does, but where that is named by itself)
+                alone = 'more-memory' in lines + ' '.join(opts)
+                check('memory', r.returncode == 0 and 'memory: ' in r.stderr and (lifted in r.stderr) == bool(want)
+                      and (alone or (fast in r.stderr) == bool(want)),
                       '%s; settings: %s: %s' % (' '.join(opts) or 'no option', lines.replace('\n', ', ') or 'none',
                                                 'lifted' if want else 'exact') + ('' if r.returncode == 0 else r.stderr))
+
+            for lines, opts, want in (('no-fast-loads', [], 0), ('no-fast-loads', ['--fast-loads'], 1), ('original\nfast-loads', [], 1),
+                                      ('', ['--fast-loads', *hashed], 1), ('fast-loads', hashed, 0)):
+                open(conf, 'w').write(lines + '\n')
+                r = subprocess.run([exe, '--no-dialogs', '--any-disc', '--fast', '--settings', conf, '--frames', '3', *opts, disc],
+                                   env=d.env, capture_output=True, text=True, timeout=60)
+                check('memory', r.returncode == 0 and 'loads: ' in r.stderr and (fast in r.stderr) == bool(want),
+                      '%s; settings: %s: loads %s' % (' '.join(opts) or 'no option', lines.replace('\n', ', ') or 'none',
+                                                      'fast' if want else "at the drive's pace"))
 
     if 'disc' in a.only:
         with Display(xvfb, work) as d:

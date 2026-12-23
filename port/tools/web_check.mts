@@ -18,6 +18,11 @@
 //             over a walk through the menus (tools/inputs/menus.<v>.txt)
 //   disc      the disc given as .cue and .bin, as .bin, as the zip; kept over a visit;
 //             wrong and damaged files refused, each with its reason
+//   defaults  what the settings are for somebody new, with WebGL 2 on the graphics
+//             chip, without, on a phone; for somebody who chose something before
+//             they were the enhancements; and what the program is given
+//   loads     a mission's loads with --fast-loads: the native hashes, and how long
+//             each takes at the game's own pace, with it and without
 //   same      the page gives the native hashes over the walk: both renderers,
 //             and every enhancement; and WebGL's picture compared with the
 //             software renderer's (the hashes are always the latter's)
@@ -99,7 +104,7 @@ if (!program || !fs.existsSync(program)) {
               ` ($${E.toUpperCase()}: docs/PORT.md, "Firefox and Safari")`));
   process.exit(0);
 }
-const only = (opt.only ?? (E === 'chromium' ? 'node,' : '') + 'disc,same,mission,view,wide,pace,keys,phone,away,slow,memory,storage,full,card,net').split(',');
+const only = (opt.only ?? (E === 'chromium' ? 'node,' : '') + 'disc,defaults,same,mission,loads,view,wide,pace,keys,phone,away,slow,memory,storage,full,card,net').split(',');
 const work = path.resolve(opt.work);
 fs.rmSync(work, { recursive: true, force: true });
 fs.mkdirSync(work, { recursive: true });
@@ -156,6 +161,12 @@ const crowd: Walk = { ...mission, name: 'mission1 with --more-memory', options: 
 if (only.includes('mission')) {
   native(crowd);
   if (E === 'chromium') node(crowd);
+}
+
+const quick: Walk = { ...mission, name: 'mission1 with --fast-loads', options: ['--fast-loads'] };
+if (only.includes('loads')) {
+  native(quick);
+  if (E === 'chromium') node(quick);
 }
 
 // ---- the page
@@ -233,6 +244,18 @@ async function browser(small = false, addresses = false): Promise<Page> {
     else log.push(t);
   });
   page.on('pageerror', e => errors.push(e.message));
+  // WebGL 2 said to be a graphics chip's (?gpu=1): the check's is the CPU's
+  await page.addInitScript(() => {
+    if (!new URLSearchParams(location.search).has('gpu')) return;
+    const context: (this: HTMLCanvasElement, kind: string, options?: object) => unknown = Reflect.get(HTMLCanvasElement.prototype, 'getContext');
+    Reflect.set(HTMLCanvasElement.prototype, 'getContext', function (this: HTMLCanvasElement, kind: string, options?: object) {
+      return context.call(this, kind, { ...options, failIfMajorPerformanceCaveat: false });
+    });
+    const parameter: (this: WebGL2RenderingContext, what: number) => unknown = Reflect.get(WebGL2RenderingContext.prototype, 'getParameter');
+    Reflect.set(WebGL2RenderingContext.prototype, 'getParameter', function (this: WebGL2RenderingContext, what: number) {
+      return what === 0x9246 || what === 0x1F01 ? 'a chip of the check\'s' : parameter.call(this, what);
+    });
+  });
   // a display of ?hz= a second
   await page.addInitScript(() => {
     const ms = 1000 / Number(new URLSearchParams(location.search).get('hz') ?? 0);
@@ -352,7 +375,49 @@ await open();
 check('disc', /Ready/.test(await status()) && await page.isVisible('#play'), 'kept for the next visit');
 
 const original = { renderer: 'soft', scale: '1', aspect: '4:3', msaa: '0', perspective: '0', nowobble: '0', bilinear: '0',
-                   nodither: '0', interpolate: '0', view: 'split', morememory: '0' };
+                   nodither: '0', interpolate: '0', view: 'split', morememory: '0', fastloads: '0' };
+
+const OLD = Object.fromEntries(Object.entries(original).filter(([k]) => k !== 'fastloads'));
+if (only.includes('defaults')) {
+  /* what the page has and what the program gets, of the enhancements, with `kept` in the browser's storage */
+  const chosen = async (kept: Record<string, string>, gpu: boolean, act = ''): Promise<string> => {
+    await page.evaluate(k => {
+      for (const id of Object.keys(localStorage)) if (id.startsWith('mechajudgela.')) localStorage.removeItem(id);
+      for (const id in k) localStorage.setItem('mechajudgela.' + id, k[id]);
+    }, kept);
+    await open('--frames 5', gpu ? '&gpu=1' : '');
+    if (act) await page.evaluate(id => { document.getElementById(id)?.click(); }, act);
+    await page.click('#play');
+    await until(() => log.some(l => /^mechajudgela /.test(l)), 20000);
+    return (/--original (.*?) (?:--no-sound|--keyboard|--key|--frames)/.exec(log.find(l => /^mechajudgela /.test(l)) ?? '') ?? ['', 'nothing'])[1];
+  };
+  const PICTURE = '--perspective --no-wobble --bilinear --no-dither';
+  const ALL = `--renderer gl --scale 0 --aspect window --msaa 4 ${PICTURE} --interpolate --more-memory --fast-loads`;
+  const SOFT = '--renderer soft --more-memory --fast-loads', SMALL = `--renderer gl --scale 2 --aspect window ${PICTURE} --fast-loads`;
+  const cases: [string, Record<string, string>, boolean, string, string][] = [
+    ['somebody new: every enhancement', {}, true, '', ALL],
+    ['somebody new, WebGL 2 on the CPU: the software renderer', {}, false, '', SOFT],
+    ['"The original"', {}, true, 'original', '--renderer soft'],
+    ['"The original" of before there were fast loads', OLD, true, '', '--renderer soft'],
+    ['a choice of before: the software renderer', { renderer: 'soft' }, true, '', SOFT],
+    ['choices of before: 2x, no edges smoothed, the memory limits', { renderer: 'gl', scale: '2', msaa: '0', morememory: '0' }, true, '',
+     `--renderer gl --scale 2 --aspect window ${PICTURE} --interpolate --fast-loads`],
+    ['"All to their defaults"', original, true, 'resetall', ALL],
+  ];
+  for (const [what, kept, gpu, act, want] of cases) {
+    const got = await chosen(kept, gpu, act);
+    check('defaults', got === want, what + (got === want ? '' : `: ${got}, not ${want}`));
+  }
+  if (E !== 'firefox') {
+    page = await browser(true);
+    await open();
+    const got = await chosen({}, true);
+    check('defaults', got === SMALL, 'somebody new with a phone: the lighter ones' + (got === SMALL ? '' : `: ${got}`));
+    page = await browser();
+    await open();
+  }
+  await page.evaluate(() => { for (const id of Object.keys(localStorage)) if (id.startsWith('mechajudgela.')) localStorage.removeItem(id); });
+}
 
 // ---- a walk, as the native build's
 async function hashed(w: Walk, settings: Record<string, string>, args: string, what: string): Promise<void> {
@@ -627,6 +692,7 @@ if (only.includes('same')) {
   await hashedGl(menus);
   await page.click('#opensettings');
   await page.click('#enhanced');
+  await set({ fastloads: '0' });                             /* (the native hashes are the drive's pace) */
   await page.setViewportSize({ width: 640, height: 480 });   /* (--scale 0 is the window's: less to draw) */
   await hashed(menus, {}, '', 'every enhancement');
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -641,6 +707,22 @@ if (only.includes('mission')) {
   await hashed(crowd, { ...original, morememory: '1' }, '', 'the software renderer');
   const memory = await page.evaluate(() => HEAPU8.length) / (1 << 20);
   check('same', log.some(l => /^mechajudgela .*--more-memory/.test(l)), `the settings' --more-memory given to the program: ${memory.toFixed(0)} MB`);
+}
+
+if (only.includes('loads')) {
+  await hashed(quick, { ...original, fastloads: '1' }, '', 'the software renderer');
+  /* at the game's own pace, as far as the mission's first frames */
+  const lines = mission.text.split('\n').filter(l => !/^\d/.test(l) || Number(l.split(/\s+/)[0]) < 2300);
+  for (const fastloads of ['0', '1']) {
+    await open('--card1 blank --load-stats --input /walk.txt');
+    await set({ ...original, fastloads });
+    await page.evaluate(t => FS.writeFile('/walk.txt', t), lines.join('\n') + '\n');
+    await page.click('#play');
+    await until(() => log.filter(l => /^load: /.test(l)).length > 1, 90000);
+    const loads = log.filter(l => /^load: /.test(l)), times = loads.map(l => Number(/([\d.]+) ms/.exec(l)?.[1] ?? NaN));
+    check('loads', loads.length > 1 && (fastloads === '1' ? times.every(t => t < 1000) : times.every(t => t > 1500)),
+          (fastloads === '1' ? 'fast: ' : 'at the drive\'s pace: ') + loads.map(l => l.slice(6)).join('; '));
+  }
 }
 
 if (only.includes('view')) {

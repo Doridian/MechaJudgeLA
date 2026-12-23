@@ -77,21 +77,49 @@ var Module: MechaModule = {
   touchPad2: 0,       /* pad 2 connected by the on-screen buttons */
 };
 
-/* ---- the settings (localStorage): the program's options, its defaults
-   the defaults here ---- */
+/* ---- WebGL 2: whether there is any, and whether the CPU does it
+   (SwiftShader, llvmpipe), which is slow ---- */
+const glInfo: GlInfo = (function (): GlInfo {
+  let gl: WebGL2RenderingContext | null = null, fast: WebGL2RenderingContext | null = null, name = '';
+  try { fast = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }); } catch (e) { /* none */ }
+  try { gl = fast || document.createElement('canvas').getContext('webgl2'); } catch (e) { /* none */ }
+  if (!gl) return { ok: false, why: 'this browser has no WebGL 2' };
+  try {
+    const x = gl.getExtension('WEBGL_debug_renderer_info');
+    name = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
+  } catch (e) { /* (no name) */ }
+  const lose = gl.getExtension('WEBGL_lose_context');
+  if (lose) lose.loseContext();
+  const cpu = /swiftshader|llvmpipe|softpipe|lavapipe|software|basic render/i.exec(name);
+  if (cpu)
+    return { ok: false, name: name, why: 'this browser\'s WebGL 2 runs on the CPU (' + cpu[0] + ')' };
+  if (!fast)
+    return { ok: false, name: name, why: 'the browser says its WebGL 2 is slow here (no GPU acceleration)' };
+  return { ok: true, name: name };
+})();
+
+/* ---- the settings (localStorage): the program's options.  Only what
+   somebody chose is kept: the rest are the defaults, every enhancement this
+   device is enough for ---- */
 const SETTINGS = ['renderer', 'scale', 'aspect', 'msaa', 'perspective', 'nowobble', 'bilinear', 'nodither', 'interpolate', 'view',
-                  'morememory',
+                  'morememory', 'fastloads',
                   'sound', 'volume', 'keyboard', 'sticks', 'rumble', 'touchmode', 'touchpads'];
 const GL_ONLY = ['scale', 'aspect', 'msaa', 'perspective', 'nowobble', 'bilinear', 'nodither', 'interpolate', 'view'];
 type Preset = Record<string, string>;
 /* --original and --enhanced (port/host/main.c) */
 const ORIGINAL: Preset = { renderer: 'soft', scale: '1', aspect: '4:3', msaa: '0', perspective: '0', nowobble: '0',
-                           bilinear: '0', nodither: '0', interpolate: '0', view: 'split', morememory: '0' };
+                           bilinear: '0', nodither: '0', interpolate: '0', view: 'split', morememory: '0', fastloads: '0' };
 const ENHANCED: Preset = { renderer: 'gl', scale: '0', aspect: 'window', msaa: '4', perspective: '1', nowobble: '1',
-                           bilinear: '1', nodither: '1', interpolate: '1', morememory: '1' };
+                           bilinear: '1', nodither: '1', interpolate: '1', morememory: '1', fastloads: '1' };
 /* and on a phone or tablet: what its memory and its graphics are enough for (docs/PORT.md, "On a phone") */
 const ENHANCED_SMALL: Preset = { ...ENHANCED, scale: '2', msaa: '0', interpolate: '0', morememory: '0' };
-const defaults: Record<string, string> = {};
+const enhanced = matchMedia('(pointer: coarse)').matches ? ENHANCED_SMALL : ENHANCED;
+/* (WebGL 2 done by the CPU is too slow: the software renderer's picture) */
+const defaults: Record<string, string> = { ...enhanced, renderer: glInfo.ok ? 'gl' : 'soft' };
+/* "The original", chosen before there were fast loads, is still the original */
+if (localStorage.getItem('mechajudgela.fastloads') === null &&
+    Object.keys(ORIGINAL).every(function (id) { return id === 'fastloads' || localStorage.getItem('mechajudgela.' + id) === ORIGINAL[id]; }))
+  localStorage.setItem('mechajudgela.fastloads', '0');
 /* a setting's element: an <input> (a checkbox, the volume's range) or a <select> */
 function field(id: string): HTMLInputElement | HTMLSelectElement {
   const el = $(id);
@@ -117,7 +145,8 @@ function row(id: string): Element {
 }
 function keepVal(id: string): void { localStorage.setItem('mechajudgela.' + id, val(id)); }
 SETTINGS.forEach(function (id) {
-  defaults[id] = val(id);
+  defaults[id] ??= val(id);
+  setVal(id, defaults[id]);
   const v = localStorage.getItem('mechajudgela.' + id);
   if (v !== null) setVal(id, v);
   $(id).addEventListener(id === 'volume' ? 'input' : 'change', function () {
@@ -135,7 +164,7 @@ function preset(p: Preset): void {
   greyOut();
 }
 $('original').onclick = function () { preset(ORIGINAL); };
-$('enhanced').onclick = function () { preset(matchMedia('(pointer: coarse)').matches ? ENHANCED_SMALL : ENHANCED); };
+$('enhanced').onclick = function () { preset(enhanced); };
 function greyOut(): void {
   const soft = select('renderer').value === 'soft';
   GL_ONLY.forEach(function (id) { row(id).classList.toggle('grey', soft); });
@@ -160,25 +189,5 @@ $('opensettings').onclick = function () {
 };
 greyOut();
 
-/* ---- WebGL 2: whether there is any, and whether the CPU does it
-   (SwiftShader, llvmpipe), which is slow ---- */
-const glInfo: GlInfo = (function (): GlInfo {
-  let gl: WebGL2RenderingContext | null = null, fast: WebGL2RenderingContext | null = null, name = '';
-  try { fast = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }); } catch (e) { /* none */ }
-  try { gl = fast || document.createElement('canvas').getContext('webgl2'); } catch (e) { /* none */ }
-  if (!gl) return { ok: false, why: 'this browser has no WebGL 2' };
-  try {
-    const x = gl.getExtension('WEBGL_debug_renderer_info');
-    name = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
-  } catch (e) { /* (no name) */ }
-  const lose = gl.getExtension('WEBGL_lose_context');
-  if (lose) lose.loseContext();
-  const cpu = /swiftshader|llvmpipe|softpipe|lavapipe|software|basic render/i.exec(name);
-  if (cpu)
-    return { ok: false, name: name, why: 'this browser\'s WebGL 2 runs on the CPU (' + cpu[0] + ')' };
-  if (!fast)
-    return { ok: false, name: name, why: 'the browser says its WebGL 2 is slow here (no GPU acceleration)' };
-  return { ok: true, name: name };
-})();
 $('glnote').textContent = glInfo.ok ? 'WebGL 2 here: ' + (glInfo.name || 'yes') + '.' :
-  'WebGL 2 isn\'t for this browser: ' + glInfo.why + '.';
+  'WebGL 2 isn\'t for this browser: ' + glInfo.why + '. The software renderer is the default here.';
