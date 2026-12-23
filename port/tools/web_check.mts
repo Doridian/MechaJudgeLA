@@ -870,6 +870,28 @@ if (only.includes('phone')) {
   const gone = await page.isHidden('#touch') && await page.isVisible('#panel');
   await page.touchscreen.tap(195, 200);
   check('phone', gone && await page.isVisible('#touch'), 'a key takes the controls away, a finger brings them back');
+  /* both pads side by side, and one that 1|2 gives to pad 2 */
+  await page.setViewportSize({ width: 1180, height: 820 });
+  const both = () => page.evaluate(() => `${Module.touchButtons.toString(16)} ${Module.touchButtons2.toString(16)}`);
+  const nth = async (a: string, i: number): Promise<Point> => {
+    const b = there(await page.locator(`#touch [data-a="${a}"]`).nth(i).boundingBox(), a);
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2, id: i };
+  };
+  await inMission({ touchpads: 'two' }, '', 60);
+  await fingers([await nth('GUN', 0)]);
+  await fingers([await nth('GUN', 0), await nth('FORWARD', 1)]);
+  const side = await both();
+  await fingers([]);
+  await inMission({ touchpads: 'switch' }, '', 60);
+  await fingers([await nth('GUN', 0)]);
+  const first = await both();
+  await fingers([]);
+  await page.locator('#touch .page:not([data-page=menu])').tap();
+  await fingers([await nth('GUN', 0)]);
+  const then = await both();
+  await fingers([]);
+  check('phone', side === '8000 10' && first === '8000 0' && then === '0 8000', `two pads side by side: ${side}; one, before and after 1|2: ${first}, ${then}`);
+  await set({ touchpads: 'one' });
   check('phone', errors.length === 0, 'no error in the page' + errors.map(e => '\n      ' + e).join(''));
 }
 
