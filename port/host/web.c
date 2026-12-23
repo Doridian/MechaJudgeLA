@@ -236,12 +236,44 @@ int web_touch_buttons(int pad);
 
 int web_touch_pad2(void);
 
+int web_touch_shown(void);
+
 uint16_t host_web_touch_buttons(int pad) {
     return (uint16_t) web_touch_buttons(pad);
 }
 
 int host_web_touch_pad2(void) {
     return web_touch_pad2();
+}
+
+int host_web_touch_shown(void) {
+    return web_touch_shown();
+}
+
+/* ---- the mouse ---- */
+
+void web_mouse_capture(int on);
+
+int web_mouse_again(void);
+
+void host_web_capture(int on) {
+    web_mouse_capture(on);
+}
+
+int host_web_capture_again(void) {
+    return web_mouse_again();
+}
+
+/* (port/web/mouse.ts) the captured mouse moved, in the mouse's own counts
+   where the browser has them; and the browser let it go: by Esc, which the
+   page never sees, or because the page isn't in front any more, which doesn't
+   stop a match online */
+EMSCRIPTEN_KEEPALIVE void web_mouse_moved(double x, double y) {
+    host_input_motion(x, y);
+}
+
+EMSCRIPTEN_KEEPALIVE void web_mouse_lost(int by_hand) {
+    host_input_capture_lost(by_hand || host_input_player < 0);
 }
 
 /* the button (input.c's bit) that does `action` for pad 0 or 1, as the player

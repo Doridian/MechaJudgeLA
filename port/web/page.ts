@@ -81,7 +81,7 @@ var Module: MechaModule = {
    the defaults here ---- */
 const SETTINGS = ['renderer', 'scale', 'aspect', 'msaa', 'perspective', 'nowobble', 'bilinear', 'nodither', 'interpolate', 'view',
                   'morememory',
-                  'sound', 'volume', 'keyboard', 'sticks', 'rumble', 'touchmode', 'touchpads'];
+                  'sound', 'volume', 'controls', 'mousespeed', 'invertmouse', 'keyboard', 'sticks', 'rumble', 'touchmode', 'touchpads'];
 const GL_ONLY = ['scale', 'aspect', 'msaa', 'perspective', 'nowobble', 'bilinear', 'nodither', 'interpolate', 'view'];
 type Preset = Record<string, string>;
 /* --original and --enhanced (port/host/main.c) */
@@ -127,6 +127,7 @@ SETTINGS.forEach(function (id) {
 });
 function settingsChanged(id: string): void {
   if (id === 'volume') setVolume();
+  if (id === 'controls') { capture = null; drawKeys(); }
   if (id === 'touchmode' || id === 'touchpads') showTouch();
   greyOut();
 }
@@ -140,6 +141,7 @@ function greyOut(): void {
   const soft = select('renderer').value === 'soft';
   GL_ONLY.forEach(function (id) { row(id).classList.toggle('grey', soft); });
   row('volume').classList.toggle('grey', !on('sound'));
+  ['mousespeed', 'invertmouse'].forEach(function (id) { row(id).classList.toggle('grey', val('controls') !== 'keys'); });
 }
 function setVolume(): void {
   const v = +input('volume').value / 100;
@@ -151,6 +153,7 @@ setVolume();
 $('resetall').onclick = function () {
   SETTINGS.forEach(function (id) { setVal(id, defaults[id]); localStorage.removeItem('mechajudgela.' + id); });
   keys = defaultKeys();
+  acts = defaultActs();
   saveKeys();
   setVolume(); showTouch(); greyOut();
 };

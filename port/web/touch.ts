@@ -244,6 +244,7 @@ let letGoOfTouch: () => void;
     const m = select('touchmode').value;
     T.hidden = !started || m === 'off' || (m === 'auto' && hands !== 'touch');
     document.body.classList.toggle('touching', !T.hidden);
+    Module.touchShown = !T.hidden;
     const now = T.hidden ? '' : select('touchpads').value + ':' + T.clientWidth + 'x' + T.clientHeight;
     if (now !== shown) {
       shown = now;

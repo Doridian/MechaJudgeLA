@@ -179,6 +179,21 @@ addToLibrary({
   web_touch_pad2: function (): number {
     return Module.touchPad2 | 0;
   },
+  web_touch_shown__sig: 'i',
+  web_touch_shown: function (): number {
+    return Module.touchShown ? 1 : 0;
+  },
+
+  /* the mouse the game's alone, or given back (port/web/mouse.ts); and a
+     click, 1 when it was for that */
+  web_mouse_capture__sig: 'vi',
+  web_mouse_capture: function (on: number): void {
+    Module.captureMouse?.(on !== 0);
+  },
+  web_mouse_again__sig: 'i',
+  web_mouse_again: function (): number {
+    return Module.captureAgain?.() ? 1 : 0;
+  },
 
   /* the motors of the browser's controller `pad` (0, 1), 0 to 1, for a
      second (SDL's emscripten driver has no rumble) */

@@ -70,6 +70,10 @@ interface MechaModule {
   touchButtons: number;
   touchButtons2: number;
   touchPad2: number;
+  touchShown?: boolean;                                    /* the on-screen buttons are there (touch.ts) */
+  /* the mouse for the game alone or given back, and asked for again by a click (port/web/mouse.ts) */
+  captureMouse?: (on: boolean) => void;
+  captureAgain?: () => boolean;
   /* the page holds the game, and what lets it go on (web_lib.ts's
      web_held_wait); a timer that runs in a hidden page (port/web/away.ts) */
   held?: boolean;
@@ -114,6 +118,8 @@ interface MechaModule {
   _web_picture_lost?(): void;
   _web_pad_button?(pad: number, action: number): number;
   _web_gl_check?(): void;
+  _web_mouse_moved?(x: number, y: number): void;
+  _web_mouse_lost?(byHand: number): void;
   _web_card_reload?(): void;
   /* this machine leaves the match online (port/net/netplay.c) */
   _web_net_leave?(): void;
