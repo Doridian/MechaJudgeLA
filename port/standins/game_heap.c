@@ -474,10 +474,14 @@ static void *host_alloc(s32 size, s32 slack, u32 psx) {
             b->size = size;
             b->psx = psx;
 #if defined(HEAP_ASAN)
-            __asan_poison_memory_region(b + 1, need - sizeof(*b));
-            __asan_unpoison_memory_region(b + 1, size + slack);
+            __asan_unpoison_memory_region(b + 1, need - sizeof(*b));
 #endif
-            memset(b + 1, 0, size + slack);
+            /* (what is after its end too: else half of an old pointer may
+               stay there, another one in each run, for --memory-log to find) */
+            memset(b + 1, 0, need - sizeof(*b));
+#if defined(HEAP_ASAN)
+            __asan_poison_memory_region((u8 *) (b + 1) + size + slack, need - sizeof(*b) - size - slack);
+#endif
 #if defined(HEAP_MSAN)
             if (psx != 0) { /* (the port's own are zeros by contract) */
                 __msan_allocated_memory(b + 1, size);
@@ -555,10 +559,12 @@ static void *slot_alloc(s32 size, u32 psx) {
             b->size = size;
             b->psx = psx;
 #ifdef HEAP_ASAN
-            __asan_unpoison_memory_region(b + 1, size);
+            __asan_unpoison_memory_region(b + 1, room);
+#endif
+            memset(b + 1, 0, room); /* (its end too, as in host_alloc()) */
+#ifdef HEAP_ASAN
             __asan_poison_memory_region((u8 *) (b + 1) + size, room - size);
 #endif
-            memset(b + 1, 0, size);
 #ifdef HEAP_MSAN
             __msan_allocated_memory(b + 1, size);
 #endif
