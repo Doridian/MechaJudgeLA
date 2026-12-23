@@ -205,8 +205,8 @@ The software renderer always draws: the game reads its VRAM back, and
 (GLSL ES 3.00 too, for WebGL 2) draw the same beside it, for the window.
 At the original resolution the two are nearly the same pixel for pixel
 (`--gl-check`; the test `gl` on random primitives has them the same): on
-Mesa's llvmpipe a few pixels differ in some frames of a mission, 12 of a
-frame's at most in the first 3000 of `mission1.us.txt` (361 frames have any),
+Mesa's llvmpipe a few pixels differ in some frames of a mission, 14 of a
+frame's at most in the first 3000 of `mission1.us.txt` (344 frames have any),
 6 in eu's. The cause isn't known. At the others the
 test `gl` has uploads, fills, copies and rectangles be the software
 renderer's enlarged, copies keep what is finer than a pixel, and the wide
