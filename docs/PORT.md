@@ -977,11 +977,15 @@ What playing found:
 
 - The pads' buffers are filled by an interrupt, and the game can read the
   buttons a few instructions before or after it. The port following the
-  emulator took them on the wrong side about once in tens of thousands of frames,
-  and the game went another way from there. The load is a step of the main
+  emulator took them on the wrong side once, after 17,000 frames, and the game went
+  another way from there. The load is a step of the main
   line now (`port_step()`, EB18; flag `L` of psx_run's hooks).
 - A wreck whose pieces are a multiple of 32 shifted a word by 32 (3B290):
   the PlayStation's shift takes five bits, C says nothing.
+- The camera's test for walls (550BC's `func_80067914`) starts from a
+  register nothing sets, the caller's; the port had 0 for it, the console 1,
+  and with two walls at one place the camera could go another way.
+  `port_wall_caller` says it now where the caller's code shows it.
 - `--msaa` (and so `--enhanced`) at scale 1 drew light and dark lines between
   the ground's tiles; it is off at that scale.
 
