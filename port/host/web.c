@@ -13,6 +13,9 @@
    - The memory card is a file in IDBFS (/save), synced to IndexedDB after
      the game writes it.
    - The page's on-screen buttons are the pads' too (input.c).
+   - The page can hold the game (its tab hidden, its menu open), have the
+     picture made anew (the browser took WebGL's memory away) and have it
+     cost less (a machine that can't keep up).
 
    The page's side is TypeScript, an emcc --js-library: the functions
    declared here without a body are port/host/web_lib.ts's. */
@@ -24,6 +27,7 @@
 #include <string.h>
 #include <time.h>
 
+#include "EB18.h"
 #include "host.h"
 #include "sha1.h"
 #include "wide.h"
@@ -159,7 +163,15 @@ double host_web_display_hz(void) {
     return web_display_hz();
 }
 
+/* the page holds the game: until it lets go */
+int web_held(void);
+void web_held_wait(void);
+
 void host_web_breathe(void) {
+    while (web_held()) {
+        web_held_wait();
+        last_turn = now_s();
+    }
     if (now_s() - last_turn > 0.05) {
         turn(0);
     }
@@ -178,6 +190,22 @@ EMSCRIPTEN_KEEPALIVE double web_waited_ms(void) {
 /* and the pictures shown between the frames (--interpolate) */
 EMSCRIPTEN_KEEPALIVE uint32_t web_between(void) {
     return (uint32_t) host_pace_between();
+}
+
+/* the pictures left out so far, as they came too late: the page has the
+   picture made lighter when there are many (port/web/slow.ts;
+   host_gl_lighter()'s answers) */
+EMSCRIPTEN_KEEPALIVE uint32_t web_skipped(void) {
+    return (uint32_t) host_pace_skipped();
+}
+
+EMSCRIPTEN_KEEPALIVE int web_lighter(void) {
+    return host_renderer == HOST_GL ? host_gl_lighter() : 0;
+}
+
+/* the browser gave the canvas's WebGL context back, empty */
+EMSCRIPTEN_KEEPALIVE void web_picture_lost(void) {
+    host_video_lost();
 }
 
 /* --gl-check's counts so far, and the views built beside (a page's program has no atexit) */
@@ -214,6 +242,21 @@ uint16_t host_web_touch_buttons(int pad) {
 
 int host_web_touch_pad2(void) {
     return web_touch_pad2();
+}
+
+/* the button (input.c's bit) that does `action` for pad 0 or 1, as the player
+   has chosen among the game's controller options: D_800AAC50's 14, in
+   67EB8's order (D_8009BFD4: 0 to 3 forward, back, left, right; 4 to 7 the
+   gun, heavy, special, jump; 8 the next target; 9 action; 10, 11 jink left,
+   right; 12 the camera; 13 the map).  0: the game hasn't set them yet */
+EMSCRIPTEN_KEEPALIVE int web_pad_button(int pad, int action) {
+    if (host_input_player >= 0) {
+        pad = host_input_player; /* (this machine's own player) */
+    }
+    if (pad < 0 || pad > 1 || action < 0 || action > 13) {
+        return 0;
+    }
+    return (int) (D_800AAC50[pad].unk0[action] >> 16);
 }
 
 /* (SDL's emscripten driver has no rumble) */

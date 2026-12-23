@@ -47,13 +47,13 @@ addToLibrary({
     return 1;
   },
 
-  /* the pieces that hold `n` bytes at `off` of file `h`, read from its Blob
-     into the cache (the oldest pieces dropped past 64 MiB).  Asynchronous:
+  /* the pieces that hold `n` bytes at `off` of file `h`, read by the page
+     into the cache (the oldest pieces dropped past 24 MiB).  Asynchronous:
      Asyncify unwinds the game's loop meanwhile */
   web_read_fetch__async: 'auto',
   web_read_fetch__sig: 'iidi',
   web_read_fetch: async function (h: number, off: number, n: number): Promise<number> {
-    const P = 1 << 20, MAX = 64;
+    const P = 1 << 20, MAX = 24;
     const f = Module.discHandles?.[h];
     if (!f)
       return 0;
@@ -63,8 +63,7 @@ addToLibrary({
       if (c.has(key))
         continue;
       try {
-        const b = await f.blob.slice(k * P, Math.min((k + 1) * P, f.size)).arrayBuffer();
-        c.set(key, new Uint8Array(b));
+        c.set(key, await f.read(k * P, P));
       } catch (e) {
         console.error('disc: reading', f.name, e);
         return 0;
@@ -97,7 +96,7 @@ addToLibrary({
   web_wait: async function (ms: number): Promise<void> {
     await new Promise<void>(function (r) {
       if (document.hidden)
-        setTimeout(r, Math.max(0, ms));
+        (Module.later || setTimeout)(r, Math.max(0, ms));
       else
         requestAnimationFrame(function (ts) {
           /* (their spacing: the display's rate) */
@@ -127,6 +126,20 @@ addToLibrary({
         Module.__turnNext = r;
         c.port2.postMessage(0);
       });
+  },
+
+  /* the page holds the game (port/web/away.ts): whether it does, and until it
+     lets go.  (No timers: a hidden page's are slow) */
+  web_held__sig: 'i',
+  web_held: function (): number {
+    return Module.held ? 1 : 0;
+  },
+  web_held_wait__async: 'auto',
+  web_held_wait__sig: 'v',
+  web_held_wait: async function (): Promise<void> {
+    await new Promise<void>(function (r) { Module.letGo = r; });
+    Module.letGo = null;
+    Module.__turnLast = undefined;
   },
 
   /* the display's refresh rate from the turns' spacing, 0 while there are

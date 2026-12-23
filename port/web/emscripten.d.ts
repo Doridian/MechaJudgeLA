@@ -53,7 +53,7 @@ interface WebAudio {
 interface DiscFile {
   name: string;
   size: number;
-  blob: Blob;
+  read(off: number, n: number): Promise<Uint8Array<ArrayBuffer>>;   /* fewer at its end */
   sum?: string;
 }
 
@@ -70,6 +70,12 @@ interface MechaModule {
   touchButtons: number;
   touchButtons2: number;
   touchPad2: number;
+  /* the page holds the game, and what lets it go on (web_lib.ts's
+     web_held_wait); a timer that runs in a hidden page (port/web/away.ts) */
+  held?: boolean;
+  letGo?: (() => void) | null;
+  netWaited?: number;                                      /* the ms waited for the other player's words (rtc_web.ts) */
+  later?: ((f: () => void, ms: number) => void) | null;
   /* the disc's files by their path in /disc (web.c reads them) */
   discFiles?: Record<string, DiscFile>;
   /* the files web.c has open (by handle, from 1) and the cache of their
@@ -103,6 +109,10 @@ interface MechaModule {
   _web_frames?(): number;
   _web_waited_ms?(): number;
   _web_between?(): number;
+  _web_skipped?(): number;
+  _web_lighter?(): number;
+  _web_picture_lost?(): void;
+  _web_pad_button?(pad: number, action: number): number;
   _web_gl_check?(): void;
   _web_card_reload?(): void;
   /* this machine leaves the match online (port/net/netplay.c) */

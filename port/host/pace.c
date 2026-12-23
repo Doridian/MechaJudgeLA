@@ -180,6 +180,10 @@ unsigned long host_pace_between(void) {
     return st.between;
 }
 
+unsigned long host_pace_skipped(void) {
+    return st.skipped;
+}
+
 /* (the average over some 32 frames, one long one not counted for more than two) */
 static void keeps_pace(double t) {
     const double period = 1.0 / PORT_VBLANK_RATE;

@@ -314,6 +314,17 @@ int nl_gone(const NetLink *l, int who) {
     return l->room && nt_link_state(l->room, who) == 2;
 }
 
+int nl_unreached(const NetLink *l) {
+    int i;
+
+    for (i = 0; l->room && i < NT_MAX_LINKS; i++) {
+        if (nt_unreached(l->room, i)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 void nl_choose(NetLink *l, int who) {
     l->chosen = who;
 }

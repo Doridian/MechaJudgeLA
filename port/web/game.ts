@@ -37,8 +37,11 @@ function start(): void {
   console.log('mechajudgela ' + args.join(' '));
   $('start').hidden = true;
   $('intro').hidden = true;
-  $('full').hidden = !document.fullscreenEnabled;
+  $('full').hidden = !canFull();
+  document.body.classList.add('playing');
+  scrollTo(0, 0);
   showTouch();
+  keepAwake();
   showStatus('');
   Module.canvas.focus();
   callMain(args);
@@ -47,21 +50,44 @@ function start(): void {
 $('play').onclick = start;
 Module.canvas.addEventListener('click', function () { Module.canvas.focus(); });
 Module.canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-/* the browser may start the sound suspended until the player's input
-   (its autoplay rules): any key, click or touch resumes it */
-function resumeAudio(): void {
-  const ac = Module.audioContext || Module.SDL2?.audioContext;
-  if (ac && ac.state !== 'running' && ac.state !== 'closed') ac.resume();
-}
-['keydown', 'pointerdown', 'touchstart'].forEach(function (e) { addEventListener(e, resumeAudio, true); });
 /* SDL takes the canvas's size from its CSS size on the window's resize
-   events: any change of the stage (full screen, the panel) is passed on
-   as one */
-new ResizeObserver(function () { if (started) dispatchEvent(new Event('resize')); }).observe($('stage'));
-$('full').onclick = function () {
-  $('stage').requestFullscreen().then(function () {
+   events: any change of the canvas (full screen, the panel, the device
+   turned) is passed on as one */
+new ResizeObserver(function () { if (started) dispatchEvent(new Event('resize')); }).observe(Module.canvas);
+/* full screen: the whole page's, so that its menu is there too.  Older
+   Safaris have it under a name of their own; an iPhone's has none, but a
+   page on the Home Screen has no bars (shell.html's meta tags) */
+function fullFunction(on: Document | HTMLElement, names: string[]): (() => unknown) | null {
+  for (const n of names) {
+    const f: unknown = Reflect.get(on, n);
+    if (typeof f === 'function') return function () { return f.call(on); };
+  }
+  return null;
+}
+function canFull(): boolean {
+  return document.fullscreenEnabled || Reflect.get(document, 'webkitFullscreenEnabled') === true;
+}
+$('full').onclick = async function () {
+  const root = document.documentElement;
+  const isFull = document.fullscreenElement ?? Reflect.get(document, 'webkitFullscreenElement');
+  const go = isFull ? fullFunction(document, ['exitFullscreen', 'webkitExitFullscreen']) :
+    fullFunction(root, ['requestFullscreen', 'webkitRequestFullscreen']);
+  try {
+    if (go) await go();
+    openMenu(false);
     Module.canvas.focus();
-  }).catch(function (e: unknown) { showStatus('Full screen: ' + reason(e)); });
+  } catch (e) { showStatus('Full screen: ' + reason(e)); }
 };
 
-loadDisc().then(showDisc).catch(function (e: unknown) { showStatus('The browser\'s storage: ' + reason(e)); });
+/* ---- small screens and Apple's ---- */
+(function () {
+  const touches = navigator.maxTouchPoints > 0;
+  /* (iPadOS calls itself a Mac) */
+  const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && touches);
+  const home = Reflect.get(navigator, 'standalone') === true || matchMedia('(display-mode: standalone)').matches;
+  /* (phones' file pickers grey out what they have no type for, as a .cue) */
+  if (touches) ['pick', 'cardimport'].forEach(function (id) { input(id).removeAttribute('accept'); });
+  if (apple && !home && !canFull()) $('homescreen').hidden = false;
+})();
+
+loadDisc().then(function (d) { showDisc(d); if (d) persist(false); }).catch(function (e: unknown) { showStatus('The browser\'s storage: ' + reason(e)); });

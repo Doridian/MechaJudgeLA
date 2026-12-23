@@ -60,6 +60,12 @@ const char *nt_link_id(const NetTransport *t, int link);
    link of a peer by its id (-1: none) */
 int nt_link_state(const NetTransport *t, int link);
 int nt_link_find(const NetTransport *t, const char *id);
+/* (MechaJudgeLA's) link's peer is in the room, but no connection to it came
+   about: it failed, or has been tried for NT_REACH_S seconds (and is still:
+   a phone's network can be slow; without any address of the other's a
+   browser never calls it failed) */
+#define NT_REACH_S 20
+int nt_unreached(const NetTransport *t, int link);
 /* natively: two peer connections in this process joined directly, a data
    channel opened and a message sent each way (a package's check): 0 if it
    worked within timeout_s seconds, -1 if not or no transport */

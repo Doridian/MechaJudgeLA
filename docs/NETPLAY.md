@@ -87,8 +87,19 @@ How they came out:
   saves during a match is gone after it.
 - **`--more-memory` and the input delay are the host's**: the guest's program
   takes them over at the start. A different choice is no reason to refuse.
-- A machine that says nothing for 10 seconds is gone. That includes a page
-  whose tab is hidden, if the browser stops it for so long.
+- **Found but not reached.** Nobody there yet: the wait has no end. Once the
+  signaling server has told of the other player, and no connection came about
+  in 20 seconds or it failed, both read that the other was found but can't be
+  reached directly, and that another network or a TURN server may help
+  (`nt_unreached`, `port/net/rtc.c`). They go on waiting: a late connection
+  counts, and so does whoever starts again or joins with the code. One known
+  cause: browsers give a page's address in its own network as a `.local`
+  name, which needs multicast DNS on the other's machine; without that, and
+  without a STUN server (`--net-ice none`, or a server of one's own given
+  alone), two pages don't find each other.
+- A machine that says nothing for 10 seconds is gone. A page whose tab is
+  hidden plays on, its waits timed by a worker (`port/web/away.ts`); but a
+  phone stops a hidden page altogether after a while, and then it is gone.
 
 ## Deterministic
 
@@ -244,10 +255,13 @@ signaling server of their own on 127.0.0.1.
 | `volume` | each player's at 0 is silence for them alone |
 | `menus` | the guest presses everything: the game is the one in which nobody does |
 | `rtc`, `rtc-mixed` | `match`, `link` (Precinct Assault) and `mixed` over WebRTC |
-| `room` | no server's address, a wrong one, one that goes; no code; two guests, a third, a second host |
+| `room` | no server's address, a wrong one, one that goes; no code; two guests, a third, a second host; a guest who comes after the host has waited for longer than 10 seconds |
+| `unreached` | the other found but not reached: both read so, and not before there is one; another who comes can play |
 
 `make VERSION=<v> web-test` (its part `net`) has a native host with a guest in
-the page, the other way round, two pages by the host's link, and the page's
+the page, the other way round, two pages by the host's link (each browser's own
+address given openly, so that it doesn't need the machine's multicast DNS),
+two that can't reach each other, and the page's
 words, Leave and errors.
 
 The checks from `leave` down were seen to fail with what they check broken in

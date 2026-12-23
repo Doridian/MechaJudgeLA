@@ -31,6 +31,8 @@ function loaded<T>(f: T | undefined, name: string): T {
 const statusEl = $('status');
 /* (not `status`: that is window.status, which the DOM declares) */
 function showStatus(s: string): void { statusEl.textContent = s; }
+/* (a private window, or the storage full: said beside the disc, disc.ts) */
+function notKept(): void { $('cardnote').hidden = false; }
 const CARD = '/save/card1.mcd';
 interface Release { version: string; label: string }
 const VERSIONS = new Map<string, Release>([
@@ -57,7 +59,7 @@ var Module: MechaModule = {
     FS.mount(IDBFS, {}, '/save');
     FS.mkdir('/disc');
     FS.syncfs(true, function (err) {
-      if (err) console.warn('IndexedDB (the card):', err);
+      if (err) { console.warn('IndexedDB (the card):', err); notKept(); }
       ready = true;
       showDisc(disc);
     });
@@ -67,7 +69,7 @@ var Module: MechaModule = {
   syncSave: function () {
     clearTimeout(syncTimer);
     syncTimer = setTimeout(function () {
-      FS.syncfs(false, function (err) { if (err) console.warn('saving the card:', err); });
+      FS.syncfs(false, function (err) { if (err) { console.warn('saving the card:', err); notKept(); } });
     }, 500);
   },
   touchButtons: 0,    /* the on-screen buttons held: pad 1's, pad 2's (web.c) */
@@ -87,6 +89,8 @@ const ORIGINAL: Preset = { renderer: 'soft', scale: '1', aspect: '4:3', msaa: '0
                            bilinear: '0', nodither: '0', interpolate: '0', view: 'split', morememory: '0' };
 const ENHANCED: Preset = { renderer: 'gl', scale: '0', aspect: 'window', msaa: '4', perspective: '1', nowobble: '1',
                            bilinear: '1', nodither: '1', interpolate: '1', morememory: '1' };
+/* and on a phone or tablet: what its memory and its graphics are enough for (docs/PORT.md, "On a phone") */
+const ENHANCED_SMALL: Preset = { ...ENHANCED, scale: '2', msaa: '0', interpolate: '0', morememory: '0' };
 const defaults: Record<string, string> = {};
 /* a setting's element: an <input> (a checkbox, the volume's range) or a <select> */
 function field(id: string): HTMLInputElement | HTMLSelectElement {
@@ -131,7 +135,7 @@ function preset(p: Preset): void {
   greyOut();
 }
 $('original').onclick = function () { preset(ORIGINAL); };
-$('enhanced').onclick = function () { preset(ENHANCED); };
+$('enhanced').onclick = function () { preset(matchMedia('(pointer: coarse)').matches ? ENHANCED_SMALL : ENHANCED); };
 function greyOut(): void {
   const soft = select('renderer').value === 'soft';
   GL_ONLY.forEach(function (id) { row(id).classList.toggle('grey', soft); });

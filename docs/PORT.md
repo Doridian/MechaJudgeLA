@@ -330,7 +330,11 @@ does, over HTTPS or from localhost (without either the browser has no
 AudioWorklet, and the sound goes through SDL).
 
 **The disc** is the player's: a zip, or the .cue with its .bin, or the .bin
-alone, kept in the browser's IndexedDB and read from there 1 MiB at a time.
+alone, kept in the browser's IndexedDB in pieces of 1 MiB and read from there
+a piece at a time: it is never whole in memory (`port/web/disc.ts`; the
+test's `memory`). A browser that keeps nothing (a private window, its storage
+full) plays from the picked file, and says that it has to be picked again;
+only out of a zip it can't.
 The page finds the version from the disc's executable, loads that module,
 and has it make the image's sha1 once (`port/host/sha1.c`, as natively);
 one that isn't the original's is refused, unless the address has
@@ -343,7 +347,7 @@ that can't keep up), the keys, the sound. The picture's shape (`--aspect`) is 4:
 the window's; "Every enhancement" takes the window's. Slot 1's card is `/save/card1.mcd` in IDBFS, synced
 to IndexedDB after the game writes it; it can be downloaded and replaced.
 Pads: the keyboard, game controllers (motors through the browser's
-`vibrationActuator`), on-screen buttons. Asyncify unwinds the game's loop
+`vibrationActuator`), a touch screen ("On a phone"). Asyncify unwinds the game's loop
 while it waits for a frame or for the disc (`port/host/web.c`); each
 frame's samples go to an AudioWorklet (`port/host/web_sound.c`).
 
@@ -371,8 +375,8 @@ of pointers may be the larger, with 32-bit ones not (51FD8's
 shows late; `-DPORT_SANITIZE=ON` in node's build finds it (AddressSanitizer
 works there, the game's heap included).
 
-**The test** (`port/tools/web_check.mts`, headless Chromium with a profile
-of its own) compares the picture of every frame of
+**The test** (`port/tools/web_check.mts`, a headless browser with a profile
+of its own: "Firefox and Safari", below, for which) compares the picture of every frame of
 `tools/inputs/menus.<v>.txt`, a walk through every menu, with the native
 port's: node's build (and its sound), and the page with the software
 renderer, with WebGL 2 and with every enhancement. (The hash is of the
@@ -387,7 +391,9 @@ mission's input is the port's own (`port/tests/inputs/mission1.<v>.txt`):
 us's pauses the port's game for nearly all of it unless the emulator's
 timing is followed, as `port-check` does. Also the
 disc's kinds and refusals, the pace, the sound's queue, the keyboard, a
-made-up game controller, the on-screen buttons, and a game saved.
+made-up game controller, the on-screen controls, small screens, the page
+hidden and back, WebGL's memory taken away, a machine too slow, the memory at
+its highest, a browser without storage, full screen, and a game saved.
 It took a quarter to half an hour beside other work, and its pace check
 wants free cores: WebGL runs on the CPU there, and falls behind without
 (`WEB_CHECK_FLAGS="--only pace"` repeats that part alone).
@@ -399,6 +405,95 @@ and in the page. `port/tools/disc_free_check.py` (in `web-test`) searches
 the programs for every file of the disc. What they do carry is the
 game's own C, compiled, with the tables and texts `src/` writes out as
 part of the decompilation; the check counts those apart.
+
+### Firefox and Safari
+
+`make web-test` runs in Chromium, Firefox and WebKit, Safari's engine
+(`WEB_BROWSERS="firefox"` for one). A browser that isn't there is reported
+as NOT RUN. On a machine with nix they come out of nixpkgs, Playwright's
+builds with the driver that speaks their protocol, into the store and
+nowhere else:
+
+```
+eval "$(port/tools/web_browsers.sh)"       # sets $FIREFOX, $WEBKIT and the rest
+make VERSION=us web-test
+```
+
+They have no switch for the sound, so each plays into a PulseAudio of the
+test's own whose one device throws it away; without `$PULSEAUDIO` the sound
+is NOT RUN. This WebKit is Linux's build: the engine is Safari's, but the
+sound, WebGL's driver and the storage's rules are not Apple's. Nor can two of
+its pages find each other for a match (browsers give their addresses as
+`.local` names, which Safari looks up with Bonjour), so there the other
+player is in Chromium.
+
+What Safari does differently, and what the page does about it:
+
+- **A File kept in IndexedDB** goes on reading the player's own file until
+  the browser is started again, and is empty once that is moved or deleted.
+  The page keeps copied bytes.
+- **It clears what a page has kept** when it isn't visited for seven days of
+  the browser's use, unless it is on the Home Screen or in the Dock. The
+  page asks for lasting storage and, where that is refused, says so.
+- **Sound** starts at a touch's end or a key only, and is taken away by a
+  call or another app: any touch resumes it.
+- **An iPhone has no full screen for a page**: the button isn't there, and
+  the page says that it can be put on the Home Screen instead.
+
+### On a phone
+
+**The controls** (`port/web/touch.ts`) are there once the screen is touched
+and go at a key or a controller's button; Settings can have them always or
+never. They are the game's actions, not a controller's buttons: the left
+thumb's ring walks and turns, eight ways, with jink left and right beside it,
+which a thumb slides onto without letting go; the right one's four are GUN,
+HEAVY, SPECIAL and JUMP, a thumb between two holding both. ACTION, TARGET,
+TRANSFORM (the game's action and target together) and CAMERA and MAP
+(START, the pause) are smaller. Each finger counts by itself. A control
+presses the button that the game's own controller screen has for the action
+(`web_pad_button`), so all four of its choices work, and shows its sign for
+the menus, which take the cross and the triangle. Settings has one set, one
+that a 1|2 button gives to pad 2, or two side by side.
+
+**The layout.** On its side the picture fills the screen under the controls;
+upright it is at the top and the controls below it, all clear of notches and
+round corners. While the game is played nothing scrolls or zooms. The page's
+buttons are in a menu over the game, which waits meanwhile.
+
+**Away and back** (`port/web/away.ts`). With the page hidden (another app,
+the screen locked) the game stops at its next frame and the sound with it;
+back, it waits for a tap. An online match can't stop for one of its two: it
+goes on in the background as far as the browser lets it (a worker's timers
+aren't slowed as a page's are), and ten seconds without a word end it
+(docs/NETPLAY.md). WebGL's memory, which a phone takes from a page in the
+background, is made again from the PlayStation's picture memory.
+
+**Too slow** (`port/web/slow.ts`). The game's speed never depends on the
+pictures: late ones are left out. When many are for some seconds, the
+picture is made to cost less, a step at a time and with a word about it: 2x
+without smoothed edges, then 4:3, then the PlayStation's size. The settings
+stay as they were. In a match only this machine's own work counts, as a late
+frame may be the other's.
+
+**Memory.** Taking a disc of 335 MB costs some 30 to 90 MB at its highest in
+Firefox and WebKit and 200 MB in Chromium; playing, 64 MB for the program and
+up to 24 MB for the disc's pieces.
+
+**What it costs**, the processor's milliseconds for a frame of mission 1 in
+Chromium on the machine this was written on, by itself and slowed down 4 and
+6 times (16.7 are there; WebGL's own work is the graphics chip's and not in
+it):
+
+| | 1x | 4x | 6x |
+| --- | --- | --- | --- |
+| the picture as it was, software renderer (the default) | 1.7 | 8.5 | 12.6 |
+| the same, WebGL 2 | 1.9 | 9.5 | 14.5 |
+| "Every enhancement" on a touch screen | 3.8 | 14.9 | 21.9 |
+| "Every enhancement" elsewhere, 844x390 at 3x | 4.5 | 18.9 | 28.4 |
+
+So the picture as it was is the default everywhere. "Every enhancement"
+takes 2x, without smoothed edges, pictures between or more memory, where the
+screen is touched, and all of them elsewhere.
 
 **Without a disc** the page is built as the packages are, below, and one of
 them. Nothing is deployed ("Publishing").
@@ -1034,8 +1129,11 @@ builds that can be played are `build.yml`'s ("Packages").
 ## Not done yet
 
 - Listening: the sound has only been seen not to be silent.
-- The page in Firefox and Safari, on a phone, and on a real GPU: its test is
-  Chromium with WebGL on the CPU.
+- The page on a real iPhone, iPad, Android phone and Mac: its test has
+  Chromium's, Firefox's and WebKit's engines on Linux, with made-up touches
+  and WebGL on the CPU. Only a device says how the controls lie under two
+  thumbs, whether it keeps its pace and stays cool, how late its sound is,
+  and what its browser does with a page in the background.
 - `make port-check` in a mission's own end, played to it ("Won, lost, and two
   players"), and in Crime War lost.
 - What only a person at a screen can say: that the picture is smooth and

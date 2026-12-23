@@ -207,8 +207,9 @@ port-window-check: port
 # WEB_SITE/index.html with VERSION's module beside it (each version's in turn
 # into one WEB_SITE outside build/, for a page that plays all three);
 # web-test also builds it for node, and compares both with the native port
-# (port/tools/web_check.mts; Chromium)
+# (port/tools/web_check.mts; Chromium, and Firefox and WebKit if they are here: port/tools/web_browsers.sh)
 WEB_SITE ?= build/web-$(VERSION)/site
+WEB_BROWSERS ?= chromium firefox webkit
 WEB_MODULE = build/web-$(VERSION)/mechajudgela-$(VERSION)
 web: exe
 	@command -v emcmake > /dev/null || { echo "no emscripten: source its emsdk_env.sh first (docs/PORT.md)"; exit 1; }
@@ -223,9 +224,11 @@ web-test: web port
 	emcmake cmake -S port -B build/web-node-$(VERSION) -G Ninja -DPORT_VERSION=$(VERSION) $(PORT_FLAGS)
 	cmake --build build/web-node-$(VERSION)
 	ctest --test-dir build/web-node-$(VERSION) --output-on-failure
-	node port/tools/web_check.mts --version $(VERSION) --page "$(WEB_SITE)" \
-		--node build/web-node-$(VERSION)/mechajudgela.js --native build/port-$(VERSION)/mechajudgela \
-		--disc "disc/$(VERSION)/$(DISC_NAME_$(VERSION)).cue" --zip "$(DISC_NAME_$(VERSION)).zip" $(WEB_CHECK_FLAGS)
+	set -e; for b in $(WEB_BROWSERS); do \
+		node port/tools/web_check.mts --version $(VERSION) --browser $$b --page "$(WEB_SITE)" \
+			--node build/web-node-$(VERSION)/mechajudgela.js --native build/port-$(VERSION)/mechajudgela \
+			--disc "disc/$(VERSION)/$(DISC_NAME_$(VERSION)).cue" --zip "$(DISC_NAME_$(VERSION)).zip" $(WEB_CHECK_FLAGS); \
+	done
 	$(PYTHON) port/tools/disc_free_check.py --version $(VERSION) build/port-$(VERSION)/mechajudgela "$(WEB_SITE)" \
 		build/web-node-$(VERSION)/mechajudgela.js build/web-node-$(VERSION)/mechajudgela.wasm
 

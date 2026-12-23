@@ -388,6 +388,7 @@ static void hello_came(int who, const uint8_t *h) {
     met_us |= h[6] & 1;
     if (other < 0) {
         nl_choose(link_to, other = who);
+        last_heard = now_s(); /* (its silence counts from now, not from when this one began to wait) */
         if (me == 1) { /* (the host's choices) */
             opt.delay = h[7];
             port_more_memory = h[10] != 0;
@@ -895,17 +896,19 @@ static void link_open(void) {
 static void meet(void) {
     double t0 = now_s(), sent = 0;
     int failed = 0, i;
+    char text[100] = "Waiting for the other player";
 
     hello_make();
-    if (opt.port) {
-        show("Waiting for the other player");
-    } else {
-        char text[100];
-
+    if (!opt.port) {
         snprintf(text, sizeof(text), "Waiting for the other player\nthe code: %s", opt.code);
-        show(text);
     }
     while (other < 0 || !met_us) {
+        /* (it is waited for all the same: a connection may still come about, or somebody else come, or the
+           same player again from elsewhere) */
+        show(other < 0 && nl_unreached(link_to)
+                 ? "The other player was found, but can't be reached directly from here: another network, or a TURN "
+                   "server, may help"
+                 : text);
         if (now_s() - sent > 0.1) {
             hello_send();
             sent = now_s();
@@ -925,8 +928,9 @@ static void meet(void) {
         for (i = failed; other < 0 && i < nl_others(link_to); i++) {
             if (nl_gone(link_to, i) && i == failed) {
                 failed++;
-                port_log("online match: one who had the code left, or can't be reached directly (--net-ice: a STUN or "
-                         "TURN server)\n");
+                if (!nl_unreached(link_to)) {
+                    port_log("online match: one who had the code left\n");
+                }
             }
         }
     }

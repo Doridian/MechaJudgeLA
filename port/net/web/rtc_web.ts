@@ -127,10 +127,14 @@ addToLibrary({
   rtc_web_wait__sig: 'vi',
   rtc_web_wait: async function (ms: number): Promise<void> {
     if (RTCW.queue.length) return;
+    const from = performance.now();
     await new Promise<void>((r) => {
-      const t = setTimeout(() => { RTCW.wake = null; r(); }, ms);
-      RTCW.wake = () => { clearTimeout(t); r(); };
+      /* (a hidden page's own timers are held to one a second: port/web/away.ts) */
+      const done = (): void => { if (RTCW.wake === done) RTCW.wake = null; r(); };
+      RTCW.wake = done;
+      if (document.hidden && Module.later) Module.later(done, ms); else setTimeout(done, ms);
     });
+    Module.netWaited = (Module.netWaited ?? 0) + performance.now() - from;
   },
 
   rtcInitLogger__deps: ['$RTCW'],

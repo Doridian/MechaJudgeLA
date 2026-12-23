@@ -50,6 +50,8 @@ typedef struct {
 
 typedef struct {
     int used, pc, dc, offerer, remote_set, answered, open, closed;
+    int left;           /* it left the room (MechaJudgeLA: nt_unreached) */
+    double since;       /* when the server told of it */
     char id[64];
     /* the remote candidates before the remote description, and the
        offerer's own before the answer: "candidate\nmid" each */
@@ -273,6 +275,7 @@ static Link *new_link(NetTransport *t, const char *id, int offerer) {
     l = &t->link[k];
     memset(l, 0, sizeof *l);
     l->used = 1;
+    l->since = now_s();
     l->dc = -1;
     l->offerer = offerer;
     snprintf(l->id, sizeof l->id, "%s", id);
@@ -333,6 +336,9 @@ static int ws_message(NetTransport *t, const char *msg, NtEvent *ev) {
     } else if (!strcmp(key, "PeerLeft")) {
         Link *l;
         if ((s = json_string(v))) {
+            for (int i = 0; i < t->nlinks; i++)
+                if (!strcmp(t->link[i].id, s))
+                    t->link[i].left = 1;
             l = find(t, s);
             free(s);
             /* (MechaJudgeLA: an open channel doesn't need the server: a peer
@@ -605,6 +611,11 @@ int nt_link_state(const NetTransport *t, int link) {
     return t->link[link].closed ? 2 : t->link[link].open ? 1 : 0;
 }
 
+int nt_unreached(const NetTransport *t, int link) {
+    const Link *l = link >= 0 && link < t->nlinks ? &t->link[link] : NULL;
+    return l && !l->open && !l->left && (l->closed || now_s() - l->since > NT_REACH_S);
+}
+
 int nt_link_find(const NetTransport *t, const char *id) {
     int found = -1;
     /* (the newest: a peer's id is the server's, once) */
@@ -795,6 +806,7 @@ int nt_send(NetTransport *t, int link, const void *data, size_t size) {
 }
 const char *nt_self_id(const NetTransport *t) { (void)t; return ""; }
 const char *nt_link_id(const NetTransport *t, int link) { (void)t, (void)link; return ""; }
+int nt_unreached(const NetTransport *t, int link) { (void)t, (void)link; return 0; }
 int nt_link_state(const NetTransport *t, int link) { (void)t, (void)link; return 0; }
 int nt_link_find(const NetTransport *t, const char *id) { (void)t, (void)id; return -1; }
 int nt_selftest(double timeout_s) { (void)timeout_s; return -1; }
