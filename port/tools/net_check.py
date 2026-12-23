@@ -25,6 +25,9 @@ program where a check says so: another compiler's build of the same source.
   leave      the guest's program ends early: the host's player reads so and
              goes on alone in the menu, with their own memory card again
   lost       the guest's is killed: the same, 10 seconds later
+  mouse      a player with a keyboard and a mouse against one with a pad, and
+             two of them: turning, walking, shooting, the menu and a click
+             on its Continue; both machines and one alone play the same
   pause      each player's menu stops the game for both, and the other reads
              who it was; Precinct Assault's map stops nobody
   quit       each player quits from that menu: both are back in the game's
@@ -48,6 +51,7 @@ program where a check says so: another compiler's build of the same source.
 """
 import argparse
 import os
+import random
 import re
 import socket
 import struct
@@ -237,6 +241,50 @@ class Check:
                     bad.append("one machine with the same pads plays another game")
             self.say(name, not bad, "; ".join(bad) or f"{frames} frames the same on both and on one machine; the "
                      f"players at {places[0]} and {places[1]} places")
+
+    @staticmethod
+    def hands(seed):
+        """A mouse player's 2100 frames from 4900 on, with the menu at 6000: (frame, what)."""
+        rng, at, out = random.Random(seed), 4900, []
+        walk = ["k:FORWARD", "k:BACKWARD", "k:STRAFE_LEFT", "k:STRAFE_RIGHT"]
+        rest = ["k:JUMP", "k:GUN", "k:HEAVY", "k:SPECIAL", "k:TARGET", "k:CROUCH", "k:WALK", "k:TURN_LEFT"]
+        while at < 7000:
+            if not 6000 <= at < 6100:
+                held = rng.sample(walk, rng.randint(0, 2)) + rng.sample(rest, rng.randint(0, 2))
+                held += ["k:TRANSFORM"] if rng.random() < 0.05 else []
+                out.append((at, " ".join([f"LOOK={rng.randint(-400, 400)},{rng.randint(-60, 60)}"] + held)))
+            at += rng.randint(3, 20)
+        return [e for e in out if not 5990 <= e[0] < 6100]
+
+    def mouse(self):
+        menu = [(5990, "KEYS"), (6000, "k:PAUSE"), (6004, "KEYS"), (6050, "POINT=125,88"), (6060, "POINT=125,88 k:CLICK"),
+                (6064, "POINT=125,88"), (6090, "KEYS")]
+        for name, script, mice in (("mouse-pad", "cw", (0,)), ("mouse-both", "pa", (0, 1))):
+            frames = 7500
+            text = [l for l in (self.tmp / f"{script}.txt").read_text().splitlines() if l and int(l.split()[0]) < 4900]
+            pad = [(4900 + 90 * i, w) for i, w in enumerate(["UP", "UP LEFT SQUARE", "DOWN", "UP R2 CROSS", "RIGHT"] * 5)
+                   if not 5990 <= 4900 + 90 * i < 6100]
+            hands = [self.hands(1) + menu, self.hands(2) + [(5990, "KEYS")] if 1 in mice else pad + [(5990, "-")]]
+            now = ["-", "-"]
+            for at in sorted({at for h in hands for at, _ in h}):
+                now = [dict(h).get(at, now[i]) for i, h in enumerate(hands)]
+                text.append(f"{at} {now[0]} " + " ".join("2:" + w for w in now[1].split()))
+            (self.tmp / f"{name}.txt").write_text("\n".join(text) + "\n")
+            sim = ["--net-sim", GOOD]
+            codes, logs = self.play(name, name, frames, ["--record-input", str(self.tmp / f"{name}.pads"),
+                                                        "--game-log", str(self.tmp / f"{name}.game"), *sim], sim)
+            bad = self.same(name, frames, codes, logs)
+            if not bad:
+                turned = [{l.split()[14 + 5 * i] for l in (self.tmp / f"{name}.game").read_text().splitlines()[-1500:]}
+                          for i in range(2)]
+                if min(len(turned[i]) for i in mice) < 300:
+                    bad.append(f"the players turned to {[len(t) for t in turned]} headings only")
+                if not any(t == "The other player paused the game" for f, t in self.told(logs[1]) if 6000 <= f < 6060):
+                    bad.append(f"the guest never read of the menu: {self.told(logs[1])}")
+                if not self.alone(name, frames):
+                    bad.append("one machine with the same pads plays another game")
+            self.say(name, not bad, "; ".join(bad) or f"{frames} frames the same on both and on one machine; "
+                     f"{len(turned[0])} and {len(turned[1])} headings")
 
     def link(self):
         for script in ("cw", "pa"):
@@ -586,7 +634,7 @@ class Check:
                 p.wait()
 
 
-ALL = ["match", "link", "mixed", "paced", "desync", "leave", "lost", "refuse", "pause", "quit", "again",
+ALL = ["match", "link", "mixed", "mouse", "paced", "desync", "leave", "lost", "refuse", "pause", "quit", "again",
        "unplugged", "volume", "menus", "rtc", "rtc-mixed", "room", "unreached"]
 
 
