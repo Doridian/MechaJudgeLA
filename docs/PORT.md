@@ -861,15 +861,80 @@ blanks of about 3600). With `--timing` the port has the emulator's blanks. A
 button ends a demo when a frame reads it, as on the console, so a press
 shorter than a frame (two to seven blanks) may be missed.
 
-Nothing else in the game takes its step from anything but the clock. What
-goes by frames, so faster in the port than on the console, as it did there
-when there was little to draw: how the walker's guns turn to their target
-(41EA0's `func_80057E40`, 24 of 4096 a frame), how a helicopter's climbing
-slows (228E4's `func_800324E0`), a hit shield's flash (48F14's
-`func_8005DFF0`, four frames), how often a trail has a new piece and particles
-look for the ground (5CCC4, 30BD0, 3B290: every 4th or 8th frame).
-
 `--game-log FILE` writes those lines for any run of the port.
+
+### What goes by frames
+
+Nearly everything in the game takes its step from the clock (300 a second),
+but some things are done once per drawn frame, whatever its length. The
+port draws 60 frames a second (us; 50 in eu and de), a console far
+fewer, so those ran too fast: the main gun, a shot a frame, fired 60 a second
+where a console's fired some 25. They go at the console's rate now, in exact mode too.
+
+**The console's rate** is taken from the disc's demos, which hold the length
+of each frame a real console drew, a minute each (us and de have the same
+numbers):
+
+| demo | players | us, de: frames, a second | eu: frames, a second |
+|---|---|---|---|
+| Crime War M2C | 1 | 1519, 25.3 | 1540, 25.7 |
+| Precinct CONFT | 1 | 1510, 25.2 | 1658, 27.6 |
+| Crime War M3B | 2 | 955, 15.9 | 936, 15.6 |
+| Precinct SLIM | 2 | 1178, 19.6 | 1217, 20.3 |
+
+The mean frame is 11.9 of the clock's units (us, de) and 11.3 (eu) with one
+player, 16.9 and 16.7 with two. The port takes 12 (25 a second) and 17 (17.6), in all
+versions. A console's own rate went up and down with what there was to draw; the
+port's is this one figure.
+
+**The mechanism** (`include/common.h`, `port/standins/port_game.c`). Each frame
+of a mission says how much of a console's frame it is (`port_frame_begin()`),
+the remainder carried over. `PER_FRAME(x)` is this frame's share of what a
+console's frame does; `PER_FRAME(1)` is 1 in the frame that ends one, else 0.
+`FRAME_LENGTH(dt)`, `FRAME_ELAPSED(dt)` and `FRAME_COUNT` are that frame's length and
+number, and `port_frame_ease()` does a frame's share of a damping (3/4 a
+frame, say) so that the frames of one come to the same. On the PlayStation they are `x`,
+`dt`, `dt` and `D_8009FA50`. It is whole numbers and game state, set anew where a mission
+begins, so the two machines of an online match agree. In a demo, with
+`--timing`, and when a frame is as long as a console's or longer, each frame counts as one,
+as in the original.
+
+| what | where | changes | how |
+|---|---|---|---|
+| the walker's weapons 1 and 2 held down: a shot a frame for those without a pause between shots | 41EA0 `func_80055E10` | play | a console's frames |
+| other actors' weapons | 48F14 `func_80060238` | play | a console's frames |
+| contacts: collisions, their damage, triggers | 51FD8 `func_80062FB4` | play | a console's frames |
+| the guns' turning to their target, 24 of 4096 a frame | 41EA0 `func_80057E40` | play | finer steps |
+| the hovering walker's turning getting faster | 41EA0 `func_80053A74` | play | a console's frame's length |
+| a helicopter's climbing, leaning and turning; its fall when shot down | 228E4 `func_800324E0` | play | finer steps |
+| missiles' turning to their target, their climb, their height over the ground | 228E4 `func_80035B7C` | play | finer steps; the ground a console's frames |
+| vehicles' tilt with the ground | 280BC `func_80037EB4` | looks | finer steps |
+| what is pushed along | 280BC `func_8003A160` | play | finer steps |
+| a lift's pause | 30BD0 `func_80041880` | play | a console's frames |
+| a shield's growing, its hits | 48F14 `func_8005D8F4` | play | a console's frames |
+| a shield's flash, four frames | 48F14 `func_8005DFF0` | looks | a console's frames |
+| the beam's hits, every sixth frame | 48F14 `func_8005C184` | play | a console's frames |
+| the muzzle's streak | 48F14 `func_800588D4` | looks | a console's frames |
+| effects' bursts, whose timer only a frame sees run out | 2B10C `func_8003CAE4` | looks | a console's frames |
+| arcs struck anew | 5F2F0 `func_80071B40` | looks | a console's frames |
+| particles' colours and ground, every 4th and 8th frame | 30BD0 `func_800437E8`, `func_80043CA8` | looks | a console's frames |
+| pieces' ground, every 8th frame | 3B290 `func_8004BEE8` | looks | a console's frames |
+| trails' ground damage, every 4th frame | 5CCC4 `func_8006D770` | play | a console's frames |
+| flames' length and drag | 64904 `func_80075A84` | looks | a console's frames; finer steps |
+| lamps' flicker | 73BA8 `func_80084398` | looks | a console's frames |
+
+Left as they are: a grenade's bounce (228E4 `func_800371FC`) loses speed in each
+frame that finds it in the ground, and how many do depends on the frames'
+length in a way that has no share; the camera's shake (41EA0
+`func_800569EC`) and the muzzle flash's shape (48F14 `func_800596C4`) draw a
+random number each frame, so they tremble faster, and as wide.
+
+`make VERSION=<v> port-frames-check` (`port/tools/frame_rates.py`) plays with each of
+the port's frames taken for a console's (`--test-frames 0`: as the port was),
+as the port is, and with frames as long as a console's (`--test-frames 12`
+or `17`), reads the game's variables with gdb, and compares the rates. Not every
+row of the table comes up in those plays. `--broken` compares
+the first of the three, which has to fail.
 
 ### The missions
 

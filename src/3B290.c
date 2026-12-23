@@ -523,7 +523,7 @@ void func_8004BEE8(UnkStruct_8004C324 *obj, s32 dt) {
         obj->unk0.unkF |= 1;
         return;
     }
-    frame = D_8009FA50;
+    frame = FRAME_COUNT;
     for (i = 0; piece != NULL; piece = piece->unk48, i++) {
         piece->unk34.unk4 += MUL_FIXED16(piece->unk40, scale);
         if (piece->unk28 & 0x80) {
@@ -534,7 +534,7 @@ void func_8004BEE8(UnkStruct_8004C324 *obj, s32 dt) {
         }
         piece->unk2C += (piece->unk30 * dt) >> 8;
         piece->unk2E += (piece->unk32 * dt) >> 8;
-        if (((frame ^ i) & 7) == 0) {
+        if (PER_FRAME(1) && ((frame ^ i) & 7) == 0) {
             if (piece->unk28 & 0x80) {
                 if (func_80066F78(&piece->unk4C.ptr->unk4.unk0.unk24, NULL, NULL, NULL) >=
                     piece->unk4C.ptr->unk4.unk0.unk24.unk4) {

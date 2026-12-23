@@ -555,7 +555,7 @@ s32 func_80041880(UnkStruct_80041B6C *obj, s32 dt) {
         return 0;
     }
     if (obj->unkC4 > 0) {
-        obj->unkC4--;
+        obj->unkC4 -= PER_FRAME(1);
         return 0;
     }
     found = 0;
@@ -1447,12 +1447,12 @@ s32 func_800437E8(UnkStruct_80043430 *obj, s32 dt) {
     }
     prev = NULL;
     step = (dt << 12) / 300;
-    dc0 = ((obj->unk96 * dt) << 2) / 300;
+    dc0 = ((obj->unk96 * FRAME_LENGTH(dt)) << 2) / 300;
     if (!(obj->unk8C & 1)) {
-        dc1 = ((obj->unk98 * dt) << 2) / 300;
-        dc2 = ((obj->unk9A * dt) << 2) / 300;
+        dc1 = ((obj->unk98 * FRAME_LENGTH(dt)) << 2) / 300;
+        dc2 = ((obj->unk9A * FRAME_LENGTH(dt)) << 2) / 300;
     }
-    frame = D_8009FA50;
+    frame = FRAME_COUNT;
     i = 0;
     grav = obj->unk72;
     for (; p != NULL; p = next, i++) {
@@ -1470,7 +1470,7 @@ s32 func_800437E8(UnkStruct_80043430 *obj, s32 dt) {
         p->unk4.vy += (vy * step) >> 12;
         p->unk4.vz += (vz * step) >> 12;
         next = p->unk0;
-        if (!((frame ^ i) & 3)) {
+        if (PER_FRAME(1) && !((frame ^ i) & 3)) {
             if (obj->unk8C & 1) {
                 func_80042864(p, (p->unk14 & 1) ? 0 : dc0);
             } else {
@@ -1483,7 +1483,7 @@ s32 func_800437E8(UnkStruct_80043430 *obj, s32 dt) {
                 }
             }
         }
-        if (!((frame ^ i) & 7) && !(obj->unk0.unk1A & 2) && p->unkC.vy < 0) {
+        if (PER_FRAME(1) && !((frame ^ i) & 7) && !(obj->unk0.unk1A & 2) && p->unkC.vy < 0) {
             pos.unk0 = (p->unk4.vx << 4) + mat->unk24.unk0;
             pos.unk4 = (p->unk4.vy << 4) + mat->unk24.unk4;
             pos.unk8 = (p->unk4.vz << 4) + mat->unk24.unk8;
@@ -1542,12 +1542,12 @@ s32 func_80043CA8(UnkStruct_80043430 *obj, s32 dt) {
     }
     prev = NULL;
     step = (dt << 12) / 300;
-    dc0 = ((obj->unk96 * dt) << 2) / 300;
+    dc0 = ((obj->unk96 * FRAME_LENGTH(dt)) << 2) / 300;
     if (!(obj->unk8C & 1)) {
-        dc1 = ((obj->unk98 * dt) << 2) / 300;
-        dc2 = ((obj->unk9A * dt) << 2) / 300;
+        dc1 = ((obj->unk98 * FRAME_LENGTH(dt)) << 2) / 300;
+        dc2 = ((obj->unk9A * FRAME_LENGTH(dt)) << 2) / 300;
     }
-    frame = D_8009FA50;
+    frame = FRAME_COUNT;
     i = 0;
     grav = obj->unk72;
     for (; p != NULL; p = next, i++) {
@@ -1568,7 +1568,7 @@ s32 func_80043CA8(UnkStruct_80043430 *obj, s32 dt) {
         p->unk4.vx += (vx * step) >> 12;
         p->unk4.vy += (vy * step) >> 12;
         p->unk4.vz += (vz * step) >> 12;
-        if (!((frame ^ i) & 3)) {
+        if (PER_FRAME(1) && !((frame ^ i) & 3)) {
             if (obj->unk8C & 1) {
                 func_80042864(p, (p->unk14 & 1) ? 0 : dc0);
             } else {
@@ -1581,7 +1581,7 @@ s32 func_80043CA8(UnkStruct_80043430 *obj, s32 dt) {
                 }
             }
         }
-        if (!((frame ^ i) & 7) && !(obj->unk0.unk1A & 2) && p->unkC.vy < 0) {
+        if (PER_FRAME(1) && !((frame ^ i) & 7) && !(obj->unk0.unk1A & 2) && p->unkC.vy < 0) {
             pos.unk0 = (p->unk4.vx << 4) + mat->unk24.unk0;
             pos.unk4 = (p->unk4.vy << 4) + mat->unk24.unk4;
             pos.unk8 = (p->unk4.vz << 4) + mat->unk24.unk8;

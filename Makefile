@@ -98,7 +98,7 @@ ASSET_LIBS = build/tools/libvag.so build/tools/libmdec.so
 .PHONY: all setup toolchain check disc-check extract exe disc clean distclean selftest layout-check \
 	find-abs shift-check shift-build move-check demo-check stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
-	units-check offline-decomp-status assets assets-check movies-check views port port-test port-demos port-missions port-view-check port-interp-check port-compilers port-determinism-check port-net-check port-window-check port-check port-check-build port-ram-check port-check-missions port-check-cards port-check-plays port-check-french \
+	units-check offline-decomp-status assets assets-check movies-check views port port-test port-demos port-missions port-view-check port-interp-check port-frames-check port-compilers port-determinism-check port-net-check port-window-check port-check port-check-build port-ram-check port-check-missions port-check-cards port-check-plays port-check-french \
 	port-ref port-ref-check port-exceptions port-exceptions-check port-snapshot port-snapshot-check web web-test assets-kept always
 
 all: disc
@@ -411,6 +411,10 @@ port-view-check: disc port
 # the attract loop with and without them, and what is wrong in them
 port-interp-check: disc port
 	$(PYTHON) port/tools/interp_check.py $(VERSION) $(if $(KEEP),--keep $(KEEP))
+
+# what goes by the console's frames (docs/PORT.md) goes at its rate
+port-frames-check: disc port
+	$(PYTHON) port/tools/frame_rates.py $(VERSION) $(if $(KEEP),--keep $(KEEP))
 
 $(PSX_CORE): $(TOOLS_DIR)/get_psx_core.sh $(TOOLS_DIR)/pcsx_gpulog.patch $(TOOLS_DIR)/pcsx_spulog.patch \
 		$(TOOLS_DIR)/pcsx_mdec.patch $(TOOLS_DIR)/pcsx_card.patch

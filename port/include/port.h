@@ -70,6 +70,10 @@ int port_disc_track_audio(int track);
 /* --unset and --game-log (port/standins/port_game.c), or NULL */
 extern const char *port_unset_path;
 extern const char *port_game_log_path;
+/* --test-frames N: every frame of a mission is one of the console's
+   (common.h's PER_FRAME) and N of the clock's 300 a second long; 0: as long
+   as the port's are; -1: the option not given */
+extern int32_t port_frame_test;
 /* the end of a vertical blank: the window shows the picture, the input is
    read, the host keeps the pace (60 Hz; 50 Hz for eu and de), the run stops after
    --frames; VSync() calls it */

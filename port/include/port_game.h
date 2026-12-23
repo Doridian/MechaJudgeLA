@@ -4,6 +4,7 @@
 #define PORT_GAME_H
 
 #include "common.h"
+#include "game/object.h"
 
 /* What the game reads before anything has set it: `fixed`, the port's
    value for it, or, with --unset FILE, the next of the values the file gives
@@ -28,6 +29,17 @@ void port_demo_frame(s32 elapsed, s32 step);
 /* and its picture is finished: held back until the last has been shown for the
    step (the next one is there meanwhile, for the pictures between them) */
 void port_demo_hold(void);
+
+/* A mission's frame begins, `elapsed` after the last and its step `dt`: how
+   much of a console's frame it is (common.h's PER_FRAME).  And one whose step
+   is fixed: a console's frame has `step`, this one the share that is
+   returned. */
+void port_frame_begin(s32 elapsed, s32 dt);
+s32 port_frame_fixed(s32 step);
+/* A direction eased (common.h's port_frame_ease) from `from` to `*to`. */
+void port_frame_turn(const UnkStruct_80044610 *from, UnkStruct_80044610 *to, s32 n, s32 d);
+/* The same for a vector that isn't one. */
+void port_frame_ease3(const UnkStruct_80044610 *from, UnkStruct_80044610 *to, s32 n, s32 d);
 
 /* A player (0 or 1) for the state's digest (port/net/state.c): where, the
    heading, the health; zeros while there is none.  And player 1 moved a

@@ -12,6 +12,7 @@
 #include "3D084.h"
 #include "41EA0.h"
 #include "4214.h"
+#include "A874.h"
 #include "EB18.h"
 #include "port.h"
 #include "interp.h"
@@ -69,6 +70,8 @@ s32 port_unset(const char *what, s32 fixed) {
     return fixed;
 }
 
+s32 port_frame_test = -1; /* --test-frames */
+static s32 test_owed; /* with it, the time until the next frame */
 static s32 demo_owed; /* the time a demo's frame has until the next begins */
 static s32 demo_began; /* its clock as it did */
 
@@ -77,6 +80,9 @@ static int demo_runs(void) {
 }
 
 s32 port_frame_least(void) {
+    if (port_frame_test > 0 && D_8009FA84 <= 0 && D_8009FA50 > 1) {
+        return test_owed > 5 ? test_owed : 5;
+    }
     return demo_runs() && D_8009FA50 > 1 && demo_owed > 5 ? demo_owed : 5;
 }
 
@@ -98,6 +104,104 @@ void port_demo_hold(void) {
         while (D_8009FA60 - demo_began + blank < demo_owed) {
             port_idle();
         }
+    }
+}
+
+/* How long a frame took on a PlayStation, in the clock's 300 a second: the
+   disc's demos hold each frame of a minute's play.  One player: 11.9 on
+   average (us and de) and 11.3 (eu); two, in split screen: 16.9 and 16.7. */
+enum { CONSOLE_FRAME_1 = 12, CONSOLE_FRAME_2 = 17 };
+
+s32 port_frame_count; /* the console's frames the mission has had */
+static s32 frame_console; /* a console's frame, 0: each of ours is one */
+static s32 frame_done; /* how much of one had passed as this one began */
+static s32 frame_dt; /* and how much this one is */
+static s32 frame_step; /* the step a console's frame has, if not frame_console */
+
+void port_frame_reset(void) {
+    frame_console = frame_done = frame_dt = frame_step = 0;
+    port_frame_count = 0;
+}
+
+void port_frame_begin(s32 elapsed, s32 dt) {
+    const s32 console = D_8009FA0C == 2 ? CONSOLE_FRAME_2 : CONSOLE_FRAME_1;
+
+    if (frame_console != 0) {
+        frame_done = (frame_done + frame_dt) % frame_console;
+    }
+    frame_step = 0;
+    if (port_frame_test > 0) {
+        test_owed = (D_8009FA50 == 1 ? 0 : test_owed - elapsed) + port_frame_test;
+    }
+    if (D_8009FA84 > 0 || port_frame_test >= 0 || port_timing_following() || dt >= console) {
+        frame_console = frame_done = frame_dt = 0;
+    } else {
+        frame_console = console;
+        frame_dt = dt;
+    }
+    port_frame_count += port_per_frame(1);
+}
+
+s32 port_frame_fixed(s32 step) {
+    frame_step = step;
+    return port_per_frame(step);
+}
+
+s32 port_per_frame(s32 x) {
+    const s64 size = x < 0 ? -(s64) x : x;
+    s32 share;
+
+    if (frame_console == 0) {
+        return x;
+    }
+    share = (s32) (size * (frame_done + frame_dt) / frame_console - size * frame_done / frame_console);
+    return x < 0 ? -share : share;
+}
+
+s32 port_frame_length(s32 dt) {
+    return frame_console == 0 ? dt : frame_step != 0 ? frame_step : frame_console;
+}
+
+/* (n / d) to the power of this frame's share of a console's, 0x10000 for 1:
+   the binomial series of (1 - k) ^ f, in whole numbers, which every machine
+   has the same */
+static s32 frame_power(s32 n, s32 d) {
+    const s64 k = ((s64) (d - n) << 16) / d;
+    const s64 f = ((s64) frame_dt << 16) / frame_console;
+    s64 term = 0x10000;
+    s64 sum = term;
+    s32 i;
+
+    for (i = 0; i < 12; i++) {
+        term = term * (((s64) i << 16) - f) / ((i + 1) << 16) * k >> 16;
+        sum += term;
+    }
+    return (s32) sum;
+}
+
+s32 port_frame_ease(s32 from, s32 to, s32 n, s32 d) {
+    s64 part;
+
+    if (frame_console == 0) {
+        return to;
+    }
+    /* the whole way is 1 - n / d of what is left, this frame's 1 - (n / d) ^ f */
+    part = n == d ? ((s64) frame_dt << 16) / frame_console : (s64) (0x10000 - frame_power(n, d)) * d / (d - n);
+    return from + (s32) ((to - (s64) from) * part / 0x10000);
+}
+
+void port_frame_ease3(const UnkStruct_80044610 *from, UnkStruct_80044610 *to, s32 n, s32 d) {
+    if (frame_console != 0) {
+        to->unk0 = port_frame_ease(from->unk0, to->unk0, n, d);
+        to->unk4 = port_frame_ease(from->unk4, to->unk4, n, d);
+        to->unk8 = port_frame_ease(from->unk8, to->unk8, n, d);
+    }
+}
+
+void port_frame_turn(const UnkStruct_80044610 *from, UnkStruct_80044610 *to, s32 n, s32 d) {
+    if (frame_console != 0) {
+        port_frame_ease3(from, to, n, d);
+        func_8001A180(to);
     }
 }
 

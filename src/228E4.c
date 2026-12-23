@@ -18,6 +18,9 @@
 #include "5A31C.h"
 #include "A7CC.h"
 #include "A874.h"
+#ifdef TARGET_PC
+#include "port_game.h"
+#endif
 #include "text0.h"
 
 /* The order func_800331CC tries the four places of D_8009FA94's unkA0 in, by
@@ -175,6 +178,10 @@ s32 func_800324E0(s32 msg, UnkStruct_80032F3C *obj, s32 dt) {
     s32 dx;
     s32 dz;
     s32 t;
+#ifdef TARGET_PC
+    UnkStruct_80044610 lean0;
+    UnkStruct_80044610 way;
+#endif
 
     if (obj->unk0.unk28.unk0->unk10 != NULL) {
         func_80044B34(&obj->unk0, &obj->unk120, dt, 0);
@@ -277,8 +284,10 @@ s32 func_800324E0(s32 msg, UnkStruct_80032F3C *obj, s32 dt) {
             }
             obj->unkFA = 5;
         } else {
-            func_8001ACA4(&obj->unkE8, &obj->unkDC, -0x400, &obj->unkE8);
-            obj->unkE8.unk4 -= ((func_80019668() & 0xF) - 3) << 9;
+            func_8001ACA4(&obj->unkE8, &obj->unkDC, -PER_FRAME(0x400), &obj->unkE8);
+            if (PER_FRAME(1)) {
+                obj->unkE8.unk4 -= ((func_80019668() & 0xF) - 3) << 9;
+            }
             func_8001ACA4(&obj->unkDC, &obj->unkE8, dt << 8, &obj->unkDC);
             func_8001ACA4(&obj->unk0.unk28.unk4.unk24, &obj->unkDC, dt << 8, &obj->unk0.unk28.unk4.unk24);
             d = obj->unk0.unk28.unk4.unk0.unk0[1];
@@ -311,7 +320,7 @@ s32 func_800324E0(s32 msg, UnkStruct_80032F3C *obj, s32 dt) {
     }
     d.unk4 = 0;
     func_8001A644((VECTOR *) &d);
-    t = (dt * obj->unkF8) >> 3;
+    t = (FRAME_LENGTH(dt) * obj->unkF8) >> 3;
     ground = func_80069A38(&obj->unk0.unk28.unk4.unk24) + ((s16) obj->unk0.unk28.unk44 << 4);
     func_8001AB78(t, &d);
     t = ground + (obj->unk114 << 4);
@@ -322,8 +331,17 @@ s32 func_800324E0(s32 msg, UnkStruct_80032F3C *obj, s32 dt) {
     } else {
         d.unk4 = 0;
     }
+#ifdef TARGET_PC
+    lean0 = obj->unkE8;
+    way = obj->unk0.unk78;
+#endif
     func_8001A6F8(&d, &obj->unkE8);
     obj->unkE8.unk4 -= obj->unkE8.unk4 / 4;
+#ifdef TARGET_PC
+    obj->unkE8.unk0 = port_frame_ease(lean0.unk0, obj->unkE8.unk0, 3, 4);
+    obj->unkE8.unk4 = port_frame_ease(lean0.unk4, obj->unkE8.unk4, 9, 16);
+    obj->unkE8.unk8 = port_frame_ease(lean0.unk8, obj->unkE8.unk8, 3, 4);
+#endif
     obj->unk0.unk78.unk0 += d.unk0;
     obj->unk0.unk78.unk4 += d.unk4;
     obj->unk0.unk78.unk8 += d.unk8;
@@ -338,6 +356,9 @@ s32 func_800324E0(s32 msg, UnkStruct_80032F3C *obj, s32 dt) {
         obj->unk0.unk78.unk4 = -0x8000;
     }
     func_8001A180(&obj->unk0.unk78);
+#ifdef TARGET_PC
+    port_frame_turn(&way, &obj->unk0.unk78, 7, 8);
+#endif
     t = (dt * obj->unkF4) >> 8;
     lean = (0x10000 - ABS(obj->unk0.unk28.unk4.unk0.unk0[1].unk4)) * 2;
     lean -= lean / 16;
@@ -1338,6 +1359,10 @@ void func_80035B7C(UnkStruct_80036624 *obj, s32 dt) {
     s32 top;
     s32 step;
     s32 i;
+#ifdef TARGET_PC
+    UnkStruct_80044610 way;
+    UnkStruct_80044610 bank;
+#endif
 
     if (obj->unkE0 == 4) {
         func_8003B898(obj->unk0.unk20, &obj->unk0, NULL, (obj->unk0.unk19 >> 3) & 0x1E, 2);
@@ -1445,8 +1470,14 @@ void func_80035B7C(UnkStruct_80036624 *obj, s32 dt) {
                 obj->unkE0 = 1;
             }
             top = obj->unk0.unk78.unk4 * 3;
+#ifdef TARGET_PC
+            way = obj->unk0.unk78;
+#endif
             obj->unk0.unk78.unk4 = (top + 0x18000) / 4;
             func_8001A180(&obj->unk0.unk78);
+#ifdef TARGET_PC
+            port_frame_turn(&way, &obj->unk0.unk78, 3, 4);
+#endif
             func_80010974(&obj->unk0.unk78, &obj->unk0.unk28.unk4.unk0.unk0[0], &obj->unkB4);
             goto move;
         case 1:
@@ -1495,17 +1526,25 @@ void func_80035B7C(UnkStruct_80036624 *obj, s32 dt) {
                     turn.unk0 = d.unk0 - obj->unk0.unk78.unk0;
                     turn.unk4 = d.unk4 - obj->unk0.unk78.unk4;
                     turn.unk8 = d.unk8 - obj->unk0.unk78.unk8;
+#ifdef TARGET_PC
+                    way = obj->unk0.unk78;
+                    bank = obj->unkB4;
+#endif
                     func_8001A6F8(&d, &obj->unk0.unk78);
                     func_8001A180(&obj->unk0.unk78);
                     turn.unk4 += 0x2000;
                     func_8001A180(&turn);
                     func_8001A6F8(&turn, &obj->unkB4);
+#ifdef TARGET_PC
+                    port_frame_turn(&way, &obj->unk0.unk78, 3, 4);
+                    port_frame_ease3(&bank, &obj->unkB4, 3, 4);
+#endif
                 }
             }
         case 0:
         move:
             func_8001ACA4(&obj->unk0.unk28.unk4.unk24, &obj->unk0.unk78, speed, &obj->unk0.unk28.unk4.unk24);
-            if (obj->unkDC == 0x15) {
+            if (PER_FRAME(1) && obj->unkDC == 0x15) {
                 if (obj->unkE0 == 3) {
                     obj->unkE0 = 1;
                 }

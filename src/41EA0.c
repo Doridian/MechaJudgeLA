@@ -1181,12 +1181,12 @@ s32 func_80053A74(UnkStruct_80047088 *obj, s32 dt, s32 steps, u32 buttons) {
                 if (p->unkC2 < 0) {
                     p->unkC2 = 0;
                 }
-                p->unkC2 += dt;
+                p->unkC2 += FRAME_LENGTH(dt);
             } else if (mode & 0x20) {
                 if (p->unkC2 > 0) {
                     p->unkC2 = 0;
                 }
-                p->unkC2 -= dt;
+                p->unkC2 -= FRAME_LENGTH(dt);
             } else {
                 p->unkC2 = 0;
             }
@@ -2100,11 +2100,13 @@ void func_80055E10(UnkStruct_80047088 *obj, s32 dt) {
     if (p->unk34.unk4 == 0) {
         func_8006C34C(obj, 0);
     }
-    if (buttons & 0x4000000) {
-        func_8006BA50(obj, 0);
-    }
-    if (buttons & 0x400000) {
-        func_8006BA50(obj, 1);
+    if (PER_FRAME(1)) {
+        if (buttons & 0x4000000) {
+            func_8006BA50(obj, 0);
+        }
+        if (buttons & 0x400000) {
+            func_8006BA50(obj, 1);
+        }
     }
     if (p->unk4C.unk4 == p->unkA5) {
         func_8006BA50(obj, 2);
@@ -3025,16 +3027,16 @@ void func_80057E40(UnkStruct_80052D7C *obj, s32 dt) {
     }
     v = pitch - player->unkC0;
     if (v < 0) {
-        if (v < -23) {
-            player->unkC0 -= 24;
+        if (v < 1 - PER_FRAME(24)) {
+            player->unkC0 -= PER_FRAME(24);
         } else {
             player->unkC0 = pitch;
         }
     } else {
-        if (v < 24) {
+        if (v < PER_FRAME(24)) {
             player->unkC0 = pitch;
         } else {
-            player->unkC0 += 24;
+            player->unkC0 += PER_FRAME(24);
         }
     }
     angle = 0;
@@ -3055,16 +3057,16 @@ void func_80057E40(UnkStruct_80052D7C *obj, s32 dt) {
     }
     v = angle - player->unkBE;
     if (v < 0) {
-        if (v < -23) {
-            player->unkBE -= 24;
+        if (v < 1 - PER_FRAME(24)) {
+            player->unkBE -= PER_FRAME(24);
         } else {
             player->unkBE = angle;
         }
     } else {
-        if (v < 24) {
+        if (v < PER_FRAME(24)) {
             player->unkBE = angle;
         } else {
-            player->unkBE += 24;
+            player->unkBE += PER_FRAME(24);
         }
     }
     func_800188D0(player->unkB0 + player->unkBE, player->unkC0, player->unkF0, &obj->unk0.unk28.unk4.unk0);
