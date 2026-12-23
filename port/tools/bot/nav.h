@@ -35,4 +35,6 @@ int nav_sees(const UnkStruct_80044610 *from, const UnkStruct_80044610 *to);
 /* For whoever writes a plan: the ground and the last way as a picture. */
 void nav_picture(const char *file, const NavPath *path);
 
+/* The kind of ground there. */
+s32 nav_kind(const UnkStruct_80044610 *at);
 #endif

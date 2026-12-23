@@ -452,7 +452,7 @@ static size_t pass(size_t upto);
 /* one of the emulator's callbacks, event i of the line the port is on */
 static void callback(size_t i) {
     size_t n;
-    const Event *e = &ev[i];
+    const Event at = ev[i], *e = &at; /* (ev may move) */
 
     sync_to(e->frame);
     if (logged()) {

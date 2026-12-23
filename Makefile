@@ -98,7 +98,7 @@ ASSET_LIBS = build/tools/libvag.so build/tools/libmdec.so
 .PHONY: all setup toolchain check disc-check extract exe disc clean distclean selftest layout-check \
 	find-abs shift-check shift-build move-check demo-check stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
-	units-check offline-decomp-status assets assets-check movies-check views port port-test port-demos port-missions port-view-check port-interp-check port-frames-check port-compilers port-determinism-check port-net-check port-window-check port-check port-check-build port-ram-check port-check-missions port-check-cards port-check-plays port-check-french \
+	units-check offline-decomp-status assets assets-check movies-check views port port-test port-demos port-missions port-view-check port-interp-check port-frames-check port-compilers port-determinism-check port-net-check port-window-check port-check port-check-build port-ram-check port-check-missions port-check-cards port-check-plays port-check-french port-bot port-bot-play port-check-played \
 	port-ref port-ref-check port-exceptions port-exceptions-check port-snapshot port-snapshot-check web web-test assets-kept always
 
 all: disc
@@ -539,6 +539,29 @@ PORT_PLAYS ?= $(shell python3 port/tools/play_input.py --list)
 port-check-plays: port-check-build $(PSX_RUN) $(GPU_ORACLE)
 	@mkdir -p $(BUILD_DIR)/missions
 	$(call port_check_all,$(PORT_PLAYS),port/tools/play_input.py,/ram)
+
+# Missions played to their ends (docs/PORT.md): a bot (port/tools/bot, only
+# in this build) plays PLAN in step with the emulator and its pads become
+# tools/inputs/played-PLAN.<v>.txt, which port-check-played plays again, in
+# the emulator and in the port, without a bot: the game's variables are the
+# same at each of the script's checkpoints.
+PORT_BOT_BUILD = build/port-bot-$(VERSION)
+PLAN          ?= m2c
+VARIANTS      ?= 0-15
+port-bot: exe
+	cmake -S port -B $(PORT_BOT_BUILD) -G Ninja -DPORT_VERSION=$(VERSION) -DPORT_TIMING=ON -DPORT_BOT=ON -DPORT_SDL=OFF $(PORT_FLAGS)
+	cmake --build $(PORT_BOT_BUILD)
+
+port-bot-play: port-bot $(PSX_RUN)
+	$(PYTHON) port/tools/bot_play.py port/tools/bot/plans/$(PLAN).txt $(TOOLS_DIR)/inputs/played-$(PLAN).$(VERSION).txt \
+		--keep $(BUILD_DIR)/bot/$(PLAN) --variants $(VARIANTS) --jobs $(PORT_JOBS)
+
+PORT_PLAYED ?= $(patsubst $(TOOLS_DIR)/inputs/%.$(VERSION).txt,%,$(wildcard $(TOOLS_DIR)/inputs/played-*.$(VERSION).txt))
+port-check-played: port-check-build $(PSX_RUN)
+	@mkdir -p $(BUILD_DIR)/missions
+	@printf '%s\n' $(PORT_PLAYED) | xargs -r -P $(PORT_JOBS) -I{} bash -c 'if $(MAKE) -k -o port-check-build -o exe VERSION=$(VERSION) \
+		PORT_SCRIPT={} port-ram-check > $(BUILD_DIR)/missions/{}.log 2>&1 < /dev/null; then echo "$(VERSION) {}: the same"; \
+		else echo "$(VERSION) {}: FAILED, $(BUILD_DIR)/missions/{}.log"; exit 1; fi'
 
 # The memory card (docs/PORT.md, "The memory card"): each script and card of
 # port/tools/card_input.py, and the two cards afterwards.  The first one's

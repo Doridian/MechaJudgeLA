@@ -207,15 +207,6 @@ static const char *button_names[] = {
     [RETRO_DEVICE_ID_JOYPAD_L2] = "L2",         [RETRO_DEVICE_ID_JOYPAD_R2] = "R2",
 };
 #define NBUTTONS (int)(sizeof(button_names) / sizeof(button_names[0]))
-/* the same buttons' bits as the pad sends them */
-static const uint8_t pad_bits[] = {
-    [RETRO_DEVICE_ID_JOYPAD_SELECT] = 0, [RETRO_DEVICE_ID_JOYPAD_START] = 3, [RETRO_DEVICE_ID_JOYPAD_UP] = 4,
-    [RETRO_DEVICE_ID_JOYPAD_RIGHT] = 5,  [RETRO_DEVICE_ID_JOYPAD_DOWN] = 6,  [RETRO_DEVICE_ID_JOYPAD_LEFT] = 7,
-    [RETRO_DEVICE_ID_JOYPAD_L2] = 8,     [RETRO_DEVICE_ID_JOYPAD_R2] = 9,    [RETRO_DEVICE_ID_JOYPAD_L] = 10,
-    [RETRO_DEVICE_ID_JOYPAD_R] = 11,     [RETRO_DEVICE_ID_JOYPAD_X] = 12,    [RETRO_DEVICE_ID_JOYPAD_A] = 13,
-    [RETRO_DEVICE_ID_JOYPAD_B] = 14,     [RETRO_DEVICE_ID_JOYPAD_Y] = 15,
-};
-
 struct step {
     unsigned frame;
     unsigned held, tap, every;
@@ -1552,7 +1543,7 @@ int main(int argc, char **argv) {
             buttons = 0;
             for (int i = 0; i < NBUTTONS; i++)
                 for (int k = 0; k < 2; k++)
-                    if (pads >> (pad_bits[i] + 16 * k) & 1)
+                    if (pads >> 16 * k & pad_bits[i])
                         buttons |= 1u << (i + 16 * k);
         }
         audio_hash = FNV_INIT;

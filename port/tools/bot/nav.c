@@ -722,3 +722,12 @@ void nav_probe(s32 x, s32 z, s32 h, s32 x1, s32 z1) {
         }
     }
 }
+
+s32 nav_kind(const UnkStruct_80044610 *at) {
+    UnkStruct_80044610 p = *at;
+    s32 kind = 0;
+
+    p.unk4 += 0xCCC;
+    (void) func_80066F78(&p, NULL, &kind, NULL);
+    return kind & 0x3F;
+}

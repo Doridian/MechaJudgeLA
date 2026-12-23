@@ -1,6 +1,7 @@
 # Griffith Park, the first mission.
-# start: m2c easy
+# start: new easy
 mission m2c
+skip 721            # (over a pool with walls)
 kill 166            # what holds the gate to the west shut
 mark west
 heal 60
@@ -52,5 +53,34 @@ go 3212 4100 6
 wait 5
 kill 110 345
 mark temple
-kill 358
+heal 80
+go 3135 4350 6
+wait 30
+stand
+fire 358            # what it shoots is stopped by the wall there, mostly
 end won
+mark won
+wait 3800           # its movie, loading, and the map, on "Save": on the blank card's first place
+tap CROSS 440
+tap CROSS 100
+tap CROSS 440
+mark saved
+tap TRIANGLE 160    # the next zone, its briefing, the weapons
+tap UP 40
+tap UP 40
+tap UP 40
+tap CROSS 80
+tap CROSS 80
+tap CROSS 80
+tap CROSS 80
+tap CROSS 80
+tap CROSS 80
+tap CROSS 80
+tap CROSS 80
+tap CROSS 80
+tap CROSS 80
+tap CROSS 80
+tap CROSS 80
+tap CROSS 80
+mission
+wait 300

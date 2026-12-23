@@ -22,10 +22,13 @@
      if V|C|T|G N OP X       the next order only if it is so
      heal N                  goes to the crates with health it can get to
                              while it has less than N in 100
+     skip KEY                a crate it doesn't go to
+     fire KEY                shoots at it from where it is until it is gone
      wait N                  so many vertical blanks
      tap BUTTON... [N]       held for 8 blanks, then N (60) without
      hold BUTTON... N        held for N blanks
-     peace, war              it doesn't stop to fight; it does (as it begins)
+     peace, war, stand       it does not stop to fight; it does (as it begins);
+                             it does and stays where it is when it shoots
      mark NAME               a moment to compare the run at (bot_play.py)
      end won|lost            waits until the mission is over, and it has to be so
 
@@ -74,8 +77,8 @@ static const struct {
     { "CROSS", CROSS }, { "SQUARE", SQUARE },
 };
 
-typedef enum Kind { MISSION, GO, WALK, LEAP, USE, HEAL, KILL, HUNT, UNTIL, IF, WAIT, TAP, HOLD, PEACE, WAR, MARK, END } Kind;
-static const char *const kinds[] = { "mission", "go", "walk", "jump", "use", "heal", "kill", "hunt", "until", "if", "wait", "tap", "hold", "peace", "war", "mark", "end" };
+typedef enum Kind { MISSION, GO, WALK, LEAP, USE, HEAL, SKIP, KILL, FIRE, HUNT, UNTIL, IF, WAIT, TAP, HOLD, PEACE, WAR, STAND, MARK, END } Kind;
+static const char *const kinds[] = { "mission", "go", "walk", "jump", "use", "heal", "skip", "kill", "fire", "hunt", "until", "if", "wait", "tap", "hold", "peace", "war", "stand", "mark", "end" };
 
 typedef struct Order {
     Kind kind;
@@ -117,6 +120,7 @@ static UnkStruct_80044610 moved_from;
 
 static UnkStruct_8002AD58 *foe;
 static s32 foe_id, foe_health;
+static u8 standing;
 static s32 reach = 0xB400;
 static u32 variant; /* $BOT_VARIANT: another of the ways to play the same plan */
 static uint32_t foe_since;
@@ -201,9 +205,10 @@ void bot_open(const char *file) {
             break;
         case GO: case WALK: case LEAP: case USE: least = 2; most = 3; break;
         case KILL: least = 1; most = 16; break;
+        case FIRE: case SKIP: least = most = 1; break;
         case WAIT: case HOLD: case HEAL: least = most = 1; break;
         case TAP: most = 1; break;
-        case PEACE: case WAR: break;
+        case PEACE: case WAR: case STAND: break;
         }
         while ((word = strtok(NULL, " \t")) != NULL) {
             char *end;
@@ -361,15 +366,24 @@ static uint16_t shoot(const UnkStruct_80047088 *p, const UnkStruct_8002AD58 *a) 
             b |= SPECIAL;
         }
     }
-    if (d < 0x18000) { /* (not off a roof) */
-        const s32 left = (now / (90 + variant * 7)) & 1;
-        const double angle = (p->unkB0 + (left ? -0x400 : 0x400)) * 3.14159265358979 / 2048;
-        UnkStruct_80044610 side = p->unk0.unk28.unk4.unk24;
+    if (d < 0x18000 && !standing) { /* aside, one way or the other, but not off a roof; or up */
+        const s32 first = (now / (90 + variant * 7)) & 1;
+        s32 i;
 
-        side.unk0 += (s32) (sin(angle) * 0x5000);
-        side.unk8 += (s32) (cos(angle) * 0x5000);
-        if (nav_straight(&p->unk0.unk28.unk4.unk24, &side)) {
-            b |= left ? JINK_LEFT : JINK_RIGHT;
+        for (i = 0; i < 2; i++) {
+            const s32 left = first ^ i;
+            const double angle = (p->unkB0 + (left ? -0x400 : 0x400)) * 3.14159265358979 / 2048;
+            UnkStruct_80044610 side = p->unk0.unk28.unk4.unk24;
+
+            side.unk0 += (s32) (sin(angle) * 0x3000);
+            side.unk8 += (s32) (cos(angle) * 0x3000);
+            if (nav_straight(&p->unk0.unk28.unk4.unk24, &side)) {
+                b |= left ? JINK_LEFT : JINK_RIGHT;
+                break;
+            }
+        }
+        if (i == 2 && now % 90 < 20) {
+            b |= JUMP;
         }
     }
     return b;
@@ -539,12 +553,19 @@ static int go(const UnkStruct_80047088 *p, s32 x, s32 y, s32 z, s32 radius, uint
 /* ---- what crates give (kind 0x20: 1ADB4's func_80030960) ---- */
 
 static const UnkStruct_80030960 *crate;
+static s32 skipped[8], skip_count; /* the plan's `skip`: their keys */
 static s32 crate_id;
 static uint32_t crate_until, crate_looked;
 
 static int gives(const UnkStruct_8002AD58 *a, s32 what) {
     const UnkStruct_80030960 *c = (const UnkStruct_80030960 *) a;
+    s32 i;
 
+    for (i = 0; i < skip_count; i++) {
+        if (a->unk14 == skipped[i]) {
+            return 0;
+        }
+    }
     return a->unk8 > 0 && a->unk16 == 0x20 && (c->unkBD == 0 || c->unkBD == 2) && (c->unkB4 & what) && !(a->unk24 & 0x20) &&
            !is_spared(a->unk8);
 }
@@ -671,8 +692,16 @@ again:
     o = &plan[order_at];
     t = now - order_began;
     switch (o->kind) {
-    case PEACE: case WAR:
-        warlike = o->kind == WAR;
+    case PEACE: case WAR: case STAND:
+        warlike = o->kind != PEACE;
+        standing = o->kind == STAND;
+        next_order();
+        goto again;
+    case SKIP:
+        if (skip_count == sizeof(skipped) / sizeof(skipped[0])) {
+            fail("skips too many");
+        }
+        skipped[skip_count++] = o->n[0];
         next_order();
         goto again;
     case MARK:
@@ -692,10 +721,10 @@ again:
         }
         return 0;
     case TAP: case HOLD:
-        if (t < (uint32_t) (o->kind == TAP ? 8 : o->n[0])) {
+        if (t < (uint32_t) (o->kind == TAP ? 4 : o->n[0])) {
             return o->buttons;
         }
-        if (o->kind == TAP && t < (uint32_t) (8 + (o->count ? o->n[0] : 60))) {
+        if (o->kind == TAP && t < (uint32_t) (4 + (o->count ? o->n[0] : 60))) {
             return 0;
         }
         next_order();
@@ -718,8 +747,11 @@ again:
     case END:
         /* (D_8009FA94's unk10: 0 won, 1 lost, 14FA8's func_80025B7C; until then 1) */
         if (D_8009FA00 == PLAYING) {
-            if (t > 3600) {
+            if (t > (strcmp(o->what, "lost") == 0 ? 18000 : 3600)) {
                 fail("the mission goes on");
+            }
+            if (strcmp(o->what, "lost") == 0) { /* (it only waits for it) */
+                return 0;
             }
             break;
         }
@@ -753,17 +785,12 @@ again:
         port_log("bot: blank %u: hit for %d at %d %d, foe %d kind 0x%x\n", now, health_was - p->unk0.unk1C,
                  p->unk0.unk28.unk4.unk24.unk0 >> 8, p->unk0.unk28.unk4.unk24.unk8 >> 8, foe != NULL ? foe->unk14 : 0,
                  foe != NULL ? foe->unk16 : 0);
-        for (a = foe == NULL ? D_8009FA40 : NULL; a != NULL; a = a->unk0) {
-            if (is_armed(a->unk16) && a->unk18 != p->unk0.unk18 && distance(&p->unk0.unk28.unk4.unk24, &a->unk28.unk34) < 0x20000) {
-                port_log("why: %d kind 0x%x at %d: hit %d spared %d sight %d\n", a->unk14, a->unk16, distance(&p->unk0.unk28.unk4.unk24, &a->unk28.unk34) >> 8, can_be_hit(p, a), is_spared(a->unk8), in_sight(p, a));
-            }
-        }
     }
     health_was = p->unk0.unk1C;
     if (t % 600 < THINK) {
-        port_log("bot: blank %u: at %d %d (0x%x) health %d, ammunition %d %d %d\n", now,
+        port_log("bot: blank %u: at %d %d (0x%x, kind %d) health %d, ammunition %d %d %d\n", now,
                  p->unk0.unk28.unk4.unk24.unk0 >> 8, p->unk0.unk28.unk4.unk24.unk8 >> 8, p->unk0.unk28.unk4.unk24.unk4,
-                 p->unk0.unk1C, p->unkAC->unk84[0], p->unkAC->unk84[1], p->unkAC->unk84[2]);
+                 nav_kind(&p->unk0.unk28.unk4.unk24), p->unk0.unk1C, p->unkAC->unk84[0], p->unkAC->unk84[1], p->unkAC->unk84[2]);
     }
     if (getenv("BOT_WATCH") != NULL && t % 120 < THINK) { /* (for whoever writes a plan) */
         const UnkStruct_8002AD58 *w = find_actor(atoi(getenv("BOT_WATCH")));
@@ -817,6 +844,21 @@ again:
         }
         next_order();
         goto again;
+    }
+    if (o->kind == FIRE) {
+        a = find_actor(o->n[0]);
+        if (a == NULL && t > 1200) {
+            kill_seen = 1;
+        }
+        if (a == NULL && kill_seen) {
+            next_order();
+            goto again;
+        }
+        kill_seen |= a != NULL;
+        if (a == NULL) {
+            return 0;
+        }
+        return shoot(p, a);
     }
     if (crate == NULL || p->unk0.unk1C * 100 / p->unk0.unk1E > 35) {
         f = warlike ? fight(p, reach) : 0;
@@ -877,7 +919,7 @@ again:
         if (a == NULL) {
             return 0;
         }
-        if (distance(&p->unk0.unk28.unk4.unk24, &a->unk28.unk34) < 0x12000 && in_sight(p, a)) {
+        if (distance(&p->unk0.unk28.unk4.unk24, &a->unk28.unk34) < 0x18000 && in_sight(p, a)) {
             return shoot(p, a);
         }
         if (go(p, a->unk28.unk34.unk0, NAV_ANY, a->unk28.unk34.unk8, 0x1000, &b)) {
