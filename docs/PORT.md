@@ -952,23 +952,18 @@ is much faster, on the port's own timing; its pads fit nothing else.
 `make VERSION=us port-check-played` plays those pads in the emulator and in
 the port, without a bot, and compares the game's variables at each of the
 script's checkpoints (as port-ram-check does, every 1000 frames and at each
-of the plan's marks).
+of the plan's marks), and the two memory cards afterwards.
 
 | Plan | | Blanks | |
 | --- | --- | --- | --- |
 | `lost` | the campaign's first mission (`m2c`) lost by dying, and begun again | 5,740 | the same as the emulator |
 | `pa-lost` | a Precinct Assault match (`joke`) lost to the computer, its results, the match again | 16,612 | the same |
 | `pa-won` | the match won with tanks bought and brought to the opponent's base, its results, the next level's begun | 35,664 | the same |
-| `m2c` | the first mission won, its movie, saved on a card, the second mission (`m3a`) begun | 57,056 | on the port's own timing only |
+| `m2c` | the first mission won, its movie, saved on a blank card, the second mission (`m3a`) begun | 49,780 | the same, the card too |
 | `m3a` | not finished: the bot dies on the way | | |
 
-`m2c` is won with `port/tools/bot_play.py --own port/tools/bot/plans/m2c.txt
-OUT --variants 0-0`. In step with the emulator no variant has won it so far:
-those that get to its last enemy die just before it does. So a Crime
-War mission won by playing, its statistics and its save haven't been compared
-with the emulator's; those of a mission won by the cheat have ("Won, lost, and
-two players").
-The three scripts take 11 minutes on a busy server, three at once.
+The emulator gets to each script's end. The four take 19 minutes at once on
+a busy server; `played-lost` alone is done in a minute.
 port-view-check needs a real graphics driver: with Mesa's on the CPU
 `--gl-check` finds a few pixels of a few thousand frames different, in the
 attract loop too.
@@ -1191,8 +1186,8 @@ builds that can be played are `build.yml`'s ("Packages").
   and WebGL on the CPU. Only a device says how the controls lie under two
   thumbs, whether it keeps its pace and stays cool, how late its sound is,
   and what its browser does with a page in the background.
-- A Crime War mission won by playing, against the emulator; and any but the
-  first won by playing at all ("Missions played to their ends").
+- Any Crime War mission but the first won by playing ("Missions played to
+  their ends").
 - What only a person at a screen can say: that the picture is smooth and
   doesn't tear (with `--interpolate` at 100 Hz and more, too, which only
   made-up displays have shown), how the sound and a real controller's sticks and motors
