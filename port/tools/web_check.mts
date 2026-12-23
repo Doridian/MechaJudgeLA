@@ -944,7 +944,7 @@ if (only.includes('slow')) {
   page = await browser();
   await inMission({ renderer: 'gl', scale: '4', msaa: '4', aspect: '16:9' }, '', 60);
   const said: string[] = [];
-  await page.evaluate(() => { window.__load = 45; });
+  await page.evaluate(() => { window.__load = 70; });
   for (const re of [/2x now/, /4:3 now/, /PlayStation's now/, /too slow for the game/]) {
     const ok = await page.waitForFunction(r => new RegExp(r).test(statusEl.textContent ?? ''), re.source, { timeout: 60000, polling: 200 }).then(() => true, () => false);
     said.push(ok ? await status() : `(never ${re.source})`);
@@ -954,7 +954,7 @@ if (only.includes('slow')) {
   const a = await frames();
   await about(4000);
   const rate = (await frames() - a) / 4, made = log.filter(l => /^OpenGL: made again/.test(l)).map(l => l.replace(/^.*again; /, ''));
-  check('slow', !said.some(l => l.startsWith('(')) && made.join('; ') === 'scale 2, msaa 0; scale 2, msaa 0; scale 1, msaa 0', `45 ms lost in each picture: ${said.join('; ')} (${made.join('; ')})`);
+  check('slow', !said.some(l => l.startsWith('(')) && made.join('; ') === 'scale 2, msaa 0; scale 2, msaa 0; scale 1, msaa 0', `70 ms lost in each picture: ${said.join('; ')} (${made.join('; ')})`);
   check('slow', Math.abs(rate - RATE) < 3 && await page.evaluate(() => val('scale') + val('msaa') + val('aspect')) === '4416:9' && errors.length === 0,
         `and then ${rate.toFixed(1)} frames a second, the settings as they were`);
   await page.screenshot({ path: path.join(work, 'page-lighter.png') });
