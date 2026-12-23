@@ -161,13 +161,16 @@ void host_video_point(int x, int y, int *px, int *py) {
         double shape = host_renderer == HOST_GL ? host_gl_shape() : 4.0 / 3;
         double h;
         int ww = 0, wh = 0;
+        int w = 0, lines = 0; /* (256 of them in eu and de) */
 
         /* (as host_gl_present() puts it there) */
         SDL_GetWindowSize(win, &ww, &wh);
         h = ww / shape > wh ? wh : ww / shape;
         h = h < 1 ? 1 : h;
+        psxgpu_display_size(&libgpu_port_gpu()->disp, &w, &lines);
+        lines = lines < 200 ? 240 : lines;
         *px = (int) floor((x - ww / 2.0) * 240 / h + 160);
-        *py = (int) floor((y - wh / 2.0) * 240 / h + 120);
+        *py = (int) floor((y - wh / 2.0) * lines / h + lines / 2.0);
     }
 #endif
 }

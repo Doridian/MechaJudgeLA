@@ -271,6 +271,17 @@ s32 port_controls_pointer(s32 player, s32 *x, s32 *y, s32 *moved) {
     return 1;
 }
 
+s32 port_controls_over(s32 player, s32 *y) {
+    Controls *c = &controls[player];
+    s32 moved = c->on && !c->look && c->pointed[1] != c->at[1];
+
+    if (moved) {
+        c->pointed[1] = c->at[1];
+    }
+    *y = c->at[1];
+    return moved;
+}
+
 /* ---- the action buttons ---- */
 
 /* one of two opposite ones, neither if both are held */

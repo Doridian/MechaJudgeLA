@@ -43,7 +43,7 @@ enum {
     KEYS_NONE = 0,  /* a pad: nothing here counts */
     KEYS_LOOK = 1,  /* how far the mouse moved in this vertical blank, to the right and down: 1/16ths of the game's
                        angles (4096 a turn), by which the player turns */
-    KEYS_POINT = 2  /* where it points in the menus: in the picture's 320 by 240, the middle of the player's own view
+    KEYS_POINT = 2  /* where it points in the menus: in the picture's 320 by 240 (eu, de: 256), the middle of the player's own view
                        at x 160 */
 };
 

@@ -52,6 +52,10 @@ s32 port_controls_pointer(s32 player, s32 *x, s32 *y, s32 *moved);
    Space or Enter this one, Esc those after it too */
 u32 port_controls_skip(s32 player);
 
+/* where the mouse is, down in the picture, for a screen without items; 1:
+   it moved there since it was last asked */
+s32 port_controls_over(s32 player, s32 *y);
+
 /* A text of the game's that names a pad's buttons, with the keys' names if
    the player has them; or the text itself. */
 enum {
