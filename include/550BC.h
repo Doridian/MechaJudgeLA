@@ -37,6 +37,9 @@ s32 func_80067914(UnkStruct_800A2600 *from, UnkStruct_800A2600 *to, UnkStruct_80
 /* The same between two places anywhere, the cells of the line one after the
    other. */
 s32 func_800684AC(UnkStruct_80044610 *a, UnkStruct_80044610 *b, UnkStruct_80044610 *out, s32 *height, s32 floors);
+#ifdef TARGET_PC
+extern s32 port_wall_caller; /* its caller's $s1 on the console, 0 where nothing says */
+#endif
 
 /* Where player arg0 looks, into *out (2FD70's func_8003FF7C). */
 void func_80069580(u32 player, UnkStruct_80044610 *out);
