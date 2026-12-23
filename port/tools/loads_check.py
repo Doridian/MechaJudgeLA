@@ -59,6 +59,9 @@ def main():
                 (slow, _, c1), (fast, _, c2) = pool.map(
                     lambda o: run("attract" + o, pads, 36000, o, "--card1", "blank"), ("--no-fast-loads", "--fast-loads"))
 
+            n = min(len(slow), len(fast))  # (without the drive's time there may be room for one more)
+            slow, fast = slow[:n], fast[:n]
+
             def between(loads):
                 return [y[2] - x[2] - x[1] for x, y in zip(loads, loads[1:]) if x[0] != "FE.mis"]
             good = c1 == c2 == 0 and [x[0] for x in slow] == [x[0] for x in fast] and len(slow) >= 9
