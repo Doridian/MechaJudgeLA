@@ -101,16 +101,53 @@ the card too, as one memory card did.
 
 ### Controls
 
-| Button | Key | Controller |
+The keyboard and the mouse are a PC game's, not a controller's buttons:
+
+| | Action (`--key`) | On |
+| --- | --- | --- |
+| turn, and tilt the view | | the mouse |
+| forward, backward | `FORWARD`, `BACKWARD` | W, S; up, down |
+| a step left, right | `STRAFE_LEFT`, `STRAFE_RIGHT` | A, D |
+| turn, at the game's own rate | `TURN_LEFT`, `TURN_RIGHT` | left, right |
+| gun, heavy, special weapon | `GUN`, `HEAVY`, `SPECIAL` | left button or 1; right button or 2; E, middle button or 3 |
+| jump; the hovercraft's brake | `JUMP` | Space |
+| crouch | `CROUCH` | C, left Ctrl (not in the browser: Ctrl+W closes the page) |
+| walk slowly | `WALK` | left Shift |
+| next target, and hold on to it | `TARGET` | Q, Tab, the wheel |
+| walker or hovercraft | `TRANSFORM` | F |
+| the next camera; the map | `CAMERA`, `MAP` | V; M |
+| the menu | `PAUSE` | Esc, P |
+
+In the menus the mouse points and clicks (a volume's left and right half are
+less and more), the arrows, WASD and the wheel move, Enter chooses, Esc goes
+back; names and passwords are typed. The mouse is the game's while a mission
+is played, and the desktop's in menus; losing the window's focus pauses the
+game (not an online match), and a click takes the mouse again.
+
+`--key ACTION=KEY` changes a key, again for the same action adds one (up to
+four), `none` takes them away: `--key JUMP=E`, `--key "GUN=Mouse 4"` (`Mouse
+Left`, `Mouse Right`, `Mouse Middle`, `Mouse 4`, `Mouse 5`, `Wheel Up`, `Wheel
+Down`). Keys go by their place, named as on a US keyboard; `--list-keys` says
+what is on what with this keyboard's own names. `--mouse-speed` is in per
+cent, `--invert-mouse` turns up and down round. All of it can be in
+`settings.txt`, and is in the page's Settings. How the game takes it: "The
+keyboard and the mouse", below.
+
+`--controls pad` has the keyboard as a PlayStation controller, as it was
+before; so has whoever gave a pad's button a key and didn't ask for
+`--controls keys`:
+
+| Button | Key (`--controls pad`) | Controller |
 | --- | --- | --- |
 | the arrows | the arrows | the d-pad; the sticks are a DualShock's |
 | cross, circle, square, triangle | X or Space, C, Z, S | A, B, X, Y |
 | L1, R1, L2, R2 | Q, W, A, D | the shoulders, the triggers |
 | start, select | Return, right Shift or Backspace | start, back |
 
-`--key BUTTON=KEY` changes them. The keyboard is pad 1 (`--keyboard 2`),
-the first controller pad 1 too, the second pad 2. The motors shake the
-controller (`--no-rumble`). F11 or Alt+Enter: fullscreen.
+`--key BUTTON=KEY` changes them. The keyboard and the mouse are player 1's
+(`--keyboard 2`: player 2's), the first controller player 1's too, the second
+player 2's. Of a keyboard and a controller of the same player the one used
+last counts. The motors shake the controller (`--no-rumble`). F11 or Alt+Enter: fullscreen.
 
 ### Pace
 
@@ -349,6 +386,10 @@ the pictures between the frames (which leave themselves out on a machine
 that can't keep up), the keys, the sound. The picture's shape (`--aspect`) is 4:3, 16:9, 21:9 or
 the window's; "Every enhancement" takes the window's. Slot 1's card is `/save/card1.mcd` in IDBFS, synced
 to IndexedDB after the game writes it; it can be downloaded and replaced.
+The mouse is taken by Pointer Lock (`port/web/mouse.ts`), its movement without
+the system's acceleration where the browser has that (`unadjustedMovement`).
+Browsers give it at a click or a key only, and take it back at Esc, which the
+page never sees: the program is told and opens the game's menu.
 Pads: the keyboard, game controllers (motors through the browser's
 `vibrationActuator`), a touch screen ("On a phone"). Asyncify unwinds the game's loop
 while it waits for a frame or for the disc (`port/host/web.c`); each
@@ -393,8 +434,8 @@ mission's input is the port's own (`port/tests/inputs/mission1.<v>.txt`):
 `tools/inputs/mission1.<v>.txt` is timed for a PlayStation's loading, and
 us's pauses the port's game for nearly all of it unless the emulator's
 timing is followed, as `port-check` does. Also the
-disc's kinds and refusals, the pace, the sound's queue, the keyboard, a
-made-up game controller, the on-screen controls, small screens, the page
+disc's kinds and refusals, the pace, the sound's queue, the keyboard, the
+mouse, a made-up game controller, the on-screen controls, small screens, the page
 hidden and back, WebGL's memory taken away, a machine too slow, the memory at
 its highest, a browser without storage, full screen, and a game saved.
 It took a quarter to half an hour beside other work, and its pace check
@@ -1132,6 +1173,44 @@ dithered like a shaded one (psx-spx, "Dithering").
   the decoder's arithmetic: that is only checked by its own test.
 - **The memory card**, until `tools/pcsx_card.patch`: "The memory card".
 
+## The keyboard and the mouse
+
+A path of their own through the player's code, beside the pads'. With pads
+only, nothing of it runs and the game is the original's to the last variable
+(`port-ram-check`).
+
+**From the keys to the game.** `port/host/input.c` samples both once a
+vertical blank into a `PortKeys` (`port/include/port_keys.h`): the actions
+held, the mouse's motion in 1/16ths of the game's angles (4096 a turn; what is
+less than one is kept for the next blank), or where it points in the menus,
+and a letter typed. Nothing else of the keyboard or the mouse reaches the
+game. It is what `--record-input` writes, `--input` reads (below) and a match
+sends. `port/standins/controls.c` gathers the blanks of a frame, and
+`src/` asks it (`port_controls.h`, under `TARGET_PC`).
+
+`--input`'s words for it: `KEYS` (these controls, nothing held), `k:ACTION`
+(also the menus' own `k:UP`, `DOWN`, `LEFT`, `RIGHT`, `ENTER`, `BACK`,
+`CLICK`), `LOOK=X,Y` (the motion in each vertical blank), `POINT=X,Y` (in the
+menus, in 320 by 240), `TEXT=C` (`SPACE`, `ERASE`).
+
+**What the game does with a pad, and with these** (`src/41EA0.c` unless said):
+
+| | A pad | The mouse and keys |
+| --- | --- | --- |
+| turning | the walker by 32 of 4096 a step, only on the ground (`func_800549F0`); the hovercraft by a speed that grows (`func_80053A74`); walls turn it along themselves (`func_80052E28`) | by just what the mouse moved, at once, in the air too; walls don't turn it. 100% is 0.055 degrees for each count |
+| the view | follows the heading (`func_800569EC`), its tilt by the camera chosen | turns with the player in the same frame; the mouse's up and down tilt it between fixed limits, and the shots stay level, as the game's are |
+| walking, steps | walker: 0x18000 forward, 0x10000 to a side; hovercraft: 0x6666 and 0x2000 | the walker the same; the hovercraft's steps as fast as its diagonals, never faster than forward |
+| aiming | the nearest enemy within 0x18000 and 12 degrees is the target, held until 25 (5A31C's `func_8006C34C`, `func_8006C3E0`); the shots go there, else straight ahead | the one nearest to straight ahead within the same range and angle, looked for in each frame; `TARGET` takes the next and holds on to it by the game's rule |
+| a view from elsewhere | some moments show the player from another place (`func_80056870`) | it stays behind the player |
+| the sight | on a target only (`func_80047888`) | without one too, dimmer, where a shot ahead would hit |
+
+The side cameras look one way whatever the player does; steps are still the
+player's own left and right there.
+
+**The game's texts** name keys to a player who has them (`port_controls_text`):
+ENTER and ESC for its signs and for START and SELECT. The page "Controller
+Options" stays the PlayStation controller's, as it sets that one up.
+
 ## What is missing
 
 - **Handwritten assembly**: `port/standins/handwritten.c` has C for
@@ -1167,13 +1246,15 @@ dithered like a shaded one (psx-spx, "Dithering").
 - `card`: which events the card's operations end in, and when.
 - `net`: an online match's session over a bad link, without the game
   ([NETPLAY.md](NETPLAY.md), "The checks", has those with it).
-- `host`: SDL's virtual controllers, recorded input, zips, settings.
+- `host`: SDL's virtual controllers, the keyboard and the mouse, recorded
+  input, zips, settings.
 
 `make port-window-check` runs the port in a window on an Xvfb of its own
 (`$XVFB`, `$XDOTOOL`), with a `HOME` of its own and the sound to a file:
 pace, the same hashes as headless with every picture option, a demo with
 the wide picture (while the window changes its shape, and with
-`--more-memory`), keys, the disc's
+`--more-memory`), keys, the mouse in a mission (how far so many counts
+turn, a step sideways, the menu, the mouse given back and taken), the disc's
 errors. `--record-input FILE` writes a session as `--input` reads
 it. `gl_replay` puts a `--gpulog` recording through both renderers.
 
@@ -1196,6 +1277,8 @@ builds that can be played are `build.yml`'s ("Packages").
   and what its browser does with a page in the background.
 - Any Crime War mission but the first won by playing ("Missions played to
   their ends").
+- How the mouse feels, which no test can say: its speed at 100%, the aim's
+  help, the view's tilt.
 - What only a person at a screen can say: that the picture is smooth and
   doesn't tear (with `--interpolate` at 100 Hz and more, too, which only
   made-up displays have shown), how the sound and a real controller's sticks and motors
