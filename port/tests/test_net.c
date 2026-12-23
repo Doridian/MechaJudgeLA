@@ -51,11 +51,16 @@ static uint32_t match(const char *link, uint32_t nudge) {
     uint32_t at[2] = { 0, 0 };
     unsigned long came, lost;
     long turns = 0;
-    int i, port;
+    static int port; /* (never one of the match before: a last message of its may still be on
+                        its way, and the host takes the first to speak for the other player) */
+    int i;
 
     memset(e, 0, sizeof(e));
     CHECK(nl_sim_parse(link, &sim));
-    for (port = 20000 + (int) (getpid() % 20000), i = 0; i < 50 && !e[0].link; i++, port++) {
+    if (port == 0) {
+        port = 20000 + (int) (getpid() % 20000);
+    }
+    for (i = 0; i < 50 && !e[0].link; i++, port++) {
         e[0].link = nl_loopback(1, port, &sim, err, sizeof(err));
     }
     e[1].link = nl_loopback(0, port - 1, &sim, err, sizeof(err));
