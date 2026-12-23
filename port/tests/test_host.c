@@ -312,6 +312,9 @@ static void send(uint32_t type, int code, int y) {
         ev.key.keysym.scancode = (SDL_Scancode) code;
     } else if (type == SDL_MOUSEWHEEL) {
         ev.wheel.y = y;
+    } else if (type == SDL_MOUSEMOTION) {
+        ev.motion.xrel = code;
+        ev.motion.yrel = y;
     } else {
         ev.button.button = (uint8_t) code;
     }
@@ -320,11 +323,17 @@ static void send(uint32_t type, int code, int y) {
 
 static void keyboard(void) {
     static const HostControls controls = { take, no_pad, look };
+    SDL_Joystick *j;
+    FILE *f;
     int i, x, n;
 
     host_headless = 0;
     host_input_controls = &controls;
-    host_input_script("/dev/null");
+    f = fopen("t.input", "w"); /* (nothing held any more by pads()'s script) */
+    fprintf(f, "%u -\n", (unsigned) port_vblanks);
+    fclose(f);
+    host_input_script("t.input");
+    remove("t.input");
     frame();
     send(SDL_KEYDOWN, SDL_SCANCODE_W, 0);
     frame();
@@ -398,6 +407,30 @@ static void keyboard(void) {
     frame();
     check(told.held == KEYS_JUMP, "and the mouse's fourth button");
     send(SDL_MOUSEBUTTONUP, SDL_BUTTON_X1, 0);
+    for (i = 0; i < 3; i++) {
+        frame();
+    }
+    i = attach();
+    if (i >= 0) {
+        j = SDL_JoystickOpen(i);
+        frame();
+        check(told.mode == KEYS_LOOK, "a controller put in: the mouse still plays");
+        SDL_JoystickSetVirtualButton(j, SDL_CONTROLLER_BUTTON_A, 1);
+        frame();
+        check(told.mode == KEYS_NONE && port_pad_buttons(0) == (uint16_t) ~(1 << 14), "its button: the controller does");
+        SDL_JoystickSetVirtualButton(j, SDL_CONTROLLER_BUTTON_A, 0);
+        frame(); /* (the mouse is let go in this one) */
+        send(SDL_MOUSEMOTION, 500, 0);
+        frame();
+        check(told.mode == KEYS_NONE, "a mouse that is pushed isn't used");
+        send(SDL_KEYDOWN, SDL_SCANCODE_W, 0);
+        frame();
+        check(told.mode == KEYS_LOOK && told.held == KEYS_FORWARD && told.x == 0, "a key: the mouse plays again, without a jump");
+        send(SDL_MOUSEMOTION, 4, 0);
+        frame();
+        check(told.x == 40, "and turns");
+        SDL_JoystickDetachVirtual(i);
+    }
     host_input_controls = NULL;
 }
 #endif
