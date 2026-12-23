@@ -516,6 +516,7 @@ port-check: port-check-build $(PORT_EMU_LOG) $(PORT_CARD_PORT)
 # port-check, port-ram-check and port-exceptions-check in every mission that
 # the menus lead to (port/tools/mission_input.py), PORT_JOBS at a time.  The
 # logs are in build/<v>/missions/; the recordings, up to 700 MB a mission, stay.
+# (the disc's image comes first: the jobs would each write it, and read another's half)
 PORT_MISSIONS ?= $(shell python3 port/tools/mission_input.py --list)
 PORT_JOBS     ?= 6
 PORT_CHECK_ONE = if $(MAKE) -k -o port-check-build -o exe VERSION=$(VERSION) PORT_SCRIPT={} port-check port-ram-check \
@@ -525,18 +526,18 @@ PORT_CHECK_ONE = if $(MAKE) -k -o port-check-build -o exe VERSION=$(VERSION) POR
 	else echo "$(VERSION) {}: FAILED, $(BUILD_DIR)/missions/{}.log"; exit 1; fi
 # (the scripts, their maker, where in their directory it looks)
 port_check_all = @printf '%s\n' $(1) | xargs -r -P $(PORT_JOBS) -I{} bash -c '$(call PORT_CHECK_ONE,$(2),$(3))'
-port-check-missions: port-check-build $(PSX_RUN) $(GPU_ORACLE)
+port-check-missions: port-check-build $(CUE) $(PSX_RUN) $(GPU_ORACLE)
 	@mkdir -p $(BUILD_DIR)/missions
 	$(call port_check_all,$(PORT_MISSIONS),port/tools/mission_input.py,/ram)
 
 # eu's in French, and its menus in English (the others' are the other way round)
-port-check-french: port-check-build $(PSX_RUN) $(GPU_ORACLE)
+port-check-french: port-check-build $(CUE) $(PSX_RUN) $(GPU_ORACLE)
 	@test $(VERSION) = eu || { echo "port-check-french: only eu has two languages"; exit 1; }
 	$(MAKE) VERSION=eu PORT_MISSIONS="$(shell python3 port/tools/mission_input.py --list-french)" port-check-missions
 
 # Games of two, and games won and lost (port/tools/play_input.py)
 PORT_PLAYS ?= $(shell python3 port/tools/play_input.py --list)
-port-check-plays: port-check-build $(PSX_RUN) $(GPU_ORACLE)
+port-check-plays: port-check-build $(CUE) $(PSX_RUN) $(GPU_ORACLE)
 	@mkdir -p $(BUILD_DIR)/missions
 	$(call port_check_all,$(PORT_PLAYS),port/tools/play_input.py,/ram)
 
@@ -544,7 +545,7 @@ port-check-plays: port-check-build $(PSX_RUN) $(GPU_ORACLE)
 # port/tools/card_input.py, and the two cards afterwards.  The first one's
 # cards are the start of others.
 PORT_CARDS ?= $(shell python3 port/tools/card_input.py --list)
-port-check-cards: port-check-build $(PSX_RUN) $(GPU_ORACLE)
+port-check-cards: port-check-build $(CUE) $(PSX_RUN) $(GPU_ORACLE)
 	@mkdir -p $(BUILD_DIR)/missions
 	$(call port_check_all,$(filter card-save,$(PORT_CARDS)),port/tools/card_input.py)
 	$(call port_check_all,$(filter-out card-save,$(PORT_CARDS)),port/tools/card_input.py)
