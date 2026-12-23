@@ -68,8 +68,9 @@ those have named stays as it is, the rest is the default. Where OpenGL 3.3 is
 missing or the processor draws it (Mesa's llvmpipe and the like), the default
 is the software renderer's picture, with a line in the log; so is a chosen
 `--renderer gl` in a window without any, and headless that ends the run. If a
-graphics card can't keep up with the picture that nobody chose, it is made
-lighter a step at a time, as on the page ("Too slow", below; not in a match).
+graphics card can't keep up with the picture, it is made lighter a step at a
+time, as on the page ("Too slow", below; not in a match), unless its
+`--scale`, `--aspect` or `--msaa` was chosen (or `--enhanced`, `--original`).
 
 `--more-memory` lifts the PlayStation's memory limits
 (`port_more_memory`, port.h, set once before the game starts). A full heap

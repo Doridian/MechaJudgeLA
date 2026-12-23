@@ -33,7 +33,7 @@ static int fake_sleep(const struct timespec *ts, struct timespec *rest) {
 #undef nanosleep
 
 int host_no_pace;
-int host_gl_unasked;
+int host_gl_picture_unasked;
 static int failed;
 static int in_a_match, lighter;
 
@@ -298,7 +298,7 @@ int main(void) {
     between_case(144, 144, 1, 3, 0, 0, 0, 1);
     cuts = 0;
     slow_case("chosen", 60, 45, 2, 0);
-    host_gl_unasked = 1;
+    host_gl_picture_unasked = 1;
     slow_case("the default", 60, 45, 2, 2);
     slow_case("the default", 60, 45, 1, 1);
     slow_case("the default", 60, 5, 1, 0);

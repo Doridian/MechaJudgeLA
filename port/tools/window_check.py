@@ -127,7 +127,8 @@ def main():
     if 'pace' in a.only:
         # (Xvfb says 60 Hz whatever it is asked for: other rates are
         # port/tests/test_pace.c's.  The sound's file takes 441 samples each 10 ms)
-        for o in (['--renderer', 'soft'], ['--renderer', 'gl'], ['--no-vsync']):
+        # (the plain picture: the default one is for a graphics card, not this display's software OpenGL)
+        for o in (['--renderer', 'soft'], ['--original', '--renderer', 'gl'], ['--no-vsync']):
             # (a time is the machine's too: tried again when others keep it busy)
             for _ in range(3):
                 with Display(xvfb, work) as d:

@@ -272,7 +272,7 @@ static void too_slow(double t, double hz) {
     }
     /* (a stop, or a window that isn't seen and gets no refreshes, says nothing;
        a display slower than the game leaves pictures out by itself) */
-    if (t - since > 2 || longest > 0.25 || (hz > 0 && hz < PORT_VBLANK_RATE * 0.99) || host_no_pace || !host_gl_unasked || net_on()) {
+    if (t - since > 2 || longest > 0.25 || (hz > 0 && hz < PORT_VBLANK_RATE * 0.99) || host_no_pace || !host_gl_picture_unasked || net_on()) {
         slow = 0;
     } else {
         slow += (double) (st.skipped - left_out) > 0.3 * (double) frames ? 1 : slow > 0 ? -1 : 0;

@@ -10,7 +10,7 @@
 
 #include "host.h"
 
-int host_gl_unasked;
+int host_gl_unasked, host_gl_picture_unasked;
 int host_gl_scale = 1;
 int host_gl_msaa;
 int host_gl_no_dither;

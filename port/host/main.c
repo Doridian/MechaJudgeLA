@@ -413,7 +413,7 @@ static void options(int argc, char **argv, const char *from) {
         }
         if (strcmp(a, "--enhanced") == 0 || strcmp(a, "--original") == 0) {
             enhancements(a[2] == 'e');
-            host_gl_unasked = 0;
+            host_gl_unasked = host_gl_picture_unasked = 0;
             continue;
         }
         if (host_cards_option(argc, argv, &i)) {
@@ -448,11 +448,13 @@ static void options(int argc, char **argv, const char *from) {
             host_gl_unasked = 0;
         } else if (strcmp(a, "--scale") == 0) {
             host_gl_scale = (int) number(a, v, 0, 8);
+            host_gl_picture_unasked = 0;
             need_gl();
         } else if (strcmp(a, "--aspect") == 0) {
             int w, h;
             char end;
 
+            host_gl_picture_unasked = 0;
             if (strcmp(v, "window") == 0) {
                 host_gl_aspect = 0;
             } else if (sscanf(v, "%d:%d%c", &w, &h, &end) == 2 && w > 0 && h > 0 && w * 3 >= h * 4) {
@@ -472,6 +474,7 @@ static void options(int argc, char **argv, const char *from) {
             }
         } else if (strcmp(a, "--msaa") == 0) {
             host_gl_msaa = (int) number(a, v, 0, 16);
+            host_gl_picture_unasked = 0;
             need_gl();
         } else if (strcmp(a, "--fps") == 0) {
             host_fps = number(a, v, 0, 1000);
@@ -580,7 +583,7 @@ int main(int argc, char **argv) {
 #endif
     if (!test_run) { /* (what is on without a word) */
         enhancements(1);
-        host_gl_unasked = 1;
+        host_gl_unasked = host_gl_picture_unasked = 1;
     }
     /* (a headless run is a test: the same whatever the user's settings) */
     if (!no_settings && (settings || !host_headless)) {
