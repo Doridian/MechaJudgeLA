@@ -42,7 +42,7 @@
 typedef struct {
     uint16_t buttons;
     int8_t x, y;
-    uint8_t kind;       /* the pad's answer: 0 digital, 0x73 the DualShock's analog mode, 0x53 the analog joystick */
+    uint8_t kind;       /* the pad's answer: 0 digital, 0x73 the DualShock's analog mode, 0x53 the analog joystick; MechaJudgeLA: 1, 2 a keyboard and a mouse */
     uint8_t sticks[4];  /* RX RY LX LY (an analog kind's) */
 } NsPad;
 

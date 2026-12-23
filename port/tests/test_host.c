@@ -146,6 +146,14 @@ static void settings(void) {
 }
 
 #ifdef PORT_HAVE_SDL
+/* (video.c's, which isn't here: a window as large as the picture) */
+int host_fullscreen;
+
+void host_video_point(int x, int y, int *px, int *py) {
+    *px = x;
+    *py = y;
+}
+
 /* ---- the pads ---- */
 
 static void frame(void) {

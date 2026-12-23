@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "port.h"
+#include "port_keys.h"
 
 /* ---- options (main.c) ---- */
 extern int host_headless;         /* --headless: no window, no pace */
@@ -88,6 +89,9 @@ void host_video_again(void);
 void host_video_lost(void);
 /* the window's events, given to input.c too */
 void host_video_events(void);
+/* where a point of the window's is in the game's picture, 320 wide and 240
+   high (a wide picture's sides are outside) */
+void host_video_point(int x, int y, int *px, int *py);
 int host_quit_requested(void);
 /* the window's display's refresh rate when the pictures shown wait for it,
    else 0 */
@@ -133,6 +137,8 @@ struct PsxSoft;
    attached beside `soft` */
 void *host_gl_init(struct PsxSoft *soft);
 void host_gl_present(void);
+/* the picture's shape in the window, width over height */
+double host_gl_shape(void);
 /* it is made anew at the next frame, from the software one's VRAM (the page:
    the browser took its memory away; web.c); and made to cost less for the
    rest of the run: 1: 2x at most and no edges smoothed, 2: 4:3, 3: 1x,
@@ -214,8 +220,28 @@ void host_input_script(const char *path);
 /* --record-input: such a script written */
 void host_input_record(const char *path);
 void host_input_event(const void *sdl_event);
-/* --key BUTTON=KEY, --keyboard 1|2, --analog on|off */
+/* --key ACTION=KEY or BUTTON=KEY, --keyboard 1|2, --analog on|off */
 void host_input_key(const char *spec);
+void host_input_list(void);       /* --list-keys */
+/* --controls: the keyboard and the mouse as what they are, or the keyboard
+   as a pad; auto: the first, unless --key gave a pad's button a key */
+enum { HOST_CONTROLS_AUTO, HOST_CONTROLS_KEYS, HOST_CONTROLS_PAD };
+extern int host_input_scheme;
+int host_input_keys(void);        /* whether it is the first */
+extern int host_mouse_speed;      /* --mouse-speed, in per cent */
+extern int host_mouse_invert;     /* --invert-mouse */
+/* the mouse moved while the game had it; it lost it (the browser's Esc):
+   pause: the game is to stop */
+void host_input_motion(double x, double y);
+void host_input_capture_lost(int pause);
+/* the game's side of the keyboard and the mouse (port_keys.h;
+   port/standins/controls.c), NULL in a program without the game */
+typedef struct {
+    void (*vblank)(const PortKeys keys[2]);
+    uint16_t (*pad)(int player);
+    int (*look)(int player, int *split);
+} HostControls;
+extern const HostControls *host_input_controls;
 extern int host_input_keyboard;
 extern int host_input_digital;
 extern int host_no_rumble;        /* --no-rumble */
@@ -226,7 +252,7 @@ void host_input_poll(void);
    one's is in [0] of each, and the two players' are put in their place
    (there: whether it is plugged in) */
 extern int host_input_player;
-extern void (*host_input_match)(uint16_t down[2], uint8_t axes[2][4], int analog[2], int there[2]);
+extern void (*host_input_match)(uint16_t down[2], uint8_t axes[2][4], int analog[2], int there[2], PortKeys keys[2]);
 /* the script's buttons for a frame */
 uint16_t host_input_script_at(uint32_t frame);
 /* --bot (port/tools/bot, a build with PORT_BOT): pad 1's buttons, given the script's */

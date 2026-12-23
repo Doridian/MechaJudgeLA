@@ -46,8 +46,12 @@ static int more_memory_asked;   /* --more-memory on the command line itself */
 static int test_run;            /* a test or a recording: exact unless that asks */
 static long test_stall;         /* --test-stall: ms */
 static int gl_hash;             /* --gl-hash */
+static int list_keys;           /* --list-keys */
 static int view_asked;          /* --view given */
 static int check_disc = -1;     /* --check-disc, --any-disc; -1: with a window */
+
+/* the game's side of the keyboard and the mouse (port/standins/controls.c) */
+static const HostControls controls = { port_controls_vblank, port_controls_pad, port_controls_look };
 
 /* the game's main (670C4) */
 int func_80076A2C(void);
@@ -221,8 +225,13 @@ static void usage(int code) {
           "  --no-vsync           pictures shown without waiting for the display\n"
           "Sound: --volume 0-100, --no-sound, --sound-buffer SAMPLES (512; more if it crackles)\n"
           "Controls (docs/PORT.md, \"Controls\"):\n"
-          "  --key BUTTON=KEY     a button's key (CROSS=Space); again to add one\n"
-          "  --keyboard 1|2       the pad the keyboard is\n"
+          "  --controls keys|pad  the keyboard and the mouse as a PC game has them (the default),\n"
+          "                       or the keyboard as the PlayStation's pad\n"
+          "  --key ACTION=KEY     an action's key or mouse button (GUN=Mouse Left); again to add\n"
+          "                       one; BUTTON=KEY (CROSS=Space): the pad's, and --controls pad\n"
+          "  --list-keys          the actions and what they are on\n"
+          "  --mouse-speed N      10 to 1000 per cent (100); --invert-mouse: up looks down\n"
+          "  --keyboard 1|2       the player who has the keyboard and the mouse\n"
           "  --digital            game controllers without their sticks\n"
           "  --no-rumble\n"
           "Files:\n"
@@ -314,6 +323,7 @@ static const struct {
     { "--more-memory", &port_more_memory, 1, 0 }, { "--no-more-memory", &port_more_memory, 0, 0 },
     { "--no-dither", &host_gl_no_dither, 1, 1 }, { "--no-vsync", &host_vsync, 0, 0 },
     { "--no-sound", &host_no_sound, 1, 0 },     { "--digital", &host_input_digital, 1, 0 },
+    { "--invert-mouse", &host_mouse_invert, 1, 0 }, { "--list-keys", &list_keys, 1, 0 },
     { "--no-rumble", &host_no_rumble, 1, 0 },   { "--any-disc", &check_disc, 0, 0 },
     { "--check-disc", &check_disc, 1, 0 },      { "--no-dialogs", &host_no_dialogs, 1, 0 },
     { "--pace", &host_no_pace, 0, 0 },          { "--fast", &host_no_pace, 1, 0 },          { "--hash", &hash_frames, 1, 0 },
@@ -436,6 +446,10 @@ static void options(int argc, char **argv, const char *from) {
             host_sound_buffer = (int) number(a, v, 64, 8192);
         } else if (strcmp(a, "--key") == 0) {
             host_input_key(v);
+        } else if (strcmp(a, "--controls") == 0 && (strcmp(v, "keys") == 0 || strcmp(v, "pad") == 0)) {
+            host_input_scheme = v[0] == 'k' ? HOST_CONTROLS_KEYS : HOST_CONTROLS_PAD;
+        } else if (strcmp(a, "--mouse-speed") == 0) {
+            host_mouse_speed = (int) number(a, v, 10, 1000);
         } else if (strcmp(a, "--keyboard") == 0) {
             host_input_keyboard = (int) number(a, v, 1, 2);
         } else if (strcmp(a, "--frames") == 0) {
@@ -547,6 +561,11 @@ int main(int argc, char **argv) {
         options(n, args, settings ? settings : "the settings (settings.txt)");
     }
     options(argc - 1, argv + 1, NULL);
+    if (list_keys) {
+        host_input_list();
+        return 0;
+    }
+    host_input_controls = &controls;
 #ifdef _WIN32
     if (!host_headless) {
         host_win32_console();

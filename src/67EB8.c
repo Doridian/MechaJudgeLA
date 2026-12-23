@@ -20,6 +20,9 @@
 #include "psyq/libc.h"
 #include "psyq/libetc.h"
 #include "psyq/libgpu.h"
+#ifdef TARGET_PC
+#include "port_controls.h"
+#endif
 
 u8 D_8009FA10;
 u8 D_8009FAC4;
@@ -1256,6 +1259,19 @@ void func_80078B34(u16 id, s32 line, s32 place) {
     }
 }
 
+#ifdef TARGET_PC
+/* (the keys' names, for who has them: the text on the right is the second
+   player's) */
+#define PROMPT(side, id) prompt(side, id)
+static char *prompt(s32 side, u16 id) {
+    s32 player = side == 1 || (D_8009F468 != NULL && D_8009F468->unk5 == 3) ? 1 : 0;
+
+    return (char *) port_controls_text(player, (u8 *) func_80089914(id), PORT_TEXT_MENU);
+}
+#else
+#define PROMPT(side, id) NULL
+#endif
+
 void func_80078B98(void) {
     s32 y;
     u32 line;
@@ -1276,9 +1292,11 @@ void func_80078B98(void) {
         for (i = 0; i < 2; i++) {
             if (D_800A3578[line].unk0[i].unk0 != 0) {
                 if (D_800A3578[line].unk0[i].unk0 == 0x521C) {
-                    func_800788F0(NULL, D_800A3578[line].unk0[i].unk2, y, 12, D_800A3578[line].unk0[i].unk0, 4, 8, font);
+                    func_800788F0(PROMPT(i, D_800A3578[line].unk0[i].unk0), D_800A3578[line].unk0[i].unk2, y, 12,
+                                  D_800A3578[line].unk0[i].unk0, 4, 8, font);
                 } else {
-                    func_800788F0(NULL, D_800A3578[line].unk0[i].unk2, y, 16, D_800A3578[line].unk0[i].unk0, 4, 8, font);
+                    func_800788F0(PROMPT(i, D_800A3578[line].unk0[i].unk0), D_800A3578[line].unk0[i].unk2, y, 16,
+                                  D_800A3578[line].unk0[i].unk0, 4, 8, font);
                 }
             }
         }
@@ -1328,6 +1346,286 @@ s32 func_80078C88(void) {
 s32 port_menu_of(void) {
     return D_8009F464 == 0 || D_8009F468 == NULL ? -1 : D_8009F468->unk5;
 }
+
+/* ---- the menus with a keyboard and a mouse (port_controls.h) ----
+   Where each item of the menu was drawn, for the mouse to find it; the
+   zones and the levels to choose from as well. */
+typedef struct MenuPlace {
+    s16 x0, y0, x1, y1; /* (x1 0: not drawn) */
+} MenuPlace;
+
+#define MENU_ITEMS 16
+static MenuPlace menu_places[MENU_ITEMS];
+static MenuPlace menu_zones[MENU_ITEMS]; /* by D_8009F884's index */
+static UnkStruct_800A35F8 *menu_placed; /* whose they are */
+static s8 menu_typed[2]; /* one per player: it has typed letters since the name was opened */
+
+static void menu_place(MenuPlace *place, s32 x0, s32 y0, s32 x1, s32 y1) {
+    place->x0 = x0;
+    place->y0 = y0;
+    place->x1 = x1;
+    place->y1 = y1;
+}
+
+/* An item with a value of its own, which left and right change. */
+static s32 menu_value(UnkStruct_8009B744 *item) {
+    return item->unk4 == func_8007A7A0 || item->unk4 == func_8007D27C || item->unk4 == func_8007E1A4;
+}
+
+/* the volumes: bars from x 160 */
+static s32 menu_volume(UnkStruct_8009B744 *item) {
+    return D_8009F468 == &D_800A3778 && item >= &D_8009BA38[1] && item <= &D_8009BA38[3];
+}
+
+static void menu_item_drawn(s32 index, UnkStruct_8009B744 *item, s32 x, s32 y) {
+    char *text = item->unk0 != NULL ? item->unk0 : func_80089914(item->unk16);
+    s32 width = 0;
+    s32 height = 10;
+    s32 w, h;
+    s32 font = D_8009F8BC;
+    s32 left = x;
+    char line[64];
+    s32 n = 0;
+
+    if (index >= MENU_ITEMS) {
+        return;
+    }
+    menu_placed = D_8009F468;
+    func_80048E28(item->unk15);
+    for (; text != NULL; text++) {
+        if (*text == '\n' || *text == 0) {
+            line[n] = 0;
+            func_800492A0((u8 *) line, &w, &h);
+            width = w > width ? w : width;
+            n = 0;
+            if (*text == 0) {
+                break;
+            }
+            height += func_80048E88()->unk6;
+        } else if (n < (s32) sizeof(line) - 1) {
+            line[n++] = *text;
+        }
+    }
+    func_80048E28(font);
+    if (item->unk4 == func_8007ABBC || item->unk4 == func_8007A7A0) {
+        height = 22; /* (the name or the skill below) */
+        width = width < 80 ? 80 : width;
+    } else if (item->unk4 == func_8008125C) {
+        width = 80;
+    }
+    if ((item->unk14 & 7) == 4) {
+        left -= width / 2;
+    } else if ((item->unk14 & 7) == 2) {
+        left -= width;
+    }
+    if (item->unk4 == func_8007E1A4) {
+        /* (func_8007DD08's boxes: the picture and its name) */
+        left = D_8009F468->unk5 != 2 ? 130 : item->unkF != 0 ? 160 : 33;
+        width = D_8009F468->unk5 != 2 ? 160 : 124;
+        height = D_8009F468->unk5 != 2 ? 38 : 32;
+    }
+    if (menu_volume(item)) {
+        width = 254 - left;
+    }
+    menu_place(&menu_places[index], left - 4, y - 1, left + width + 4, y + height);
+}
+
+static s32 menu_over(const MenuPlace *place, s32 x, s32 y) {
+    return place->x1 != 0 && x >= place->x0 && x < place->x1 && y >= place->y0 && y < place->y1;
+}
+
+/* A letter into a name (`at` its place, `letters` the ones there are). */
+static void menu_type(s32 player, u8 *numbers, s32 count, s32 first, s32 letter, s32 blank) {
+    s32 *at = &D_8009F8F8[first];
+    s32 i;
+
+    if (letter == KEYS_ERASE) {
+        if (menu_typed[player] && *at > 0 && !(*at == count - 1 && numbers[*at] != blank)) {
+            --*at;
+        }
+        numbers[*at] = blank;
+    } else {
+        if (!menu_typed[player] && *at == 0) { /* (it takes the place of what was there) */
+            for (i = 0; i < count; i++) {
+                numbers[i] = blank;
+            }
+        }
+        numbers[*at] = letter;
+        if (*at < count - 1) {
+            ++*at;
+        }
+    }
+    menu_typed[player] = 1;
+    func_80046C84(0x47, NULL);
+}
+
+static s32 menu_naming(s32 k) {
+    void (*of)(s32 what, s32 x, s32 y, s32 arg3, s32 item) = D_8009F468->unk28[D_8009F468->unk0[k]].unk4;
+
+    return D_8009F8C0[k] != 0 && (of == func_8007ABBC || of == func_8008125C);
+}
+
+static s32 menu_password(void) {
+    return D_8009F468 == &D_800A35F8;
+}
+
+int port_controls_typing(int player) {
+    if (D_8009F464 == 0 || D_8009F468 == NULL || D_8009F468->unk28 == NULL) {
+        return 0;
+    }
+    return menu_password() || menu_naming(D_8009F468->unk5 >= 2 ? player : 0);
+}
+
+static void menu_keys_type(s32 player, s32 k) {
+    s32 letter;
+    s32 i;
+
+    if (!menu_naming(k) && !menu_password()) {
+        menu_typed[player] = 0;
+    }
+    while ((letter = port_controls_typed(player)) != 0) {
+        if (menu_password()) {
+            if (letter == KEYS_ERASE || (letter >= 'A' && letter <= 'Z')) {
+                D_8009F92A = 0;
+                menu_type(player, D_800A3948, 10, 0, letter == KEYS_ERASE ? letter : letter - 'A', 0);
+            }
+        } else if (menu_naming(k)) {
+            u8 blank[1];
+
+            func_8007A9D0((u8 *) " ", blank, 1, (u8 *) D_8009F878, D_8009F87C);
+            if (letter == KEYS_ERASE) {
+                menu_type(player, D_800A3928[k], 8, k, letter, blank[0]);
+                continue;
+            }
+            for (i = 0; i < D_8009F87C; i++) {
+                if ((u8) D_8009F878[i] == letter) {
+                    menu_type(player, D_800A3928[k], 8, k, i, blank[0]);
+                    break;
+                }
+            }
+        }
+    }
+}
+
+/* What the mouse does: the item it is over is the one, and a click chooses
+   it.  The buttons it stands for. */
+static u32 menu_keys_mouse(s32 player, s32 k) {
+    UnkStruct_800A35F8 *menu = D_8009F468;
+    UnkStruct_8009B744 *item;
+    MenuPlace *place;
+    s32 clicked = (port_controls_pressed(player) & KEYS_CLICK) != 0;
+    s32 x, y, moved;
+    s32 i;
+    s32 many;
+
+    if (!port_controls_pointer(player, &x, &y, &moved) || menu_placed != menu) {
+        return 0;
+    }
+    if (moved) {
+        D_8009F870 = D_8009FA2C + 9000; /* (no demonstration while someone is there) */
+    }
+    if (D_8009F8C0[k] != 0) {
+        if (menu_naming(k)) {
+            return clicked ? 0x40000000 : 0;
+        }
+        /* a zone is chosen, or a level */
+        if (D_8009F8C0[k] == 2) {
+            i = (y - 82) / 10;
+            if ((moved || clicked) && x >= 77 && x < 97 && y >= 82 && i <= D_8009F87F && i != D_8009F87E) {
+                D_8009F87E = i;
+                func_80046C84(0x46, NULL);
+            }
+            return clicked ? 0x40000000 : 0;
+        }
+        for (i = D_8009F881; (moved || clicked) && i <= D_8009F882 && i < MENU_ITEMS; i++) {
+            if (menu_over(&menu_zones[i], x, y)) {
+                if (i != D_8009F880) {
+                    D_8009F880 = i;
+                    func_80046C84(0x46, NULL);
+                }
+                break;
+            }
+        }
+        return clicked ? 0x40000000 : 0;
+    }
+    if (menu_password()) {
+        return 0;
+    }
+    many = 0;
+    for (i = 0; i < menu->unk2 && i < MENU_ITEMS; i++) {
+        many += menu->unk28[i].unkF == k && menu->unk28[i].unkE != 0;
+    }
+    if (many <= 1) { /* (a page to read) */
+        return clicked ? 0x40000000 : 0;
+    }
+    for (i = 0; i < menu->unk2 && i < MENU_ITEMS; i++) {
+        item = &menu->unk28[i];
+        place = &menu_places[i];
+        if (item->unkF != k || item->unkE == 0 || !menu_over(place, x, y)) {
+            continue;
+        }
+        if ((moved || clicked) && i != menu->unk0[k]) {
+            func_800787D8(i, 0, k);
+            func_80046C84(0x46, NULL);
+        }
+        if (i != menu->unk0[k]) {
+            return 0;
+        }
+        if (menu_volume(item)) {
+            if ((port_controls_held(player) & KEYS_CLICK) && x >= 156) {
+                s32 volume = (x - 160) * 127 / 90;
+
+                volume = volume < 0 ? 0 : volume > 127 ? 127 : volume;
+                if (item == &D_8009BA38[1]) {
+                    func_800451F8(volume);
+                } else if (item == &D_8009BA38[2]) {
+                    func_80045238(volume);
+                } else {
+                    func_80045294(volume);
+                }
+            }
+            return 0;
+        }
+        if (!clicked) {
+            return 0;
+        }
+        if (menu_value(item)) {
+            return x < place->x0 + (place->x1 - place->x0) / 3 ? 0x800000 : 0x200000;
+        }
+        return 0x40000000;
+    }
+    /* (the zones can be clicked at once) */
+    if (clicked && menu->unk28[0].unk4 == func_8007B854 && menu->unk28[0].unkE != 0) {
+        for (i = D_8009F881; i <= D_8009F882 && i < MENU_ITEMS; i++) {
+            if (menu_over(&menu_zones[i], x, y)) {
+                func_800787D8(0, 0, k);
+                D_8009F880 = i;
+                return 0x40000000;
+            }
+        }
+    }
+    return 0;
+}
+
+/* A frame of the menus begins: both players' keys, into the buttons `held`. */
+static void menu_keys(s32 *held) {
+    s32 player;
+    s32 of;
+
+    port_controls_frame();
+    if (D_8009F464 == 1 || D_8009F468 == NULL || D_8009F468->unk28 == NULL) {
+        return;
+    }
+    of = D_8009F468->unk5;
+    for (player = 0; player < 2; player++) {
+        if (!port_controls_on(player) || (of == 1 && player != 0) || (of == 3 && player != 1)) {
+            continue;
+        }
+        menu_keys_type(player, of >= 2 ? player : 0);
+        held[player] |= menu_keys_mouse(player, of >= 2 ? player : 0);
+    }
+}
+
 #endif
 
 /* A frame of the menus: the buttons of both players, the demonstrations
@@ -1370,6 +1668,11 @@ void func_80078DD0(void) {
     held[0] = D_8009F8D0[0] = func_8001EF8C(0);
     D_8009F8B0[1] = D_8009F8D0[1];
     held[1] = D_8009F8D0[1] = func_8001EF8C(1);
+#ifdef TARGET_PC
+    menu_keys(D_8009F8D0);
+    held[0] = D_8009F8D0[0];
+    held[1] = D_8009F8D0[1];
+#endif
     for (i = 0; i < 2; i++) {
         if (held[i] & 0x100000) {
             if (D_8009F890[i] == 0) {
@@ -1667,6 +1970,9 @@ void func_80078DD0(void) {
                             textX = x;
                             textY = line;
                         }
+#ifdef TARGET_PC
+                        menu_item_drawn(i, shown, textX, textY);
+#endif
                         if (shown->unk4 != NULL) {
                             shown->unk4(0, textX, textY, colour, i);
                         }
@@ -2383,7 +2689,18 @@ void func_8007B460(s32 player) {
                     id = mission->unk12;
                 }
             }
+#ifdef TARGET_PC
+            {
+                POLY_FT4 *zone = func_80082B0C(id, mission->unk16, mission->unk18, -1, -1, 15, r, g, b, 1, 8);
+
+                if (i < MENU_ITEMS) {
+                    menu_place(&menu_zones[i], zone != NULL ? zone->x0 : 0, zone != NULL ? zone->y0 : 0,
+                               zone != NULL ? zone->x3 : 0, zone != NULL ? zone->y3 : 0);
+                }
+            }
+#else
             func_80082B0C(id, mission->unk16, mission->unk18, -1, -1, 15, r, g, b, 1, 8);
+#endif
         }
     }
 }

@@ -90,6 +90,7 @@ static s32 quits_told;
 /* the last frames' pads, for the report */
 #define PADS_KEPT 16
 static NsPad played[PADS_KEPT][2];
+static int is_keys(const NsPad *p);
 
 static double now_s(void) {
     struct timespec ts;
@@ -549,6 +550,9 @@ static void report_to(FILE *f, uint32_t now) {
 
             fprintf(f, "  %04x %02x %02x%02x%02x%02x", d->buttons, d->kind, d->sticks[0], d->sticks[1], d->sticks[2],
                     d->sticks[3]);
+            if (is_keys(d)) {
+                fprintf(f, " %02x%02x", (uint8_t) d->x, (uint8_t) d->y);
+            }
         }
         fputc('\n', f);
     }
@@ -658,12 +662,13 @@ static void say(const NsPad *pads) {
 
 /* ---- the other player is gone: the game goes on here alone, in its menu ---- */
 
-static void alone_pads(uint16_t down[2], uint8_t axes[2][4], int analog[2], int there[2]) {
+static void alone_pads(uint16_t down[2], uint8_t axes[2][4], int analog[2], int there[2], PortKeys keys[2]) {
     static int in_menu;
 
     (void) down;
     (void) axes;
     (void) analog;
+    (void) keys;
     (void) there; /* (player 1's are this machine's own, and there is no player 2) */
     if (!in_menu && port_match_leave(me)) {
         in_menu = 1;
@@ -745,12 +750,47 @@ static void log_frame(uint32_t f, const NsPad *p, uint64_t h) {
     for (i = 0; i < 2; i++) {
         fprintf(net_log, " %02x%02x%02x%02x%02x", p[i].kind, p[i].sticks[0], p[i].sticks[1], p[i].sticks[2],
                 p[i].sticks[3]);
+        if (is_keys(&p[i])) {
+            fprintf(net_log, "%02x%02x", (uint8_t) p[i].x, (uint8_t) p[i].y);
+        }
     }
     fputc('\n', net_log);
 }
 
+/* A player's keyboard and mouse (port_keys.h) as a pad of the session's, in
+   the same nine bytes: `kind` its mode, `buttons` and `x` what is held, `y` the
+   letter, `sticks` its x and y */
+static int is_keys(const NsPad *p) {
+    return p->kind == KEYS_LOOK || p->kind == KEYS_POINT;
+}
+
+static NsPad keys_packed(const PortKeys *k) {
+    NsPad p;
+
+    p.kind = k->mode;
+    p.buttons = (uint16_t) k->held;
+    p.x = (int8_t) (uint8_t) (k->held >> 16);
+    p.y = (int8_t) k->text;
+    p.sticks[0] = (uint8_t) k->x;
+    p.sticks[1] = (uint8_t) ((uint16_t) k->x >> 8);
+    p.sticks[2] = (uint8_t) k->y;
+    p.sticks[3] = (uint8_t) ((uint16_t) k->y >> 8);
+    return p;
+}
+
+static PortKeys keys_unpacked(const NsPad *p) {
+    PortKeys k;
+
+    k.mode = p->kind;
+    k.held = p->buttons | (uint32_t) (uint8_t) p->x << 16;
+    k.text = (uint8_t) p->y;
+    k.x = (int16_t) (uint16_t) (p->sticks[0] | p->sticks[1] << 8);
+    k.y = (int16_t) (uint16_t) (p->sticks[2] | p->sticks[3] << 8);
+    return k;
+}
+
 /* the pads of the frame that starts (host_input_poll's: input.c) */
-static void match_pads(uint16_t down[2], uint8_t axes[2][4], int analog[2], int there[2]) {
+static void match_pads(uint16_t down[2], uint8_t axes[2][4], int analog[2], int there[2], PortKeys keys[2]) {
     uint32_t f = port_vblanks - 1;
     NsPad pad, out[NS_MAXP];
     uint64_t h;
@@ -762,12 +802,15 @@ static void match_pads(uint16_t down[2], uint8_t axes[2][4], int analog[2], int 
         memset(axes, 0x80, 8);
         analog[0] = analog[1] = 0;
         there[0] = there[1] = 1;
+        memset(keys, 0, 2 * sizeof(*keys));
         return;
     }
     h = net_state(f);
     ns_hash(session, f, h);
     memset(&pad, 0, sizeof(pad));
-    if (there[0]) {
+    if (keys[0].mode != KEYS_NONE) {
+        pad = keys_packed(&keys[0]);
+    } else if (there[0]) {
         pad.buttons = down[0];
         pad.kind = analog[0] ? 0x73 : 0;
         memcpy(pad.sticks, axes[0], 4);
@@ -810,9 +853,25 @@ static void match_pads(uint16_t down[2], uint8_t axes[2][4], int analog[2], int 
     say(out);
     if (!port_match_guest()) { /* (the host chooses: the guest's pad is there, and nobody touches it) */
         out[1].buttons = 0;
-        memset(out[1].sticks, 0x80, 4);
+        if (is_keys(&out[1])) {
+            out[1].kind = KEYS_LOOK;
+            out[1].x = out[1].y = 0;
+            memset(out[1].sticks, 0, 4);
+        } else {
+            memset(out[1].sticks, 0x80, 4);
+        }
     }
     for (i = 0; i < 2; i++) {
+        memset(&keys[i], 0, sizeof(keys[i]));
+        if (is_keys(&out[i])) {
+            keys[i] = keys_unpacked(&out[i]);
+            there[i] = 1;
+            down[i] = 0;
+            analog[i] = 0;
+            memset(axes[i], 0x80, 4);
+            played[f % PADS_KEPT][i] = out[i];
+            continue;
+        }
         there[i] = out[i].kind != NO_PAD;
         down[i] = out[i].buttons;
         analog[i] = there[i] && out[i].kind != 0;

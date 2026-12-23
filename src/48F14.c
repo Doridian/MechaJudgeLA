@@ -30,6 +30,9 @@
 #include "CA7C.h"
 #include "EB18.h"
 #include "text0.h"
+#ifdef TARGET_PC
+#include "port_controls.h"
+#endif
 
 /* 41EA0's, one per player: a demo's run's unk2 << 16 (func_80059DB8).
    $gp-relative in us, as if this were its file. */
@@ -227,6 +230,11 @@ s32 func_800588D4(UnkStruct_80047088 *obj, s32 dt) {
                 func_800584BC(0xE, obj, (uintptr_t) &hit, 0, 0);
             }
         }
+#ifdef TARGET_PC
+        if (port_controls_on(which) && D_8009FA84 <= 0) {
+            port_controls_aim(obj);
+        } else
+#endif
         if (data->unk6C == NULL) {
             func_8006C34C(obj, 1);
         }

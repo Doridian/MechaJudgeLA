@@ -353,6 +353,10 @@ static void present(void (*show)(PsxGl *gl, unsigned fb, int x, int y, int w, in
     }
 }
 
+double host_gl_shape(void) {
+    return psxgl_aspect(gl);
+}
+
 void host_gl_present(void) {
     present(psxgl_present);
 }
@@ -486,6 +490,10 @@ void *host_gl_init(struct PsxSoft *soft) {
 }
 
 void host_gl_present(void) {}
+
+double host_gl_shape(void) {
+    return 4.0 / 3;
+}
 
 void host_gl_between_present(void) {}
 

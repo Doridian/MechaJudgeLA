@@ -15,6 +15,9 @@
 #include "4214.h"
 #include "psyq/libc.h"
 #include "psyq/libgpu.h"
+#ifdef TARGET_PC
+#include "port_controls.h"
+#endif
 
 /* The larger of a and b, without a branch (each argument evaluated more
    than once). */
@@ -126,10 +129,19 @@ void func_80047888(UnkStruct_80047088 *obj) {
     s32 z;
 
     target = obj->unkAC->unk6C;
+#ifdef TARGET_PC
+    /* (who aims with the mouse sees where the shots go without a target too) */
+    if (target == NULL && !(obj->unk0.unk24 & 0x1000000) && port_controls_sight(obj, &pts[2])) {
+        goto aimed;
+    }
+#endif
     if (target == NULL || (obj->unk0.unk24 & 0x1000000)) {
         return;
     }
     pts[2] = target->unk28.unk34;
+#ifdef TARGET_PC
+aimed:
+#endif
     func_80017668(&obj->unkDC->unk0.unk28, 0, &pts[0]);
     if (func_800684AC(&pts[0], &pts[2], &pts[1], 0, 1) == 0) {
         pts[1] = pts[2];
@@ -156,6 +168,11 @@ void func_80047888(UnkStruct_80047088 *obj) {
     p->sprt.code = 0x66;
     p->sprt.clut = page >> 16;
     setRGB0(&p->sprt, 0x80, 0x80, 0x80);
+#ifdef TARGET_PC
+    if (target == NULL) {
+        setRGB0(&p->sprt, 0x50, 0x50, 0x50);
+    }
+#endif
     p->sprt.u0 = 0;
     p->sprt.v0 = 0xD2;
     p->sprt.w = 16;
@@ -165,6 +182,11 @@ void func_80047888(UnkStruct_80047088 *obj) {
     p->sprt.x0 = v[2].vx - 8;
     p->sprt.y0 = v[2].vy - 8;
 
+#ifdef TARGET_PC
+    if (target == NULL) {
+        return;
+    }
+#endif
     z = MAX(v[0].vz, 0x400);
     p = &NEW_PRIM()[0];
     setlen(&p->tpage, 1);

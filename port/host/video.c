@@ -4,6 +4,7 @@
    --renderer gl the window's picture is the OpenGL renderer's (video_gl.c),
    which draws beside the software one.  From FutureTankSR's and Fuse64's
    port/host/video.c (the same author: NOTICES.md). */
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -151,6 +152,25 @@ static void set_fullscreen(int on) {
     SDL_ShowCursor(on ? SDL_DISABLE : SDL_ENABLE);
 }
 #endif
+
+void host_video_point(int x, int y, int *px, int *py) {
+    *px = x;
+    *py = y;
+#ifdef PORT_HAVE_SDL
+    if (win) {
+        double shape = host_renderer == HOST_GL ? host_gl_shape() : 4.0 / 3;
+        double h;
+        int ww = 0, wh = 0;
+
+        /* (as host_gl_present() puts it there) */
+        SDL_GetWindowSize(win, &ww, &wh);
+        h = ww / shape > wh ? wh : ww / shape;
+        h = h < 1 ? 1 : h;
+        *px = (int) floor((x - ww / 2.0) * 240 / h + 160);
+        *py = (int) floor((y - wh / 2.0) * 240 / h + 120);
+    }
+#endif
+}
 
 void host_video_init(void) {
     libgpu_port_init(NULL); /* the software renderer */

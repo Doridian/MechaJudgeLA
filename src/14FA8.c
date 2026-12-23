@@ -38,6 +38,7 @@
 #include "EB18.h"
 #include "text0.h"
 #ifdef TARGET_PC
+#include "port_controls.h"
 #include "port_game.h"
 #include "port_match.h"
 #include "wide.h"
@@ -1137,6 +1138,30 @@ void func_80025F58(void) {
     }
 }
 
+#ifdef TARGET_PC
+s32 port_quit_asked(s32 *part) {
+    s8 line = D_8009ABE8.unk0[5];
+    char text[64];
+    char *slash;
+
+    if (line != 7 && line != 8) {
+        return 0;
+    }
+    snprintf(text, sizeof(text), "%s", (char *) D_8009F2CC[line]);
+    slash = strchr(text, '/');
+    if (slash != NULL) {
+        *slash = 0;
+    }
+    /* (the text begins at 6 in a box 110 wide) */
+    *part = 6 - 55 + func_80049340((u8 *) text) / 2;
+    return line - 6;
+}
+
+void port_quit_answer(s32 answer) {
+    D_8009ABE8.unk0[5] = 6 + answer;
+}
+#endif
+
 /* The menu of player `player`, in a view `w` wide: `accept` as its button
    is pressed. */
 void func_800260B8(UnkStruct_80047088 *actor, s32 player, s32 arg2, s32 w, s32 accept) {
@@ -1371,6 +1396,9 @@ void func_800267C8(UnkStruct_80047088 *actor, s32 player, s32 stopped, s32 arg3)
     } else {
         text = D_8009F2E0;
     }
+#ifdef TARGET_PC
+    text = port_controls_text(player, text, PORT_TEXT_MAP);
+#endif
     size = func_80049340(text);
     x = (w - func_80049340(text)) / 2;
     func_8001C214(1, x - 6, 430, size + 12, 26, 1);
@@ -1382,10 +1410,16 @@ void func_800267C8(UnkStruct_80047088 *actor, s32 player, s32 stopped, s32 arg3)
         text = MENU_RESUME;
         text2 = MENU_OPTIONS;
     }
+#ifdef TARGET_PC
+    text = port_controls_text(player, text, PORT_TEXT_MAP);
+#endif
     size = func_80049340(text);
     x = (w - size) / 2;
     func_8001C214(1, x - 10, 454, size + 20, 50, 1);
     func_80049100(text, x / 2, 229, 9);
+#ifdef TARGET_PC
+    text2 = port_controls_text(player, text2, PORT_TEXT_MAP);
+#endif
     x = (w - func_80049340(text2)) / 2;
     func_80049100(text2, x / 2, 240, 9);
 #endif
@@ -2035,7 +2069,7 @@ void func_80027F80(UnkStruct_800471C4 *own, u8 *layout, s32 x, s32 colour) {
 /* A match online that was lost: whether they play again, asked as the
    results of Precinct Assault do (port_match.h). */
 static void ask_again(void) {
-    u8 *text = AGAIN_TEXT;
+    u8 *text = port_controls_text(0, AGAIN_TEXT, PORT_TEXT_RESULTS);
     s32 i;
 
     for (i = 0; i < 2; i++) {
@@ -2044,7 +2078,7 @@ static void ask_again(void) {
     func_8001C214(1, 20, SCREEN_H - 24, 600, 48, 1);
     func_80049100(text, (640 - func_80049340(text)) / 4, SCREEN_H / 2 - 4, 8);
 #if VERSION_DE
-    text = D_8009F2C0[24];
+    text = port_controls_text(0, D_8009F2C0[24], PORT_TEXT_RESULTS);
     func_80049100(text, (640 - func_80049340(text)) / 4, SCREEN_H / 2 + 8, 8);
 #endif
     port_match_ask(D_8009FA58[0]->unkAC, D_8009FA58[1]->unkAC);
@@ -2120,9 +2154,15 @@ void func_80028164(void) {
 #else
     text = *(D_8009F68C[2] == 0 && D_8009FA0C == 1 ? &D_8009F2C0[23] : &D_8009F2C0[22]);
 #endif
+#ifdef TARGET_PC
+    text = port_controls_text(0, text, PORT_TEXT_RESULTS);
+#endif
     func_80049100(text, (600 - func_80049340(text)) / 4 + 10, SCORES_Y + 190, 8);
 #if VERSION_DE
     text = D_8009F2C0[24];
+#ifdef TARGET_PC
+    text = port_controls_text(0, text, PORT_TEXT_RESULTS);
+#endif
     func_80049100(text, (600 - func_80049340(text)) / 4 + 10, SCORES_Y + 200, 8);
 #endif
 #ifdef TARGET_PC
