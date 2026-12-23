@@ -227,6 +227,10 @@ void host_input_poll(void);
    (there: whether it is plugged in) */
 extern int host_input_player;
 extern void (*host_input_match)(uint16_t down[2], uint8_t axes[2][4], int analog[2], int there[2]);
+/* the script's buttons for a frame */
+uint16_t host_input_script_at(uint32_t frame);
+/* --bot (port/tools/bot, a build with PORT_BOT): pad 1's buttons, given the script's */
+extern uint16_t (*host_input_bot)(uint16_t buttons);
 
 /* ---- the sound (audio.c) ---- */
 /* wav_path: --wav's file or NULL */
@@ -263,6 +267,10 @@ void host_digest_point(uint32_t frame);
 
 /* ---- an emulator's timing (timing.c, --timing) ---- */
 void host_timing_load(const char *path);
+/* before it, in a build with PORT_BOT: the trace is a pipe from an emulator
+   that runs beside the port, one frame each time it is given pad 1's buttons
+   for it through the pipe `pads`: `buttons` says them (port/tools/bot_play.py) */
+void host_timing_live(const char *pads, uint16_t (*buttons)(uint32_t frame));
 /* --timing-skip: the functions the emulator doesn't count */
 void host_timing_skip(const char *path);
 /* the exit status of a run that ends: 0, or 4 if it parted from the

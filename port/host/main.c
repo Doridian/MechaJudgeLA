@@ -19,6 +19,9 @@
 #include "libgpu_port.h"
 #include "../net/netplay.h"
 #include "../net/state.h"
+#ifdef PORT_BOT
+#include "bot.h"
+#endif
 
 int host_headless;
 int host_quiet;
@@ -476,6 +479,14 @@ static void options(int argc, char **argv, const char *from) {
         } else if (strcmp(a, "--game-log") == 0 && !from) {
             port_game_log_path = v;
             test_run = 1;
+#ifdef PORT_BOT
+        } else if (strcmp(a, "--bot") == 0 && !from) {
+            bot_open(v);
+            host_input_bot = bot_buttons;
+            test_run = 1;
+        } else if (strcmp(a, "--bot-pads") == 0 && !from) {
+            host_timing_live(v, bot_decide);
+#endif
         } else if (strcmp(a, "--timing-skip") == 0 && !from) {
             host_timing_skip(v);
         } else if (strcmp(a, "--timing") == 0 && !from) {

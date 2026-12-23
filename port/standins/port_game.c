@@ -52,13 +52,28 @@ static void read_values(void) {
     fclose(f);
 }
 
+static int values_live; /* they come as the emulator runs (host_timing_live()) */
+
+void port_unset_add(const char *what, int value) {
+    Value v = { 0 };
+
+    values_live = 1;
+    snprintf(v.what, sizeof(v.what), "%s", what);
+    v.value = value;
+    values = realloc(values, (value_count + 1) * sizeof(*values));
+    if (values == NULL) {
+        port_fatal("out of memory\n");
+    }
+    values[value_count++] = v;
+}
+
 s32 port_unset(const char *what, s32 fixed) {
     size_t i;
 
-    if (port_unset_path == NULL) {
+    if (port_unset_path == NULL && !values_live) {
         return fixed;
     }
-    if (values == NULL) {
+    if (values == NULL && !values_live) {
         read_values();
     }
     for (i = 0; i < value_count; i++) {

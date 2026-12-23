@@ -36,37 +36,37 @@ def hooks(sym):
     return "".join(f"{sym[f]:x} {name} Q{flags}\n" for f, name, flags in lines)
 
 
-def values(s, sym, trace, path):
-    """The lines for --unset, from the trace of the emulator's run."""
-    walk, player, turner = "UnkStruct_8005027C", "UnkStruct_80047088", "UnkStruct_8002C3F0"
-    starts = sorted(a for name, a in sym.items() if name.startswith("func_"))
-    start = sym["func_80050E0C"]
-    end = starts[bisect.bisect_right(starts, start)]
-    lines, seed, new = [], 0, False
+class Values:
+    """The lines for --unset, from the trace of the emulator's run, a line at a time."""
 
-    def at(words, offset, bits):
-        return signed(words[offset // 4] >> (offset % 4 * 8), bits)
+    def __init__(self, s, sym):
+        walk, player, turner = "UnkStruct_8005027C", "UnkStruct_80047088", "UnkStruct_8002C3F0"
+        starts = sorted(a for name, a in sym.items() if name.startswith("func_"))
+        self.start = sym["func_80050E0C"]
+        self.end = starts[bisect.bisect_right(starts, self.start)]
+        self.seed, self.new = 0, False
+        path = [("path3A", field(s, walk, "unk3A"), 16), ("path2E", field(s, walk, "unk2E"), 16)]
+        self.what = {"path": path, "player": [("halves", field(s, player, "unkB7"), 8)],
+                     "actor": [("hit", field(s, "UnkStruct_8002AD58", "unk8C"), 32)],
+                     "turner": [("turn", field(s, turner, "unk15C"), 16)]}
 
-    for line in trace.read_text().splitlines():
+    def feed(self, line):
         _, kind, name, *rest = line.split()
         if kind == "E" and name == "seed":
-            seed = int(rest[0])
+            self.seed = int(rest[0])
         elif kind == "E" and name == "cameras":
-            lines.append(f"frames {seed}")
+            return [f"frames {self.seed}"]
         elif kind == "R" and name == "path":
-            new = start <= int(rest[1], 16) < end
-        elif kind == "M":
+            self.new = self.start <= int(rest[1], 16) < self.end
+        elif kind == "M" and name in self.what and (name != "path" or self.new):
             words = [int(w) & 0xFFFFFFFF for w in rest[1:]]
-            if name == "path" and new:
-                lines.append(f"path3A {at(words, field(s, walk, 'unk3A'), 16)}")
-                lines.append(f"path2E {at(words, field(s, walk, 'unk2E'), 16)}")
-            elif name == "player":
-                lines.append(f"halves {at(words, field(s, player, 'unkB7'), 8)}")
-            elif name == "actor":
-                lines.append(f"hit {at(words, field(s, 'UnkStruct_8002AD58', 'unk8C'), 32)}")
-            elif name == "turner":
-                lines.append(f"turn {at(words, field(s, turner, 'unk15C'), 16)}")
-    path.write_text("\n".join(lines) + "\n")
+            return [f"{what} {signed(words[at // 4] >> (at % 4 * 8), bits)}" for what, at, bits in self.what[name]]
+        return []
+
+
+def values(s, sym, trace, path):
+    v = Values(s, sym)
+    path.write_text("\n".join(x for line in trace.read_text().splitlines() for x in v.feed(line)) + "\n")
 
 
 def main():

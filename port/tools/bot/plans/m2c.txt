@@ -1,0 +1,56 @@
+# Griffith Park, the first mission.
+# start: m2c easy
+mission m2c
+kill 166            # what holds the gate to the west shut
+mark west
+heal 60
+kill 225 20 381     # what feeds the three gates of beams
+mark beams
+heal 60
+kill 59             # a fence of beams
+heal 60
+go 2955 3362        # (117 begins to come)
+hunt 117 G 21 >= 3
+kill 462            # it breaks the temple's gate as it flees
+mark gate
+heal 60
+go 3246 3887
+use 3057 3750 10    # a lift, to the first of three levers, each for a fence
+hold DOWN 50
+wait 200
+peace
+go 3057 3745 8
+tap L1
+wait 250
+walk 3010 3746 6
+tap L1 60
+tap L1 60
+tap L1 60
+walk 3080 3746 6
+war
+mark lift2
+war
+use 2767 3655 8      # another, to the roofs and the second
+go 2700 3640 12
+wait 200
+peace
+go 2767 3632 8
+tap L1
+wait 250
+walk 2767 3594 6 else lift2
+go 2830 3780 @86 else lift2
+go 2808 4264 @96 else lift2
+war
+mark roofs
+use 2815 4350 14 @96 else lift2
+heal 60
+use 2303 4425 12
+heal 90
+go 3032 4209        # (from there on the two can be hurt)
+heal 90
+go 3212 4100 6
+wait 5
+kill 110 345
+mark temple
+kill 358
+end won

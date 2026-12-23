@@ -81,6 +81,12 @@
  * (tools/pcsx_spulog.patch) is $PSX_RUN_SPULOG_CALLS's too: one or the other.
  * Needs the core built by tools/get_psx_core.sh (tools/pcsx_gpulog.patch).
  *
+ * With $PSX_RUN_LIVE set to a pipe, someone plays along (the port's bot,
+ * port/tools/bot_play.py): before each frame its buttons are read from it, a
+ * hexadecimal number a line (the pad's own bits, controller 2's << 16), and
+ * after each the trace has a line `F` and is flushed.  The run ends with
+ * the pipe, whatever the FRAMEs and the SCRIPT say.
+ *
  * With $PSX_RUN_SPULOG set to a file, it records what the SPU is fed from
  * the first frame to the last, for port/spu's replay test
  * (port/spu/tools/spu_replay.c), the core's SPU set to Gaussian
@@ -201,6 +207,14 @@ static const char *button_names[] = {
     [RETRO_DEVICE_ID_JOYPAD_L2] = "L2",         [RETRO_DEVICE_ID_JOYPAD_R2] = "R2",
 };
 #define NBUTTONS (int)(sizeof(button_names) / sizeof(button_names[0]))
+/* the same buttons' bits as the pad sends them */
+static const uint8_t pad_bits[] = {
+    [RETRO_DEVICE_ID_JOYPAD_SELECT] = 0, [RETRO_DEVICE_ID_JOYPAD_START] = 3, [RETRO_DEVICE_ID_JOYPAD_UP] = 4,
+    [RETRO_DEVICE_ID_JOYPAD_RIGHT] = 5,  [RETRO_DEVICE_ID_JOYPAD_DOWN] = 6,  [RETRO_DEVICE_ID_JOYPAD_LEFT] = 7,
+    [RETRO_DEVICE_ID_JOYPAD_L2] = 8,     [RETRO_DEVICE_ID_JOYPAD_R2] = 9,    [RETRO_DEVICE_ID_JOYPAD_L] = 10,
+    [RETRO_DEVICE_ID_JOYPAD_R] = 11,     [RETRO_DEVICE_ID_JOYPAD_X] = 12,    [RETRO_DEVICE_ID_JOYPAD_A] = 13,
+    [RETRO_DEVICE_ID_JOYPAD_B] = 14,     [RETRO_DEVICE_ID_JOYPAD_Y] = 15,
+};
 
 struct step {
     unsigned frame;
@@ -1492,8 +1506,17 @@ int main(int argc, char **argv) {
     size_t step = 0, next = 0;
     unsigned frame;
     const unsigned ram_at_wait = 4000; /* (a movie draws nothing: the intro's 3,528 frames, eu) */
-    for (frame = 1; next < nframes || (ram_at_hook >= 0 && ram_at_next < ram_at_n); frame++) {
-        if (next == nframes && frame > frames[nframes - 1] + ram_at_wait)
+    const char *live_path = getenv("PSX_RUN_LIVE");
+    FILE *live = NULL;
+    if (live_path && *live_path) {
+        if (!trace)
+            die("$PSX_RUN_LIVE without $PSX_RUN_TRACE");
+        live = fopen(live_path, "r");
+        if (!live)
+            die("%s: %s", live_path, strerror(errno));
+    }
+    for (frame = 1; live || next < nframes || (ram_at_hook >= 0 && ram_at_next < ram_at_n); frame++) {
+        if (!live && next == nframes && frame > frames[nframes - 1] + ram_at_wait)
             die("$PSX_RUN_RAM_AT: no entry of %s in %u frames past the last", hooks[ram_at_hook].name, ram_at_wait);
         trace_frame = frame;
         while (step < nsteps && steps[step].frame <= frame)
@@ -1522,10 +1545,25 @@ int main(int argc, char **argv) {
         for (size_t i = 0; i < nchanges; i++)
             if (changes[i].frame == frame)
                 p_set_card(changes[i].in);
+        if (live) {
+            unsigned pads;
+            if (fscanf(live, "%x", &pads) != 1)
+                break; /* (who plays has stopped) */
+            buttons = 0;
+            for (int i = 0; i < NBUTTONS; i++)
+                for (int k = 0; k < 2; k++)
+                    if (pads >> (pad_bits[i] + 16 * k) & 1)
+                        buttons |= 1u << (i + 16 * k);
+        }
         audio_hash = FNV_INIT;
         video_hash = 0;
         cyc_frame = frame;
         p_retro_run();
+        if (live) {
+            poll_flush();
+            fprintf(trace, "F\n");
+            fflush(trace);
+        }
         if (cyc_out)
             fprintf(cyc_out, "%u %llu %u\n", frame, (unsigned long long)cyc_n, cyc_last);
         if (gpulog_on) {

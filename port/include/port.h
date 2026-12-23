@@ -69,6 +69,8 @@ int port_disc_track_audio(int track);
 /* ---- the frame (port/host/main.c) ---- */
 /* --unset and --game-log (port/standins/port_game.c), or NULL */
 extern const char *port_unset_path;
+/* one more value of --unset's, as it comes (host_timing_live()) */
+void port_unset_add(const char *what, int value);
 extern const char *port_game_log_path;
 /* --test-frames N: every frame of a mission is one of the console's
    (common.h's PER_FRAME) and N of the clock's 300 a second long; 0: as long
