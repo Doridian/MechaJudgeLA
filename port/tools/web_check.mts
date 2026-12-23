@@ -962,6 +962,15 @@ if (only.includes('slow')) {
   await inMission({ renderer: 'gl' }, '', 60);
   await about(10000);
   check('slow', !log.some(l => /made again/.test(l)), 'a machine that keeps up: nothing taken away');
+  /* nor is a display of 30 pictures a second, a phone's that saves its battery */
+  await open('--card1 blank', '&hz=30');
+  await set({ ...original, renderer: 'gl', scale: '2' });
+  await page.click('#play');
+  await about(3000);
+  const f30 = await frames();
+  await about(20000);
+  const r30 = (await frames() - f30) / 20;
+  check('slow', Math.abs(r30 - RATE) < 2 && !log.some(l => /made again/.test(l)), `a display of 30 pictures a second: ${r30.toFixed(1)} frames a second, nothing taken away`);
 }
 
 if (only.includes('memory')) {

@@ -23,7 +23,10 @@ const SLOW_SECONDS = 5;            /* so many more than good ones */
     if (Module.held || document.hidden || dt > 2000 || df <= 0 || MORE.includes('--fast')) { slow = 0; return; }
     const rate = loading === 'us' ? 59.94 : 50;
     /* (in a match a frame may be late because of the other player's machine: this one's work counts alone) */
-    const late = netPlaying() ? dt - dw > 0.9 * dt : ds > 0.15 * df || df < 0.9 * rate * dt / 1000;
+    const busy = (dt - dw) / dt;
+    /* (a display of 30 pictures a second, as a phone's that saves its battery, leaves some out too: with the
+       processor idle, only more than that is the graphics chip not keeping up) */
+    const late = netPlaying() ? busy > 0.9 : ds > (busy > 0.6 ? 0.15 : 0.3) * df || df < 0.9 * rate * dt / 1000;
     slow = Math.max(0, slow + (late ? 1 : -1));
     if (slow < SLOW_SECONDS) return;
     slow = 0;
