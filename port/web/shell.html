@@ -20,22 +20,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- on a phone's Home Screen: without the browser's bars -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#111111">
 <title>MechaJudgeLA</title>
 <link rel="icon" href="data:,">
 <style>
   :root { --bg: #111; --fg: #ddd; --dim: #888; --accent: #6fb0e8; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
-               font: 14px/1.4 system-ui, sans-serif; }
-  body { display: flex; flex-direction: column; align-items: center; }
-  #stage { flex: 1; width: 100%; min-height: 0; position: relative; background: #000; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.4 system-ui, sans-serif;
+               -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  html { height: 100%; color-scheme: dark; }
+  /* (dvh: what a phone's browser bars leave) */
+  body { display: flex; flex-direction: column; align-items: center; min-height: 100vh; min-height: 100dvh;
+         box-sizing: border-box; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #stage { flex: 1 0 auto; width: 100%; position: relative; background: #000; display: flex; }
+  /* while the game is played nothing scrolls, and the stage is what the panel leaves */
+  body.playing { position: fixed; inset: 0; min-height: 0; overflow: hidden; overscroll-behavior: none; padding: 0; }
+  body.playing #stage { flex: 1 1 0; min-height: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
   /* the canvas fills the stage: SDL makes its pixels the stage's (in the
      display's pixels), and the picture takes the stage's shape (--aspect
      window) or the one the settings ask for, in the middle */
   canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block;
            background: #000; outline: none; touch-action: none; user-select: none;
            -webkit-user-select: none; -webkit-touch-callout: none; }
-  #intro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
-           justify-content: center; text-align: center; padding: 1em; box-sizing: border-box; overflow: auto; }
+  #intro { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center;
+           justify-content: center; text-align: center; padding: 1em; box-sizing: border-box; }
   #intro h1 { margin: 0 0 0.3em; font-size: 28px; letter-spacing: 0.05em; }
   #intro p { max-width: 42em; margin: 0.3em 0; color: var(--dim); }
   #intro .note { color: var(--fg); border: 1px solid #444; border-radius: 6px; padding: 0.5em 1em; margin: 0.8em 0; }
@@ -44,6 +55,7 @@
                   padding: 0.4em 1em; font: inherit; cursor: pointer; display: inline-block; margin: 0.2em; }
   button.quiet { background: #333; color: var(--fg); }
   button.small { padding: 0.1em 0.6em; font-size: 12px; margin: 0 0.15em; }
+  button, .file, summary, input, select { touch-action: manipulation; }
   .file input { display: none; }
   #net { max-width: 40em; margin: 0.4em auto; }
   #net summary { cursor: pointer; color: var(--accent); }
@@ -62,6 +74,8 @@
   legend { color: var(--accent); padding: 0 0.4em; font-weight: 600; }
   .row { display: flex; justify-content: space-between; align-items: center; gap: 1em; margin: 0.25em 0; }
   .row > span:first-child { flex: 1; }
+  fieldset { min-width: 0; }
+  .row select { min-width: 0; max-width: 100%; }
   .hint { color: var(--dim); font-size: 12px; margin: 0.2em 0 0.4em; }
   .grey { opacity: 0.45; }
   .row .file { font-size: 12px; padding: 0.1em 0.6em; }
@@ -72,19 +86,54 @@
   .kbd { display: inline-block; border: 1px solid #555; border-radius: 3px; padding: 0 0.35em; margin: 0 0.1em;
          background: #262626; font-size: 12px; }
   .capturing { background: #e8c86f !important; color: #111 !important; }
-  /* the touch controls: over the picture, on phones and tablets */
-  #touch { position: absolute; inset: 0; pointer-events: none; user-select: none; -webkit-user-select: none; }
-  #touch .tb { position: absolute; pointer-events: auto; touch-action: none; display: flex; align-items: center;
-               justify-content: center; color: rgba(255, 255, 255, 0.75); background: rgba(255, 255, 255, 0.13);
-               border: 2px solid rgba(255, 255, 255, 0.28); box-sizing: border-box; font: 600 16px system-ui, sans-serif; }
-  #touch .tb.on { background: rgba(111, 176, 232, 0.45); }
-  #touch .round { border-radius: 50%; }
-  #touch .dp, #touch .sh { border-radius: 8px; }
-  #touch .mid { border-radius: 13px; }
-  #touch .sw { border-radius: 8px; color: #e8c86f; border-color: rgba(232, 200, 111, 0.5); }
-  #touch .half { position: absolute; top: 0; bottom: 0; width: 50%; pointer-events: none; }
+  /* the touch controls (touch.ts): over the picture, on phones and tablets; clear of the
+     screen's notch and round corners */
+  #touch { position: absolute; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+           pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  #touch > *, #touch .half > * { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center; }
+  #touch .ring { border-radius: 50%; background: rgba(255, 255, 255, 0.10); border: 2px solid rgba(255, 255, 255, 0.28); }
+  #touch .mark { color: rgba(255, 255, 255, 0.65); font-weight: 600; white-space: nowrap; }
+  #touch .jink { border-radius: 10px; background: rgba(255, 255, 255, 0.08); border: 2px solid rgba(255, 255, 255, 0.2); }
+  #touch .mark.on { color: #6fb0e8; }
+  #touch .jink.on { background: rgba(111, 176, 232, 0.45); color: #fff; }
+  #touch .tb { flex-direction: column; border-radius: 50%; color: rgba(255, 255, 255, 0.85); background: rgba(20, 20, 20, 0.35);
+               border: 2px solid rgba(255, 255, 255, 0.35); line-height: 1.1; font-weight: 600; }
+  #touch .tb.on { background: rgba(111, 176, 232, 0.55); }
+  #touch .sign { opacity: 0.65; }
+  #touch .wide { border-radius: 10px; }
+  #touch .wide .sign { display: none; }
+  #touch .page { pointer-events: auto; touch-action: none; border-radius: 8px; color: #e8c86f; border-color: rgba(232, 200, 111, 0.5); }
+  #touch .half { top: 0; bottom: 0; width: 50%; display: block; pointer-events: none; }
   #touch .half + .half { left: 50%; border-left: 1px dashed rgba(255, 255, 255, 0.18); }
-  #touch .who { position: absolute; top: 14px; font: 600 13px system-ui, sans-serif; color: #e8c86f; opacity: 0.7; }
+  #touch .who { top: 50px; left: calc(50% - 20px); font: 600 13px system-ui, sans-serif; color: #e8c86f; opacity: 0.7; }
+  /* with them the page's panel is a menu over the game, and on a screen higher than wide the
+     picture is at the top, the controls below it */
+  body.touching #panel { display: none; }
+  body.touching.menu #panel { display: block; position: absolute; left: 0; right: 0; bottom: 0; max-height: 100%; overflow: auto; background: rgba(17, 17, 17, 0.94);
+                              padding-bottom: calc(0.8em + env(safe-area-inset-bottom)); z-index: 2; }
+  @media (orientation: portrait) {
+    body.touching canvas { top: env(safe-area-inset-top); height: min(75vw, 60%); }
+  }
+  #said { position: absolute; left: 50%; top: calc(3.6em + env(safe-area-inset-top)); transform: translateX(-50%); max-width: 80%; z-index: 1;
+          background: rgba(17, 17, 17, 0.85); border-radius: 6px; padding: 0.4em 0.9em; text-align: center; pointer-events: none; }
+  #away { position: absolute; inset: 0; z-index: 3; margin: 0; border-radius: 0; background: rgba(0, 0, 0, 0.75); color: var(--fg); font-size: 18px; }
+  .warn { color: #e8c86f; font-size: 12px; margin: 0.2em auto; max-width: 48em; }
+  /* small screens; and iOS zooms into a field whose letters are smaller than 16 pixels */
+  @media (pointer: coarse) {
+    select, input[type=text], input[type=number] { font-size: 16px; }
+    button, .file { padding: 0.6em 1.1em; }
+    button.small, .row .file { padding: 0.5em 0.9em; font-size: 13px; }
+    input[type=checkbox] { width: 22px; height: 22px; }
+    .row { margin: 0.5em 0; }
+    #keys { display: none; }
+  }
+  @media (max-width: 600px) {
+    #net .row, dialog .row { flex-wrap: wrap; gap: 0.3em 1em; }
+    dialog .row > span:first-child { flex: 1 1 60%; }
+    #net .row > span:first-child { flex: 1 1 100%; }
+    #net .row input[type=text] { width: 100%; box-sizing: border-box; }
+    dialog form { padding: 0.6em 0.8em 1em; }
+  }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -101,6 +150,8 @@
     <p id="disc"></p>
   </div>
   <div id="touch" hidden></div>
+  <div id="said" hidden></div>
+  <button id="away" hidden>Stopped while the page was away.<br>Tap to go on</button>
 </div>
 <div id="panel">
   <div id="start">
@@ -118,11 +169,19 @@
     <button id="nethost">Host</button>
     <button id="netjoin">Join</button>
   </details>
+  <button id="goon" hidden>Go on</button>
   <button id="netleave" class="quiet" hidden>Leave the match</button>
   <button id="opensettings" class="quiet">Settings</button>
   <button id="full" class="quiet" hidden>Full screen</button>
   <div id="status">Loading...</div>
   <div id="netlink" class="hint" hidden></div>
+  <button id="netshare" class="quiet" hidden>Share the link</button>
+  <div id="cardnote" class="warn" hidden>This browser keeps nothing for this page (a private window, or its storage is full): what you
+    save in the game is gone with the page, unless you download the memory card (Settings).</div>
+  <div id="clears" class="warn" hidden>Safari clears what a page has kept, the disc and the memory card, when the page isn't visited for
+    seven days of its use. Put on the Home Screen or in the Dock it is kept; or download the memory card (Settings) now and then.</div>
+  <div id="homescreen" class="warn" hidden>For the whole screen, put this page on the Home Screen (Share, Add to Home Screen) and open
+    it there; the disc is chosen once more there.</div>
   <div id="keys"></div>
 </div>
 
@@ -192,12 +251,12 @@
       Press a button for the browser to show it.<span id="padlist"></span></div>
     <div class="row"><span>Controllers' sticks</span><input type="checkbox" id="sticks" checked></div>
     <div class="row"><span>Controllers' motors</span><input type="checkbox" id="rumble" checked></div>
-    <div class="row"><span>On-screen buttons (touch)</span><select id="touchmode">
-      <option value="auto">on touch screens</option><option value="on">always</option><option value="off">never</option></select></div>
+    <div class="row"><span>On-screen controls</span><select id="touchmode">
+      <option value="auto">when the screen is touched</option><option value="on">always</option><option value="off">never</option></select></div>
     <div class="row"><span>On-screen pads</span><select id="touchpads">
-      <option value="one">one, pad 1 or 2 (its 1|2 button)</option><option value="two">two side by side (two players)</option></select></div>
-    <div class="hint">One pad's buttons drive pad 1, or pad 2 after a tap on its 1|2 button (pad 2 is then
-      connected until the page is reloaded); two side by side are both pads, for two people at one tablet.</div>
+      <option value="one">one</option><option value="switch">one, pad 1 or 2 (its 1|2 button)</option><option value="two">two side by side (two players)</option></select></div>
+    <div class="hint">The left thumb walks and turns, and past the ring's sides jinks; the right one fires, two weapons
+      between two buttons. ACTION with JUMP crouches, with the ring walks. Two side by side are both pads, for two people at one tablet.</div>
   </fieldset>
   <div class="row"><span class="hint">Kept in this browser.</span><button type="button" class="quiet small" id="resetall">All to their defaults</button></div>
 </form>

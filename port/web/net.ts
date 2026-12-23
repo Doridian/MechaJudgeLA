@@ -5,6 +5,8 @@
 // same author: NOTICES.md).
 
 let netRole: 'host' | 'join' | null = null;
+let netOver = false;     /* the other is gone, and the game goes on here alone */
+function netPlaying(): boolean { return netRole !== null && !netOver; }
 const NET_FIELDS = ['room', 'server', 'delay', 'ice'];
 
 /* what is there of a match in the page's address (?room=...&server=...: the
@@ -71,24 +73,36 @@ function netArgs(): string[] {
   /* (each player's view alone needs WebGL 2; on the CPU that is too slow) */
   if (!glInfo.ok && !MORE.includes('--view')) args.push('--view', 'split');
   $('netleave').hidden = false;
+  hiddenTimers();
   if (netRole === 'host') {
     $('netlink').textContent = 'For player 2: ' + netLink();
     $('netlink').hidden = false;
+    $('netshare').hidden = !('share' in navigator);
+    /* (on a small screen the page's panel is under the game: the link is to be seen) */
+    if (hands === 'touch') openMenu(true);
   }
   return args;
 }
 /* what the program says of the match (Module.printErr) */
 function netSaid(line: string): void {
   const m = /^online match: (?:\(frame \d+\) )?(.*)/.exec(line);
-  if (!m || /digests compared|^the menu|mission|^over,/.test(m[1])) return;
+  if (!m) return;
+  if (/^over,/.test(m[1])) netOver = true;
+  if (/digests compared|^the menu|mission|^over,/.test(m[1])) return;
   showStatus('Online match: ' + m[1]);
-  if (/^it begins/.test(m[1])) $('netlink').hidden = true;
+  if (/^it begins/.test(m[1])) {
+    $('netlink').hidden = $('netshare').hidden = true;
+    openMenu(false);
+  }
   if (/^The other player left|^The connection/.test(m[1])) $('netleave').hidden = true;
 }
 /* the other is told, and the page starts over, without the match in its address */
 function netLeave(): void {
   if (Module._web_net_leave) Module._web_net_leave();
 }
+$('netshare').onclick = function () {
+  navigator.share({ title: 'MechaJudgeLA', url: netLink() }).catch(function () { /* (not shared after all) */ });
+};
 $('netleave').onclick = function () {
   netLeave();
   setTimeout(function () { location.assign(location.pathname); }, 300);

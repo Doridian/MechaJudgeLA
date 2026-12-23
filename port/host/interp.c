@@ -1175,7 +1175,21 @@ void host_interp_attach(PsxGl *g, int idle) {
         atexit(report);
     }
 }
+
+void host_interp_renderer(PsxGl *g) {
+    int on = port_interp;
+
+    if (!gl) {
+        return;
+    }
+    gl = g;
+    psxgl_tape(gl, tape & PSXGL_TAPE_IDLE);
+    port_interp = 0; /* (what it knew is of the old one's tape) */
+    host_interp_on(on);
+}
 #else
+void host_interp_renderer(struct PsxGl *g) {}
+
 void port_interp_object(const void *obj, s32 calls) {}
 
 void port_interp_flat(void) {}

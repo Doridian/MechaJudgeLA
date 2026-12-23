@@ -21,6 +21,9 @@ static SDL_Renderer *ren; /* NULL: the window is the OpenGL renderer's */
 static SDL_Texture *tex;
 static int tex_w, tex_h;
 static int hidden; /* the window is minimized */
+static int again;  /* its textures are gone (host_video_lost) */
+static SDL_Texture *over; /* overlay.c's words */
+static int over_made = -1; /* which of them */
 #endif
 
 int host_renderer = HOST_SOFT;
@@ -272,8 +275,6 @@ int host_video_between(double t) {
 
 #ifdef PORT_HAVE_SDL
 static void overlay_show(void) {
-    static SDL_Texture *over;
-    static int made = -1;
     int w, h, which, ww, wh, scale;
     const uint32_t *words = host_overlay_picture(&w, &h, &which);
     SDL_Rect to;
@@ -281,13 +282,13 @@ static void overlay_show(void) {
     if (!words) {
         return;
     }
-    if (which != made) {
+    if (which != over_made) {
         if (over) {
             SDL_DestroyTexture(over);
         }
         over = SDL_CreateTexture(ren, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STATIC, w, h);
         SDL_UpdateTexture(over, NULL, words, w * 4);
-        made = which;
+        over_made = which;
     }
     SDL_RenderGetLogicalSize(ren, &ww, &wh);
     host_overlay_place(ww, wh, w, h, &to.x, &to.y, &scale);
@@ -315,8 +316,37 @@ void host_video_again(void) {
 #endif
 }
 
+void host_video_lost(void) {
+#ifdef PORT_HAVE_SDL
+    if (host_renderer == HOST_GL) {
+        host_gl_again();
+    } else {
+        again = 1;
+    }
+#endif
+}
+
+#ifdef PORT_HAVE_SDL
+/* SDL's renderer made anew */
+static void soft_again(void) {
+    again = 0;
+    tex = over = NULL; /* (they go with it) */
+    over_made = -1;
+    SDL_DestroyRenderer(ren);
+    ren = SDL_CreateRenderer(win, -1, 0);
+    if (!ren) {
+        port_fatal("the picture can't be made again: %s\n", SDL_GetError());
+    }
+    SDL_RenderSetLogicalSize(ren, 640, 480);
+    port_log("the window's renderer: made again\n");
+}
+#endif
+
 void host_video_frame(int present) {
 #ifdef PORT_HAVE_SDL
+    if (again) {
+        soft_again();
+    }
     if (host_renderer == HOST_GL) {
         host_gl_frame(soft);
     }

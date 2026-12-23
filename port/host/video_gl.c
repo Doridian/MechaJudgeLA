@@ -31,6 +31,7 @@ const char *host_gl_shots;
 
 static SDL_Window *win;
 static PsxGl *gl;
+static int overlay_made = -1; /* which of overlay.c's words the texture has; -1: there is no texture */
 
 /* ---- both renderers at once ---- */
 
@@ -157,10 +158,80 @@ static int window_width(void) {
     return (int) (720 * a + 0.5);
 }
 
-void *host_gl_init(PsxSoft *soft) {
-    SDL_GLContext ctx;
+/* the renderer as the options have it; 0: it can't run here */
+static int make_renderer(void) {
     PsxGlOptions o;
     PsxGlEnhance e;
+
+    o.scale = host_gl_scale > 0 ? host_gl_scale : host_headless ? 1 : window_scale();
+    o.msaa = host_gl_msaa;
+    o.dither = !host_gl_no_dither;
+    gl = psxgl_create(&o);
+    if (!gl) {
+        return 0;
+    }
+    e.subpixel = host_gl_no_wobble;
+    e.perspective = host_gl_perspective;
+    e.filter = host_gl_bilinear ? PSXGL_FILTER_BILINEAR : PSXGL_FILTER_NEAREST;
+    e.true_color = host_gl_no_dither;
+    psxgl_set_enhance(gl, &e);
+    two[1] = psxgl_renderer(gl);
+    return 1;
+}
+
+/* it is made anew, with what the software one has in its VRAM: after the
+   browser took the context's memory away and gave it back, or with other
+   options (web.c) */
+static int again;
+
+void host_gl_again(void) {
+    again = 1;
+}
+
+static void remake(const PsxSoft *soft) {
+    PsxGl *was = gl;
+
+    again = 0;
+    if (!make_renderer()) {
+        gl = was;
+        two[1] = psxgl_renderer(gl);
+        port_log("the OpenGL renderer can't be made again here\n");
+        return;
+    }
+    psxgl_destroy(was);
+    two[1].vram_write(gl, 0, 0, PSXGPU_VRAM_W, PSXGPU_VRAM_H, soft->vram, 0, 0);
+    two[1].display(gl, &libgpu_port_gpu()->disp);
+    host_interp_renderer(gl);
+    set_aspect();
+    overlay_made = -1;
+    port_log("OpenGL: made again; scale %d, msaa %d\n", psxgl_scale(gl), host_gl_msaa);
+}
+
+int host_gl_lighter(void) {
+    if (!gl) {
+        return 0;
+    }
+    if (host_gl_msaa > 1 || host_gl_scale <= 0 || host_gl_scale > 2) {
+        host_gl_msaa = 0;
+        host_gl_scale = host_gl_scale == 1 ? 1 : 2;
+        again = 1;
+        return 1;
+    }
+    if (host_gl_aspect <= 0 || host_gl_aspect > 1.334) {
+        host_gl_aspect = 4.0 / 3.0;
+        again = 1;
+        return 2;
+    }
+    if (host_gl_scale > 1) {
+        host_gl_scale = 1;
+        again = 1;
+        return 3;
+    }
+    return 0;
+}
+
+void *host_gl_init(PsxSoft *soft) {
+    SDL_GLContext ctx;
     PsxRenderer tee = { NULL,     tee_polygon, tee_line, tee_rect,   tee_fill,
                         tee_write, tee_read,   tee_copy, tee_display };
 
@@ -190,11 +261,7 @@ void *host_gl_init(PsxSoft *soft) {
         return NULL;
     }
     SDL_GL_SetSwapInterval(host_vsync && !host_no_pace ? 1 : 0);
-    o.scale = host_gl_scale > 0 ? host_gl_scale : host_headless ? 1 : window_scale();
-    o.msaa = host_gl_msaa;
-    o.dither = !host_gl_no_dither;
-    gl = psxgl_create(&o);
-    if (!gl) {
+    if (!make_renderer()) {
         port_log("the OpenGL renderer can't run here\n");
         SDL_GL_DeleteContext(ctx);
         SDL_DestroyWindow(win);
@@ -203,16 +270,10 @@ void *host_gl_init(PsxSoft *soft) {
     port_log("OpenGL: %s, %s; scale %d%s, msaa %d\n", (const char *) glGetString(GL_RENDERER),
              (const char *) glGetString(GL_VERSION), psxgl_scale(gl), host_gl_scale > 0 ? "" : " (the window's)",
              host_gl_msaa);
-    e.subpixel = host_gl_no_wobble;
-    e.perspective = host_gl_perspective;
-    e.filter = host_gl_bilinear ? PSXGL_FILTER_BILINEAR : PSXGL_FILTER_NEAREST;
-    e.true_color = host_gl_no_dither;
-    psxgl_set_enhance(gl, &e);
-    if (e.subpixel || e.perspective || host_gl_bilinear) {
+    if (host_gl_no_wobble || host_gl_perspective || host_gl_bilinear) {
         host_precise_attach(gl);
     }
     two[0] = psxsoft_renderer(soft);
-    two[1] = psxgl_renderer(gl);
     libgpu_port_init(&tee);
     if (host_interpolate) {
         host_interp_attach(gl, host_gl_aspect > 0 && host_gl_aspect <= 1.334 && !host_view);
@@ -234,18 +295,17 @@ void host_gl_set_view(int view) {
 /* overlay.c's words over the window */
 static void overlay_show(int dw, int dh) {
     static GLuint tex, fbo;
-    static int made = -1;
     int w, h, which, x, y, scale;
     const uint32_t *words = host_overlay_picture(&w, &h, &which);
 
     if (!words) {
         return;
     }
-    if (!tex) {
+    if (!tex || overlay_made < 0) {
         glGenTextures(1, &tex);
         glGenFramebuffers(1, &fbo);
     }
-    if (which != made) {
+    if (which != overlay_made) {
         glActiveTexture(GL_TEXTURE3); /* (gpu_gl.c: a unit no program samples) */
         glBindTexture(GL_TEXTURE_2D, tex);
         glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
@@ -255,7 +315,7 @@ static void overlay_show(int dw, int dh) {
         glBindTexture(GL_TEXTURE_2D, 0);
         glBindFramebuffer(GL_READ_FRAMEBUFFER, fbo);
         glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, 0);
-        made = which;
+        overlay_made = which;
     }
     host_overlay_place(dw, dh, w, h, &x, &y, &scale);
     glBindFramebuffer(GL_READ_FRAMEBUFFER, fbo);
@@ -370,6 +430,9 @@ void host_gl_frame(const PsxSoft *soft) {
     const uint32_t *his;
     int w = 0, h = 0, gw = 0, gh = 0, i, n = 0;
 
+    if (again) {
+        remake(soft);
+    }
     if (!host_gl_check && !host_gl_shots) {
         psxgl_flush(gl);
         return;
@@ -442,6 +505,12 @@ uint32_t host_gl_hash(void) {
 
 void host_gl_set_view(int view) {
     host_view = view;
+}
+
+void host_gl_again(void) {}
+
+int host_gl_lighter(void) {
+    return 0;
 }
 
 int host_gl_wide_columns(void) {

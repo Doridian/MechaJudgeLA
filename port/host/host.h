@@ -83,6 +83,9 @@ void host_video_init(void);
 void host_video_frame(int present);
 /* the last picture shown again, with what overlay.c has over it now */
 void host_video_again(void);
+/* what the window's context had is gone (web.c): it is made anew at the next
+   frame */
+void host_video_lost(void);
 /* the window's events, given to input.c too */
 void host_video_events(void);
 int host_quit_requested(void);
@@ -130,6 +133,12 @@ struct PsxSoft;
    attached beside `soft` */
 void *host_gl_init(struct PsxSoft *soft);
 void host_gl_present(void);
+/* it is made anew at the next frame, from the software one's VRAM (the page:
+   the browser took its memory away; web.c); and made to cost less for the
+   rest of the run: 1: 2x at most and no edges smoothed, 2: 4:3, 3: 1x,
+   0: nothing is left to take away */
+void host_gl_again(void);
+int host_gl_lighter(void);
 /* the picture host_interp_draw() made: shown; as a BMP; its hash */
 void host_gl_between_present(void);
 void host_gl_between_shot(const char *path);
@@ -161,6 +170,8 @@ void host_interp_checked(void);   /* in each vertical blank */
 extern double host_fps;           /* --fps: the pictures a second at most, headless exactly; 0: the display's */
 /* idle: the renderer's wide picture is there for this alone */
 void host_interp_attach(struct PsxGl *gl, int idle);
+/* the renderer was made anew */
+void host_interp_renderer(struct PsxGl *gl);
 /* whether there will be pictures between, for now: nothing is kept else */
 void host_interp_on(int on);
 /* the display has moved to the frame drawn last */
@@ -190,6 +201,8 @@ void host_pace(double hz, double between_hz);
 double host_pace_first(double between_hz);
 /* the pictures between shown so far */
 unsigned long host_pace_between(void);
+/* and those of the game's own left out, as they came too late */
+unsigned long host_pace_skipped(void);
 /* whether the next picture is so late that it is better not shown */
 int host_pace_skip(void);
 /* --pace-stats: what the pace did, on stderr at the end */
