@@ -810,11 +810,9 @@ if (only.includes('mouse')) {
   const ahead = dx * Math.sin(h) + dz * Math.cos(h), side = dx * Math.cos(h) - dz * Math.sin(h);
   check('mouse', a.heading === b.heading && Math.abs(side) > 0.1 && Math.abs(ahead) < Math.abs(side) / 5,
         `D goes sideways: ${side.toFixed(2)}, ahead ${ahead.toFixed(2)}, turned ${turned(a.heading, b.heading)}`);
-  await page.keyboard.press('Escape', { delay: 60 });
-  /* (headless, the browser may leave its own Escape to the page) */
-  const own = !await locked();
-  if (!own) await page.evaluate(() => { document.exitPointerLock(); });
-  check('mouse', await until(async () => (await where()).menu, 5000), `Escape${own ? '' : ', and the browser taking the mouse back,'} opens the menu`);
+  /* (as at a player's Escape, which the browser keeps to itself) */
+  await page.evaluate(() => { document.exitPointerLock(); });
+  check('mouse', await until(async () => (await where()).menu, 5000), 'the browser takes the mouse back: the menu');
   check('mouse', !await locked(), 'and the mouse is the page\'s');
   await page.screenshot({ path: path.join(work, 'page-mouse-menu.png') });
   /* its first line, Continue, clicked */
@@ -826,6 +824,10 @@ if (only.includes('mouse')) {
   await about(300);
   if (!await locked()) { await page.mouse.down(); await about(80); await page.mouse.up(); }
   check('mouse', closed && await until(locked, 5000), 'a click on Continue closes it, and the mouse is the game\'s again');
+  await page.keyboard.press('Escape', { delay: 60 });
+  check('mouse', await until(async () => (await where()).menu, 5000) && await until(async () => !await locked(), 5000), 'a page that hears of Escape: the menu, once');
+  await about(1000);
+  check('mouse', (await where()).menu, 'and it stays');
   check('mouse', errors.length === 0, 'no error in the page' + errors.map(e => '\n      ' + e).join(''));
   /* the table of keys: set by a button of the mouse, and one key for one thing */
   await open();
