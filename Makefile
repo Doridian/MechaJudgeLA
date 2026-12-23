@@ -98,7 +98,7 @@ ASSET_LIBS = build/tools/libvag.so build/tools/libmdec.so
 .PHONY: all setup toolchain check disc-check extract exe disc clean distclean selftest layout-check \
 	find-abs shift-check shift-build move-check demo-check stamp symbols progress nonmatching-check \
 	units-split function-inventory verify-matching verify-noncode sweep-candidates report \
-	units-check offline-decomp-status assets assets-check movies-check views port port-test port-demos port-missions port-view-check port-interp-check port-frames-check port-compilers port-determinism-check port-net-check port-window-check port-check port-check-build port-ram-check port-check-missions port-check-cards port-check-plays port-check-french port-bot port-bot-play port-check-played \
+	units-check offline-decomp-status assets assets-check movies-check views port port-test port-demos port-missions port-view-check port-interp-check port-frames-check port-compilers port-determinism-check port-net-check port-window-check port-check port-check-build port-ram-check port-check-missions port-check-cards port-check-plays port-check-french port-bot port-bot-play port-check-played port-played-card \
 	port-ref port-ref-check port-exceptions port-exceptions-check port-snapshot port-snapshot-check web web-test assets-kept always
 
 all: disc
@@ -560,8 +560,13 @@ PORT_PLAYED ?= $(patsubst $(TOOLS_DIR)/inputs/%.$(VERSION).txt,%,$(wildcard $(TO
 port-check-played: port-check-build $(PSX_RUN)
 	@mkdir -p $(BUILD_DIR)/missions
 	@printf '%s\n' $(PORT_PLAYED) | xargs -r -P $(PORT_JOBS) -I{} bash -c 'if $(MAKE) -k -o port-check-build -o exe VERSION=$(VERSION) \
-		PORT_SCRIPT={} port-ram-check > $(BUILD_DIR)/missions/{}.log 2>&1 < /dev/null; then echo "$(VERSION) {}: the same"; \
+		PORT_SCRIPT={} port-ram-check $$(grep -q "^. card:" $(TOOLS_DIR)/inputs/{}.$(VERSION).txt && echo port-played-card) \
+		> $(BUILD_DIR)/missions/{}.log 2>&1 < /dev/null; then echo "$(VERSION) {}: the same"; \
 		else echo "$(VERSION) {}: FAILED, $(BUILD_DIR)/missions/{}.log"; exit 1; fi'
+
+# (and what a script that says its card has saved on it)
+port-played-card: port-ram-check
+	$(PYTHON) port/tools/card_input.py --played $(VERSION) $(PORT_SCRIPT) $(ELF) $(PORT_RAM_DIR)
 
 # The memory card (docs/PORT.md, "The memory card"): each script and card of
 # port/tools/card_input.py, and the two cards afterwards.  The first one's

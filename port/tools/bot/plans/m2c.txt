@@ -1,4 +1,6 @@
 # Griffith Park, the first mission.
+# card: blank
+# games: GAME
 # start: new easy
 mission m2c
 save 140 31         # (for the last)

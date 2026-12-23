@@ -365,6 +365,8 @@ SCRIPTS = {"card-save": card_save, "card-load": card_load, "card-format": card_f
 
 
 def script(version, name):
+    if name not in SCRIPTS:  # (the bot's, that says which card it has)
+        return (ROOT / f"tools/inputs/{name}.{version}.txt").read_text()
     return SCRIPTS[name](version).text(version, name)
 
 

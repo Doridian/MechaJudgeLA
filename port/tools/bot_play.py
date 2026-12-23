@@ -30,6 +30,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
@@ -83,7 +84,7 @@ def start(plan, own):
     return "\n".join(s.lines) + "\n"
 
 
-def written(name, pads, log, variant):
+def written(name, pads, log, variant, card=()):
     """OUT's text: the pads, with the lines the Makefile reads."""
     lines = [line for line in pads.splitlines() if line.strip()]
     end = int(re.search(r"done at blank (\d+)", log)[1])
@@ -93,7 +94,7 @@ def written(name, pads, log, variant):
     frames = sorted({*range(first, end - 100, EVERY), *(f for f in marks if f < end - 100)})
     note = [f"# {line[5:]}" for line in log.splitlines() if re.match(r"bot: blank \d+: (mark|won|lost)", line)]
     return "\n".join([f"# {name}: port/tools/bot_play.py's (make port-bot-play): what the bot pressed (variant {variant})",
-                      f"# length: {end}", "# frames: " + ",".join(map(str, frames)), *note, *lines]) + "\n"
+                      f"# length: {end}", "# frames: " + ",".join(map(str, frames)), *card, *note, *lines]) + "\n"
 
 
 def make_hooks(port, elf, tmp):
@@ -165,7 +166,8 @@ def play(a, more, tmp, variant):
         status, log = lockstep(a.port, args, tmp, elf, hooks, skip, variant)
     # (0 or 4, what --timing found; the plan's end is what counts)
     done = re.search(r"^bot: .*: done at blank", log, re.M) is not None
-    return done, log, written(a.plan.stem, (tmp / "pads.txt").read_text(), log, variant) if done else ""
+    return done, log, written(a.plan.stem, (tmp / "pads.txt").read_text(), log, variant,
+                              [line for line in a.plan.read_text().splitlines() if re.match(r"# (card|games):", line)]) if done else ""
 
 
 def main():
@@ -194,8 +196,10 @@ def main():
                 a.out.write_text(text)
                 for other in runs:
                     other.cancel()
-                for program in running:
-                    program.kill()
+                while not all(other.done() for other in runs):  # (one may only be starting)
+                    for program in running:
+                        program.kill()
+                    time.sleep(0.2)
                 return
         sys.exit(f"{a.plan}: not played to its end")
 
