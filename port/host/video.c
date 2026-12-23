@@ -178,6 +178,8 @@ void host_video_init(void) {
 #ifdef PORT_HAVE_SDL
     SDL_SetMainReady();
     SDL_SetHint(SDL_HINT_VIDEO_ALLOW_SCREENSAVER, "0");
+    /* (the mouse turns the player as far whatever the window's size) */
+    SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SCALING, "0");
     if (host_headless) {
         /* (SDL's offscreen driver: a context without a display) */
         if (host_renderer == HOST_GL) {

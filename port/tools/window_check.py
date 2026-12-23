@@ -22,12 +22,17 @@ Needs Xvfb and xdotool (in the PATH, or $XVFB and $XDOTOOL).  Checks:
             a run without, and the wide view was drawn
   keys      keys pressed (xdotool) reach the pad; the run recorded with
             --record-input, played again headless, gives the same hashes
+  mouse     the keyboard and the mouse as a PC game has them (xdotool), in a
+            mission: the mouse taken by the window, counts that turn the
+            player by just so much, a step sideways, the menu and the mouse
+            given back, a click on Continue; played again headless
   memory    --more-memory, --enhanced and the settings: who has the last word,
             and that tests and recordings are exact
   disc      the disc remembered; a zip, damaged and wrong files refused,
             each with its reason
 """
 import argparse
+import math
 import os
 import random
 import re
@@ -94,6 +99,120 @@ class Display:
         self.p.wait()
 
 
+class Player:
+    """the first player as --game-log's last line has it (port/standins/port_game.c)"""
+
+    def __init__(self, log):
+        with open(log, 'rb') as f:
+            f.seek(max(0, os.path.getsize(log) - 2000))
+            lines = f.read().decode().split('\n')[:-1]
+        f = lines[-1].split() if lines else []
+        m = re.search(r'keys0=(-?\d+),(-?\d+),(-?\d+),(-?\d+),(-?\d+)', lines[-1]) if lines else None
+        self.frame = int(f[2]) if f else 0
+        self.there = m is not None
+        if m:
+            self.x, _, self.z = (((int(v, 16) ^ 0x80000000) - 0x80000000) / 65536 for v in f[11:14])
+            self.heading, self.tilt, self.menu = int(f[14], 16) & 0xFFF, int(m.group(2)), m.group(5) != '-1'
+
+
+def mouse(xvfb, xdotool, work, exe, disc, mission):
+    rec, shots, log = (os.path.join(work, n) for n in ('mouse.txt', 'mouse.hash', 'mouse.log'))
+    script = os.path.join(work, 'to-mission.txt')
+    until = 2300
+    with open(script, 'w') as f:
+        for l in open(mission):
+            if l[0] in '#\n' or int(l.split()[0]) < until:
+                f.write(l)
+        f.write('%d -\n' % until)
+    with Display(xvfb, work) as d:
+        with open(shots, 'w') as o:
+            p = subprocess.Popen([exe, '--no-dialogs', '--no-settings', '--card1', 'none', '--hash', '--input', script,
+                                  '--record-input', rec, '--game-log', log, '--frames', '4200', disc],
+                                 env=d.env, stdout=o, stderr=subprocess.DEVNULL)
+
+        def x(*args):
+            return subprocess.run([xdotool, *args], env=d.env, capture_output=True, text=True).stdout.strip()
+
+        def at(what, seconds=5):
+            end = time.time() + seconds
+            while True:
+                now = Player(log) if os.path.exists(log) else None
+                if now and what(now):
+                    return now, True
+                if time.time() > end or p.poll() is not None:
+                    return now, False
+                time.sleep(0.03)
+
+        def pointer():
+            return tuple(int(v) for v in re.findall(r'[xy]:(\d+)', x('getmouselocation')))
+
+        def turned(b, c):
+            return (c - b + 2048 & 0xFFF) - 2048
+
+        win = x('search', '--sync', '--name', 'MechaJudgeLA').split('\n')[0]
+        x('windowfocus', win)
+        x('mousemove', '--window', win, '300', '200')
+        end = time.time() + 120
+        while time.time() < end and p.poll() is None and (not os.path.exists(log) or Player(log).frame < until + 20):
+            time.sleep(0.2)
+        x('key', 'x') # (does nothing, but says who plays)
+        time.sleep(0.4)
+        b, there = at(lambda q: q.there)
+        for _ in range(40):
+            x('mousemove_relative', '--', '5', '0')
+        time.sleep(0.3)
+        c, _ = at(lambda q: True)
+        check('mouse', there and abs(turned(b.heading, c.heading) - 125) <= 1,
+              '200 counts to the right turn it by %s (125) of 4096' % (there and turned(b.heading, c.heading)))
+        time.sleep(0.3)
+        e, _ = at(lambda q: True)
+        check('mouse', e.heading == c.heading, 'and no further')
+        for _ in range(20):
+            x('mousemove_relative', '--', '0', '-5')
+        time.sleep(0.6)
+        e, _ = at(lambda q: True)
+        check('mouse', e.tilt < c.tilt and e.heading == c.heading, 'up: the view looks up, %s to %s' % (c.tilt, e.tilt))
+        # a heading of 0 looks along z, 1024 along x
+        b = e
+        x('keydown', 'd')
+        time.sleep(0.7)
+        x('keyup', 'd')
+        time.sleep(0.2)
+        c, _ = at(lambda q: True)
+        h = c.heading * math.pi / 2048
+        ahead = (c.x - b.x) * math.sin(h) + (c.z - b.z) * math.cos(h)
+        side = (c.x - b.x) * math.cos(h) - (c.z - b.z) * math.sin(h)
+        check('mouse', c.heading == b.heading and side > 0.1 and abs(ahead) < side / 5,
+              'D goes to the right: %.2f, ahead %.2f, turned %d' % (side, ahead, turned(b.heading, c.heading)))
+        x('key', 'Escape')
+        _, menu = at(lambda q: q.menu)
+        check('mouse', menu, 'Escape opens the menu')
+        time.sleep(0.8)
+        b, _ = at(lambda q: True)
+        size = dict(l.split('=') for l in x('getwindowgeometry', '--shell', win).split('\n') if '=' in l)
+        w, tall = int(size['WIDTH']), int(size['HEIGHT'])
+        # Continue: the first line, 88 of 240 down (as large as the window at 4:3)
+        px, py = w // 2 - tall // 10, tall * 88 // 240
+        x('mousemove', '--window', win, str(px), str(py))
+        time.sleep(0.2)
+        free = pointer()
+        check('mouse', free == (int(size['X']) + px, int(size['Y']) + py) and at(lambda q: True)[0].heading == b.heading,
+              'the pointer is free there, and turns nobody: at %d,%d' % free)
+        x('click', '1')
+        _, closed = at(lambda q: not q.menu)
+        time.sleep(0.3)
+        b, _ = at(lambda q: True)
+        x('mousemove_relative', '--', '-40', '0')
+        time.sleep(0.3)
+        c, _ = at(lambda q: True)
+        check('mouse', closed and abs(turned(b.heading, c.heading) + 25) <= 1,
+              'a click on Continue goes on, and the mouse turns again: %d (-25)' % turned(b.heading, c.heading))
+        code = p.wait(timeout=90)
+    again = subprocess.run([exe, '--no-dialogs', '--no-settings', '--card1', 'none', '--headless', '--hash', '--input', rec,
+                            '--frames', '4200', disc], env=d.env, capture_output=True, text=True, timeout=240).stdout
+    check('mouse', code == 0 and again == open(shots).read() and len(again) > 0, 'recorded, and played again headless: the same frames')
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--exe', required=True)
@@ -104,7 +223,7 @@ def main():
     ap.add_argument('--work', default=os.path.join(ROOT, 'build', 'window-check'))
     ap.add_argument('--frames', type=int, default=600)
     ap.add_argument('--rate', type=float, default=59.94, help='the game\'s frames a second')
-    ap.add_argument('--only', nargs='*', default=['pace', 'same', 'aspect', 'keys', 'memory', 'disc'])
+    ap.add_argument('--only', nargs='*', default=['pace', 'same', 'aspect', 'keys', 'mouse', 'memory', 'disc'])
     a = ap.parse_args()
     xvfb = os.environ.get('XVFB') or shutil.which('Xvfb')
     xdotool = os.environ.get('XDOTOOL') or shutil.which('xdotool')
@@ -207,7 +326,7 @@ def main():
         rec, shots = os.path.join(work, 'rec.txt'), os.path.join(work, 'keys.hash')
         with Display(xvfb, work) as d:
             with open(shots, 'w') as o:
-                p = subprocess.Popen([exe, '--no-dialogs', '--no-settings', '--key', 'L1=Left Shift', '--hash',
+                p = subprocess.Popen([exe, '--no-dialogs', '--no-settings', '--controls', 'pad', '--key', 'L1=Left Shift', '--hash',
                                       '--record-input', rec, '--frames', '900', disc], env=d.env, stdout=o,
                                      stderr=subprocess.DEVNULL)
 
@@ -231,6 +350,9 @@ def main():
             check('keys', pressed == want, 'pressed %s' % ' '.join('+'.join(q) for q in pressed))
             again = run(d, '--headless', '--hash', '--input', rec, '--frames', '900').stdout
             check('keys', again == open(shots).read() and len(again) > 0, 'played again headless: the same frames')
+
+    if 'mouse' in a.only and a.mission:
+        mouse(xvfb, xdotool, work, exe, disc, a.mission)
 
     if 'memory' in a.only:
         conf = os.path.join(work, 'settings.txt')

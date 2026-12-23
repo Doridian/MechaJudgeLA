@@ -282,6 +282,124 @@ static void pads(void) {
     check(i == 0, "recorded, and played again");
     remove("t.input");
 }
+
+/* ---- the keyboard and the mouse ---- */
+
+static PortKeys told;
+static int looks = 1;
+
+static void take(const PortKeys keys[2]) {
+    told = keys[0];
+}
+
+static uint16_t no_pad(int player) {
+    (void) player;
+    return 0;
+}
+
+static int look(int player, int *split) {
+    (void) player;
+    *split = 0;
+    return looks;
+}
+
+static void send(uint32_t type, int code, int y) {
+    SDL_Event ev;
+
+    memset(&ev, 0, sizeof(ev));
+    ev.type = type;
+    if (type == SDL_KEYDOWN) {
+        ev.key.keysym.scancode = (SDL_Scancode) code;
+    } else if (type == SDL_MOUSEWHEEL) {
+        ev.wheel.y = y;
+    } else {
+        ev.button.button = (uint8_t) code;
+    }
+    host_input_event(&ev);
+}
+
+static void keyboard(void) {
+    static const HostControls controls = { take, no_pad, look };
+    int i, x, n;
+
+    host_headless = 0;
+    host_input_controls = &controls;
+    host_input_script("/dev/null");
+    frame();
+    send(SDL_KEYDOWN, SDL_SCANCODE_W, 0);
+    frame();
+    check(told.mode == KEYS_LOOK && told.held == KEYS_FORWARD, "W: forward");
+    frame();
+    check(told.held == KEYS_FORWARD, "a key let go at once lasts two vertical blanks");
+    frame();
+    check(told.held == 0, "and no more");
+    host_input_motion(3, -2);
+    frame();
+    check(told.x == 30 && told.y == -20, "the mouse: 10/16 of an angle for each count");
+    frame();
+    check(told.x == 0 && told.y == 0, "and still when it is");
+    host_mouse_speed = 33;
+    for (i = x = 0; i < 100; i++) {
+        host_input_motion(1, 0);
+        frame();
+        x += told.x;
+    }
+    check(x == 330 || x == 329, "a slow mouse: nothing of its motion is lost");
+    host_input_motion(-100, 0);
+    frame();
+    check(told.x <= -329 && told.x >= -330, "to the left as to the right");
+    host_mouse_speed = 100;
+    host_mouse_invert = 1;
+    host_input_motion(0, 5);
+    frame();
+    check(told.y == -50, "--invert-mouse");
+    host_mouse_invert = 0;
+    send(SDL_MOUSEWHEEL, 0, 1);
+    send(SDL_MOUSEWHEEL, 0, 1);
+    for (i = n = x = 0; i < 20; i++) {
+        frame();
+        n += (told.held & KEYS_TARGET) && !x;
+        x = (told.held & KEYS_TARGET) != 0;
+    }
+    check(n == 2, "two steps of the wheel: two targets");
+    host_input_capture_lost(1);
+    frame();
+    check(told.held == KEYS_PAUSE, "the mouse taken away: the game's menu");
+    frame();
+    host_input_motion(50, 0);
+    frame();
+    send(SDL_MOUSEBUTTONDOWN, SDL_BUTTON_LEFT, 0);
+    frame();
+    check(told.held == 0, "the click that takes it again is no shot");
+    send(SDL_MOUSEBUTTONUP, SDL_BUTTON_LEFT, 0);
+    send(SDL_MOUSEBUTTONDOWN, SDL_BUTTON_LEFT, 0);
+    frame();
+    check(told.held == (KEYS_GUN | KEYS_CLICK), "the next one is");
+    send(SDL_MOUSEBUTTONUP, SDL_BUTTON_LEFT, 0);
+    looks = 0;
+    send(SDL_KEYDOWN, SDL_SCANCODE_RETURN, 0);
+    frame();
+    check(told.mode == KEYS_POINT && (told.held & KEYS_ENTER), "in the menus it points");
+    looks = 1;
+    host_input_key("JUMP=J");
+    host_input_key("JUMP=Mouse 4");
+    for (i = 0; i < 3; i++) {
+        frame();
+    }
+    send(SDL_KEYDOWN, SDL_SCANCODE_SPACE, 0);
+    frame();
+    check(told.held == 0, "--key JUMP=J: not Space any more");
+    send(SDL_KEYDOWN, SDL_SCANCODE_J, 0);
+    frame();
+    check(told.held == KEYS_JUMP, "but J");
+    frame();
+    frame();
+    send(SDL_MOUSEBUTTONDOWN, SDL_BUTTON_X1, 0);
+    frame();
+    check(told.held == KEYS_JUMP, "and the mouse's fourth button");
+    send(SDL_MOUSEBUTTONUP, SDL_BUTTON_X1, 0);
+    host_input_controls = NULL;
+}
 #endif
 
 int main(void) {
@@ -306,6 +424,7 @@ int main(void) {
         printf("skipped: SDL: %s\n", SDL_GetError());
     } else {
         pads();
+        keyboard();
     }
 #endif
     return failed != 0;

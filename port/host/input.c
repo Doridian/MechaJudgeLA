@@ -621,7 +621,7 @@ static void keys_event(const SDL_Event *ev) {
         }
         window = SDL_GetWindowFromID(ev->motion.windowID);
         if (!captured) {
-            if (ev->motion.xrel || ev->motion.yrel) {
+            if ((ev->motion.xrel || ev->motion.yrel) && nsteps[keys_player()] == 0) {
                 player_has = player_has < 0 ? 1 : player_has;
             }
         }
@@ -719,6 +719,9 @@ static void keys_poll(PortKeys *k, const uint8_t *state, int had) {
             }
         }
         for (i = 0; i < sizeof(menu) / sizeof(menu[0]); i++) {
+            if (menu[i].key == SDL_SCANCODE_RETURN && (SDL_GetModState() & KMOD_ALT)) {
+                continue; /* (the full screen: video.c) */
+            }
             if (is_down(menu[i].key, state)) {
                 k->held |= menu[i].bit;
             }
@@ -940,6 +943,7 @@ static void poll_pads(void) {
 
     analog[0] = analog[1] = 0;
     memset(axes, 0x80, sizeof(axes));
+    memset(keys, 0, sizeof(keys));
     down[0] = nsteps[0] ? script_buttons(0, port_vblanks + 1) : 0;
     down[1] = nsteps[1] ? script_buttons(1, port_vblanks + 1) : 0;
     if (host_input_player == 1) { /* (its own controls are pad 1's here) */
