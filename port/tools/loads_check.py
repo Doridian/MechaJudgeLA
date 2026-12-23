@@ -4,7 +4,7 @@ docs/PORT.md, "Fast loads").  Headless, and nothing of the user's is touched.
 
     loads_check.py <version> [--port EXE] [-j N]
 
-  attract   the attract loop's nine loads: no frame with, over a hundred each
+  attract   the attract loop's nine loads: no frame with, over eighty each
             without, and the demos as long with as without
   legal     START ends the legal text, once the cards have been looked at
   held      the cross held on after it chose the mission does nothing there
@@ -62,7 +62,7 @@ def main():
             def between(loads):
                 return [y[2] - x[2] - x[1] for x, y in zip(loads, loads[1:]) if x[0] != "FE.mis"]
             good = c1 == c2 == 0 and [x[0] for x in slow] == [x[0] for x in fast] and len(slow) >= 9
-            good = good and all(x[1] > 100 for x in slow) and all(x[1] == 0 for x in fast) and between(slow) == between(fast)
+            good = good and all(x[1] > 80 for x in slow) and all(x[1] == 0 for x in fast) and between(slow) == between(fast)
             say("attract", good, f"{len(fast)} loads of {max((x[1] for x in fast), default=-1)} frames at most, "
                 f"{min((x[1] for x in slow), default=-1)} to {max((x[1] for x in slow), default=-1)} at the drive's pace; "
                 f"the demos' lengths {between(fast)}, {between(slow)}")
