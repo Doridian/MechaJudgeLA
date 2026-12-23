@@ -378,6 +378,7 @@ static int fetch(void) {
     line[0].end = nev;
     return 1;
 #else
+    (void) live_buttons;
     return 0;
 #endif
 }
