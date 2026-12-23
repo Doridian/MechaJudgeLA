@@ -41,8 +41,10 @@ program where a check says so: another compiler's build of the same source.
   rtc-mixed  mixed's over WebRTC
   room       a third player with the code hears that there are two already;
              two guests don't take each other for the host; two hosts with a
-             code; one who had the code and left; no server given (none may
+             code; one who had the code and left; a guest who comes late; no server given (none may
              be built in), one that isn't there, one that goes away
+  unreached  a player who is in the room but can't be connected to: both read
+             so, not before there is one; another who comes can play
 """
 import argparse
 import os
@@ -523,6 +525,16 @@ class Check:
                 p.wait()
             self.words("not-there", self.one("not-there", "join", link), 1, "the signaling server ws://127.0.0.1:")
         with Server() as server:
+            link = server.link("LATER")
+            host = self.one("late-guest", "host", link, 1000000)
+            time.sleep(13)  # (longer than the silence that ends a match)
+            guest = self.one("late-guest", "join", link, 1000000)
+            self.say("late-guest", self.said("late-guest", "host", "it begins") and self.said("late-guest", "join", "it begins"),
+                     "a host who has waited for 13 seconds")
+            for p in (host, guest):
+                p.kill()
+                p.wait()
+        with Server() as server:
             host = self.one("server-left", "host", server.link("ALONE"))
             self.said("server-left", "host", "the code")
             time.sleep(1)
@@ -535,9 +547,47 @@ class Check:
             for i, p in enumerate(hosts, 1):
                 self.words(f"hosts-{i}", p, 1, "somebody hosts with this code already")
 
+    def unreached(self):
+        words, waits = "The other player was found, but can't be reached directly", "Waiting for the other player the code"
+        with Server() as server:
+            # both only through a TURN server that isn't there: neither has an address to give
+            nowhere = ["--net-relay", "--net-ice", "turn:u:p@127.0.0.1:9"]
+            link = server.link("AFAR")
+            host = self.one("unreached", "host", link, 1000000, nowhere)
+            alone = self.said("unreached", "host", waits) and not self.said("unreached", "host", words, 25)
+            far = self.one("unreached", "join", link, 1000000, nowhere)
+            both = self.said("unreached", "host", words, 60) and self.said("unreached", "join", words, 60)
+            self.say("unreached", alone and both and host.poll() is None and far.poll() is None,
+                     "both read so, and wait on; the host alone just waited")
+            for p in (host, far):
+                p.kill()
+                p.wait()
+            # one in the room who never answers, and goes; then a player
+            link = server.link("SILENT")
+            host = self.one("silent", "host", link, 1000000)
+            self.said("silent", "host", waits)
+            time.sleep(1)
+            port = int(server.url.rsplit(":", 1)[1])
+            with socket.create_connection(("127.0.0.1", port)) as s:
+                s.sendall(b"GET /mechajudgela-SILENT HTTP/1.1\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                          b"Sec-WebSocket-Key: c2lsZW50\r\nSec-WebSocket-Version: 13\r\n\r\n")
+                read = self.said("silent", "host", words, 60)
+            end = time.time() + 20
+            log = self.path("silent", "host", "log")
+            while time.time() < end and log.read_text(errors="replace").count(waits) < 2:
+                time.sleep(0.05)
+            back = log.read_text(errors="replace").count(waits) == 2
+            near = self.one("reached", "join", link, 1000000)
+            begun = self.said("silent", "host", "it begins") and self.said("reached", "join", "it begins")
+            self.say("reached", read and back and begun,
+                     "one who doesn't answer is found and not reached; gone, the host waits again; another can play")
+            for p in (host, near):
+                p.kill()
+                p.wait()
+
 
 ALL = ["match", "link", "mixed", "paced", "desync", "leave", "lost", "refuse", "pause", "quit", "again",
-       "unplugged", "volume", "menus", "rtc", "rtc-mixed", "room"]
+       "unplugged", "volume", "menus", "rtc", "rtc-mixed", "room", "unreached"]
 
 
 def main():
@@ -559,7 +609,7 @@ def main():
         for name in a.only.split(","):
             if name not in ALL:
                 ap.error(f"no check {name}")
-            if name in ("rtc", "rtc-mixed", "room") and not rtc:
+            if name in ("rtc", "rtc-mixed", "room", "unreached") and not rtc:
                 skipped.append(name)
                 continue
             getattr(check, name.replace("-", "_"))()

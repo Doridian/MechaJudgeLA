@@ -50,7 +50,8 @@
 //             server of the check's own: the native build and the page, both
 //             ways round, and two pages: the pads and the state's digests the
 //             same; the page's Host, Join, link and Leave, what it says of
-//             the other player, and no match without a server; a page in the
+//             the other player (paused, left, found but not to be reached),
+//             and no match without a server; a page in the
 //             background, one that stands still for 6 seconds and for 20; and
 //             Firefox or WebKit against Chromium
 import { spawn, spawnSync } from 'node:child_process';
@@ -205,19 +206,24 @@ if (E !== 'chromium') {
   process.on('exit', () => { soundServer?.kill(); fs.rmSync(dir, { recursive: true, force: true }); });
 }
 const CHROMIUM_ARGS = ['--mute-audio', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+/* A browser gives a page's own addresses to the other player as names (.local), which the other's machine asks the
+   network for (multicast DNS).  Not every machine can: bengalfox can't, and then two pages there never connect.
+   That is the machine's and not the page's, so the matches' browsers give their addresses as they are.  (Of several
+   --disable-features the last counts: this replaces Playwright's, for the matches alone) */
+const OPEN_ADDRESSES = '--disable-features=WebRtcHideLocalIpsWithMdns';
 const silent = E !== 'chromium' && !soundServer;   /* nothing to hear with */
 if (silent) console.log('NOT RUN  sound: no $PULSEAUDIO, so nothing says whether it plays');
 
 /* small: a phone's screen, touched (Firefox has no such mode, but touches) */
-async function browser(small = false): Promise<Page> {
+async function browser(small = false, addresses = false): Promise<Page> {
   if (ctx) await ctx.close();
   // (a profile's cache may be large; the disc is in it)
   ctx = await playwright[E].launchPersistentContext(profile, {
     executablePath: program, headless: true, acceptDownloads: true, env: quiet,
     viewport: small ? { width: 844, height: 390 } : { width: 1280, height: 800 },
     ...(small ? { hasTouch: true, deviceScaleFactor: 2, isMobile: E === 'firefox' ? undefined : true } : {}),
-    args: E === 'chromium' ? CHROMIUM_ARGS : [],
-    firefoxUserPrefs: E === 'firefox' ? { 'webgl.force-enabled': true, 'media.volume_scale': '0.0' } : undefined });
+    args: E === 'chromium' ? [...CHROMIUM_ARGS, ...(addresses ? [OPEN_ADDRESSES] : [])] : [],
+    firefoxUserPrefs: E === 'firefox' ? { 'webgl.force-enabled': true, 'media.volume_scale': '0.0', 'media.peerconnection.ice.obfuscate_host_addresses': false } : undefined });
   // the pictures' hashes are the console's lines, and the pads' (--record-input /dev/stdout)
   const page = ctx.pages()[0] || await ctx.newPage();
   page.on('console', m => {
@@ -461,13 +467,13 @@ async function online(): Promise<void> {
   const inPage = await pagePlayer(at(), walk, '#nethost', { '#netserver': url, '#netroom': 'PAGEH' });
   await match('the host in the page, a native guest', inPage, nativePlayer('join', 'net-join', own('PAGEH')));
   /* a browser beside this one, Chromium (two tabs of one window aren't both in front, and the one behind gets few
-     animation frames).  Browsers give their addresses as .local names, and WebKit's Linux build has nothing to
-     find another page's with (Safari has Bonjour): against it Chromium gives its address itself */
+     animation frames).  WebKit has no setting for its addresses, and its Linux build can't look up another page's
+     name (Safari has Bonjour): its other player is in Chromium, whose address it is given */
   const chromium = E === 'chromium' ? program : process.env.CHROMIUM ?? spawnSync('sh', ['-c', 'readlink -f "$(command -v chromium)"'], { encoding: 'utf8' }).stdout.trim();
   let other: BrowserContext | undefined;
   if (chromium) {
     other = await bundled.chromium.launchPersistentContext(path.join(work, 'profile-chromium'), { executablePath: chromium, headless: true,
-      args: [...CHROMIUM_ARGS, ...(E === 'webkit' ? ['--disable-features=WebRtcHideLocalIpsWithMdns'] : [])] });
+      args: [...CHROMIUM_ARGS, OPEN_ADDRESSES] });
     const first = other.pages()[0] ?? await other.newPage();
     await first.goto(`http://127.0.0.1:${port}/`);
     await first.waitForFunction(() => /Choose/.test(statusEl.textContent ?? ''), null, { timeout: 60000 });
@@ -482,6 +488,19 @@ async function online(): Promise<void> {
     return there(/http:\S+/.exec(await p.page.textContent('#netlink') ?? ''), 'link for player 2')[0];
   };
   const more = args.replace(String(FRAMES), '1000000');
+  /* two who are in the room and have no way to each other (only a TURN server that isn't there): told so, and
+     not that there is nobody; and one can still leave */
+  const nowhere = more + ' --net-relay --net-ice turn:u:p@127.0.0.1:9', found = /was found, but can't be reached directly/;
+  const far = [await pagePlayer(at('', nowhere), walk, '#nethost', { '#netserver': url, '#netroom': 'FARAWAY' })];
+  await far[0].page.waitForTimeout(25000);
+  const lonely = await far[0].page.textContent('#status') ?? '';
+  far.push(await pagePlayer(at('', nowhere), walk, '#netjoin', { '#netserver': url, '#netroom': 'FARAWAY' }));
+  const read = [await far[0].wait(found, 60000), await far[1].wait(found, 60000)];
+  check('net', /Waiting for the other player/.test(lonely) && read.every(r => r) && found.test(await far[0].page.textContent('#status') ?? ''),
+        `alone for 25 seconds: "${lonely}"; with one who can't be reached: "${await far[0].page.textContent('#status')}"`);
+  await far[0].page.click('#netleave');
+  await far[0].page.waitForFunction(() => /Ready/.test(statusEl.textContent ?? '') && !started, null, { timeout: 60000 });
+  for (const p of far) await p.end();
   if (two) {
     const one = await pagePlayer(at(), walk, '#nethost', { '#netserver': url, '#netroom': '' });
     const given = await link(one);
@@ -1076,7 +1095,10 @@ if (only.includes('card')) {
   check('card', fs.readFileSync(path.join(work, 'out.mcd')).equals(mine), 'downloaded');
 }
 if (only.includes('net')) {
-  if (spawnSync(nativeProgram, ['--net-selftest']).status === 0) await online();
+  if (spawnSync(nativeProgram, ['--net-selftest']).status === 0) {
+    page = await browser(false, true);
+    await online();
+  }
   else console.log('SKIP  net: NOT RUN, as the native build has no WebRTC (docs/PORT.md, PORT_NETPLAY)');
 }
 await there<BrowserContext>(ctx, 'browser').close();

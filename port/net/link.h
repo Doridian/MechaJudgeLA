@@ -59,6 +59,8 @@ int nl_others(const NetLink *l);
 int nl_open(const NetLink *l, int who);
 /* and whether it was there, or almost, and is gone for good */
 int nl_gone(const NetLink *l, int who);
+/* whether somebody is in the room who can't be reached (rtc.h: nt_unreached) */
+int nl_unreached(const NetLink *l);
 /* the player of this match: nl_send()'s, and --net-sim's */
 void nl_choose(NetLink *l, int who);
 
