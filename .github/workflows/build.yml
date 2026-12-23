@@ -31,15 +31,15 @@ env:
   EMSDK_VERSION: 6.0.12
   SDL2_VERSION: 2.32.10
   SDL2_SHA256: 5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165
-  OPENSSL_VERSION: 3.5.4
+  OPENSSL_VERSION: 3.5.10
 
 jobs:
   # the snapshots against the C (one written before src/'s data changed
   # fails here: make port-snapshot), and that they hold none of the disc's data
   snapshot:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install tools
         run: sudo apt-get update && sudo apt-get install -y clang
@@ -59,13 +59,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # 22.04 on purpose: the AppImage runs with its glibc (2.35) and later
           - arch: x86_64
             runner: ubuntu-22.04
           - arch: aarch64
             runner: ubuntu-22.04-arm
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install tools
         run: |
@@ -102,7 +103,7 @@ jobs:
         timeout-minutes: 15
         run: python3 port/tools/appimage.py build/us build/eu build/de --out MechaJudgeLA-linux-${{ matrix.arch }}.AppImage
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: MechaJudgeLA-linux-${{ matrix.arch }}
           path: MechaJudgeLA-linux-${{ matrix.arch }}.AppImage
@@ -116,7 +117,7 @@ jobs:
       run:
         shell: msys2 {0}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: msys2/setup-msys2@v2
         with:
@@ -190,7 +191,7 @@ jobs:
           python3 port/tools/disc_free_check.py --package $d
           zip -r $d.zip $d
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: MechaJudgeLA-windows-x86_64
           path: MechaJudgeLA-windows-x86_64.zip
@@ -204,7 +205,7 @@ jobs:
     env:
       ARCHS: arm64;x86_64
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install tools
         run: brew install ninja
@@ -222,7 +223,7 @@ jobs:
 
       # OpenSSL for the online matches, static and universal (Homebrew's is
       # one architecture's): each built, then joined
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         id: openssl
         with:
           path: openssl
@@ -310,7 +311,7 @@ jobs:
           ln -s /Applications dmg/Applications
           hdiutil create -volname MechaJudgeLA -srcfolder dmg -ov -format UDZO MechaJudgeLA-macos.dmg
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: MechaJudgeLA-macos
           path: MechaJudgeLA-macos.dmg
@@ -319,9 +320,9 @@ jobs:
   # The page with the three versions' programs: to unzip and serve (ci.yml
   # checks the TypeScript).
   web:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install tools
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build zip
@@ -330,9 +331,9 @@ jobs:
         with:
           version: ${{ env.EMSDK_VERSION }}
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
 
       - name: Build us, eu and de
@@ -354,7 +355,7 @@ jobs:
           python3 port/tools/disc_free_check.py --package $d
           zip -r $d.zip $d
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: MechaJudgeLA-web
           path: MechaJudgeLA-web.zip
@@ -362,7 +363,7 @@ jobs:
 
       # (the same files, as the site)
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@v5
         with:
           path: MechaJudgeLA-web
 
@@ -370,7 +371,7 @@ jobs:
   pages:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [snapshot, web]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       pages: write
       id-token: write
@@ -382,17 +383,17 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
   # every package on the tag's release, once all of them are built
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [snapshot, appimage, windows, macos, web]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: MechaJudgeLA-*
           path: dist

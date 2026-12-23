@@ -14,17 +14,23 @@ on:
 
 jobs:
   tools:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
 
       - name: Install tools
         run: |
           sudo add-apt-repository -y universe  # the MIPS binutils live there
-          sudo apt-get update
-          sudo apt-get install -y binutils-mips-linux-gnu build-essential python3-venv unzip
+          # 26.04's runner reads only the amd64v3 indexes, which have no
+          # cross binutils: back to plain amd64.  Given with -c, which apt
+          # reads after all of /etc/apt (some runners have a file there
+          # that sorts last; FutureTankSR's ci.yml)
+          echo '#clear APT::Architecture-Variants;' > "$RUNNER_TEMP/no-variants.conf"
+          apt="sudo apt-get -c $RUNNER_TEMP/no-variants.conf"
+          $apt update
+          $apt install -y binutils-mips-linux-gnu build-essential python3-venv unzip
 
       - name: make setup toolchain
         run: make setup toolchain
@@ -42,13 +48,13 @@ jobs:
   # (PORT_COMPILE_ONLY: port/tools/exe_data.py; docs/PORT.md, "CI"), and its
   # tests that need no disc.  Nothing is kept or published.
   port:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
         compiler: [gcc, clang]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install tools
         run: |
@@ -69,9 +75,9 @@ jobs:
   # and linked without the game's data, as above.  Nothing is kept or
   # published.
   web:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install tools
         run: |
@@ -82,9 +88,9 @@ jobs:
         with:
           version: 6.0.12
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
 
       - name: Check the TypeScript
