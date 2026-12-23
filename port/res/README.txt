@@ -26,7 +26,8 @@ and it starts the one your disc needs.
 From a terminal, or to play another disc:
 
   mechajudgela "Future Cop - L.A.P.D. (USA).zip"
-  mechajudgela --enhanced      (every enhancement; none is on by default)
+  mechajudgela --original      (the game as it was: without this, every
+                                enhancement is on)
   mechajudgela --help
 
 Keys: the arrows, X or Space (cross), C (circle), Z (square), S (triangle),

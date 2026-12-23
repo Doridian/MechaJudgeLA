@@ -5,8 +5,8 @@
    into the session (session.c) for the frame `delay` frames on, and the
    frame doesn't start until both players' pads for it are here; both
    machines then give the game the same two, pad 1 the host's and pad 2 the
-   guest's.  The game is a function of the disc, the pads, the cards and
-   --more-memory, so both play the same one.
+   guest's.  The game is a function of the disc, the pads, the cards,
+   --more-memory and --fast-loads, so both play the same one.
 
    That they do is checked: each frame's digest (state.c) crosses too, and
    at the first that differs both stop, exchange that frame's digests part
@@ -40,7 +40,7 @@
    it introduces the players, and tells each the address others see */
 #define DEFAULT_SERVER "wss://netplay.doridian.net/mechajudgela"
 #define DEFAULT_ICE "stun:netplay.doridian.net:3478"
-#define PROTOCOL 2
+#define PROTOCOL 3
 #define DEFAULT_DELAY 3
 #define SILENCE 10.0 /* seconds without a word: the other is gone */
 #define RESEND 0.016
@@ -311,6 +311,7 @@ static void hello_make(void) {
     hello[7] = (uint8_t) opt.delay;
     memcpy(hello + 8, PORT_VERSION_NAME, 2);
     hello[10] = (uint8_t) port_more_memory;
+    hello[11] = (uint8_t) port_fast_loads;
     for (i = 0; i < 20; i++) {
         unsigned byte = 0;
 
@@ -390,9 +391,11 @@ static void hello_came(int who, const uint8_t *h) {
     if (other < 0) {
         nl_choose(link_to, other = who);
         last_heard = now_s(); /* (its silence counts from now, not from when this one began to wait) */
+        /* (both must have the memory for it: a phone hasn't) */
+        port_more_memory = port_more_memory && h[10] != 0;
         if (me == 1) { /* (the host's choices) */
             opt.delay = h[7];
-            port_more_memory = h[10] != 0;
+            port_fast_loads = h[11] != 0;
         }
         hello_make();
         nl_send(link_to, hello, HELLO);
@@ -528,8 +531,9 @@ static void report_to(FILE *f, uint32_t now) {
     uint32_t p;
 
     fprintf(f, "MechaJudgeLA %s, build %s: the two machines' games differ\n", PORT_VERSION_NAME, PORT_BUILD_ID);
-    fprintf(f, "player %d; input delay %d; %s; seen in frame %u\n", me + 1, opt.delay,
-            port_more_memory ? "without the PlayStation's memory limits" : "the PlayStation's memory limits", now);
+    fprintf(f, "player %d; input delay %d; %s; %s loads; seen in frame %u\n", me + 1, opt.delay,
+            port_more_memory ? "without the PlayStation's memory limits" : "the PlayStation's memory limits",
+            port_fast_loads ? "fast" : "the PlayStation's", now);
     fprintf(f, "first different: the state before frame %u\n", split.frame);
     if (!ours || split.left == n) {
         fprintf(f, "which parts of it: not known (%s)\n", ours ? "the other player's didn't come" : "too long ago");

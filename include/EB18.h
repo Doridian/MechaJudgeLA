@@ -156,6 +156,9 @@ void func_8001EC04(s32 port, s32 on);
 void func_8001EC94(u32 port);
 u32 func_8001EF34(s32 port);
 u32 func_8001EF8C(u32 port);
+#ifdef TARGET_PC
+void port_load_held(void);
+#endif
 void func_8001EFF8(void);
 void func_8001F0B8(void);
 s32 func_8001F0FC(void (*func)(void));

@@ -85,8 +85,10 @@ How they came out:
 - **The cards**: a match is played with a blank card in memory on both
   machines, and neither player's own is read or written. What the host
   saves during a match is gone after it.
-- **`--more-memory` and the input delay are the host's**: the guest's program
-  takes them over at the start. A different choice is no reason to refuse.
+- **`--fast-loads` and the input delay are the host's**: the guest's program
+  takes them over at the start. **The memory limits are lifted if both have it
+  so** (`--more-memory`, the default but on phones and tablets, which haven't
+  the memory for it). A different choice is no reason to refuse.
 - **Found but not reached.** Nobody there yet: the wait has no end. Once the
   signaling server has told of the other player, and no connection came about
   in 20 seconds or it failed, both read that the other was found but can't be
@@ -103,9 +105,9 @@ How they came out:
 
 ## Deterministic
 
-The game reads four things: the disc, the pads (or the keyboard and the
-mouse, sampled as the pads are), the memory cards and
-`--more-memory`. Everything else has to be the same by itself:
+The game reads five things: the disc, the pads (or the keyboard and the
+mouse, sampled as the pads are), the memory cards, `--more-memory` and
+`--fast-loads`. Everything else has to be the same by itself:
 
 - **Random numbers**: the BIOS's `rand()` (`port/psyq/libc.c`) and the game's
   own two generators (4214), from seeds the game makes itself.
@@ -113,10 +115,11 @@ mouse, sampled as the pads are), the memory cards and
   a match a frame starts when both players' pads for it are here.
 - **The CD**: its clock is the sound's samples, so many a vertical blank. A
   load takes the same number of frames on a fast and on a slow machine;
-  a slow disc only makes the frame late.
+  a slow disc only makes the frame late. With `--fast-loads` the clock isn't
+  asked, and that number is another one, mostly 0 (PORT.md, "Fast loads").
 - **Memory never set** has fixed values (PORT.md, "What was never set").
 - **Views, renderers, enhancements** don't reach the game, but for
-  `--more-memory`.
+  `--more-memory` and `--fast-loads`.
 
 `make VERSION=<v> port-determinism-check` proves it
 (`port/tools/determinism_check.py`; gcc, clang, node, and emscripten in the
@@ -133,6 +136,7 @@ gcc's build:
 | `wasm32` | WebAssembly under node: 32-bit pointers, another C library |
 | `enhanced` | `--enhanced`, wide, one player's view |
 | `more-...` | the same without the PlayStation's memory limits |
+| `fast-...` | and with `--fast-loads` too: another run, held up at random, clang, WebAssembly |
 
 It also looks at what the game's objects and the libraries take from the
 host by name: anything that isn't on its list (the clock, the environment,
@@ -253,7 +257,7 @@ signaling server of their own on 127.0.0.1.
 | --- | --- |
 | `match` | both modes, 8000 frames: every digest compared, the pads and the state the same on both, and the same as on one machine given those pads |
 | `link` | the same at 30 to 55 ms, 15% lost, 10% doubled |
-| `mixed` | gcc's build against clang's, the guest with every enhancement, the host with `--more-memory` and another delay |
+| `mixed` | gcc's build against clang's, the guest with every enhancement of the picture, and another delay than the host's; twice: the host's fast loads and both without the memory limits, then the host's drive's pace and only one without them |
 | `paced` | at the game's pace, 20 to 25 ms, 1% lost |
 | `desync` | the guest's game changed at one frame: both stop at that frame and name the part |
 | `leave`, `lost` | the guest stops (in a mission, in a load), or is killed: the host reads so, is in the menu alone and plays on, the own card back and never written |

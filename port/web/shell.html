@@ -192,10 +192,14 @@
     page), except the volume and the touch controls.</div>
 
   <fieldset>
-    <legend>Picture</legend>
-    <div class="row"><span>All of it</span><span>
+    <legend>Enhancements</legend>
+    <div class="row"><span>All of them (on, unless you choose otherwise)</span><span>
       <button type="button" class="quiet small" id="original">The original</button>
       <button type="button" class="quiet small" id="enhanced">Every enhancement</button></span></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Picture</legend>
     <div class="row"><span>Renderer</span><select id="renderer">
       <option value="soft">software (the PlayStation's picture)</option><option value="gl">WebGL 2</option></select></div>
     <div class="hint" id="glnote"></div>
@@ -221,6 +225,9 @@
     <legend>Game</legend>
     <div class="row"><span>Without the PlayStation's memory limits</span><input type="checkbox" id="morememory"></div>
     <div class="hint">Nothing is left out for want of memory, so the game may go otherwise than the original.</div>
+    <div class="row"><span>Fast loads</span><input type="checkbox" id="fastloads"></div>
+    <div class="hint">Without the time the PlayStation's drive took, and without its loading screens. In an online
+      match both of these are as player 1 has them.</div>
   </fieldset>
 
   <fieldset>

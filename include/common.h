@@ -39,6 +39,12 @@ void port_idle(void);
 /* The same in a wait that gives up after `timeout` turns, of which the
    PlayStation makes `turns` in a vertical blank's time. */
 s32 port_idle_turns(s32 timeout, s32 turns);
+/* A turn of a wait for the disc.  With port_fast_loads (--fast-loads) the
+   drive's next sector is there at once, no vertical blank between. */
+extern int port_fast_loads;
+void port_idle_disc(void);
+/* (--load-stats: a mission's load, from its choice to its first frame) */
+void port_load_stats(const char *name);
 #define port_idle_until(timeout, turns) ((timeout) = port_idle_turns(timeout, turns))
 /* The columns past each side of the screen while a view is built for the
    port's wide picture, else 0; and where the HUD's primitives start and end
@@ -112,6 +118,7 @@ void port_step(void);
 #else
 #define port_step()
 #define port_idle()
+#define port_idle_disc()
 #define port_idle_until(timeout, turns)
 #define port_wide 0
 #define port_wide_hud(on)

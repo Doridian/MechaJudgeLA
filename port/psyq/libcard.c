@@ -152,7 +152,8 @@ static u32 end_operation(u32 *sw) {
     return hw;
 }
 
-void port_card_vblank(void) {
+/* one slot's turn */
+static void card_turn(void) {
     u32 sw, hw;
 
     /* (--timing: the emulator's trace has the events with their handlers,
@@ -178,6 +179,18 @@ void port_card_vblank(void) {
         DeliverEvent(SwCARD, sw);
     }
     DeliverEvent(HwCARD, hw);
+}
+
+/* With port_fast_loads the device's look at the directory (_card_load) is over
+   at once.  The game's own reads and writes keep the card's pace: its menu
+   looks at each frame of its own whether one is under way, and a save it never
+   saw begin is one it waits for forever. */
+void port_card_vblank(void) {
+    int turns = port_fast_loads ? 2 * DIRECTORY_FRAMES : 1;
+
+    do {
+        card_turn();
+    } while (--turns > 0 && bu == BU_LOAD);
 }
 
 /* --timing: an event of the emulator's (PORT_T_CARD_EVENT + 0 to 7), whose

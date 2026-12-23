@@ -822,6 +822,22 @@ void func_8001B4A8(s32 arg0) {
     ClearOTagR(D_8009F5D8[i], D_8009F5FC + 2);
 }
 
+#ifdef TARGET_PC
+/* (port_fast_loads) What a frame's end does for a load, the images queued
+   loaded, with nothing drawn and nothing new shown. */
+void port_load_images(void) {
+    UnkStruct_8009F9F0 *p = D_8009F9F0 < D_8009FA28 ? D_8009F9F0++ : D_8009F9F0;
+
+    setcode(&p->rect, 0x60);
+    setaddr(&p->rect, 0);
+    setlen(&p->rect, 3);
+    setRGB0(&p->rect, 0, 0, 0);
+    p->rect.x0 = p->rect.y0 = p->rect.w = p->rect.h = 0;
+    func_8001B4A8(1);
+    D_8009FA3C = 0;
+}
+#endif
+
 #if VERSION_US
 void func_8001BBAC(void) {
 #else

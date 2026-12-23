@@ -28,6 +28,7 @@
 
 #include "host.h"
 #include "web.h"
+#include "../net/netplay.h"
 
 int host_pace_stats;
 
@@ -252,11 +253,52 @@ static void wait_between(double hz) {
     sleep_until(next);
 }
 
+#ifndef PORT_WEB
+/* A graphics card too slow for the picture that is only the default: it is
+   made to cost less, a step at a time (the page's own: port/web/slow.ts).
+   Not where somebody chose it, nor in a match, whose frames wait for the
+   other player's too. */
+static void too_slow(double t, double hz) {
+    static const char *const less[] = { "", "the resolution is 2x now, its edges not smoothed", "the picture is 4:3 now",
+                                        "the resolution is the PlayStation's now" };
+    static double since, longest;
+    static unsigned long frames, left_out;
+    static int slow;
+
+    longest = fmax(longest, t - last);
+    frames++;
+    if (t - since < 1) {
+        return;
+    }
+    /* (a stop, or a window that isn't seen and gets no refreshes, says nothing;
+       a display slower than the game leaves pictures out by itself) */
+    if (t - since > 2 || longest > 0.25 || (hz > 0 && hz < PORT_VBLANK_RATE * 0.99) || host_no_pace || !host_gl_picture_unasked || net_on()) {
+        slow = 0;
+    } else {
+        slow += (double) (st.skipped - left_out) > 0.3 * (double) frames ? 1 : slow > 0 ? -1 : 0;
+    }
+    since = t;
+    longest = 0;
+    frames = 0;
+    left_out = st.skipped;
+    if (slow >= 5) {
+        slow = host_gl_lighter();
+        if (slow) {
+            port_log("too slow here for this picture: %s\n", less[slow]);
+        }
+        slow = 0;
+    }
+}
+#endif
+
 void host_pace(double hz, double between_hz) {
     const double period = 1.0 / PORT_VBLANK_RATE;
     double t = now_s();
     int n = 1, i;
 
+#ifndef PORT_WEB
+    too_slow(t, between_hz > 0 ? between_hz : hz);
+#endif
     keeps_pace(t);
     /* (a display of the game's own rate too: a demo's pictures stay for several blanks) */
     host_interp_on(keeps && between_hz > PORT_VBLANK_RATE * 0.98 && (host_fps <= 0 || host_fps > PORT_VBLANK_RATE * 0.98));

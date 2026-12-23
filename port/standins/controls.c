@@ -238,6 +238,10 @@ void port_controls_frame(s32 menu) {
     }
 }
 
+void port_controls_loaded(void) {
+    controls[0].where = controls[1].where = 0; /* (port_controls_buttons() sees a new place) */
+}
+
 u32 port_controls_skip(s32 player) {
     u32 held = controls[player].skip;
 

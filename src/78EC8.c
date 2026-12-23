@@ -129,7 +129,7 @@ s32 func_80088770(u8 com, u8 *param, u8 *result) {
     if (D_8009F970->unk410 == 1) {
         SwExitCriticalSection();
         while (CdControl(com, param, result) == 0) {
-            port_idle();
+            port_idle_disc();
         }
     } else {
         SwExitCriticalSection();
@@ -146,7 +146,7 @@ s32 func_8008888C(u8 com, u8 *param, u8 *result) {
     D_8009F970->unk410++;
     if (D_8009F970->unk410 == 1) {
         while (CdControlF(com, param) == 0) {
-            port_idle();
+            port_idle_disc();
         }
     }
     return 1;
@@ -281,7 +281,7 @@ void func_80088D74(u8 intr, u8 *unused) {
         param = (u8 *) D_8009F970->unk8[D_8009F970->unk408 + 1];
         result = (u8 *) D_8009F970->unk8[D_8009F970->unk408 + 2];
         while (CdControlF(com, param) == 0) {
-            port_idle();
+            port_idle_disc();
         }
     }
 }
@@ -343,7 +343,7 @@ void func_80089018(void) {
         SwExitCriticalSection();
         CdControl(CdlStop, NULL, NULL);
         while (func_800886E4() != 0) {
-            port_idle();
+            port_idle_disc();
         }
         mode = CdlModeSpeed | CdlModeSize1;
         CdControlB(CdlSetmode, &mode, NULL);
@@ -444,7 +444,7 @@ void *func_80089404(s32 *size) {
         if (D_8009F970->unk43C != 0) {
             return NULL;
         }
-        port_idle();
+        port_idle_disc();
         waits++;
         if (waits > 4000000) {
             D_8009F970->unk424 += 2;

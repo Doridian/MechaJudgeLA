@@ -44,6 +44,13 @@ void port_fatal(const char *fmt, ...) __attribute__((format(printf, 1, 2), noret
    game's main is called, and never changed after. */
 extern int port_more_memory;
 
+/* ---- the loads (--fast-loads) ----
+   1: what the game waits for from the disc is there at once, and a mission
+   comes without its loading screen.  The other option that changes the
+   game: a load takes fewer frames, as many on every machine.  Set, and
+   never changed after, as port_more_memory is. */
+extern int port_fast_loads;
+
 /* ---- the disc (port/host/disc.c: a bin/cue image, its data track's ISO 9660) ---- */
 /* the version the disc is ("us", "eu", "de"), from its executable's name */
 const char *port_disc_version(void);
@@ -91,6 +98,9 @@ uint32_t port_cdrom_until(void);
 /* the drive moves on `samples` (at most port_cdrom_until()'s): the sector
    due then is read (to the CD audio, the ring, or the CPU's callback) */
 void port_cdrom_advance(uint32_t samples);
+/* the command's end or the sector that the CPU waits for, now: 0 if there is
+   none to come */
+int port_cdrom_now(void);
 /* the SPU's CD input (psxspu_set_cd_input's PsxSpuCdInput): one 44100 Hz
    stereo frame of the CD's audio, through CdMix's volumes */
 void port_cdrom_audio(void *ctx, int16_t out[2]);

@@ -10,7 +10,10 @@ Play it in the browser: <https://doridian.github.io/MechaJudgeLA/>. The
 [releases](https://github.com/Doridian/MechaJudgeLA/releases) have packages
 for Linux (x86-64 and arm64), Windows and macOS. Each takes any of the three
 releases' discs: American, European or German (docs/PORT.md). It is played
-with the keyboard and the mouse as a PC game is, or with controllers.
+with the keyboard and the mouse as a PC game is, or with controllers, and with
+every enhancement (the display's resolution, a wide picture, nothing left
+out for want of memory, loads without the drive's time); `--original`, or "The
+original" in the page's Settings, is the game as it was.
 
 This is a fork of TheGh0stShip's
 [Future-Cop-L.A.P.D-PS1](https://github.com/TheGh0stShip/Future-Cop-L.A.P.D-PS1)

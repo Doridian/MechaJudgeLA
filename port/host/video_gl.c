@@ -10,6 +10,7 @@
 
 #include "host.h"
 
+int host_gl_unasked, host_gl_picture_unasked;
 int host_gl_scale = 1;
 int host_gl_msaa;
 int host_gl_no_dither;
@@ -230,6 +231,21 @@ int host_gl_lighter(void) {
     return 0;
 }
 
+/* an OpenGL that the processor draws (Mesa's, Windows' and so on) */
+static int by_processor(void) {
+    static const char *const names[] = { "llvmpipe", "softpipe", "swrast", "lavapipe", "SwiftShader", "Software", "Basic Render" };
+    const char *name = (const char *) glGetString(GL_RENDERER);
+    size_t i;
+
+    for (i = 0; name && i < sizeof(names) / sizeof(names[0]); i++) {
+        if (strstr(name, names[i])) {
+            port_log("the OpenGL here is the processor's (%s)\n", name);
+            return 1;
+        }
+    }
+    return 0;
+}
+
 void *host_gl_init(PsxSoft *soft) {
     SDL_GLContext ctx;
     PsxRenderer tee = { NULL,     tee_polygon, tee_line, tee_rect,   tee_fill,
@@ -259,6 +275,17 @@ void *host_gl_init(PsxSoft *soft) {
             SDL_DestroyWindow(win);
         }
         return NULL;
+    }
+    if (host_gl_unasked && !host_headless && by_processor()) {
+        if (!host_view) {
+            SDL_GL_DeleteContext(ctx);
+            SDL_DestroyWindow(win);
+            return NULL;
+        }
+        /* (a player's own view is OpenGL's alone: as cheap as it gets) */
+        host_gl_scale = 1;
+        host_gl_msaa = host_interpolate = 0;
+        host_gl_aspect = 4.0 / 3.0;
     }
     SDL_GL_SetSwapInterval(host_vsync && !host_no_pace ? 1 : 0);
     if (!make_renderer()) {

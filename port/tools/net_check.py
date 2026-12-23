@@ -15,8 +15,8 @@ program where a check says so: another compiler's build of the same source.
              the same; and the same game as one machine plays with those pads
   link       the same over a link with latency, jitter, loss and doubled
              messages (--net-sim); the messages have to have been lost
-  mixed      host and guest of different compilers, the guest with every
-             enhancement and the first --more-memory and delay the host's
+  mixed      host and guest of different compilers and settings, twice: the
+             loads and the delay the host's, and --more-memory only if both have it
   paced      at the game's own pace, over a link as a good internet
              connection's: how often it waited is printed, not judged
   desync     the guest's game really changed at one frame (--test-nudge), a
@@ -310,14 +310,18 @@ class Check:
             self.say(name, False, "needs --other")
             return
         frames = 6000
-        codes, logs = self.play(name, "pa", frames, ["--more-memory", "--net-delay", "5"],
-                                ["--enhanced", "--scale", "2", "--view", "2", "--aspect", "16:9", "--net-delay", "1"],
-                                (self.port, self.other), link=link)
-        bad = self.same(name, frames, codes, logs)
-        for log in logs:
-            if "memory: without the PlayStation's limits" not in log or "input delay 5" not in log:
-                bad.append("the host's choices weren't both players'")
-        self.say(name, not bad, "; ".join(bad) or f"{frames} frames the same")
+        picture = ["--enhanced", "--scale", "2", "--view", "2", "--aspect", "16:9", "--net-delay", "1"]
+        lifted, exact = "memory: without the PlayStation's limits", "memory: the PlayStation's limits"
+        fast, drive = "loads: as fast as they can be", "loads: at the PlayStation's drive's pace"
+        for what, host, guest, wants in (
+                ("fast", ["--more-memory", "--fast-loads"], picture + ["--more-memory", "--no-fast-loads"], (lifted, fast)),
+                ("drive", ["--more-memory", "--no-fast-loads"], picture + ["--no-more-memory", "--fast-loads"], (exact, drive))):
+            codes, logs = self.play(name, "pa", frames, host + ["--net-delay", "5"], guest,
+                                    (self.port, self.other), link=link)
+            bad = self.same(name, frames, codes, logs)
+            for log in logs:
+                bad += [f"no '{want}'" for want in (*wants, "input delay 5") if want not in log]
+            self.say(f"{name}-{what}", not bad, "; ".join(bad) or f"{frames} frames the same; {'; '.join(wants)}")
 
     def paced(self):
         name, frames = "paced", 1800

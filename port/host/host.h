@@ -75,6 +75,8 @@ void host_exe_fill(void);
    and what --hash and --shots take, whatever the window shows.  The OpenGL
    renderer (video_gl.c) draws the same beside it, for the window only. */
 extern int host_renderer;         /* --renderer: HOST_SOFT, HOST_GL */
+extern int host_gl_unasked;       /* HOST_GL is only the default: not worth it where the processor does it */
+extern int host_gl_picture_unasked; /* its scale, aspect and smoothed edges are only the default: made lighter where too slow */
 enum { HOST_SOFT, HOST_GL };
 extern int host_fullscreen;       /* --fullscreen */
 extern int host_vsync;            /* --no-vsync: 0 */

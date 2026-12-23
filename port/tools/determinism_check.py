@@ -164,6 +164,7 @@ def main():
 
         view = ["--enhanced", "--no-more-memory", "--scale", "2", "--view", "2", "--aspect", "16:9"]
         more = ["--more-memory"]
+        fast = ["--more-memory", "--fast-loads"]
         jobs = []
         for script in a.only.split(","):
             frames, item = SCRIPTS[script]
@@ -180,6 +181,11 @@ def main():
                 (script, "more", None, a.gcc, more, {}),
                 (script, "more-clang", "more", a.clang, more, {}),
                 (script, "more-wasm32", "more", a.node, more, {}),
+                (script, "fast", None, a.gcc, fast, {}),
+                (script, "fast-again", "fast", a.gcc, fast, {"env": {"MALLOC_PERTURB_": "165"}}),
+                (script, "fast-stalled", "fast", a.gcc, fast + ["--test-stall", "30"], {}),
+                (script, "fast-clang", "fast", a.clang, fast, {}),
+                (script, "fast-wasm32", "fast", a.node, fast, {}),
                 (script, "more-enhanced", "more", a.gcc, ["--enhanced", "--scale", "2", "--view", "1"] + more, {}),
             ]
             if item is not None:

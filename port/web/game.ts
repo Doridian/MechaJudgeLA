@@ -16,7 +16,8 @@ function start(): void {
     image = '/disc/' + d.cue;
   }
   const r = val('renderer');
-  const args = ['--no-settings', '--no-dialogs', '--no-vsync', '--card1', CARD, '--renderer', r];
+  /* (what isn't the original's is named: the program's own default is every enhancement) */
+  const args = ['--no-settings', '--no-dialogs', '--no-vsync', '--card1', CARD, '--original', '--renderer', r];
   if (r === 'gl') {
     args.push('--scale', val('scale'));
     if (val('aspect') !== '4:3') args.push('--aspect', val('aspect'));
@@ -29,6 +30,7 @@ function start(): void {
     if (val('view') !== 'split') args.push('--view', val('view'));
   }
   if (on('morememory')) args.push('--more-memory');
+  if (on('fastloads')) args.push('--fast-loads');
   if (!on('sound')) args.push('--no-sound');
   if (val('keyboard') !== '1') args.push('--keyboard', val('keyboard'));
   if (!on('sticks')) args.push('--digital');

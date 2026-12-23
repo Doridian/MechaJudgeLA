@@ -22,6 +22,10 @@ s32 port_controls_on(s32 player);
 /* its action buttons (UnkStruct_800471C4's unk30); 0: it has a pad */
 s32 port_controls_buttons(u32 *buttons, s32 player);
 
+/* A mission was loaded, in no time: what is held chose it, and counts once it
+   has been let go (as the pads' port_load_held()). */
+void port_controls_loaded(void);
+
 /* A frame of the player's motion: the mouse's turn, at once. */
 void port_controls_turn(UnkStruct_80047088 *obj);
 /* the animation of a walker that stands: 14 or 15 while the mouse turns it,

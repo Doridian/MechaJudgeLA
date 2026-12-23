@@ -90,6 +90,9 @@ void func_8001B148(UnkStruct_8009AA38 *m, SVECTOR *in, SVECTOR *out, s32 n);
 void func_8001B2C8(s32 n, s32 otlen);
 void func_8001B448(void);
 void func_8001B4A8(s32 arg0);
+#ifdef TARGET_PC
+void port_load_images(void);
+#endif
 /* A view's end; eu and de are given which, and don't use it. */
 #if VERSION_US
 void func_8001BBAC(void);

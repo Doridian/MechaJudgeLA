@@ -544,6 +544,26 @@ void port_cdrom_advance(uint32_t samples) {
     }
 }
 
+/* What the CPU waits for, without the drive's time (port_idle_disc()): a
+   command's end, else the next sector.  What is played keeps its pace: real-time
+   audio, CD-DA and a stream for the ring never come here. */
+int port_cdrom_now(void) {
+    if (port_timing_following() || mechanics()) {
+        return 0;
+    }
+    if (sync_pending) {
+        sync_end();
+        return 1;
+    }
+    if (drive != DRIVE_READING || streaming || (cd_mode & CdlModeRT)) {
+        return 0;
+    }
+    countdown = SAMPLES_PER_SECTOR(cd_mode);
+    seeking = 0;
+    read_sector();
+    return 1;
+}
+
 /* the SPU's CD input: a 44100 Hz frame of the CD's audio, through the CD
    controller's volumes */
 void port_cdrom_audio(void *ctx, int16_t out[2]) {
