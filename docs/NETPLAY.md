@@ -255,10 +255,13 @@ signaling server of their own on 127.0.0.1.
 | `volume` | each player's at 0 is silence for them alone |
 | `menus` | the guest presses everything: the game is the one in which nobody does |
 | `rtc`, `rtc-mixed` | `match`, `link` (Precinct Assault) and `mixed` over WebRTC |
-| `room` | no server's address, a wrong one, one that goes; no code; two guests, a third, a second host |
+| `room` | no server's address, a wrong one, one that goes; no code; two guests, a third, a second host; a guest who comes after the host has waited for longer than 10 seconds |
+| `unreached` | the other found but not reached: both read so, and not before there is one; another who comes can play |
 
 `make VERSION=<v> web-test` (its part `net`) has a native host with a guest in
-the page, the other way round, two pages by the host's link, and the page's
+the page, the other way round, two pages by the host's link (each browser's own
+address given openly, so that it doesn't need the machine's multicast DNS),
+two that can't reach each other, and the page's
 words, Leave and errors.
 
 The checks from `leave` down were seen to fail with what they check broken in
