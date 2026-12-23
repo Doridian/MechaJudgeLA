@@ -460,41 +460,49 @@ async function online(): Promise<void> {
               await pagePlayer(at(), walk, '#netjoin', { '#netserver': url, '#netroom': 'ntveh' }));
   const inPage = await pagePlayer(at(), walk, '#nethost', { '#netserver': url, '#netroom': 'PAGEH' });
   await match('the host in the page, a native guest', inPage, nativePlayer('join', 'net-join', own('PAGEH')));
-  /* two pages: the code the page makes, the link it gives */
-  const link = async (p: { page: Page }): Promise<string> => {
-    await p.page.waitForSelector('#netlink:not([hidden])');
-    return there(/http:\S+/.exec(await p.page.textContent('#netlink') ?? ''), 'link for player 2')[0];
-  };
-  const one = await pagePlayer(at(), walk, '#nethost', { '#netserver': url, '#netroom': '' });
-  const given = await link(one);
-  const two = await pagePlayer(given + '&args=' + encodeURIComponent(args), walk, '#netjoin', {});
-  await match('two pages, by the link (' + new URL(given).search + ')', one, two);
-  /* a pause, and the guest gone: the host reads both, and is in the menu */
-  const more = args.replace(String(FRAMES), '1000000');
-  const pausing = walk.split('\n').filter(l => /^\d/.test(l) && Number(l.split(' ')[0]) < 3000).join('\n') + '\n3000 -\n3100 2:START\n3104 -\n';
-  const stays = await pagePlayer(at('', more), pausing, '#nethost', { '#netserver': url, '#netroom': '' });
-  const goes = await pagePlayer(await link(stays) + '&args=' + encodeURIComponent(more), pausing, '#netjoin', {});
-  check('net', await stays.wait(/The other player paused the game/) &&
-        /The other player paused the game/.test(await stays.page.textContent('#status') ?? ''), 'the page says who paused');
-  await stays.page.screenshot({ path: path.join(work, 'page-net-paused.png') });
-  await goes.page.click('#netleave');
-  check('net', await stays.wait(/online match: over, and in the menu/, 60000) &&
-        /The other player left/.test(await stays.page.textContent('#status') ?? ''), 'and who left; the game goes on in its menu');
-  await goes.page.waitForFunction(() => /Ready/.test(statusEl.textContent ?? '') && !started, null, { timeout: 60000 });
-  check('net', new URL(goes.page.url()).search === '', 'the page of the one who left starts over');
-  await goes.end();
-  await stays.end();
   /* a browser beside this one, Chromium (two tabs of one window aren't both in front, and the one behind gets few
-     animation frames).  One page in each: each the host once */
+     animation frames).  Browsers give their addresses as .local names, and WebKit's Linux build has nothing to
+     find another page's with (Safari has Bonjour): against it Chromium gives its address itself */
   const chromium = E === 'chromium' ? program : process.env.CHROMIUM ?? spawnSync('sh', ['-c', 'readlink -f "$(command -v chromium)"'], { encoding: 'utf8' }).stdout.trim();
-  if (!chromium) console.log("NOT RUN  net: a match with Chromium, which isn't here, and one page in the background");
-  else {
-    const other = await bundled.chromium.launchPersistentContext(path.join(work, 'profile-chromium'), { executablePath: chromium, headless: true, args: CHROMIUM_ARGS });
+  let other: BrowserContext | undefined;
+  if (chromium) {
+    other = await bundled.chromium.launchPersistentContext(path.join(work, 'profile-chromium'), { executablePath: chromium, headless: true,
+      args: [...CHROMIUM_ARGS, ...(E === 'webkit' ? ['--disable-features=WebRtcHideLocalIpsWithMdns'] : [])] });
     const first = other.pages()[0] ?? await other.newPage();
     await first.goto(`http://127.0.0.1:${port}/`);
     await first.waitForFunction(() => /Choose/.test(statusEl.textContent ?? ''), null, { timeout: 60000 });
     await first.setInputFiles('#pick', [disc, bin]);
     await first.waitForFunction(() => /Ready/.test(statusEl.textContent ?? ''), null, { timeout: 120000 });
+  } else console.log("NOT RUN  net: a match with Chromium, which isn't here, and one page in the background");
+  if (E === 'webkit') console.log('NOT RUN  net: two pages in WebKit, which find each other in Safari alone' + (other ? ': the second is in Chromium' : ''));
+  const second = E === 'webkit' ? other : undefined, two = E !== 'webkit' || !!other;
+  /* two pages: the code the page makes, the link it gives */
+  const link = async (p: { page: Page }): Promise<string> => {
+    await p.page.waitForSelector('#netlink:not([hidden])');
+    return there(/http:\S+/.exec(await p.page.textContent('#netlink') ?? ''), 'link for player 2')[0];
+  };
+  const more = args.replace(String(FRAMES), '1000000');
+  if (two) {
+    const one = await pagePlayer(at(), walk, '#nethost', { '#netserver': url, '#netroom': '' });
+    const given = await link(one);
+    const joins = await pagePlayer(given + '&args=' + encodeURIComponent(args), walk, '#netjoin', {}, second);
+    await match('two pages, by the link (' + new URL(given).search + ')', one, joins);
+    /* a pause, and the guest gone: the host reads both, and is in the menu */
+    const pausing = walk.split('\n').filter(l => /^\d/.test(l) && Number(l.split(' ')[0]) < 3000).join('\n') + '\n3000 -\n3100 2:START\n3104 -\n';
+    const stays = await pagePlayer(at('', more), pausing, '#nethost', { '#netserver': url, '#netroom': '' });
+    const goes = await pagePlayer(await link(stays) + '&args=' + encodeURIComponent(more), pausing, '#netjoin', {}, second);
+    check('net', await stays.wait(/The other player paused the game/) &&
+          /The other player paused the game/.test(await stays.page.textContent('#status') ?? ''), 'the page says who paused');
+    await stays.page.screenshot({ path: path.join(work, 'page-net-paused.png') });
+    await goes.page.click('#netleave');
+    check('net', await stays.wait(/online match: over, and in the menu/, 60000) &&
+          /The other player left/.test(await stays.page.textContent('#status') ?? ''), 'and who left; the game goes on in its menu');
+    await goes.page.waitForFunction(() => /Ready/.test(statusEl.textContent ?? '') && !started, null, { timeout: 60000 });
+    check('net', new URL(goes.page.url()).search === '', 'the page of the one who left starts over');
+    await goes.end();
+    await stays.end();
+  }
+  if (other) {
     if (E !== 'chromium') {
       const h1 = await pagePlayer(at(), walk, '#nethost', { '#netserver': url, '#netroom': '' });
       await match(`${ENGINES[E]} the host, Chromium the guest`, h1, await pagePlayer(await link(h1) + '&args=' + encodeURIComponent(args), walk, '#netjoin', {}, other));

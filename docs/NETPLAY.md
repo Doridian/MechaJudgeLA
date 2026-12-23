@@ -87,8 +87,9 @@ How they came out:
   saves during a match is gone after it.
 - **`--more-memory` and the input delay are the host's**: the guest's program
   takes them over at the start. A different choice is no reason to refuse.
-- A machine that says nothing for 10 seconds is gone. That includes a page
-  whose tab is hidden, if the browser stops it for so long.
+- A machine that says nothing for 10 seconds is gone. A page whose tab is
+  hidden plays on, its waits timed by a worker (`port/web/away.ts`); but a
+  phone stops a hidden page altogether after a while, and then it is gone.
 
 ## Deterministic
 
