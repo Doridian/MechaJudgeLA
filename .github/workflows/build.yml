@@ -80,7 +80,8 @@ jobs:
           for v in us eu de; do
               cmake -S port -B build/$v -G Ninja -DPORT_SNAPSHOT=ON -DPORT_VERSION=$v -DCMAKE_C_COMPILER=clang \
                   -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld \
-                  "-DCMAKE_C_FLAGS_RELWITHDEBINFO=-O2 -DNDEBUG" -DPORT_NETPLAY=FETCH -DOPENSSL_USE_STATIC_LIBS=TRUE
+                  "-DCMAKE_C_FLAGS_RELWITHDEBINFO=-O2 -DNDEBUG" \
+                  "-DCMAKE_CXX_FLAGS_RELWITHDEBINFO=-O2 -DNDEBUG" -DPORT_NETPLAY=FETCH -DOPENSSL_USE_STATIC_LIBS=TRUE
               # a window, the OpenGL renderer and online matches, not a headless build
               grep -q PORT_HAVE_SDL build/$v/compile_commands.json
               grep -q PORT_HAVE_GL build/$v/compile_commands.json
@@ -150,7 +151,8 @@ jobs:
               cmake -S port -B build/$v -G Ninja -DPORT_SNAPSHOT=ON -DPORT_VERSION=$v -DCMAKE_C_COMPILER=clang \
                   -DCMAKE_CXX_COMPILER=clang++ -DPORT_NETPLAY=FETCH -DOPENSSL_USE_STATIC_LIBS=TRUE \
                   "-DCMAKE_PREFIX_PATH=$(cygpath -m "$PWD")/sdl2" \
-                  "-DPython3_EXECUTABLE=$(cygpath -m "$(command -v python3)")" "-DCMAKE_C_FLAGS_RELWITHDEBINFO=-O2 -DNDEBUG"
+                  "-DPython3_EXECUTABLE=$(cygpath -m "$(command -v python3)")" "-DCMAKE_C_FLAGS_RELWITHDEBINFO=-O2 -DNDEBUG" \
+                  "-DCMAKE_CXX_FLAGS_RELWITHDEBINFO=-O2 -DNDEBUG"
               grep -q PORT_HAVE_SDL build/$v/compile_commands.json
               grep -q PORT_HAVE_GL build/$v/compile_commands.json
               grep -q PORT_HAVE_RTC build/$v/compile_commands.json
@@ -252,7 +254,8 @@ jobs:
               cmake -S port -B build/$v -G Ninja -DPORT_SNAPSHOT=ON -DPORT_VERSION=$v -DPORT_STATIC=ON \
                   -DPORT_NETPLAY=FETCH "-DOPENSSL_ROOT_DIR=$PWD/openssl" -DOPENSSL_USE_STATIC_LIBS=TRUE \
                   "-DCMAKE_PREFIX_PATH=$PWD/sdl2" "-DCMAKE_OSX_ARCHITECTURES=$ARCHS" \
-                  -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 "-DCMAKE_C_FLAGS_RELWITHDEBINFO=-O2 -DNDEBUG"
+                  -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 "-DCMAKE_C_FLAGS_RELWITHDEBINFO=-O2 -DNDEBUG" \
+                  "-DCMAKE_CXX_FLAGS_RELWITHDEBINFO=-O2 -DNDEBUG"
               grep -q PORT_HAVE_SDL build/$v/compile_commands.json
               grep -q PORT_HAVE_GL build/$v/compile_commands.json
               grep -q PORT_HAVE_RTC build/$v/compile_commands.json
