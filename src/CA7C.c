@@ -123,7 +123,7 @@ void func_8001C470(UnkStruct_8001C27C *pos) {
 /* Waits for the read in progress. */
 s32 func_8001C478(s32 mode) {
     while (D_80010000.unk0 != 0) {
-        port_idle();
+        port_idle_disc();
     }
     return 0;
 }
@@ -179,7 +179,7 @@ void func_8001C614(u8 intr, u8 *result) {
 /* Reading again from where the drive is. */
 void func_8001C680(void) {
     while (CdReady(1, NULL) != 0) {
-        port_idle();
+        port_idle_disc();
     }
     CD_REG0 = 0;
     CD_REG3 = 0;
@@ -196,7 +196,7 @@ void func_8001C680(void) {
 void func_8001C718(void) {
     func_8001C494(&D_8009F614, D_800A6D78[D_80010000.unk10].unkC);
     while (CdReady(1, NULL) != 0) {
-        port_idle();
+        port_idle_disc();
     }
     CD_REG0 = 0;
     CD_REG3 = 0;
@@ -394,7 +394,7 @@ s32 func_8001CE54(s32 index, u8 *dst, s32 size, void (*done)(s32, s32)) {
     if (D_80010000.unk4 > 0) {
         func_8001C494(&D_8009F614, file->unkC);
         while (CdReady(1, NULL) != 0) {
-            port_idle();
+            port_idle_disc();
         }
         CD_REG0 = 0;
         CD_REG3 = 0;
@@ -644,7 +644,7 @@ s32 func_8001D6D0(u32 index, s32 offset, s32 whence) {
         return ret;
     }
     while ((D_800A6D78[index].unk0 & 0xFF) == 2 || (D_800A6D78[index].unk0 & 0xFF) == 3) {
-        port_idle();
+        port_idle_disc();
     }
     D_800A6D78[index].unk0 = 2;
     if ((D_800A6D78[index].unk10 & 0xF) == 1) {
@@ -771,7 +771,7 @@ s32 func_8001DB60(s32 index, u8 *dst, s32 size, void (*done)(s32, s32)) {
             return func_8001D90C(index, dst, size, done);
         case 1:
             while ((D_800A6D78[index].unk0 & 0xFF) == 2 || (D_800A6D78[index].unk0 & 0xFF) == 3) {
-                port_idle();
+                port_idle_disc();
             }
             D_800A6D78[index].unk10 |= 0x10;
             ret = func_8001D90C(index, dst, size, done);
@@ -946,7 +946,7 @@ s32 func_8001E004(u32 index, u8 *dst, s32 *size) {
         return ret;
     }
     while (D_8009FA68 == 0) {
-        port_idle();
+        port_idle_disc();
     }
     n = D_8009F620;
     func_8001D3A8(index);

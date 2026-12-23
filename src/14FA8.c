@@ -962,6 +962,31 @@ void func_80025690(void) {
     func_8001B4A8(1);
 }
 
+#ifdef TARGET_PC
+/* (port_fast_loads) The same without its picture and its bar, which would be
+   there for a frame or two: what is shown stays until the mission's first
+   frame. */
+static void load_at_once(void) {
+    D_8009F3E5 = 0;
+    if (D_8009F9C4 == 0) {
+        func_80086134();
+    }
+    while (D_8009FA3C != 0) {
+        port_idle();
+    }
+    while (D_8009FA00 != STATE_PLAYING) {
+        port_stream_fill();
+        func_80024EC8();
+        port_load_images();
+        /* (its sounds' way to the SPU, which gives their memory back) */
+        while (!func_8002385C()) {
+            port_idle();
+        }
+    }
+    port_load_held();
+}
+#endif
+
 /* Loads the mission. */
 s32 func_800259D8(void) {
     UnkStruct_8009F9F0 *p;
@@ -972,6 +997,12 @@ s32 func_800259D8(void) {
     D_8009FAA4 = 0;
     D_8009F9FC = 5;
     func_8001BFD8(0);
+#ifdef TARGET_PC
+    if (port_fast_loads) {
+        load_at_once();
+        goto loaded;
+    }
+#endif
     func_80025370();
     if (D_8009F9C4 == 0) {
         func_80086134();
@@ -991,6 +1022,9 @@ s32 func_800259D8(void) {
         func_80025690();
         func_80024EC8();
     }
+#ifdef TARGET_PC
+loaded:
+#endif
     func_8001BFD8(1);
     func_80047690(1);
     for (i = 0; i < 2; i++) {
@@ -2205,10 +2239,16 @@ s32 func_800287F4(char *name, u8 other) {
     D_8009FAA4 = 0;
     D_8009FAA8 = 0;
     port_frame_reset();
+#ifdef TARGET_PC
+    port_load_stats(NULL);
+#endif
     if (func_80024E3C(name)) {
         port_step();
         D_8009FA3C = 0;
         func_800259D8();
+#ifdef TARGET_PC
+        port_load_stats(name);
+#endif
         func_80029E64();
         func_80010030(D_8009FA0C == 1 ? 160 : 80, SCREEN_H / 2, 0x200);
         func_80048E28(func_80048E94());

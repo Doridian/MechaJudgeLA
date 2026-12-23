@@ -825,6 +825,15 @@ void func_80029E20(UnkStruct_80019C38 *entry) {
     D_8009F698 = (UnkStruct_80029E20 *) func_80019C38(entry->unk0, entry->unk20, 0x74544F53 /* "tTOS" */, entry->unk1C);
 }
 
+#ifdef TARGET_PC
+/* (port_fast_loads) What is being read, as far as the buffers go. */
+void port_stream_fill(void) {
+    while (D_8009F6A8) {
+        port_idle_disc();
+    }
+}
+#endif
+
 /* The mission's files have all come: their pool goes. */
 void func_80029E64(void) {
     if (D_800A0B70.unk2C != NULL && D_8009F6E8 == 0) {
@@ -852,7 +861,7 @@ void func_80029EB8(void) {
     }
     if (file != -1) {
         while (D_8009F6A8) {
-            port_idle();
+            port_idle_disc();
         }
         func_8001D3A8(file);
     }

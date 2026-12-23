@@ -33,6 +33,7 @@ char **host_argv;
 int host_fatal_status = 1;
 uint32_t port_vblanks;
 int port_more_memory;
+int port_fast_loads;
 
 static long max_frames;         /* --frames */
 static int hash_frames;         /* --hash: each frame's picture hash on stdout */
@@ -43,9 +44,11 @@ static const char *gpulog_path; /* --gpulog: what the GPU is fed */
 static const char *disc;        /* the disc's image given */
 static const char *wav_path;    /* --wav */
 static int more_memory_asked;   /* --more-memory on the command line itself */
+static int fast_loads_asked;    /* and --fast-loads */
 static int test_run;            /* a test or a recording: exact unless that asks */
 static long test_stall;         /* --test-stall: ms */
 static int gl_hash;             /* --gl-hash */
+static int load_stats;          /* --load-stats */
 static int view_asked;          /* --view given */
 static int check_disc = -1;     /* --check-disc, --any-disc; -1: with a window */
 
@@ -105,6 +108,24 @@ void port_missing(const char *name) {
     fflush(stdout);
     fprintf(stderr, "mechajudgela: frame %u: %s has no C yet (docs/PORT.md, \"What is missing\")\n", port_vblanks, name);
     exit(3);
+}
+
+/* --load-stats: how long a load took, in frames and by the clock */
+void port_load_stats(const char *name) {
+    static struct timespec from;
+    static uint32_t frame;
+    struct timespec t;
+
+    if (!load_stats) {
+        return;
+    }
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    if (name) {
+        fprintf(stderr, "load: %s, %u frames from frame %u, %.0f ms\n", name, port_vblanks - frame, frame,
+                (double) (t.tv_sec - from.tv_sec) * 1e3 + (double) (t.tv_nsec - from.tv_nsec) * 1e-6);
+    }
+    from = t;
+    frame = port_vblanks;
 }
 
 /* --test-stall: a machine that is now fast, now slow */
@@ -192,17 +213,20 @@ static void usage(int code) {
     fputs("MechaJudgeLA, a port of Future Cop: L.A.P.D.\n"
           "usage: mechajudgela [options] [DISC]\n"
           "DISC: the zip, .cue or .bin; without one, the disc played last, or it asks\n"
-          "  --enhanced           every enhancement: --scale 0 --aspect window --msaa 4\n"
-          "                       --perspective --no-wobble --bilinear --no-dither --interpolate\n"
-          "                       --more-memory\n"
-          "  --original           none of them (the default); options after either change it\n"
+          "  --enhanced           every enhancement (the default, but for tests): --scale 0\n"
+          "                       --aspect window --msaa 4 --perspective --no-wobble --bilinear\n"
+          "                       --no-dither --interpolate --more-memory --fast-loads\n"
+          "  --original           none of them: the game as it was; options after either change it\n"
           "Game:\n"
           "  --more-memory        without the PlayStation's memory limits: nothing left out for\n"
           "                       want of memory, so the game may go otherwise than the original\n"
           "                       (--no-more-memory: with them)\n"
+          "  --fast-loads         no waiting for the disc's drive, no loading screens\n"
+          "                       (--no-fast-loads: a load takes what the PlayStation's drive did)\n"
           "Picture:\n"
           "  --fullscreen         (F11 or Alt+Enter changes it)\n"
-          "  --renderer soft|gl   the software renderer (the default) or OpenGL 3.3's;\n"
+          "  --renderer soft|gl   OpenGL 3.3 (the default, where a graphics card has it) or the\n"
+          "                       software renderer, the PlayStation's picture;\n"
           "                       the options below need gl, and choose it:\n"
           "  --scale N            the resolution, 1 to 8 times the PlayStation's; 0: the window's\n"
           "  --aspect W:H|window  a wide picture in missions with one player: 16:9, ... or the\n"
@@ -284,6 +308,7 @@ static void usage(int code) {
           "  --timing-skip FILE   the functions the emulator didn't count (make port-check)\n"
           "  --timing-hooks       what the emulator's trace is to have, for psx_run\n"
           "  --check-disc         the disc's sha1 checked, headless too\n"
+          "  --load-stats         how long each load took\n"
           "  --pace-stats         what the pace and the sound did, at the end\n"
           "  -q                   quiet\n",
           code ? stderr : stdout);
@@ -312,18 +337,42 @@ static const struct {
     { "--no-perspective", &host_gl_perspective, 0, 0 }, { "--wobble", &host_gl_no_wobble, 0, 0 },
     { "--no-bilinear", &host_gl_bilinear, 0, 0 }, { "--dither", &host_gl_no_dither, 0, 0 },
     { "--more-memory", &port_more_memory, 1, 0 }, { "--no-more-memory", &port_more_memory, 0, 0 },
+    { "--fast-loads", &port_fast_loads, 1, 0 }, { "--no-fast-loads", &port_fast_loads, 0, 0 },
     { "--no-dither", &host_gl_no_dither, 1, 1 }, { "--no-vsync", &host_vsync, 0, 0 },
     { "--no-sound", &host_no_sound, 1, 0 },     { "--digital", &host_input_digital, 1, 0 },
     { "--no-rumble", &host_no_rumble, 1, 0 },   { "--any-disc", &check_disc, 0, 0 },
     { "--check-disc", &check_disc, 1, 0 },      { "--no-dialogs", &host_no_dialogs, 1, 0 },
     { "--pace", &host_no_pace, 0, 0 },          { "--fast", &host_no_pace, 1, 0 },          { "--hash", &hash_frames, 1, 0 },
-    { "--gl-hash", &gl_hash, 1, 1 },
+    { "--gl-hash", &gl_hash, 1, 1 },         { "--load-stats", &load_stats, 1, 0 },
     { "--gl-check", &host_gl_check, 1, 1 },     { "--pace-stats", &host_pace_stats, 1, 0 },
     { "--interpolate", &host_interpolate, 1, 1 }, { "--no-interpolate", &host_interpolate, 0, 0 },
     { "--interp-check", &host_interp_check, 1, 1 },  { "--interp-stats", &host_interp_stats, 1, 1 },
     { "--interp-each", &host_interp_stats, 2, 1 },
     { "--view-check", &host_view_check, 1, 0 }, { "-q", &host_quiet, 1, 0 },
 };
+
+/* The options that make a run a test or a recording: it is exact, and none of
+   the enhancements is on by itself (docs/PORT.md, "The enhancements"). */
+static int is_test(const char *a) {
+    static const char *const tests[] = {
+        "--headless", "--hash", "--input", "--record-input", "--wav", "--gpulog", "--spulog", "--unset", "--game-log",
+        "--digest-log", "--digest-at", "--bot", "--timing", "--gl-hash", "--gl-check", "--gl-shots", "--shots",
+        "--view-check", "--interp-check",
+    };
+    size_t i;
+
+    for (i = 0; i < sizeof(tests) / sizeof(tests[0]); i++) {
+        if (strcmp(a, tests[i]) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static void need_gl(void) {
+    host_renderer = HOST_GL;
+    host_gl_unasked = 0;
+}
 
 /* --enhanced and --original: every enhancement on or off together (the next
    one's place is here too) */
@@ -335,6 +384,7 @@ static void enhancements(int on) {
     host_gl_perspective = host_gl_no_wobble = host_gl_bilinear = host_gl_no_dither = on;
     host_interpolate = on;
     port_more_memory = on;
+    port_fast_loads = on;
 }
 
 /* the options of argv; from: the settings' file they are of, NULL: the
@@ -347,20 +397,23 @@ static void options(int argc, char **argv, const char *from) {
         const char *a = argv[i];
         const char *v = i + 1 < argc ? argv[i + 1] : NULL;
 
+        test_run |= is_test(a);
         for (k = 0; k < sizeof(flags) / sizeof(flags[0]) && strcmp(a, flags[k].name) != 0; k++) {
         }
         if (k < sizeof(flags) / sizeof(flags[0])) {
             *flags[k].var = flags[k].value;
             if (flags[k].gl) {
-                host_renderer = HOST_GL;
+                need_gl();
             }
-            if (!from && flags[k].var == &port_more_memory) {
-                more_memory_asked = 1;
+            if (!from) {
+                more_memory_asked |= flags[k].var == &port_more_memory;
+                fast_loads_asked |= flags[k].var == &port_fast_loads;
             }
             continue;
         }
         if (strcmp(a, "--enhanced") == 0 || strcmp(a, "--original") == 0) {
             enhancements(a[2] == 'e');
+            host_gl_unasked = 0;
             continue;
         }
         if (host_cards_option(argc, argv, &i)) {
@@ -392,9 +445,10 @@ static void options(int argc, char **argv, const char *from) {
             k = 1; /* (main's) */
         } else if (strcmp(a, "--renderer") == 0 && (strcmp(v, "soft") == 0 || strcmp(v, "gl") == 0)) {
             host_renderer = strcmp(v, "gl") == 0 ? HOST_GL : HOST_SOFT;
+            host_gl_unasked = 0;
         } else if (strcmp(a, "--scale") == 0) {
             host_gl_scale = (int) number(a, v, 0, 8);
-            host_renderer = HOST_GL;
+            need_gl();
         } else if (strcmp(a, "--aspect") == 0) {
             int w, h;
             char end;
@@ -407,18 +461,18 @@ static void options(int argc, char **argv, const char *from) {
                 port_fatal("--aspect %s: 4:3 or wider (16:9, 21:9), or window\n", v);
             }
             if (host_gl_aspect == 0 || w * 3 > h * 4) {
-                host_renderer = HOST_GL;
+                need_gl();
             }
         } else if (strcmp(a, "--view") == 0
                    && (strcmp(v, "split") == 0 || strcmp(v, "1") == 0 || strcmp(v, "2") == 0)) {
             host_view = v[0] == 's' ? 0 : v[0] - '0';
             view_asked = 1;
             if (host_view) {
-                host_renderer = HOST_GL;
+                need_gl();
             }
         } else if (strcmp(a, "--msaa") == 0) {
             host_gl_msaa = (int) number(a, v, 0, 16);
-            host_renderer = HOST_GL;
+            need_gl();
         } else if (strcmp(a, "--fps") == 0) {
             host_fps = number(a, v, 0, 1000);
         } else if (strcmp(a, "--test-hz") == 0 && !from) {
@@ -429,7 +483,7 @@ static void options(int argc, char **argv, const char *from) {
             host_interp_break = (int) number(a, v, 1, 3);
         } else if (strcmp(a, "--gl-shots") == 0) {
             host_gl_shots = v;
-            host_renderer = HOST_GL;
+            need_gl();
         } else if (strcmp(a, "--volume") == 0) {
             host_volume = number(a, v, 0, 100) / 100.0;
         } else if (strcmp(a, "--sound-buffer") == 0) {
@@ -448,42 +502,26 @@ static void options(int argc, char **argv, const char *from) {
             host_shot_every = number(a, v, 1, 0x7FFFFFFF);
         } else if (strcmp(a, "--input") == 0) {
             host_input_script(v);
-            test_run = 1;
         } else if (strcmp(a, "--record-input") == 0) {
             host_input_record(v);
-            test_run = 1;
         } else if (strcmp(a, "--wav") == 0) {
             wav_path = v;
-            test_run = 1;
         } else if (strcmp(a, "--gpulog") == 0) {
             gpulog_path = v;
-            test_run = 1;
         } else if (strcmp(a, "--spulog") == 0 && !from) {
             host_spulog_open(v);
-            test_run = 1;
         } else if (strcmp(a, "--unset") == 0 && !from) {
             port_unset_path = v;
-            test_run = 1;
         } else if (strcmp(a, "--game-log") == 0 && !from) {
             port_game_log_path = v;
-            test_run = 1;
         } else if (strcmp(a, "--digest-log") == 0 && !from) {
             host_digest_open(v);
-            test_run = 1;
         } else if (strcmp(a, "--digest-at") == 0 && !from) {
             host_digest_at(v);
-            test_run = 1;
-        } else if (strcmp(a, "--unset") == 0 && !from) {
-            port_unset_path = v;
-            test_run = 1;
-        } else if (strcmp(a, "--game-log") == 0 && !from) {
-            port_game_log_path = v;
-            test_run = 1;
 #ifdef PORT_BOT
         } else if (strcmp(a, "--bot") == 0 && !from) {
             bot_open(v);
             host_input_bot = bot_buttons;
-            test_run = 1;
         } else if (strcmp(a, "--bot-pads") == 0 && !from) {
             host_timing_live(v, bot_decide);
 #endif
@@ -491,7 +529,6 @@ static void options(int argc, char **argv, const char *from) {
             host_timing_skip(v);
         } else if (strcmp(a, "--timing") == 0 && !from) {
             timing_path = v;
-            test_run = 1;
         } else {
             k = 0;
         }
@@ -525,6 +562,7 @@ int main(int argc, char **argv) {
             host_timing_list();
             return 0;
         }
+        test_run |= is_test(argv[i]);
         if (strcmp(argv[i], "--headless") == 0) {
             host_headless = host_no_pace = 1;
         } else if (strcmp(argv[i], "--no-settings") == 0) {
@@ -540,6 +578,10 @@ int main(int argc, char **argv) {
         port_fatal("this build has no window (PORT_SDL): --headless\n");
     }
 #endif
+    if (!test_run) { /* (what is on without a word) */
+        enhancements(1);
+        host_gl_unasked = 1;
+    }
     /* (a headless run is a test: the same whatever the user's settings) */
     if (!no_settings && (settings || !host_headless)) {
         char **args = host_settings_read(settings, &n);
@@ -553,8 +595,9 @@ int main(int argc, char **argv) {
     }
 #endif
     /* (tests and recordings are exact, whatever the settings or --enhanced) */
-    if ((test_run || hash_frames || host_headless) && !more_memory_asked) {
-        port_more_memory = 0;
+    if (test_run) {
+        port_more_memory &= more_memory_asked;
+        port_fast_loads &= fast_loads_asked;
     }
     if (host_headless && host_fps <= 0 && !host_interp_check && !host_interp_stats) {
         host_interpolate = 0; /* (nobody sees them) */
@@ -581,6 +624,7 @@ int main(int argc, char **argv) {
         host_timing_load(timing_path);
     }
     port_log("memory: %s\n", port_more_memory ? "without the PlayStation's limits" : "the PlayStation's limits");
+    port_log("loads: %s\n", port_fast_loads ? "as fast as they can be" : "at the PlayStation's drive's pace");
     i = func_80076A2C();
     port_log("the game's main returned %d (frame %u)\n", i, port_vblanks);
     return 0;

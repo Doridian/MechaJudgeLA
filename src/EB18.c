@@ -504,11 +504,32 @@ u32 func_8001EF34(s32 port) {
     return kind;
 }
 
+#ifdef TARGET_PC
+/* (port_fast_loads) The buttons that were held when a load was over, START,
+   SELECT and the four on the right: there was no time to let go of the one that
+   chose the mission, which would stop it or fire.  Each counts once it has been
+   let go. */
+#define LOAD_BUTTONS 0xF0090000
+static u32 load_held[2];
+
+void port_load_held(void) {
+    s32 i;
+
+    for (i = 0; i < 2; i++) {
+        load_held[i] = ~D_800A78F0[i].unk0.unk0 & LOAD_BUTTONS;
+    }
+}
+#endif
+
 /* The buttons held, a bit each (the controller's bits are 0 when held). */
 u32 func_8001EF8C(u32 port) {
     if (port < 2 && func_8001EF34(port) != 0) {
         func_8001EC94(port);
         port_step();
+#ifdef TARGET_PC
+        load_held[port] &= ~D_800A78F0[port].unk0.unk0;
+        return ~D_800A78F0[port].unk0.unk0 & ~load_held[port];
+#endif
         return ~D_800A78F0[port].unk0.unk0;
     }
     return 0;

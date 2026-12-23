@@ -3,7 +3,7 @@
 (docs/PORT.md, "The missions").
 
   missions.py <version> [--port EXE] [--only NAME[,NAME...]] [--end play,win,end,die,menu]
-             [--french] [--more-memory] [-j N]
+             [--french] [--more-memory] [--fast-loads] [-j N]
 
 The menus are walked to a match (Crime War or Precinct Assault, one player or
 two), gdb gives main another mission's file (670C4's D_8009B300), and the pads
@@ -120,11 +120,11 @@ def children(pid):
     return [q for p in kids for q in children(p) + [p]]
 
 
-def run(port, cue, tmp, version, french, more, name, players, end):
+def run(port, cue, tmp, version, french, options, name, players, end):
     what = f"{name}.{players}.{end}"
     pa = name in PRECINCT
     (tmp / f"{what}.txt").write_text(script(version, french, 2 * pa + players - 1, players, end))
-    args = f"--headless --no-sound --frames {FRAMES[end]} --input {tmp / what}.txt --card1 blank --card2 blank{' --more-memory' if more else ''} '{cue}'"
+    args = f"--headless --no-sound --frames {FRAMES[end]} --input {tmp / what}.txt --card1 blank --card2 blank{options} '{cue}'"
     (tmp / f"{what}.gdb").write_text(commands(name, end, args))
     env = dict(os.environ, ASAN_OPTIONS="detect_leaks=0", UBSAN_OPTIONS="print_stacktrace=1", DEBUGINFOD_URLS="")
     # (a sanitizer that goes on after a report can say the same for ever)
@@ -167,6 +167,7 @@ def main():
     ap.add_argument("--end", default="play,win,end,die,menu")
     ap.add_argument("--french", action="store_true", help="eu in French")
     ap.add_argument("--more-memory", action="store_true", help="without the PlayStation's memory limits")
+    ap.add_argument("--fast-loads", action="store_true", help="without the PlayStation's drive's time")
     ap.add_argument("-j", type=int, default=6)
     ap.add_argument("--keep", type=Path, help="keep the runs' logs in this directory")
     a = ap.parse_args()
@@ -175,13 +176,14 @@ def main():
     port = (a.port or ROOT / f"build/port-{a.version}/mechajudgela").resolve()
     cue = ROOT / f"build/{a.version}/fc.{a.version}.cue"
     names = a.only.split(",") if a.only else CRIME_WAR + PRECINCT
+    options = " --more-memory" * a.more_memory + " --fast-loads" * a.fast_loads
     jobs = [(n, p, e) for e in a.end.split(",") for n in names for p in (1, 2)]
     failed = 0
     with tempfile.TemporaryDirectory(dir=ROOT / "build") as d:
         tmp = a.keep.resolve() if a.keep else Path(d)
         tmp.mkdir(parents=True, exist_ok=True)
         with ThreadPoolExecutor(a.j) as pool:
-            for what, bad, text in pool.map(lambda j: run(port, cue, tmp, a.version, a.french, a.more_memory, *j), jobs):
+            for what, bad, text in pool.map(lambda j: run(port, cue, tmp, a.version, a.french, options, *j), jobs):
                 if a.keep:
                     (tmp / f"{what}.log").write_text(text)
                 if bad:

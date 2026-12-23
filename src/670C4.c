@@ -178,6 +178,13 @@ s32 main(void) {
         func_8007F8E0();
         end = D_8009FA2C + 1500;
         while (D_8009FA2C < end || func_8007F8CC() == 0) {
+#ifdef TARGET_PC
+            /* (the memory cards are looked at meanwhile; a button that skips a
+               movie skips the rest) */
+            if (port_fast_loads && ((func_8001EF8C(0) | func_8001EF8C(1)) & 0x40080000)) {
+                end = 0;
+            }
+#endif
             func_80080B08();
             port_idle();
         }

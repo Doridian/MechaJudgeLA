@@ -103,6 +103,9 @@ void func_80029974(s32 id);
 s32 func_80029A60(s32 id, UnkStruct_8002AD58 *actor, u8 now);
 u8 func_80029BC0(void);
 s32 func_80028FD4(void);
+#ifdef TARGET_PC
+void port_stream_fill(void);
+#endif
 UnkStruct_80019C38 *func_800295E8(u8 arg0);
 s32 func_80029BE4(void);
 void func_80029C34(void);

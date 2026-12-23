@@ -84,6 +84,12 @@ void port_idle(void) {
     vblank();
 }
 
+void port_idle_disc(void) {
+    if (!port_fast_loads || !port_cdrom_now()) {
+        port_idle();
+    }
+}
+
 s32 port_idle_turns(s32 timeout, s32 turns) {
     u32 before = port_vblanks;
 

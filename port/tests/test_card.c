@@ -16,6 +16,7 @@ static int blanks;
 
 uint8_t *port_card_image(int slot) { return slot == 0 && present ? image : NULL; }
 void port_card_flush(int slot) { (void) slot; }
+int port_fast_loads;
 int port_event_heard(u32 desc) { (void) desc; return 1; }
 int port_timing_following(void) { return 0; }
 void port_timing_same(const char *what, uint32_t ours, uint32_t theirs) { (void) what; (void) ours; (void) theirs; }
