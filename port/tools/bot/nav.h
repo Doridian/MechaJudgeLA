@@ -34,7 +34,8 @@ UnkStruct_8002AD58 *nav_blocker(s32 x, s32 y, s32 z);
 int nav_sees(const UnkStruct_80044610 *from, const UnkStruct_80044610 *to);
 /* For whoever writes a plan: the ground and the last way as a picture. */
 void nav_picture(const char *file, const NavPath *path);
-
+/* The same: what stands around the way from one place to another. */
+void nav_probe(s32 x, s32 z, s32 h, s32 x1, s32 z1);
 /* The kind of ground there. */
 s32 nav_kind(const UnkStruct_80044610 *at);
 #endif

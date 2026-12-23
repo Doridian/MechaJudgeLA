@@ -65,6 +65,7 @@
  * flag P (a word the main line and a callback share): no line, but each store
  * of the callers' code to it is a step of the main line's (N below), and with
  * a line `regs LO HI` each store of any code to the registers [LO, HI) is.
+ * flag L (a word a callback fills): the same for each load of the whole word.
  * With lines `fn ADDR END` (the program's own functions), a
  * callback's N is how many of them the main line entered or left (`jr $ra`)
  * since the last line of its own: where in its work the interrupt came.
@@ -496,7 +497,7 @@ static struct hook {
     char name[64];
     int entry, ret, intr, mem;
     int clock;                  /* a variable: its loads and stores */
-    int step;                   /* (only its stores, counted: flag P) */
+    int step;                   /* (only its stores, counted: flag P; its loads: L) */
     int quiet;                  /* (its lines are no events of the main line) */
     int mem_reg, mem_words; /* @RxW: W words at register R's address, at the return */
 } hooks[MAX_HOOKS];
@@ -617,8 +618,11 @@ static void trace_clock(uint32_t pc, const unsigned int *gpr) {
             continue;
         char kind = code < 0x28 ? 'L' : 'W';
         if (hooks[h].step) {
-            fn_steps += kind == 'W' && !in_callback;
-            return;
+            if (!in_callback && kind == hooks[h].step && (kind == 'W' || code == 0x23)) {
+                fn_steps++;
+                return;
+            }
+            continue;
         }
         traced();
         uint32_t v = gpr[op >> 16 & 31];
@@ -876,7 +880,7 @@ static void read_hooks(const char *path) {
         h->ret = strchr(flags, 'R') != NULL || strchr(flags, 'M') != NULL;
         h->intr = strchr(flags, 'I') != NULL;
         h->mem = strchr(flags, 'M') != NULL;
-        h->step = strchr(flags, 'P') != NULL;
+        h->step = strchr(flags, 'P') ? 'W' : strchr(flags, 'L') ? 'L' : 0;
         h->clock = strchr(flags, 'C') != NULL || h->step;
         h->quiet = strchr(flags, 'Q') != NULL;
         const char *at = strchr(flags, '@');

@@ -508,6 +508,7 @@ u32 func_8001EF34(s32 port) {
 u32 func_8001EF8C(u32 port) {
     if (port < 2 && func_8001EF34(port) != 0) {
         func_8001EC94(port);
+        port_step();
         return ~D_800A78F0[port].unk0.unk0;
     }
     return 0;

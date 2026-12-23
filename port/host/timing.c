@@ -122,6 +122,10 @@ static const struct {
     { PORT_T_CLOCK, "", "D_800A07A8+0x18", "P" },
     /* a picture to show at the next vertical blank */
     { PORT_T_CLOCK, "", "D_8009FA3C", "P" },
+    /* the pads' buffers as the main line reads their buttons (EB18's
+       func_8001EF8C): they may be filled right before or after */
+    { PORT_T_CLOCK, "", "D_800A78F0", "L" },
+    { PORT_T_CLOCK, "", "D_800A78F0+0x24", "L" },
 };
 #define NHOOKS (sizeof(hooks) / sizeof(hooks[0]))
 

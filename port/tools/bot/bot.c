@@ -22,7 +22,9 @@
      if V|C|T|G N OP X       the next order only if it is so
      heal N                  goes to the crates with health it can get to
                              while it has less than N in 100
-     skip KEY                a crate it doesn't go to
+     skip KEY                a crate it doesn't go to; 0: to all again
+     save N M                N shots of the heavy weapon and M of the special
+                             one kept for later
      fire KEY                shoots at it from where it is until it is gone
      wait N                  so many vertical blanks
      tap BUTTON... [N]       held for 8 blanks, then N (60) without
@@ -81,8 +83,8 @@ static const struct {
     { "CROSS", CROSS }, { "SQUARE", SQUARE },
 };
 
-typedef enum Kind { MISSION, GO, WALK, LEAP, USE, HEAL, SKIP, KILL, FIRE, HUNT, UNTIL, IF, WAIT, TAP, HOLD, PEACE, WAR, STAND, MARK, AGAIN, ROAM, END } Kind;
-static const char *const kinds[] = { "mission", "go", "walk", "jump", "use", "heal", "skip", "kill", "fire", "hunt", "until", "if", "wait", "tap", "hold", "peace", "war", "stand", "mark", "again", "roam", "end" };
+typedef enum Kind { MISSION, GO, WALK, LEAP, USE, HEAL, SKIP, KILL, FIRE, HUNT, UNTIL, IF, WAIT, TAP, HOLD, PEACE, WAR, STAND, MARK, SAVE, AGAIN, ROAM, END } Kind;
+static const char *const kinds[] = { "mission", "go", "walk", "jump", "use", "heal", "skip", "kill", "fire", "hunt", "until", "if", "wait", "tap", "hold", "peace", "war", "stand", "mark", "save", "again", "roam", "end" };
 
 typedef struct Order {
     Kind kind;
@@ -103,6 +105,7 @@ static s32 order_count, order_at;
 static uint32_t order_began;
 static s32 order_step; /* what the order itself counts */
 static u8 warlike = 1;
+static s32 saved[2]; /* shots to keep: heavy, special */
 static u8 kill_seen; /* whether the actor to kill was there */
 static uint32_t kill_since;
 
@@ -207,6 +210,7 @@ void bot_open(const char *file) {
             snprintf(o.what, sizeof(o.what), "%s", word ? word : "");
             least = most = 2;
             break;
+        case SAVE: least = most = 2; break;
         case GO: case WALK: case LEAP: case USE: least = 2; most = 3; break;
         case KILL: least = 1; most = 16; break;
         case FIRE: case SKIP: least = most = 1; break;
@@ -363,10 +367,10 @@ static uint16_t shoot(const UnkStruct_80047088 *p, const UnkStruct_8002AD58 *a) 
             b |= TARGET;
         }
         b |= GUN;
-        if (own->unk84[1] + own->unk84[4] > 0 && a->unk1C > 40) {
+        if (own->unk84[1] + own->unk84[4] > saved[0] && a->unk1C > 40) {
             b |= HEAVY;
         }
-        if (own->unk84[2] + own->unk84[5] > 0 && a->unk1C > 150 && (now / THINK) % 8 == 0) {
+        if (own->unk84[2] + own->unk84[5] > saved[1] && a->unk1C > 150 && (now / THINK) % 8 == 0) {
             b |= SPECIAL;
         }
     }
@@ -445,9 +449,6 @@ static int go(const UnkStruct_80047088 *p, s32 x, s32 y, s32 z, s32 radius, uint
     if (jump_until > now) {
         const s32 ahead = abs(turn_to(p, heading(at, &jump_to)));
 
-        if (getenv("BOT_JUMPS") != NULL) {
-            port_log("bot: blank %u: in the air at %d %d (0x%x)\n", now, at->unk0 >> 8, at->unk8 >> 8, at->unk4);
-        }
         *buttons |= jump_until - now > 40 ? JUMP : 0;
         /* (it goes on for a while, and what it jumps on may be small) */
         *buttons |= distance(at, &jump_to) > 0xC00 && ahead < 0x400 ? UP : distance(at, &jump_to) > 0x600 && ahead > 0x400 ? DOWN : 0;
@@ -739,6 +740,14 @@ again:
             fail("skips too many");
         }
         skipped[skip_count++] = o->n[0];
+        if (o->n[0] == 0) {
+            skip_count = 0;
+        }
+        next_order();
+        goto again;
+    case SAVE:
+        saved[0] = o->n[0];
+        saved[1] = o->n[1];
         next_order();
         goto again;
     case AGAIN:
@@ -752,7 +761,6 @@ again:
     case WAIT:
         if (t == 0 && getenv("BOT_PROBE")) {
             int q[4];
-            void nav_probe(s32 x, s32 z, s32 h, s32 x1, s32 z1);
             sscanf(getenv("BOT_PROBE"), "%d %d %d %d", q, q + 1, q + 2, q + 3);
             nav_probe(q[0] << 8, q[1] << 8, D_8009FA58[0]->unk0.unk28.unk4.unk24.unk4, q[2] << 8, q[3] << 8);
         }
@@ -824,7 +832,7 @@ again:
     default:
         break;
     }
-    if (!in_mission() && again_at != NULL) { /* (won on the way) */
+    if (!in_mission()) { /* (won on the way, or not) */
         while (order_at < order_count && plan[order_at].kind != END) {
             order_at++;
         }

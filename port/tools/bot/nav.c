@@ -148,7 +148,6 @@ void nav_begin(const UnkStruct_80047088 *player) {
 }
 
 static int probing;
-void nav_probe(s32 x, s32 z, s32 h, s32 x1, s32 z1);
 
 static int deadly(s32 kind) {
     return kind == 2 || (kind >= 6 && kind <= 14);
