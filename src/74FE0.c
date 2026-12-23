@@ -16,6 +16,14 @@
 #include "CA7C.h"
 #include "EB18.h"
 
+/* The buttons that leave a movie out: START (and those after it) or X. */
+#ifdef TARGET_PC
+#include "port_controls.h"
+#define SKIP_BUTTONS(port) ((func_8001EF8C(port) | port_controls_skip(port)) & 0x40080000)
+#else
+#define SKIP_BUTTONS(port) (func_8001EF8C(port) & 0x40080000)
+#endif
+
 /* A 5-bit component as an 8-bit one. */
 #define FROM_5(x) (((x) << 3) | ((x) >> 2))
 
@@ -1202,8 +1210,8 @@ s32 func_800879DC(s32 x, s32 y, s32 first) {
     frames = 0;
     finished = 1;
     while (1) {
-        pad0 = func_8001EF8C(0) & 0x40080000;
-        pad1 = func_8001EF8C(1) & 0x40080000;
+        pad0 = SKIP_BUTTONS(0);
+        pad1 = SKIP_BUTTONS(1);
         if (((pad0 & ~D_8009F958) != 0 || (pad1 & ~D_8009F95C) != 0) && frames >= 4) {
             if ((pad0 & ~D_8009F958 & 0x80000) || (pad1 & ~D_8009F95C & 0x80000)) {
                 D_8009F4E0 = 1;
@@ -1347,8 +1355,8 @@ u8 func_80087EA0(s32 flags) {
         return 1;
     }
     D_8009F4E0 = 0;
-    D_8009F958 = func_8001EF8C(0) & 0x40080000;
-    D_8009F95C = func_8001EF8C(1) & 0x40080000;
+    D_8009F958 = SKIP_BUTTONS(0);
+    D_8009F95C = SKIP_BUTTONS(1);
     D_8009F960 = 0x400;
     D_8009F964 = 0x800;
     if (flags & 0x20) {

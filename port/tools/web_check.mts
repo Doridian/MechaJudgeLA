@@ -34,6 +34,10 @@
 //             mission in WebGL on the CPU may not keep its pace without them either
 //   keys      the keyboard, a game controller (a made-up one) and the on-screen
 //             buttons reach the game's pads
+//   mouse     the keyboard and the mouse as a PC game has them: the mouse taken
+//             and turning the player by just what it moved, a step sideways,
+//             the menu and the mouse back when the browser lets it go, a
+//             click that takes it again; the page's table of keys
 //   phone     the page and the on-screen controls on small screens, both ways
 //             round: each control, two thumbs, a sliding one; nothing scrolls;
 //             the page's menu over the game
@@ -99,7 +103,7 @@ if (!program || !fs.existsSync(program)) {
               ` ($${E.toUpperCase()}: docs/PORT.md, "Firefox and Safari")`));
   process.exit(0);
 }
-const only = (opt.only ?? (E === 'chromium' ? 'node,' : '') + 'disc,same,mission,view,wide,pace,keys,phone,away,slow,memory,storage,full,card,net').split(',');
+const only = (opt.only ?? (E === 'chromium' ? 'node,' : '') + 'disc,same,mission,view,wide,pace,keys,mouse,phone,away,slow,memory,storage,full,card,net').split(',');
 const work = path.resolve(opt.work);
 fs.rmSync(work, { recursive: true, force: true });
 fs.mkdirSync(work, { recursive: true });
@@ -720,7 +724,7 @@ if (only.includes('between')) {
 
 if (only.includes('keys')) {
   await open('--record-input /dev/stdout');
-  await set({ ...original, touchmode: 'on' });
+  await set({ ...original, touchmode: 'on', controls: 'pad' });
   await page.click('#play');
   await page.waitForTimeout(1500);
   const pressed = () => pads.map(l => l.replace(/^\d+ /, '')).filter(l => !/^-?$/.test(l) && l !== '- 2:-');
@@ -754,7 +758,7 @@ if (only.includes('keys')) {
   check('keys', got.map(l => l[0]).join(' ') === 'CROSS TRIANGLE L1 R2 UP' && got.every(l => /RX=\d+/.test(l.join(' '))),
         'a game controller, analog: ' + got.map(l => l[0]).join(' '));
   check('keys', errors.length === 0, 'no error in the page' + errors.map(e => '\n      ' + e).join(''));
-  await set({ touchmode: 'auto' });
+  await set({ touchmode: 'auto', controls: 'keys' });
 }
 
 /* a mission as far as `frames`, and then nothing pressed but by the check */
@@ -768,6 +772,78 @@ async function inMission(settings: Record<string, string>, options = '', frames 
 }
 const frames = () => page.evaluate(() => loaded(Module._web_frames, 'web_frames')());
 const about = (n: number) => page.waitForTimeout(n);
+
+if (only.includes('mouse')) {
+  /* the first player as --game-log's last line has it (port/standins/port_game.c) */
+  interface At { x: number; z: number; heading: number; view: number; menu: boolean; line: string }
+  const where = async (): Promise<At> => {
+    const line = await page.evaluate(() => new TextDecoder().decode(FS.readFile('/game.log').slice(-600)).trim().split('\n').pop() ?? '');
+    const f = line.split(' '), k = (/keys0=(\S+)/.exec(line)?.[1] ?? '').split(',').map(Number);
+    return { x: (parseInt(f[11], 16) | 0) / 65536, z: (parseInt(f[13], 16) | 0) / 65536, heading: parseInt(f[14], 16) & 0xFFF, view: k[0],
+             menu: k[4] !== -1, line };
+  };
+  const turned = (a: number, b: number) => ((b - a + 2048 & 0xFFF) - 2048);
+  const locked = () => page.evaluate(() => document.pointerLockElement === Module.canvas);
+  await inMission({ controls: 'keys' }, '--game-log /game.log');
+  const box = there(await page.locator('#canvas').boundingBox(), '#canvas');
+  const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+  await page.mouse.move(cx, cy);
+  await page.keyboard.press('KeyZ', { delay: 60 });
+  check('mouse', await until(locked, 5000), 'the first key takes the mouse for the game');
+  await about(500);
+  let a = await where();
+  for (let i = 1; i <= 40; i++) { await page.mouse.move(cx + 5 * i, cy); await about(10); }
+  await about(300);
+  let b = await where();
+  /* 200 counts of 10/16 at 100 per cent */
+  check('mouse', Math.abs(turned(a.heading, b.heading) - 125) <= 1, `200 counts to the right turn it by ${turned(a.heading, b.heading)} (125) of 4096`);
+  await about(300);
+  check('mouse', (await where()).heading === b.heading, 'and no further');
+  a = await where();
+  await page.keyboard.down('KeyD');
+  await about(700);
+  await page.keyboard.up('KeyD');
+  await about(200);
+  b = await where();
+  /* (a heading of 0 looks along z, 1024 along x) */
+  const h = b.heading * Math.PI / 2048, dx = b.x - a.x, dz = b.z - a.z;
+  const ahead = dx * Math.sin(h) + dz * Math.cos(h), side = dx * Math.cos(h) - dz * Math.sin(h);
+  check('mouse', a.heading === b.heading && Math.abs(side) > 0.1 && Math.abs(ahead) < Math.abs(side) / 5,
+        `D goes sideways: ${side.toFixed(2)}, ahead ${ahead.toFixed(2)}, turned ${turned(a.heading, b.heading)}`);
+  /* (as at a player's Escape, which the browser keeps to itself) */
+  await page.evaluate(() => { document.exitPointerLock(); });
+  check('mouse', await until(async () => (await where()).menu, 5000), 'the browser takes the mouse back: the menu');
+  check('mouse', !await locked(), 'and the mouse is the page\'s');
+  await page.screenshot({ path: path.join(work, 'page-mouse-menu.png') });
+  /* its first line, Continue, clicked */
+  await about(1500);
+  await page.mouse.move(cx - box.height * 0.1, box.y + box.height * 88 / 240, { steps: 4 });
+  await about(100);
+  await page.mouse.down(); await about(80); await page.mouse.up();
+  const closed = await until(async () => !(await where()).menu, 5000);
+  await about(300);
+  if (!await locked()) { await page.mouse.down(); await about(80); await page.mouse.up(); }
+  check('mouse', closed && await until(locked, 5000), 'a click on Continue closes it, and the mouse is the game\'s again');
+  await page.keyboard.press('Escape', { delay: 60 });
+  check('mouse', await until(async () => (await where()).menu, 5000) && await until(async () => !await locked(), 5000), 'a page that hears of Escape: the menu, once');
+  await about(1000);
+  check('mouse', (await where()).menu, 'and it stays');
+  check('mouse', errors.length === 0, 'no error in the page' + errors.map(e => '\n      ' + e).join(''));
+  /* the table of keys: set by a button of the mouse, and one key for one thing */
+  await open();
+  await page.click('#opensettings');
+  await page.click('#keytable tr:nth-child(7) button');                /* Jump: Set */
+  await page.keyboard.press('KeyE');
+  await page.click('#keytable tr:nth-child(12) button:nth-child(2)');  /* Special: Add */
+  await page.mouse.click(700, 60, { button: 'right' });
+  const given = await page.evaluate(() => keyArgs().join(' '));
+  check('mouse', given === '--controls keys --key JUMP=E --key HEAVY=2 --key SPECIAL=Mouse Middle --key SPECIAL=3 --key SPECIAL=Mouse Right --mouse-speed 100',
+        'the table of keys: ' + given);
+  await page.screenshot({ path: path.join(work, 'page-mouse-settings.png') });
+  await page.click('#keyreset');
+  await page.click('#settings button[value=close]');
+}
+
 /* fingers on the screen: Chromium's own touches; elsewhere the events a touch gives */
 interface Point { x: number; y: number; id: number }
 let down: Point[] = [], touches: CDPSession | null = null, touchesOf: Page | null = null;

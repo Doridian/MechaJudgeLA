@@ -17,6 +17,9 @@
 #include "psyq/libcd.h"
 #include "psyq/libetc.h"
 #include "psyq/libgpu.h"
+#ifdef TARGET_PC
+#include "port_controls.h"
+#endif
 
 /* The exceptions' vector: kernel RAM. */
 #define EXCEPTION_VECTOR (( u32 *) 0x80)
@@ -130,6 +133,20 @@ UnkStruct_80019C38 *func_80077110_eu(char *name, u32 tag) {
 #define BUTTONS 0x40580000
 #endif
 
+#if defined(TARGET_PC) && VERSION_EU
+/* (the mouse over a language: English above the picture's middle, French below) */
+static PORT_UNCOUNTED void language_mouse(void) {
+    s32 player, y;
+
+    for (player = 0; player < 2; player++) {
+        if (port_controls_over(player, &y) && D_800A0188_eu != (y >= 128)) {
+            D_800A0188_eu = y >= 128;
+            func_80046C84(0x46, NULL);
+        }
+    }
+}
+#endif
+
 s32 main(void) {
 #if VERSION_EU
     u32 held[2];
@@ -215,6 +232,9 @@ s32 main(void) {
                 pressed = (now0 & ~held[0]) | (now1 & ~held[1]);
                 held[0] = now0;
                 held[1] = now1;
+#ifdef TARGET_PC
+                language_mouse();
+#endif
                 if (pressed & 0x40080000) {
                     D_800A0188_eu = D_8009C09C_eu[D_800A0188_eu][4];
                     func_80046C84(0x48, NULL);

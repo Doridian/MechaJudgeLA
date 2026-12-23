@@ -22,6 +22,7 @@
 #include "EB18.h"
 #include "text0.h"
 #ifdef TARGET_PC
+#include "port_controls.h"
 #include "port_game.h"
 #endif
 
@@ -1214,6 +1215,10 @@ s32 func_80053A74(UnkStruct_80047088 *obj, s32 dt, s32 steps, u32 buttons) {
                     obj->unkBB = 0;
                 }
             }
+#ifdef TARGET_PC
+            /* (a wall doesn't turn who looks where the mouse is) */
+            if (!port_controls_on(p->unkC1))
+#endif
             func_80052E28(obj);
             obj->unkB8 = 0;
         }
@@ -1263,6 +1268,11 @@ s32 func_80053A74(UnkStruct_80047088 *obj, s32 dt, s32 steps, u32 buttons) {
                 }
                 break;
         }
+#ifdef TARGET_PC
+        if (side != 0) {
+            speed = port_controls_side(p->unkC1, speed);
+        }
+#endif
         diag = 0;
         if (obj->unkBB >= 1 && obj->unkBB <= 4) {
             if (stick) {
@@ -1652,6 +1662,10 @@ s32 func_800549F0(UnkStruct_80047088 *obj, s32 dt, s32 steps, u32 buttons) {
                     obj->unkBB = 0;
                 }
             }
+#ifdef TARGET_PC
+            /* (a wall doesn't turn who looks where the mouse is) */
+            if (!port_controls_on(p->unkC1))
+#endif
             func_80052E28(obj);
             obj->unkB8 = 0;
         }
@@ -1901,6 +1915,11 @@ s32 func_800549F0(UnkStruct_80047088 *obj, s32 dt, s32 steps, u32 buttons) {
             }
         }
         func_80052708(obj, func_8005220C(obj));
+#ifdef TARGET_PC
+        if (obj->unkBB == 0 && !(obj->unkB9 & 1)) {
+            want = port_controls_step(p->unkC1, want);
+        }
+#endif
         if (want != obj->unkBA) {
             func_800448D8(&obj->unkC8, want, 1, 1);
             obj->unkBA = want;
@@ -2088,6 +2107,9 @@ s32 func_80055988(UnkStruct_80047088 *obj, s32 dt, s32 arg2, s32 *flags) {
     if ((buttons & 0x300000) == 0x300000) {
         buttons &= ~0x300000;
     }
+#ifdef TARGET_PC
+    port_controls_turn(obj);
+#endif
     if (p->unkAD == 1) {
         return func_80053A74(obj, dt, arg2, buttons);
     }
@@ -2108,6 +2130,9 @@ void func_80055E10(UnkStruct_80047088 *obj, s32 dt) {
     func_8005780C(p->unk30, &p->unk4C);
     if (p->unk34.unk4 == 0) {
         func_8006C34C(obj, 0);
+#ifdef TARGET_PC
+        port_controls_chose(obj);
+#endif
     }
     if (PER_FRAME(1)) {
         if (buttons & 0x4000000) {
@@ -2460,6 +2485,10 @@ void func_800569EC(UnkStruct_80047088 *obj, s32 dt, s32 n) {
     pos.unk4 = func_80056530(obj, dt, n);
     if (p->unkA0 != 0) {
         p->unk311 = 0x11;
+#ifdef TARGET_PC
+    } else if (port_controls_on(p->unkC1)) { /* (it stays behind who turns with the mouse) */
+        p->unk311 = 0;
+#endif
     } else if (p->unkC0 != 0 && D_8009FA94->unk5C != 1) {
         if (p->unk311 == 0) {
             p->unk311 = func_80056870(obj);
@@ -2507,9 +2536,15 @@ void func_800569EC(UnkStruct_80047088 *obj, s32 dt, s32 n) {
         if (flags & 2) {
             heading = -0x400;
         }
+#ifdef TARGET_PC
+        port_controls_view(p->unkC1, D_8009AD08[places[1]].unk2, flags & 2);
+#endif
         if (flags & 4) {
             i = places[p->unkA6];
             e = &D_8009AD08[i];
+#ifdef TARGET_PC
+            e = port_controls_place(p->unkC1, e);
+#endif
             func_8005612C(&pos, heading, heading + e->unk0, e->unk2, e->unk4, &e->unk8, &out, p->unkA8, p->unkBC);
             hit = func_80055EE8(&eye, &out);
             if (hit != 0 || p->unkA6 != 1) {
@@ -2519,6 +2554,9 @@ void func_800569EC(UnkStruct_80047088 *obj, s32 dt, s32 n) {
                     if (p->unkA6 != 1) {
                         i = places[1];
                         e = &D_8009AD08[i];
+#ifdef TARGET_PC
+                        e = port_controls_place(p->unkC1, e);
+#endif
                         func_8005612C(&pos, heading, heading + e->unk0, e->unk2, e->unk4, &e->unk8, &out, p->unkA8,
                                       p->unkBC);
                         if (func_80055EE8(&eye, &out) == 0) {
@@ -2534,6 +2572,9 @@ void func_800569EC(UnkStruct_80047088 *obj, s32 dt, s32 n) {
                         }
                         i = places[p->unkA7];
                         e = &D_8009AD08[i];
+#ifdef TARGET_PC
+                        e = port_controls_place(p->unkC1, e);
+#endif
                         func_8005612C(&pos, heading, heading + e->unk0, e->unk2, e->unk4, &e->unk8, &out, p->unkA8,
                                       p->unkBC);
                         if (func_80055EE8(&eye, &out) == 0) {
@@ -2549,6 +2590,9 @@ void func_800569EC(UnkStruct_80047088 *obj, s32 dt, s32 n) {
         }
         i = places[p->unkA6];
         e = &D_8009AD08[i];
+#ifdef TARGET_PC
+        e = port_controls_place(p->unkC1, e);
+#endif
         turn = func_8005605C(D_8009F9E4->unk20, heading + e->unk0, n);
         tilt = func_8005605C(D_8009F9E4->unk1C, e->unk2, n);
         step = (dt * 0x200) >> 8;
@@ -2752,6 +2796,11 @@ void func_800576A8(u32 *buttons, s32 port) {
     s32 held;
     u32 out;
 
+#ifdef TARGET_PC
+    if (port_controls_buttons(buttons, port)) {
+        return;
+    }
+#endif
     held = D_8009F7C0[port];
     out = 0;
     if (held & 0x80000) {
@@ -2831,6 +2880,9 @@ void func_80057864(void) {
     for (i = 0; i < 2; i++) {
         D_8009F7C0[i] = func_8001E620(i);
     }
+#ifdef TARGET_PC
+    port_controls_frame(0);
+#endif
 }
 
 s32 func_800578B4(s32 msg, UnkStruct_8002AD58 *actor, uintptr_t arg2, s32 arg3) {

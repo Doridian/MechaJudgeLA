@@ -3,7 +3,7 @@
  *
  * The packet, little-endian:
  *
- *   0  'M' 'J' 1 sender        magic, version, the sender's player
+ *   0  'M' 'J' 2 sender        magic, version, the sender's player
  *   4  u32 ack                 the sender has the receiver's inputs for every frame below ack
  *   8  u32 first               the sender's inputs from this frame ...
  *   12 u8 count, u8 nhash, s8 adv, 0  ... count of them, and nhash hashes; adv: the
@@ -11,7 +11,9 @@
  *   16 u32 hash_frame          the newest of the hashes (hashes for hash_frame - nhash + 1 ...)
  *   20 u32 frame               the sender's frame (the next it plays: ns_set_frame)
  *   24 nhash x u64 hash        oldest first
- *   .. count x pad             u16 buttons, s8 x, s8 y, u8 kind, u8 sticks[4] (RX RY LX LY)
+ *   .. count x pad             u16 buttons, s8 x, s8 y, u8 kind, u8 sticks[4] (RX RY LX LY);
+ *                              a keyboard's and a mouse's the same way (netplay.c's keys_packed;
+ *                              version 1 had none)
  */
 #include <stdlib.h>
 #include <string.h>
@@ -199,7 +201,7 @@ size_t ns_packet(NetSession *s, int peer, uint8_t *buf) {
         nh++;
     buf[0] = 'M';
     buf[1] = 'J';
-    buf[2] = 1;
+    buf[2] = 2;
     buf[3] = (uint8_t)s->local;
     put32(buf + 4, s->have[peer]);
     put32(buf + 8, first);
@@ -233,7 +235,7 @@ size_t ns_packet(NetSession *s, int peer, uint8_t *buf) {
 int ns_receive(NetSession *s, int peer, const uint8_t *buf, size_t n) {
     uint32_t ack, first, count, nh, hf, i;
     const uint8_t *p;
-    if (n < 24 || buf[0] != 'M' || buf[1] != 'J' || buf[2] != 1 || buf[3] != peer || peer == s->local ||
+    if (n < 24 || buf[0] != 'M' || buf[1] != 'J' || buf[2] != 2 || buf[3] != peer || peer == s->local ||
         peer >= s->np)
         return -1;
     if (s->dropped[peer])

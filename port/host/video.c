@@ -4,6 +4,7 @@
    --renderer gl the window's picture is the OpenGL renderer's (video_gl.c),
    which draws beside the software one.  From FutureTankSR's and Fuse64's
    port/host/video.c (the same author: NOTICES.md). */
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -152,12 +153,36 @@ static void set_fullscreen(int on) {
 }
 #endif
 
+void host_video_point(int x, int y, int *px, int *py) {
+    *px = x;
+    *py = y;
+#ifdef PORT_HAVE_SDL
+    if (win) {
+        double shape = host_renderer == HOST_GL ? host_gl_shape() : 4.0 / 3;
+        double h;
+        int ww = 0, wh = 0;
+        int w = 0, lines = 0; /* (256 of them in eu and de) */
+
+        /* (as host_gl_present() puts it there) */
+        SDL_GetWindowSize(win, &ww, &wh);
+        h = ww / shape > wh ? wh : ww / shape;
+        h = h < 1 ? 1 : h;
+        psxgpu_display_size(&libgpu_port_gpu()->disp, &w, &lines);
+        lines = lines < 200 ? 240 : lines;
+        *px = (int) floor((x - ww / 2.0) * 240 / h + 160);
+        *py = (int) floor((y - wh / 2.0) * lines / h + lines / 2.0);
+    }
+#endif
+}
+
 void host_video_init(void) {
     libgpu_port_init(NULL); /* the software renderer */
     soft = libgpu_port_soft();
 #ifdef PORT_HAVE_SDL
     SDL_SetMainReady();
     SDL_SetHint(SDL_HINT_VIDEO_ALLOW_SCREENSAVER, "0");
+    /* (the mouse turns the player as far whatever the window's size) */
+    SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SCALING, "0");
     if (host_headless) {
         /* (SDL's offscreen driver: a context without a display) */
         if (host_renderer == HOST_GL) {

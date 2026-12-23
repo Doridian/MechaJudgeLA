@@ -103,7 +103,8 @@ How they came out:
 
 ## Deterministic
 
-The game reads four things: the disc, the pads, the memory cards and
+The game reads four things: the disc, the pads (or the keyboard and the
+mouse, sampled as the pads are), the memory cards and
 `--more-memory`. Everything else has to be the same by itself:
 
 - **Random numbers**: the BIOS's `rand()` (`port/psyq/libc.c`) and the game's
@@ -179,6 +180,12 @@ Delay-based lockstep (`port/net/session.c`, FutureTankSR's; `netplay.c`):
 - The frame starts when both pads for it are here. Pad 1 is the host's, pad 2
   the guest's, on both machines; each player uses their own first pad's
   controls.
+- A player with a keyboard and a mouse (PORT.md, "The keyboard and the mouse")
+  sends what they did in that vertical blank in a pad's place and in its nine
+  bytes: kind 1 (looking) or 2 (pointing), the actions held, the mouse's
+  motion or place, a letter. Either player may have either. So `--net-log` and
+  a report show them in the pads' columns, with two bytes more. The mouse
+  turns this player as late as a pad would, by the input delay.
 - A packet has every pad the other hasn't acknowledged and the last 32
   frames' digests, so a lost one costs a wait at most.
 - **The start**: each side sends a hello, again and again, until both have the
@@ -250,6 +257,7 @@ signaling server of their own on 127.0.0.1.
 | `paced` | at the game's pace, 20 to 25 ms, 1% lost |
 | `desync` | the guest's game changed at one frame: both stop at that frame and name the part |
 | `leave`, `lost` | the guest stops (in a mission, in a load), or is killed: the host reads so, is in the menu alone and plays on, the own card back and never written |
+| `mouse` | a player with a keyboard and a mouse against one with a pad, and two of them |
 | `refuse` | another build; another version |
 | `pause`, `quit`, `again`, `unplugged` | each by either player, in both modes: the other reads it, both games do the same, and one machine with those pads and `--match-rules` too |
 | `volume` | each player's at 0 is silence for them alone |

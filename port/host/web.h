@@ -32,6 +32,12 @@ void host_web_cards_written(void);
    active high), and whether they have plugged pad 2 in */
 uint16_t host_web_touch_buttons(int pad);
 int host_web_touch_pad2(void);
+/* and whether the page shows them */
+int host_web_touch_shown(void);
+/* the mouse for the game alone (Pointer Lock) or given back; and on a click:
+   1 when the browser hadn't given it, and is asked again */
+void host_web_capture(int on);
+int host_web_capture_again(void);
 /* the motors of the browser's controller `pad` (0, 1), 0 to 1, for a second */
 void host_web_rumble(int pad, double strong, double weak);
 
