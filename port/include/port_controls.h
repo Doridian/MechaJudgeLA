@@ -10,6 +10,10 @@
 #include "41EA0.h"
 #include "port_keys.h"
 
+/* a function of the port's own in src/, called with pads too: make port-check
+   counts the game's functions, and this isn't one (port/host/timing.c) */
+#define PORT_UNCOUNTED __attribute__((no_instrument_function))
+
 /* A frame of the game's (menu: of its menus) begins: what came since the
    last is this one's. */
 void port_controls_frame(s32 menu);

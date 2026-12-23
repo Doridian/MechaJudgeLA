@@ -135,7 +135,7 @@ UnkStruct_80019C38 *func_80077110_eu(char *name, u32 tag) {
 
 #if defined(TARGET_PC) && VERSION_EU
 /* (the mouse over a language: English above the picture's middle, French below) */
-static void language_mouse(void) {
+static PORT_UNCOUNTED void language_mouse(void) {
     s32 player, y;
 
     for (player = 0; player < 2; player++) {

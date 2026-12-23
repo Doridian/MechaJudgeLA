@@ -1263,9 +1263,12 @@ void func_80078B34(u16 id, s32 line, s32 place) {
 /* (the keys' names, for who has them: the text on the right is the second
    player's) */
 #define PROMPT(side, id) prompt(side, id)
-static char *prompt(s32 side, u16 id) {
+static PORT_UNCOUNTED char *prompt(s32 side, u16 id) {
     s32 player = side == 1 || (D_8009F468 != NULL && D_8009F468->unk5 == 3) ? 1 : 0;
 
+    if (!port_controls_on(player)) {
+        return NULL; /* (func_800788F0 finds it) */
+    }
     return (char *) port_controls_text(player, (u8 *) func_80089914(id), PORT_TEXT_MENU);
 }
 #else
@@ -1360,7 +1363,7 @@ static MenuPlace menu_zones[MENU_ITEMS]; /* by D_8009F884's index */
 static UnkStruct_800A35F8 *menu_placed; /* whose they are */
 static s8 menu_typed[2]; /* one per player: it has typed letters since the name was opened */
 
-static void menu_place(MenuPlace *place, s32 x0, s32 y0, s32 x1, s32 y1) {
+static PORT_UNCOUNTED void menu_place(MenuPlace *place, s32 x0, s32 y0, s32 x1, s32 y1) {
     place->x0 = x0;
     place->y0 = y0;
     place->x1 = x1;
@@ -1377,8 +1380,8 @@ static s32 menu_volume(UnkStruct_8009B744 *item) {
     return D_8009F468 == &D_800A3778 && item >= &D_8009BA38[1] && item <= &D_8009BA38[3];
 }
 
-static void menu_item_drawn(s32 index, UnkStruct_8009B744 *item, s32 x, s32 y) {
-    char *text = item->unk0 != NULL ? item->unk0 : func_80089914(item->unk16);
+static PORT_UNCOUNTED void menu_item_drawn(s32 index, UnkStruct_8009B744 *item, s32 x, s32 y) {
+    char *text;
     s32 width = 0;
     s32 height = 10;
     s32 w, h;
@@ -1387,9 +1390,10 @@ static void menu_item_drawn(s32 index, UnkStruct_8009B744 *item, s32 x, s32 y) {
     char line[64];
     s32 n = 0;
 
-    if (index >= MENU_ITEMS) {
+    if (index >= MENU_ITEMS || (!port_controls_on(0) && !port_controls_on(1))) {
         return;
     }
+    text = item->unk0 != NULL ? item->unk0 : func_80089914(item->unk16);
     menu_placed = D_8009F468;
     func_80048E28(item->unk15);
     for (; text != NULL; text++) {
@@ -1608,7 +1612,7 @@ static u32 menu_keys_mouse(s32 player, s32 k) {
 }
 
 /* A frame of the menus begins: both players' keys, into the buttons `held`. */
-static void menu_keys(s32 *held) {
+static PORT_UNCOUNTED void menu_keys(s32 *held) {
     s32 player;
     s32 of;
 

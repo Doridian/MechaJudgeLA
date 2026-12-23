@@ -201,7 +201,7 @@ uint16_t port_controls_pad(int player) {
 void port_controls_frame(s32 menu) {
     s32 i, j;
 
-    if (menu != (port_menu_of() >= 0)) {
+    if ((!controls[0].on && !controls[1].on) || menu != (port_menu_of() >= 0)) {
         return; /* (the frame's start is there in the menus too, beside their own) */
     }
 
