@@ -488,16 +488,17 @@ async function online(): Promise<void> {
     return there(/http:\S+/.exec(await p.page.textContent('#netlink') ?? ''), 'link for player 2')[0];
   };
   const more = args.replace(String(FRAMES), '1000000');
-  /* two who are in the room and have no way to each other (only a TURN server that isn't there): told so, and
-     not that there is nobody; and one can still leave */
-  const nowhere = more + ' --net-relay --net-ice turn:u:p@127.0.0.1:9', found = /was found, but can't be reached directly/;
+  /* two who are in the room and have no way to each other (only a TURN server that isn't there; its port isn't a low
+     one, which Firefox refuses): told so, and not that there is nobody; and one can still leave */
+  const nowhere = more + ' --net-relay --net-ice turn:u:p@127.0.0.1:47809', found = /was found, but can't be reached directly/;
   const far = [await pagePlayer(at('', nowhere), walk, '#nethost', { '#netserver': url, '#netroom': 'FARAWAY' })];
   await far[0].page.waitForTimeout(25000);
   const lonely = await far[0].page.textContent('#status') ?? '';
   far.push(await pagePlayer(at('', nowhere), walk, '#netjoin', { '#netserver': url, '#netroom': 'FARAWAY' }));
   const read = [await far[0].wait(found, 60000), await far[1].wait(found, 60000)];
   check('net', /Waiting for the other player/.test(lonely) && read.every(r => r) && found.test(await far[0].page.textContent('#status') ?? ''),
-        `alone for 25 seconds: "${lonely}"; with one who can't be reached: "${await far[0].page.textContent('#status')}"`);
+        `alone for 25 seconds: "${lonely}"; with one who can't be reached: "${await far[0].page.textContent('#status')}"` +
+        (read.every(r => r) ? '' : `; read: ${read.join(', ')}` + far.map(p => '\n      ' + p.log.slice(-8).join('\n      ')).join('\n      --')));
   await far[0].page.click('#netleave');
   await far[0].page.waitForFunction(() => /Ready/.test(statusEl.textContent ?? '') && !started, null, { timeout: 60000 });
   for (const p of far) await p.end();
