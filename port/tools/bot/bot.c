@@ -30,6 +30,8 @@
      peace, war, stand       it does not stop to fight; it does (as it begins);
                              it does and stays where it is when it shoots
      mark NAME               a moment to compare the run at (bot_play.py)
+     again NAME              from then on, where a death isn't the end (Precinct
+                             Assault): on from the mark NAME, in its base again
      roam N                  N blanks from one actor to another, whichever, as
                              often as it dies (pads that see much of a mission)
      end won|lost            waits until the mission is over, and it has to be so
@@ -66,7 +68,7 @@ enum {
 };
 /* the game's own names for them, its first controls */
 enum { GUN = SQUARE, HEAVY = CROSS, SPECIAL = CIRCLE, JUMP = TRIANGLE, TARGET = R1, ACTION = L1, JINK_LEFT = L2, JINK_RIGHT = R2 };
-enum { PLAYING = 4 }; /* D_8009FA00 */
+enum { PLAYING = 4, SCORES = 13 }; /* D_8009FA00 */
 extern s32 D_8009F9C4; /* 14FA8's: the menus are played */
 enum { THINK = 4 };   /* blanks between two looks at the game */
 
@@ -79,8 +81,8 @@ static const struct {
     { "CROSS", CROSS }, { "SQUARE", SQUARE },
 };
 
-typedef enum Kind { MISSION, GO, WALK, LEAP, USE, HEAL, SKIP, KILL, FIRE, HUNT, UNTIL, IF, WAIT, TAP, HOLD, PEACE, WAR, STAND, MARK, ROAM, END } Kind;
-static const char *const kinds[] = { "mission", "go", "walk", "jump", "use", "heal", "skip", "kill", "fire", "hunt", "until", "if", "wait", "tap", "hold", "peace", "war", "stand", "mark", "roam", "end" };
+typedef enum Kind { MISSION, GO, WALK, LEAP, USE, HEAL, SKIP, KILL, FIRE, HUNT, UNTIL, IF, WAIT, TAP, HOLD, PEACE, WAR, STAND, MARK, AGAIN, ROAM, END } Kind;
+static const char *const kinds[] = { "mission", "go", "walk", "jump", "use", "heal", "skip", "kill", "fire", "hunt", "until", "if", "wait", "tap", "hold", "peace", "war", "stand", "mark", "again", "roam", "end" };
 
 typedef struct Order {
     Kind kind;
@@ -193,7 +195,7 @@ void bot_open(const char *file) {
         }
         o.kind = (Kind) k;
         switch (o.kind) {
-        case MISSION: case END: case UNTIL: case IF: case MARK:
+        case MISSION: case END: case UNTIL: case IF: case MARK: case AGAIN:
             word = strtok(NULL, " \t");
             snprintf(o.what, sizeof(o.what), "%s", word ? word : "");
             least = most = o.kind == UNTIL || o.kind == IF ? 2 : 0;
@@ -682,26 +684,34 @@ static const UnkStruct_8002AD58 *somewhere(void) {
     return best;
 }
 
+static void go_on_from(const char *mark) {
+    s32 i;
+
+    for (i = 0; i < order_count && (plan[i].kind != MARK || strcmp(plan[i].what, mark) != 0); i++) {
+    }
+    if (i == order_count) {
+        fail("no mark %s", mark);
+    }
+    order_at = i;
+    next_order();
+}
+
 /* The order can't be done: on from the mark it names, if it does. */
 static int otherwise(const Order *o) {
     static s32 times;
-    s32 i;
 
     if (!o->other[0]) {
         return 0;
     }
-    for (i = 0; i < order_count; i++) {
-        if (plan[i].kind == MARK && strcmp(plan[i].what, o->other) == 0) {
-            if (++times > 20) {
-                fail("that often?");
-            }
-            order_at = i;
-            next_order();
-            return 1;
-        }
+    if (++times > 20) {
+        fail("that often?");
     }
-    fail("no mark %s", o->other);
+    go_on_from(o->other);
+    return 1;
 }
+
+static const char *again_at; /* the mark to go on from after a death */
+static u8 was_dead;
 
 static uint16_t follow_plan(void) {
     const Order *o;
@@ -709,6 +719,7 @@ static uint16_t follow_plan(void) {
     UnkStruct_8002AD58 *a;
     uint16_t b = 0, f;
     uint32_t t;
+    int lose;
 
 again:
     if (order_at == order_count) {
@@ -728,6 +739,10 @@ again:
             fail("skips too many");
         }
         skipped[skip_count++] = o->n[0];
+        next_order();
+        goto again;
+    case AGAIN:
+        again_at = o->what;
         next_order();
         goto again;
     case MARK:
@@ -774,7 +789,11 @@ again:
         /* (D_8009FA94's unk10: 0 won, 1 lost, 14FA8's func_80025B7C; until then 1) */
         if (D_8009FA00 == PLAYING) {
             if (t > (strcmp(o->what, "lost") == 0 ? 60000 : 3600)) {
-                fail("the mission goes on");
+                if (again_at == NULL || strcmp(o->what, "lost") == 0) {
+                    fail("the mission goes on");
+                }
+                go_on_from(again_at);
+                goto again;
             }
             if (strcmp(o->what, "lost") == 0) { /* (it only waits for it) */
                 return 0;
@@ -784,8 +803,10 @@ again:
         if (order_step++ < 60) {
             return 0;
         }
-        if ((D_8009FA94->unk10 == 0) != (strcmp(o->what, "won") == 0)) {
-            fail("the mission ended with %d", D_8009FA94->unk10);
+        /* (a match's results: 14FA8's func_80028164) */
+        lose = D_8009FA00 == SCORES ? D_8009FA94->unk40 == D_8009FA94->unk44 : D_8009FA94->unk10 != 0;
+        if (lose != (strcmp(o->what, "lost") == 0)) {
+            fail("the mission ended with %d", lose);
         }
         printf("bot: blank %u: %s %s\n", now, D_8009B300, o->what);
         next_order();
@@ -803,6 +824,16 @@ again:
     default:
         break;
     }
+    if (!in_mission() && again_at != NULL) { /* (won on the way) */
+        while (order_at < order_count && plan[order_at].kind != END) {
+            order_at++;
+        }
+        if (order_at < order_count) {
+            order_began = now;
+            order_step = 0;
+            goto again;
+        }
+    }
     if (!in_mission()) {
         fail("the mission is over (%d)", D_8009FA00);
     }
@@ -812,10 +843,22 @@ again:
     p = D_8009FA58[0];
     nav_begin(p);
     if (p->unk0.unk1C <= 0 || (p->unk0.unk24 & 0x1000000)) {
+        if (again_at != NULL) {
+            if (!was_dead) {
+                port_log("bot: blank %u: dead\n", now);
+            }
+            was_dead = 1;
+            return 0;
+        }
         if (o->kind != ROAM && (o->kind != END || strcmp(o->what, "lost") != 0)) {
             fail("dead");
         }
         return 0;
+    }
+    if (was_dead) {
+        was_dead = 0;
+        go_on_from(again_at);
+        goto again;
     }
     if (p->unk0.unk1C < health_was - 20) {
         port_log("bot: blank %u: hit for %d at %d %d, foe %d kind 0x%x\n", now, health_was - p->unk0.unk1C,
@@ -824,16 +867,19 @@ again:
     }
     health_was = p->unk0.unk1C;
     if (t % 600 < THINK) {
-        port_log("bot: blank %u: at %d %d (0x%x, kind %d%s) health %d, ammunition %d %d %d\n", now,
+        port_log("bot: blank %u: at %d %d (0x%x, kind %d%s) health %d, ammunition %d %d %d, points %d\n", now,
                  p->unk0.unk28.unk4.unk24.unk0 >> 8, p->unk0.unk28.unk4.unk24.unk8 >> 8, p->unk0.unk28.unk4.unk24.unk4,
-                 nav_kind(&p->unk0.unk28.unk4.unk24), p->unkAC->unkAD ? ", hovering" : "", p->unk0.unk1C, p->unkAC->unk84[0], p->unkAC->unk84[1], p->unkAC->unk84[2]);
+                 nav_kind(&p->unk0.unk28.unk4.unk24), p->unkAC->unkAD ? ", hovering" : "", p->unk0.unk1C, p->unkAC->unk84[0], p->unkAC->unk84[1], p->unkAC->unk84[2], ((const s32 *) D_8009FA94)[25]);
     }
     if (getenv("BOT_WATCH") != NULL && t % 120 < THINK) { /* (for whoever writes a plan) */
-        const UnkStruct_8002AD58 *w = find_actor(atoi(getenv("BOT_WATCH")));
+        const s32 key = atoi(getenv("BOT_WATCH"));
+        const UnkStruct_8002AD58 *w;
 
-        if (w != NULL) {
-            port_log("bot: blank %u: %d is at %d %d (0x%x), health %d, flags 0x%x\n", now, w->unk14, w->unk28.unk34.unk0 >> 8,
-                     w->unk28.unk34.unk8 >> 8, w->unk28.unk34.unk4, w->unk1C, w->unk24);
+        for (w = D_8009FA40; w != NULL; w = w->unk0) {
+            if (w->unk14 == key && w->unk8 > 0) {
+                port_log("bot: blank %u: %d is at %d %d (0x%x), health %d, flags 0x%x\n", now, key, w->unk28.unk34.unk0 >> 8,
+                         w->unk28.unk34.unk8 >> 8, w->unk28.unk34.unk4, w->unk1C, w->unk24);
+            }
         }
     }
     if (p->unkAC->unkAD != 0 && p->unkAC->unkC0 == 0 && now % 180 < THINK) {

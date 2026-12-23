@@ -1,0 +1,31 @@
+# Precinct Assault won: hover tanks bought in the base and the way cleared for
+# them, until one is in the opponent's.
+# start: joke
+mission joke
+again base
+mark base
+peace
+wait 330            # the lift up out of the base
+tap L1 4
+walk 2200 2814 8
+use 2262 2860 24
+use 2262 2860 24
+use 2262 2860 24
+use 2262 2860 24
+use 2262 2860 24
+use 2262 2860 24
+use 2262 2860 24
+use 2262 2860 24
+war
+go 4369 3441 60
+go 4600 3441 60
+kill 5 22 19 25 20 18 21
+stand
+go 4846 3610 60
+end won
+mark won
+wait 600            # the results; then the next match, a level up
+tap START 600
+mission
+mark next
+wait 300

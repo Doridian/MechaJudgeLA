@@ -1,8 +1,18 @@
-# Precinct Assault lost to the computer: nothing is done against it.
+# Precinct Assault lost to the computer: a few shots, then nothing is done
+# against it.  (Without the shots it can go on for ever on the console's
+# timing: what the computer does hangs on them.)
 # start: joke
 mission joke
 peace
-wait 60
+wait 40
+tap CROSS 76
+tap CROSS 76
+tap CROSS 76
+tap CROSS 76
 end lost
 mark lost
-wait 1200
+wait 600            # the results; then the match again
+tap START 600
+mission
+mark next
+wait 300
