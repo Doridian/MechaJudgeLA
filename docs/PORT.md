@@ -536,6 +536,13 @@ What Safari does differently, and what the page does about it:
   call or another app: any touch resumes it.
 - **An iPhone has no full screen for a page**: the button isn't there, and
   the page says that it can be put on the Home Screen instead.
+- **The mouse** is given to a page in a key's or a click's own event alone,
+  not in the game's next frame: a player's first key in a mission shows
+  "Click the picture for the mouse", and the next key or click takes it.
+  (Playwright's WebKit gives its mouse no movement: the test makes the events.)
+- **Every graphics chip is "Apple GPU"**, also WebGL drawn by the CPU, so
+  the page can't choose the software renderer for that; a picture too slow is
+  still made lighter.
 
 ### On a phone
 

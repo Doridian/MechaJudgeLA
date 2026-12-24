@@ -400,7 +400,8 @@ if (only.includes('defaults')) {
   const SOFT = '--renderer soft --more-memory --fast-loads', SMALL = `--renderer gl --scale 2 --aspect window ${PICTURE} --fast-loads`;
   const cases: [string, Record<string, string>, boolean, string, string][] = [
     ['somebody new: every enhancement', {}, true, '', ALL],
-    ['somebody new, WebGL 2 on the CPU: the software renderer', {}, false, '', SOFT],
+    /* (WebKit has one name for every renderer, "Apple GPU": the page can't tell) */
+    ['somebody new, WebGL 2 on the CPU: ' + (E === 'webkit' ? 'not known in WebKit' : 'the software renderer'), {}, false, '', E === 'webkit' ? ALL : SOFT],
     ['"The original"', {}, true, 'original', '--renderer soft'],
     ['"The original" of before there were fast loads', OLD, true, '', '--renderer soft'],
     ['a choice of before: the software renderer', { renderer: 'soft' }, true, '', SOFT],
@@ -873,12 +874,23 @@ if (only.includes('mouse')) {
   const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
   await page.mouse.move(cx, cy);
   await page.keyboard.press('KeyZ', { delay: 60 });
-  check('mouse', await until(locked, 5000), 'the first key takes the mouse for the game');
+  /* (WebKit gives it in the key's own event alone, and the game asks in the
+     frame after the first one: the page says so, and the second takes it) */
+  if (E === 'webkit') {
+    check('mouse', await until(() => page.isVisible('#said'), 5000) && !await locked(), 'the first key doesn\'t yet: ' + await text('#said'));
+    await page.keyboard.press('KeyZ', { delay: 60 });
+  }
+  check('mouse', await until(locked, 5000), `the ${E === 'webkit' ? 'second' : 'first'} key takes the mouse for the game`);
   await about(500);
   let a = await where();
   /* (Firefox puts a real mouse back in the middle after each movement, but not
-     Playwright's: every one of its is from there) */
-  for (let i = 1; i <= 40; i++) { await page.mouse.move(cx + 5 * (E === 'firefox' ? 1 : i), cy); await about(10); }
+     Playwright's: every one of its is from there.  Those in its WebKit have
+     no movement at all: there the events are made here) */
+  for (let i = 1; i <= 40; i++) {
+    if (E === 'webkit') await page.evaluate(() => Module.canvas.dispatchEvent(new MouseEvent('mousemove', { movementX: 5, movementY: 0, bubbles: true })));
+    else await page.mouse.move(cx + 5 * (E === 'firefox' ? 1 : i), cy);
+    await about(10);
+  }
   await about(300);
   let b = await where();
   /* 200 counts of 10/16 at 100 per cent */
