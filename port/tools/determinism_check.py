@@ -223,6 +223,23 @@ def main():
                 say(f"{script} {name}", at == want and (also == want or name == "nudged-rand"),
                     f"changed at frame {want}, found at {at}, in the memory at {also}")
                 continue
+            again = ""
+            if name != "paced" and "memory" in more and differs(first["memory"], more["memory"]) is not None \
+                    and at is None and differs(first["hash"], more["hash"]) is None:
+                # --memory-log knows an address of the heap by its value alone, and the
+                # heap is somewhere else in each run: some of the game's data (2000 to
+                # 3000 values in 8000 frames) looks like one about once in 1000 runs.
+                # Both again, then: what is really different is so again, and one of the
+                # first two has to be what both are now.
+                pair = [j for j in jobs if j[0] == script and j[1] in (against, name)]
+                with ThreadPoolExecutor(2) as pool:
+                    second = list(pool.map(lambda j: run(j[0], j[1] + "-2", j[3], *j[4], **j[5]), pair))
+                same = [first_difference(x[2]["memory"], y) is None for x in second for y in (first["memory"], more["memory"])]
+                if all(x[0] == 0 for x in second) and (same[0] and same[2] or same[1] and same[3]):
+                    at = differs(first["memory"], more["memory"])
+                    again = f" (at frame {at} data looked like an address; run again, both are the same)"
+                    more = {k: v for k, v in more.items() if k != "memory"}
+                at = None
             wrong = [f"another state than {against}'s from frame {at} on"] if at is not None else []
             compared = ["state"]
             for kind, what in (("hash", "picture"), ("memory", "memory")):
@@ -235,7 +252,7 @@ def main():
                 compared.append("sound")
                 if more["sound"] != first["sound"]:
                     wrong.append("another sound")
-            say(f"{script} {name}", not wrong, "; ".join(wrong) or f"{frames} frames as {against}: {', '.join(compared)}")
+            say(f"{script} {name}", not wrong, "; ".join(wrong) or f"{frames} frames as {against}: {', '.join(compared)}{again}")
         say("more-memory", others > 0, f"another game than without in {others} of the scripts")
     print(f"{a.version}: " + (f"FAILED: {', '.join(bad)}" if bad else "all the same"))
     sys.exit(bool(bad))

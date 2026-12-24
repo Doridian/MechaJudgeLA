@@ -174,6 +174,9 @@ only as a pointer if it goes elsewhere) between the 64-bit builds, and all
 runs, wasm32's too, are compared by picture and, but for the views, sound.
 For wasm32 the actors' own bytes are thus compared only by what they show and
 do.
+It knows an address in the heap by its value alone, and in about one of 1000 runs
+some of the game's data looks like one: where only the memory differs,
+`port-determinism-check` runs both again, and says so.
 
 ## The session
 
