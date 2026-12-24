@@ -2931,6 +2931,84 @@ void func_8007C088(void) {
     }
 }
 
+#ifdef TARGET_PC
+/* The same screen for a player with a keyboard and a mouse: the actions and
+   what is on them, in two pages, which the walker's and the hovercraft's
+   titles take turns by (D_8009F902).  Where an action has more keys than fit,
+   some are shown at a time, as the menus' last lines take turns. */
+static PORT_UNCOUNTED s32 keys_width(char *text, s32 font) {
+    s32 width, height;
+
+    func_80048E28(font);
+    func_800492A0((u8 *) text, &width, &height);
+    func_80048E28(D_8009F8BC);
+    return width;
+}
+
+/* From line->key[from] on, as many as fit into `most` (one at least); which
+   one is next. */
+static PORT_UNCOUNTED s32 keys_join(char *text, PortKeysLine *line, s32 from, s32 font, s32 most) {
+    s32 length = 0;
+    s32 i;
+
+    for (i = from; i < line->count; i++) {
+        sprintf(text + length, i > from ? ", %s" : "%s", line->key[i]);
+        if (i > from && keys_width(text, font) > most) {
+            strcpy(text + length, ",");
+            break;
+        }
+        length = strlen(text);
+    }
+    return i;
+}
+
+static PORT_UNCOUNTED s32 keys_screen(s32 player) {
+    PortKeysLine lines[PORT_KEYS_LINES];
+    char text[PORT_KEYS_EACH * (sizeof(lines[0].key[0]) + 2)];
+    s32 count = port_controls_keys(player, lines);
+    s32 font = 2;
+    s32 left = 40; /* the keys' column */
+    s32 y = 68;
+    s32 i, part, parts, from;
+
+    if (count == 0) {
+        return 0;
+    }
+    for (i = 0; i < count; i++) {
+        left = MAX(left, 40 + 10 + keys_width(lines[i].action, 2));
+    }
+    /* (the smaller letters, which French and German have on the controller's picture) */
+    for (i = 0; i < count; i++) {
+        if (keys_join(text, &lines[i], 0, 2, 284 - left) < lines[i].count || keys_width(text, 2) > 284 - left) {
+            font = 0;
+        }
+    }
+    func_800788F0(D_800A6FE0[player], 40, 52, 15, 0, 1, 8, 2);
+    i = keys_width(func_80089914(4200), 2) / 2; /* ("Controller Options", in the middle if the name leaves it that) */
+    func_800788F0(NULL, MAX(160, 40 + 8 + keys_width(D_800A6FE0[player], 2) + i), 52, 15, 4200, 4, 8, 2);
+    sprintf(text, "%d / 2", D_8009F902[player] + 1);
+    func_800788F0(text, 284, 52, 15, 0, 2, 8, 2);
+    for (i = 0; i < count; i++) {
+        if (lines[i].page != D_8009F902[player]) {
+            continue;
+        }
+        func_800788F0(lines[i].action, 40, y, 16, 0, 1, 8, 2);
+        parts = 0;
+        for (from = 0; from < lines[i].count; from = keys_join(text, &lines[i], from, font, 284 - left)) {
+            parts++;
+        }
+        part = (D_8009FA60 >> 9) % parts;
+        from = keys_join(text, &lines[i], 0, font, 284 - left);
+        while (part-- > 0) {
+            from = keys_join(text, &lines[i], from, font, 284 - left);
+        }
+        func_800788F0(text, left, font == 0 ? y - 1 : y, 15, 0, 1, 8, font);
+        y += 13;
+    }
+    return 1;
+}
+#endif
+
 void func_8007C0F8(s32 player) {
     char text[16];
     u8 *buttons;
@@ -2950,6 +3028,11 @@ void func_8007C0F8(s32 player) {
     font = D_800A0188_eu == 4 ? 2 : 0;
 #else
     font = 0;
+#endif
+#ifdef TARGET_PC
+    if (port_controls_on(player) && keys_screen(player)) {
+        return;
+    }
 #endif
     title = &D_8009C018[D_8009F902[player]];
     func_800788F0(D_800A6FE0[player], 40, 52, 15, 0, 1, 8, 2);
@@ -3021,6 +3104,12 @@ void func_8007C6EC(s32 what) {
                 }
             }
         }
+#ifdef TARGET_PC
+        if (port_controls_on(what)) { /* (the four sets of buttons aren't the keyboard's; the same on both machines of a match) */
+            id0 = 0x44C;
+            id1 = (D_8009FA60 >> 9) & 1 ? 0x6AE : 0x10CC;
+        }
+#endif
         func_80078B34(id0, 0, 0);
         func_80078B34(id1, 1, 0);
     }
@@ -3030,6 +3119,11 @@ void func_8007C80C(s32 what, s32 x, s32 y, s32 arg3, s32 item) {
     s32 player;
 
     player = D_8009F8B8;
+#ifdef TARGET_PC
+    if ((what == 1 || what == 2) && port_controls_on(player)) {
+        return; /* (which set the pad has is chosen with the pad) */
+    }
+#endif
     if (player == D_8009F904) {
         switch (what) {
         case 3:

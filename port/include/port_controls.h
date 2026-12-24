@@ -73,6 +73,20 @@ enum {
 };
 u8 *port_controls_text(s32 player, u8 *text, s32 what);
 
+/* 67EB8's screen "Controller Options" for a player with a keyboard and a
+   mouse, in two pages: each action by the game's own word for it, and what is
+   on it (keys_screen.c).  How many; 0: the keys aren't known on this machine
+   (port_key_name()).  For the picture alone. */
+#define PORT_KEYS_LINES 17
+#define PORT_KEYS_EACH 5 /* four keys, and the mouse */
+typedef struct PortKeysLine {
+    s32 page; /* 0: moving; 1: the rest */
+    s32 count;
+    char action[40];
+    char key[PORT_KEYS_EACH][32];
+} PortKeysLine;
+s32 port_controls_keys(s32 player, PortKeysLine lines[PORT_KEYS_LINES]);
+
 /* 14FA8's: the menu's last line, whether it asks to be sure (0: no; 1: the
    answer is no, 2: yes), and how far from the middle of the view the answers
    part; and that answer set (0: it asks no more) */
