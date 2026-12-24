@@ -843,8 +843,10 @@ if (only.includes('keys')) {
   await set({ touchmode: 'auto', controls: 'keys' });
 }
 
-/* a mission as far as `frames`, and then nothing pressed but by the check */
-async function inMission(settings: Record<string, string>, options = '', frames = 2300): Promise<void> {
+/* a mission as far as `frames` (it begins at 2050 in us, at 2626 in eu and de),
+   and then nothing pressed but by the check */
+const PLAYING = V === 'us' ? 2300 : 2750;
+async function inMission(settings: Record<string, string>, options = '', frames = PLAYING): Promise<void> {
   const lines = mission.text.split('\n').filter(l => !/^\d/.test(l) || Number(l.split(/\s+/)[0]) < frames);
   await open(`--card1 blank --input /walk.txt ${options}`.trim());
   await set({ ...original, ...settings });
