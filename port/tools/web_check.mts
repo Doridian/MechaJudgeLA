@@ -876,7 +876,9 @@ if (only.includes('mouse')) {
   check('mouse', await until(locked, 5000), 'the first key takes the mouse for the game');
   await about(500);
   let a = await where();
-  for (let i = 1; i <= 40; i++) { await page.mouse.move(cx + 5 * i, cy); await about(10); }
+  /* (Firefox puts a real mouse back in the middle after each movement, but not
+     Playwright's: every one of its is from there) */
+  for (let i = 1; i <= 40; i++) { await page.mouse.move(cx + 5 * (E === 'firefox' ? 1 : i), cy); await about(10); }
   await about(300);
   let b = await where();
   /* 200 counts of 10/16 at 100 per cent */
