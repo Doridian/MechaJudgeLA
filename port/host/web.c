@@ -264,6 +264,12 @@ int host_web_capture_again(void) {
     return web_mouse_again();
 }
 
+void web_key_name(const char *us, char *own, int size);
+
+void host_web_key_name(const char *us, char *own, int size) {
+    web_key_name(us, own, size);
+}
+
 /* (port/web/mouse.ts) the captured mouse moved, in the mouse's own counts
    where the browser has them; and the browser let it go: by Esc, which the
    page never sees, or because the page isn't in front any more, which doesn't

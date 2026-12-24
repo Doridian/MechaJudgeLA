@@ -38,6 +38,9 @@ int host_web_touch_shown(void);
    1 when the browser hadn't given it, and is asked again */
 void host_web_capture(int on);
 int host_web_capture_again(void);
+/* what the player's keyboard has on the key that a US one has `us` on, where
+   the browser says so; else `own` stays */
+void host_web_key_name(const char *us, char *own, int size);
 /* the motors of the browser's controller `pad` (0, 1), 0 to 1, for a second */
 void host_web_rumble(int pad, double strong, double weak);
 

@@ -445,10 +445,53 @@ int host_input_keys(void) {
     return host_input_scheme == HOST_CONTROLS_KEYS || (host_input_scheme == HOST_CONTROLS_AUTO && !pad_keys_set);
 }
 
+#ifdef PORT_HAVE_SDL
+/* the name of a key of `binds`: SDL's for its place, or (own) what this
+   keyboard's layout has there */
+static const char *key_name(int key, int own) {
+    const char *name = "";
+    size_t i;
+
+    for (i = 0; i < sizeof(mouse_names) / sizeof(mouse_names[0]); i++) {
+        if (mouse_names[i].key == key) {
+            return mouse_names[i].name;
+        }
+    }
+    if (own) {
+        name = SDL_GetKeyName(SDL_GetKeyFromScancode((SDL_Scancode) key));
+    }
+    return *name ? name : SDL_GetScancodeName((SDL_Scancode) key);
+}
+#endif
+
+int port_key_name(int player, uint32_t action, int n, char us[PORT_KEY_NAME], char own[PORT_KEY_NAME]) {
+#ifdef PORT_HAVE_SDL
+    int a;
+
+    if (host_input_player >= 0 && player != host_input_player) {
+        return -1;
+    }
+    for (a = 0; a < ACTIONS_SET && action_names[a].bit != action; a++) {
+    }
+    if (a == ACTIONS_SET || n < 0 || n >= KEYS_MAX || !binds[a].key[n]) {
+        return 0;
+    }
+    SDL_strlcpy(us, key_name(binds[a].key[n], 0), PORT_KEY_NAME);
+    SDL_utf8strlcpy(own, key_name(binds[a].key[n], 1), PORT_KEY_NAME);
+#ifdef PORT_WEB
+    host_web_key_name(us, own, PORT_KEY_NAME); /* (SDL has a US keyboard's there) */
+#endif
+    return 1;
+#else
+    (void) player, (void) action, (void) n, (void) us, (void) own;
+    return -1;
+#endif
+}
+
 /* --list-keys: what each action is on, by the names of this keyboard's layout */
 void host_input_list(void) {
 #ifdef PORT_HAVE_SDL
-    size_t a, i;
+    size_t a;
     int n;
 
     SDL_SetMainReady();
@@ -458,17 +501,7 @@ void host_input_list(void) {
     for (a = 0; a < ACTIONS_SET; a++) {
         printf("%-13s", action_names[a].name);
         for (n = 0; n < KEYS_MAX && binds[a].key[n]; n++) {
-            int key = binds[a].key[n];
-            const char *name = "";
-
-            if (key < MOUSE_BUTTON) {
-                name = SDL_GetKeyName(SDL_GetKeyFromScancode((SDL_Scancode) key));
-                name = *name ? name : SDL_GetScancodeName((SDL_Scancode) key);
-            }
-            for (i = 0; i < sizeof(mouse_names) / sizeof(mouse_names[0]); i++) {
-                name = mouse_names[i].key == key ? mouse_names[i].name : name;
-            }
-            printf("%s%s", n ? ", " : "", name);
+            printf("%s%s", n ? ", " : "", key_name(binds[a].key[n], 1));
         }
         printf("\n");
     }

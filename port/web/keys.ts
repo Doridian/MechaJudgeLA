@@ -93,6 +93,7 @@ function isLayoutKeyboard(k: unknown): k is LayoutKeyboard {
     drawKeys();
   }).catch(function () { /* (not allowed: a US keyboard's names) */ });
 })();
+Module.keyName = function (us) { return layout.get(us); };
 const SHOWN: Record<string, string | undefined> =
   { 'Mouse Left': 'left button', 'Mouse Right': 'right button', 'Mouse Middle': 'middle button', 'Mouse 4': 'fourth button',
     'Mouse 5': 'fifth button', 'Wheel Up': 'wheel up', 'Wheel Down': 'wheel down', Return: 'Enter', Up: '↑', Down: '↓',

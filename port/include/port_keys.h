@@ -68,4 +68,14 @@ int port_controls_look(int player, int *split);
 /* whether a name or a password is typed now, so that letters are letters */
 int port_controls_typing(int player);
 
+/* What is on a player's actions, for the game's screen about them
+   (port/standins/keys_screen.c).  This machine's alone: what the game does
+   must not depend on it.  The n-th key (from 0) that does `action` (one bit,
+   KEYS_FORWARD to KEYS_PAUSE): us, its name on a US keyboard, as --key takes
+   it, and own, the one this keyboard has for it (UTF-8).  1; 0: there are no
+   more; -1: it isn't known here (the other machine's player in a match
+   online, a build without SDL). */
+#define PORT_KEY_NAME 32
+int port_key_name(int player, uint32_t action, int n, char us[PORT_KEY_NAME], char own[PORT_KEY_NAME]);
+
 #endif /* PORT_KEYS_H */

@@ -74,6 +74,8 @@ interface MechaModule {
   /* the mouse for the game alone or given back, and asked for again by a click (port/web/mouse.ts) */
   captureMouse?: (on: boolean) => void;
   captureAgain?: () => boolean;
+  /* what the player's keyboard has on the key that a US one has `us` on, where the browser says so (port/web/keys.ts) */
+  keyName?: (us: string) => string | undefined;
   /* the page holds the game, and what lets it go on (web_lib.ts's
      web_held_wait); a timer that runs in a hidden page (port/web/away.ts) */
   held?: boolean;

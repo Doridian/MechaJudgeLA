@@ -323,6 +323,7 @@ static void send(uint32_t type, int code, int y) {
 
 static void keyboard(void) {
     static const HostControls controls = { take, no_pad, look };
+    char us[PORT_KEY_NAME], own[PORT_KEY_NAME];
     SDL_Joystick *j;
     FILE *f;
     int i, x, n;
@@ -406,6 +407,14 @@ static void keyboard(void) {
     send(SDL_MOUSEBUTTONDOWN, SDL_BUTTON_X1, 0);
     frame();
     check(told.held == KEYS_JUMP, "and the mouse's fourth button");
+    check(port_key_name(0, KEYS_JUMP, 0, us, own) == 1 && !strcmp(us, "J") && !strcmp(own, "J") &&
+              port_key_name(0, KEYS_JUMP, 1, us, own) == 1 && !strcmp(us, "Mouse 4") &&
+              port_key_name(0, KEYS_JUMP, 2, us, own) == 0 && port_key_name(0, KEYS_ENTER, 0, us, own) == 0,
+          "the keys' names, as they are now");
+    host_input_player = 1;
+    check(port_key_name(0, KEYS_JUMP, 0, us, own) == -1 && port_key_name(1, KEYS_JUMP, 0, us, own) == 1,
+          "in a match only this machine's player's");
+    host_input_player = -1;
     send(SDL_MOUSEBUTTONUP, SDL_BUTTON_X1, 0);
     for (i = 0; i < 3; i++) {
         frame();

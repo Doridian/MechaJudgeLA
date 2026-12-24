@@ -195,6 +195,15 @@ addToLibrary({
     return Module.captureAgain?.() ? 1 : 0;
   },
 
+  /* the name the player's keyboard has for a key, by a US one's (port/web/keys.ts) */
+  web_key_name__sig: 'vppi',
+  web_key_name__deps: ['$stringToUTF8', '$UTF8ToString'],
+  web_key_name: function (us: number, own: number, size: number): void {
+    const name = Module.keyName?.(UTF8ToString(us));
+    if (name)
+      stringToUTF8(name, own, size);
+  },
+
   /* the motors of the browser's controller `pad` (0, 1), 0 to 1, for a
      second (SDL's emscripten driver has no rumble) */
   web_rumble__sig: 'vidd',
