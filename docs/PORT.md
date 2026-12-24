@@ -711,7 +711,7 @@ can't play each other online ([NETPLAY.md](NETPLAY.md), "The same build").
 | `net/` | online matches ([NETPLAY.md](NETPLAY.md)) |
 | `standins/` | C for what isn't C in `src/` |
 | `web/` | the page: `shell.html`, its TypeScript, its part of the build |
-| `tools/` | `exe_data.py`, `game_vars.py`, `missing.py`, `snapshot.py`; `appimage.py`; the tests' `window_check.py`, `web_check.mts`, `disc_free_check.py`, `handover_check.py`, `port_check.c`, `spu_check.c`, `ram_compare.py`, `view_check.py`; the scripts' makers `mission_input.py`, `play_input.py`, `card_input.py` |
+| `tools/` | `exe_data.py`, `game_vars.py`, `missing.py`, `snapshot.py`; `appimage.py`; the tests' `window_check.py`, `web_check.mts`, `disc_free_check.py`, `handover_check.py`, `controls_check.py`, `port_check.c`, `spu_check.c`, `ram_compare.py`, `view_check.py`; the scripts' makers `mission_input.py`, `play_input.py`, `card_input.py` |
 | `snapshot/`, `res/` | what a build without a disc needs; the packages' icon, README and so on |
 | `ref/` | the known differences; hashes only, nothing of the game |
 | `tests/` | the tests below |
@@ -1270,8 +1270,34 @@ The side cameras look one way whatever the player does; steps are still the
 player's own left and right there.
 
 **The game's texts** name keys to a player who has them (`port_controls_text`):
-ENTER and ESC for its signs and for START and SELECT. The page "Controller
-Options" stays the PlayStation controller's, as it sets that one up.
+ENTER and ESC for its signs and for START and SELECT.
+
+**The screen "Controller Options"** (67EB8's `func_8007C0F8`) has a pad's
+picture for a player with a pad, as the original does. For one with a keyboard
+and a mouse it is two pages, which up and down turn: every action and what is
+on it, `--key`'s changes too (`keys_screen` there). It goes by what the player
+used last, like all of the above.
+
+- The actions are the disc's own words, those of the pad's picture, so they
+  are in the game's language; "Crouch", "Walk" and "Transform" are cut from
+  its lines like "Crouch = Jump + Action".
+- The keys are named by `port/standins/keys_screen.c`: as this keyboard has
+  them (in the browser where it tells: `Module.keyName`), in the game's
+  language, with a word for a sign: the fonts have the pad's signs in the
+  places of `#`, `*` and others. The fonts lack most accented capitals and
+  every other script; such a key has its US name.
+- Names that are too long for the line come in the menus' small letters, then
+  in turns.
+- Left and right, which choose among the pad's four sets of buttons, do
+  nothing here: they are chosen with the pad in hand.
+- What is on the keys is known on their own machine only (`port_key_name`),
+  and only the picture has it. In a match the guest, who watches the host's
+  menus, sees the pad's picture. What the screen does goes by
+  `port_controls_on`, the same on both.
+
+`make port-controls-check` reads the screen's texts from what the GPU is fed,
+in each language: the keys, `--key`'s changes, the pad's picture, and that the
+game's variables are the same in every frame whatever the keys are.
 
 ## What is missing
 

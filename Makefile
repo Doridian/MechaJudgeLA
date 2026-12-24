@@ -410,6 +410,10 @@ port-missions: disc port
 port-loads-check: disc port
 	$(PYTHON) port/tools/loads_check.py $(VERSION)
 
+# the screen "Controller Options": the player's keys, or the pad
+port-controls-check: disc port
+	$(PYTHON) port/tools/controls_check.py $(VERSION) $(if $(KEEP),--keep $(KEEP))
+
 # what --view and --aspect draw leaves the game, its picture and the program's variables as they were
 port-view-check: disc port
 	$(PYTHON) port/tools/view_check.py $(VERSION) $(if $(KEEP),--keep $(KEEP))
