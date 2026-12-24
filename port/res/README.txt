@@ -30,9 +30,32 @@ From a terminal, or to play another disc:
                                 enhancement is on)
   mechajudgela --help
 
-Keys: the arrows, X or Space (cross), C (circle), Z (square), S (triangle),
-Q W A D (L1 R1 L2 R2), Return (start), right Shift or Backspace (select),
-F11 (full screen). Game controllers work too.
+Controls
+--------
+
+  the mouse          turn and aim
+  W A S D            walk, and step to the sides
+  Space              jump (the hovercraft: brake)
+  C, left Ctrl       crouch
+  left Shift         walk slowly
+  left button, 1     gun
+  right button, 2    heavy weapon
+  E, middle, 3       special weapon
+  Q, Tab, the wheel  next target
+  F                  change between walker and hovercraft
+  V, M               camera, map
+  P, Escape          pause
+  F11                full screen
+
+The menus take the mouse too, or the arrows, Enter and Escape. The game's own
+screen "Controller Options" shows the keys as they are set now.
+
+  mechajudgela --key JUMP=E          (another key; --list-keys has them all)
+  mechajudgela --mouse-speed 150     (in per cent; --invert-mouse)
+  mechajudgela --controls pad        (the keyboard as the PlayStation's
+                                      controller)
+
+Game controllers work too: the game takes whichever was used last.
 
 Online matches
 --------------

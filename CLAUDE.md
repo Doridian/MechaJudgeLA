@@ -3,7 +3,7 @@
 A matching decompilation of Future Cop: L.A.P.D. (Electronic Arts,
 PlayStation, 1998), aimed at a PC port, **MechaJudgeLA** (native and
 WebAssembly). The port's own names (executable, window, web page,
-docs/PORT.md once it exists) say MechaJudgeLA, introduced as a port of
+docs/PORT.md) say MechaJudgeLA, introduced as a port of
 Future Cop: L.A.P.D.; the game, its discs and the decompilation keep
 Future Cop's name (and `fc.*` in the build).
 

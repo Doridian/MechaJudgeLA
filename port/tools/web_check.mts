@@ -883,12 +883,12 @@ if (only.includes('mouse')) {
   check('mouse', await until(locked, 5000), `the ${E === 'webkit' ? 'second' : 'first'} key takes the mouse for the game`);
   await about(500);
   let a = await where();
-  /* (Firefox puts a real mouse back in the middle after each movement, but not
-     Playwright's: every one of its is from there.  Those in its WebKit have
-     no movement at all: there the events are made here) */
+  /* (a real mouse's movement is what these events say.  Playwright's mouse has
+     none in WebKit, and in Firefox, which puts a real one back in the middle
+     after each, what a version makes of it: there the events are made here) */
   for (let i = 1; i <= 40; i++) {
-    if (E === 'webkit') await page.evaluate(() => Module.canvas.dispatchEvent(new MouseEvent('mousemove', { movementX: 5, movementY: 0, bubbles: true })));
-    else await page.mouse.move(cx + 5 * (E === 'firefox' ? 1 : i), cy);
+    if (E !== 'chromium') await page.evaluate(() => Module.canvas.dispatchEvent(new MouseEvent('mousemove', { movementX: 5, movementY: 0, bubbles: true })));
+    else await page.mouse.move(cx + 5 * i, cy);
     await about(10);
   }
   await about(300);

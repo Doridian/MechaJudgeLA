@@ -232,6 +232,10 @@ how it is built, the rules for `src/`, and how far it runs:
       enhancement that changes the game's frames (docs/PORT.md, "Fast
       loads"); in an online match the host's setting is both players'.
 - [x] **Every enhancement on by default**, `--original` for the game as it was.
+- [x] **The keyboard and the mouse as a PC game has them** (docs/PORT.md,
+      "The keyboard and the mouse"), with keys that can be changed; the
+      game's "Controller Options" shows them. `--controls pad` has the
+      keyboard as the PlayStation's controller.
 
 ## Phase 7: WebAssembly and packages
 
@@ -246,7 +250,8 @@ how it is built, the rules for `src/`, and how far it runs:
       (docs/PORT.md, "Publishing").
 - [x] Packages built by CI: AppImage (x86-64, arm64), Windows `.exe`,
       macOS app, the page's zip; none carries the disc's data. A tag `v*`
-      makes a release of them (docs/PORT.md, "Packages").
+      makes a release of them (docs/PORT.md, "Packages"); v0.1.0 was the
+      first.
 - [ ] The macOS and arm64 packages played on a real machine.
 
 # Online matches

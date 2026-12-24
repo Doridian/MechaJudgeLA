@@ -695,7 +695,7 @@ tag's release (the `release` job), once all of them are built, with the tag's
 version in `Info.plist`:
 
 ```
-git tag -a v0.1.0 -m "MechaJudgeLA v0.1.0" && git push origin v0.1.0
+git tag -a vX.Y.Z -m "MechaJudgeLA vX.Y.Z" && git push origin vX.Y.Z
 ```
 
 The page is `main`'s and may be newer than the last release. Then the two
