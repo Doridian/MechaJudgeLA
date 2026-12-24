@@ -393,7 +393,7 @@ if (only.includes('defaults')) {
     if (act) await page.evaluate(id => { document.getElementById(id)?.click(); }, act);
     await page.click('#play');
     await until(() => log.some(l => /^mechajudgela /.test(l)), 20000);
-    return (/--original (.*?) (?:--no-sound|--keyboard|--key|--frames)/.exec(log.find(l => /^mechajudgela /.test(l)) ?? '') ?? ['', 'nothing'])[1];
+    return (/--original (.*?) (?:--no-sound|--controls|--keyboard|--key|--frames)/.exec(log.find(l => /^mechajudgela /.test(l)) ?? '') ?? ['', 'nothing'])[1];
   };
   const PICTURE = '--perspective --no-wobble --bilinear --no-dither';
   const ALL = `--renderer gl --scale 0 --aspect window --msaa 4 ${PICTURE} --interpolate --more-memory --fast-loads`;
