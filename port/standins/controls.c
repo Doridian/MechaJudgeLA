@@ -624,7 +624,8 @@ u8 *port_controls_text(s32 player, u8 *text, s32 what) {
                 text_out[n++] = *text++;
             }
             taken = 1;
-        } else if ((taken = same_word(text, "START")) != 0) {
+        } else if ((taken = same_word(text, "START")) != 0 && !((text[5] | 32) >= 'a' && (text[5] | 32) <= 'z')) {
+            /* (not German's "Starten: X") */
             put = start;
             started = 1;
         } else if ((taken = same_word(text, "SELECT:")) != 0) { /* (its own word: what a button does) */
