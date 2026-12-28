@@ -39,6 +39,7 @@ extern s32 D_8009F9C4; /* (14FA8's, as match.c has it) */
 #define DO_TARGET 0x800000
 #define DO_START 0x80000
 #define DO_SELECT 0x40000
+#define DO_USE 0x20000 /* none of the game's: KEYS_ACTION, for port_controls_use() */
 
 /* the pad's, as port_pad_buttons() has them */
 #define PAD_START (1 << 3)
@@ -369,6 +370,7 @@ s32 port_controls_buttons(u32 *buttons, s32 player) {
         out |= one_of(now, KEYS_TURN_LEFT, KEYS_TURN_RIGHT, DO_LEFT, DO_RIGHT);
         if (now & KEYS_JUMP) out |= DO_JUMP;
         if (now & KEYS_WALK) out |= DO_ACTION;
+        if (now & KEYS_ACTION) out |= DO_USE;
         if (now & KEYS_CROUCH) out |= DO_ACTION | DO_JUMP;
         if (now & KEYS_GUN) out |= DO_GUN;
         if (now & KEYS_HEAVY) out |= DO_HEAVY;
@@ -420,6 +422,13 @@ s32 port_controls_buttons(u32 *buttons, s32 player) {
     }
     *buttons = out;
     return 1;
+}
+
+u32 port_controls_use(s32 player, u32 buttons) {
+    if (!controls[player].on) {
+        return buttons;
+    }
+    return buttons & DO_USE ? DO_ACTION : 0;
 }
 
 /* ---- the motion ---- */

@@ -935,11 +935,20 @@ if (only.includes('mouse')) {
   await page.click('#keytable tr:nth-child(12) button:nth-child(2)');  /* Special: Add */
   await page.mouse.click(700, 60, { button: 'right' });
   const given = await page.evaluate(() => keyArgs().join(' '));
-  check('mouse', given === '--controls keys --key JUMP=E --key HEAVY=2 --key SPECIAL=Mouse Middle --key SPECIAL=3 --key SPECIAL=Mouse Right --mouse-speed 100',
+  check('mouse', given === '--controls keys --key JUMP=E --key HEAVY=2 --key SPECIAL=Mouse Middle --key SPECIAL=3 --key SPECIAL=Mouse Right --key ACTION=none --mouse-speed 100',
         'the table of keys: ' + given);
   await page.screenshot({ path: path.join(work, 'page-mouse-settings.png') });
   await page.click('#keyreset');
   await page.click('#settings button[value=close]');
+  /* keys kept by a page from before ACTION: E is its, unless the player gave it to something else */
+  for (const [jump, want] of [['Space', 'Mouse Middle,3 / E'], ['E', 'Mouse Middle,3 / ']]) {
+    await page.evaluate(j => localStorage.setItem('mechajudgela.actions', JSON.stringify(
+      { JUMP: [j], SPECIAL: j === 'E' ? ['Mouse Middle', '3'] : ['E', 'Mouse Middle', '3'] })), jump);
+    await open();
+    const has = await page.evaluate(() => acts.SPECIAL.join() + ' / ' + acts.ACTION.join());
+    check('mouse', has === want, `kept keys without ACTION, jump on ${jump}: ${has}`);
+  }
+  await page.evaluate(() => localStorage.removeItem('mechajudgela.actions'));
 }
 
 /* fingers on the screen: Chromium's own touches; elsewhere the events a touch gives */

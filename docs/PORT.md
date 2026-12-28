@@ -156,7 +156,8 @@ The keyboard and the mouse are a PC game's, not a controller's buttons:
 | forward, backward | `FORWARD`, `BACKWARD` | W, S; up, down |
 | a step left, right | `STRAFE_LEFT`, `STRAFE_RIGHT` | A, D |
 | turn, at the game's own rate | `TURN_LEFT`, `TURN_RIGHT` | left, right |
-| gun, heavy, special weapon | `GUN`, `HEAVY`, `SPECIAL` | left button or 1; right button or 2; E, middle button or 3 |
+| gun, heavy, special weapon | `GUN`, `HEAVY`, `SPECIAL` | left button or 1; right button or 2; middle button or 3 |
+| use what the player is at (a recharge station, a control) | `ACTION` | E |
 | jump; the hovercraft's brake | `JUMP` | Space |
 | crouch | `CROUCH` | C, left Ctrl (not in the browser: Ctrl+W closes the page) |
 | walk slowly | `WALK` | left Shift |
@@ -172,9 +173,10 @@ is played, and the desktop's in menus; losing the window's focus pauses the
 game (not an online match), and a click takes the mouse again.
 
 `--key ACTION=KEY` changes a key, again for the same action adds one (up to
-four), `none` takes them away: `--key JUMP=E`, `--key "GUN=Mouse 4"` (`Mouse
-Left`, `Mouse Right`, `Mouse Middle`, `Mouse 4`, `Mouse 5`, `Wheel Up`, `Wheel
-Down`). Keys go by their place, named as on a US keyboard; `--list-keys` says
+four), `none` takes them away; the key is taken from the action that had it by
+default: `--key JUMP=E`, `--key "GUN=Mouse 4"` (`Mouse Left`, `Mouse Right`,
+`Mouse Middle`, `Mouse 4`, `Mouse 5`, `Wheel Up`, `Wheel Down`). Keys go by
+their place, named as on a US keyboard; `--list-keys` says
 what is on what with this keyboard's own names. `--mouse-speed` is in per
 cent, `--invert-mouse` turns up and down round. All of it can be in
 `settings.txt`, and is in the page's Settings. How the game takes it: "The
@@ -1262,6 +1264,7 @@ menus, in 320 by 240), `TEXT=C` (`SPACE`, `ERASE`).
 | turning | the walker by 32 of 4096 a step, only on the ground (`func_800549F0`); the hovercraft by a speed that grows (`func_80053A74`); walls turn it along themselves (`func_80052E28`) | by just what the mouse moved, at once, in the air too; walls don't turn it. 100% is 0.055 degrees for each count |
 | the view | follows the heading (`func_800569EC`), its tilt by the camera chosen | turns with the player in the same frame; the mouse's up and down tilt it between fixed limits, and the shots stay level, as the game's are |
 | walking, steps | walker: 0x18000 forward, 0x10000 to a side; hovercraft: 0x6666 and 0x2000 | the walker the same; the hovercraft's steps as fast as its diagonals, never faster than forward |
+| using things, walking slowly | one button (L1), which with others also crouches and transforms: each of these uses things too (`func_80055E10`) | `ACTION` only uses things; `WALK`, `CROUCH` and `TRANSFORM` don't |
 | aiming | the nearest enemy within 0x18000 and 12 degrees is the target, held until 25 (5A31C's `func_8006C34C`, `func_8006C3E0`); the shots go there, else straight ahead | the one nearest to straight ahead within the same range and angle, looked for in each frame; `TARGET` takes the next and holds on to it by the game's rule |
 | a view from elsewhere | some moments show the player from another place (`func_80056870`) | it stays behind the player |
 | the sight | on a target only (`func_80047888`) | without one too, dimmer, where a shot ahead would hit |

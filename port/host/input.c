@@ -91,8 +91,8 @@ static const struct {
     { "JUMP", KEYS_JUMP },         { "CROUCH", KEYS_CROUCH },       { "WALK", KEYS_WALK },
     { "GUN", KEYS_GUN },           { "HEAVY", KEYS_HEAVY },         { "SPECIAL", KEYS_SPECIAL },
     { "TARGET", KEYS_TARGET },     { "TRANSFORM", KEYS_TRANSFORM }, { "CAMERA", KEYS_CAMERA },
-    { "MAP", KEYS_MAP },           { "PAUSE", KEYS_PAUSE },
-#define ACTIONS_SET 17
+    { "MAP", KEYS_MAP },           { "PAUSE", KEYS_PAUSE },       { "ACTION", KEYS_ACTION },
+#define ACTIONS_SET 18
     { "UP", KEYS_UP },             { "DOWN", KEYS_DOWN },           { "LEFT", KEYS_LEFT },
     { "RIGHT", KEYS_RIGHT },       { "ENTER", KEYS_ENTER },         { "BACK", KEYS_BACK },
     { "CLICK", KEYS_CLICK },
@@ -344,12 +344,13 @@ static struct {
     { { SDL_SCANCODE_LSHIFT }, 0 },
     { { MOUSE_BUTTON + SDL_BUTTON_LEFT, SDL_SCANCODE_1 }, 0 },
     { { MOUSE_BUTTON + SDL_BUTTON_RIGHT, SDL_SCANCODE_2 }, 0 },
-    { { SDL_SCANCODE_E, MOUSE_BUTTON + SDL_BUTTON_MIDDLE, SDL_SCANCODE_3 }, 0 },
+    { { MOUSE_BUTTON + SDL_BUTTON_MIDDLE, SDL_SCANCODE_3 }, 0 },
     { { SDL_SCANCODE_Q, SDL_SCANCODE_TAB, WHEEL_UP, WHEEL_DOWN }, 0 },
     { { SDL_SCANCODE_F }, 0 },
     { { SDL_SCANCODE_V }, 0 },
     { { SDL_SCANCODE_M }, 0 },
     { { SDL_SCANCODE_P, SDL_SCANCODE_ESCAPE }, 0 },
+    { { SDL_SCANCODE_E }, 0 },
 };
 
 static const struct {
@@ -387,6 +388,26 @@ static void bind(int key[KEYS_MAX], int *set, int to) {
         key[n] = to;
     }
 }
+
+/* a key that --key gave to an action isn't any longer what another one has it
+   for by default (JUMP=E and the action's E together would be a crouch) */
+static void unbind_defaults(int key) {
+    int a, n, to;
+
+    for (a = 0; key && a < ACTIONS_SET; a++) {
+        if (binds[a].set) {
+            continue;
+        }
+        for (n = to = 0; n < KEYS_MAX; n++) {
+            if (binds[a].key[n] != key) {
+                binds[a].key[to++] = binds[a].key[n];
+            }
+        }
+        while (to < KEYS_MAX) {
+            binds[a].key[to++] = 0;
+        }
+    }
+}
 #endif
 
 static int pad_keys_set; /* --key gave a button of the pad a key */
@@ -411,7 +432,7 @@ void host_input_key(const char *spec) {
     }
     if (!eq || (a == ACTIONS_SET && k == sizeof(button_names) / sizeof(button_names[0]))) {
         port_fatal("--key %s: ACTION=KEY, ACTION one of FORWARD BACKWARD STRAFE_LEFT STRAFE_RIGHT TURN_LEFT "
-                   "TURN_RIGHT JUMP CROUCH WALK GUN HEAVY SPECIAL TARGET TRANSFORM CAMERA MAP PAUSE; or a pad's "
+                   "TURN_RIGHT JUMP CROUCH WALK GUN HEAVY SPECIAL TARGET TRANSFORM CAMERA MAP PAUSE ACTION; or a pad's "
                    "BUTTON=KEY (--controls pad), BUTTON one of CROSS CIRCLE SQUARE TRIANGLE START SELECT UP DOWN "
                    "LEFT RIGHT L1 R1 L2 R2\n", spec);
     }
@@ -428,6 +449,7 @@ void host_input_key(const char *spec) {
         }
         if (a < ACTIONS_SET) {
             bind(binds[a].key, &binds[a].set, key);
+            unbind_defaults(key);
             return;
         }
         pad_keys_set = 1;

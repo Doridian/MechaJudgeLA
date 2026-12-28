@@ -411,6 +411,10 @@ static void keyboard(void) {
               port_key_name(0, KEYS_JUMP, 1, us, own) == 1 && !strcmp(us, "Mouse 4") &&
               port_key_name(0, KEYS_JUMP, 2, us, own) == 0 && port_key_name(0, KEYS_ENTER, 0, us, own) == 0,
           "the keys' names, as they are now");
+    check(port_key_name(0, KEYS_ACTION, 0, us, own) == 1 && !strcmp(us, "E"), "E: the action");
+    host_input_key("JUMP=E");
+    check(port_key_name(0, KEYS_ACTION, 0, us, own) == 0 && port_key_name(0, KEYS_JUMP, 2, us, own) == 1,
+          "--key JUMP=E takes it from the action");
     host_input_player = 1;
     check(port_key_name(0, KEYS_JUMP, 0, us, own) == -1 && port_key_name(1, KEYS_JUMP, 0, us, own) == 1,
           "in a match only this machine's player's");

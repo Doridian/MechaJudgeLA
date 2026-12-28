@@ -53,6 +53,7 @@ static const Action actions[PORT_KEYS_LINES] = {
     { KEYS_GUN, 4670, 0, WHOLE, 1 },
     { KEYS_HEAVY, 4660, 0, WHOLE, 1 },
     { KEYS_SPECIAL, 4650, 0, WHOLE, 1 },
+    { KEYS_ACTION, 4680, 0, WHOLE, 1 },
     { KEYS_TARGET, 4690, 0, WHOLE, 1 },
     { KEYS_TRANSFORM, 4760, 0, BEFORE_EQUALS, 1 },
     { KEYS_CAMERA, 4720, 0, WHOLE, 1 },

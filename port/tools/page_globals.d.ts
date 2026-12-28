@@ -12,6 +12,7 @@ declare function val(id: string): string;
 declare function setVal(id: string, v: string): void;
 declare function keepVal(id: string): void;
 declare function keyArgs(): string[];
+declare const acts: Record<string, string[]>; /* (keys.ts) */
 declare function greyOut(): void;
 declare function preset(p: Record<string, string>): void;
 

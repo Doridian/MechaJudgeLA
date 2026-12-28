@@ -4,18 +4,19 @@
 /* ---- the actions of the keyboard and the mouse (port/host/input.c's, --key
    ACTION=KEY with SDL's key names) ---- */
 type KeyAction = 'FORWARD' | 'BACKWARD' | 'STRAFE_LEFT' | 'STRAFE_RIGHT' | 'TURN_LEFT' | 'TURN_RIGHT' | 'JUMP' | 'CROUCH' | 'WALK' |
-              'GUN' | 'HEAVY' | 'SPECIAL' | 'TARGET' | 'TRANSFORM' | 'CAMERA' | 'MAP' | 'PAUSE';
+              'GUN' | 'HEAVY' | 'SPECIAL' | 'TARGET' | 'TRANSFORM' | 'CAMERA' | 'MAP' | 'PAUSE' | 'ACTION';
 type ActionMap = Record<KeyAction, string[]>;
 const KEY_ACTIONS: [KeyAction, string][] =
   [['FORWARD', 'Forward'], ['BACKWARD', 'Backward'], ['STRAFE_LEFT', 'Step left'], ['STRAFE_RIGHT', 'Step right'],
    ['TURN_LEFT', 'Turn left'], ['TURN_RIGHT', 'Turn right'], ['JUMP', 'Jump (hovering: brake)'], ['CROUCH', 'Crouch'],
    ['WALK', 'Walk slowly'], ['GUN', 'Gun'], ['HEAVY', 'Heavy weapon'], ['SPECIAL', 'Special weapon'],
+   ['ACTION', 'Action (use, recharge)'],
    ['TARGET', 'Next target'], ['TRANSFORM', 'Walker or hovercraft'], ['CAMERA', 'Camera'], ['MAP', 'Map'],
    ['PAUSE', 'Pause and menu']];
 function defaultActs(): ActionMap {
   return { FORWARD: ['W', 'Up'], BACKWARD: ['S', 'Down'], STRAFE_LEFT: ['A'], STRAFE_RIGHT: ['D'], TURN_LEFT: ['Left'],
            TURN_RIGHT: ['Right'], JUMP: ['Space'], CROUCH: ['C'], WALK: ['Left Shift'], GUN: ['Mouse Left', '1'],
-           HEAVY: ['Mouse Right', '2'], SPECIAL: ['E', 'Mouse Middle', '3'], TARGET: ['Q', 'Tab', 'Wheel Up', 'Wheel Down'],
+           HEAVY: ['Mouse Right', '2'], SPECIAL: ['Mouse Middle', '3'], ACTION: ['E'], TARGET: ['Q', 'Tab', 'Wheel Up', 'Wheel Down'],
            TRANSFORM: ['F'], CAMERA: ['V'], MAP: ['M'], PAUSE: ['P', 'Escape'] };
 }
 let acts = defaultActs();
@@ -46,7 +47,13 @@ function readKeys<T extends string>(name: string, of: [T, string][], into: Recor
     return true;
   } catch (e) { return false; /* (not JSON: the defaults) */ }
 }
-readKeys('mechajudgela.actions', KEY_ACTIONS, acts);
+/* (kept before there was ACTION: E was the special weapon's by default, and is
+   ACTION's now, unless the player had put it on something else) */
+if (readKeys('mechajudgela.actions', KEY_ACTIONS, acts) &&
+    !/"ACTION":/.test(localStorage.getItem('mechajudgela.actions') || '')) {
+  if (acts.SPECIAL.length > 1) acts.SPECIAL = acts.SPECIAL.filter(function (k) { return k !== 'E'; });
+  if (KEY_ACTIONS.some(function (a) { return a[0] !== 'ACTION' && acts[a[0]].includes('E'); })) acts.ACTION = [];
+}
 /* (who had set the pad's keys before there was anything else keeps them) */
 if (readKeys('mechajudgela.keys', BUTTONS, keys) && localStorage.getItem('mechajudgela.controls') === null &&
     JSON.stringify(keys) !== JSON.stringify(defaultKeys())) setVal('controls', 'pad');
@@ -179,7 +186,7 @@ function keyHint(): void {
     const k = function (a: KeyAction) { return acts[a].map(keyName).join('/') || '(none)'; };
     $('keys').textContent = 'The mouse turns; ' + [k('FORWARD'), k('STRAFE_LEFT'), k('BACKWARD'), k('STRAFE_RIGHT')].join(' ') +
       ' walk; jump ' + k('JUMP') + ', crouch ' + k('CROUCH') + ', gun ' + k('GUN') + ', heavy ' + k('HEAVY') + ', special ' +
-      k('SPECIAL') + ', next target ' + k('TARGET') + ', walker or hovercraft ' + k('TRANSFORM') + ', camera ' + k('CAMERA') +
+      k('SPECIAL') + ', action ' + k('ACTION') + ', next target ' + k('TARGET') + ', walker or hovercraft ' + k('TRANSFORM') + ', camera ' + k('CAMERA') +
       ', map ' + k('MAP') + ', menu ' + k('PAUSE') + '; gamepads too (Settings, Controls).';
     return;
   }

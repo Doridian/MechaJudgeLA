@@ -247,7 +247,7 @@ class Check:
         """A mouse player's 2100 frames from 4900 on, with the menu at 6000: (frame, what)."""
         rng, at, out = random.Random(seed), 4900, []
         walk = ["k:FORWARD", "k:BACKWARD", "k:STRAFE_LEFT", "k:STRAFE_RIGHT"]
-        rest = ["k:JUMP", "k:GUN", "k:HEAVY", "k:SPECIAL", "k:TARGET", "k:CROUCH", "k:WALK", "k:TURN_LEFT"]
+        rest = ["k:JUMP", "k:GUN", "k:HEAVY", "k:SPECIAL", "k:TARGET", "k:CROUCH", "k:WALK", "k:TURN_LEFT", "k:ACTION"]
         while at < 7000:
             if not 6000 <= at < 6100:
                 held = rng.sample(walk, rng.randint(0, 2)) + rng.sample(rest, rng.randint(0, 2))

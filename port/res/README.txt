@@ -40,7 +40,8 @@ Controls
   left Shift         walk slowly
   left button, 1     gun
   right button, 2    heavy weapon
-  E, middle, 3       special weapon
+  middle button, 3   special weapon
+  E                  action: use a recharge station, a control
   Q, Tab, the wheel  next target
   F                  change between walker and hovercraft
   V, M               camera, map

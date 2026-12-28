@@ -40,7 +40,7 @@
    it introduces the players, and tells each the address others see */
 #define DEFAULT_SERVER "wss://netplay.doridian.net/mechajudgela"
 #define DEFAULT_ICE "stun:netplay.doridian.net:3478"
-#define PROTOCOL 3
+#define PROTOCOL 4
 #define DEFAULT_DELAY 3
 #define SILENCE 10.0 /* seconds without a word: the other is gone */
 #define RESEND 0.016
@@ -762,8 +762,8 @@ static void log_frame(uint32_t f, const NsPad *p, uint64_t h) {
 }
 
 /* A player's keyboard and mouse (port_keys.h) as a pad of the session's, in
-   the same nine bytes: `kind` its mode, `buttons` and `x` what is held, `y` the
-   letter, `sticks` its x and y */
+   the same nine bytes: `kind` its mode, `buttons`, `x` and
+   the top bit of `y` what is held, the rest of `y` the letter (ASCII), `sticks` its x and y */
 static int is_keys(const NsPad *p) {
     return p->kind == KEYS_LOOK || p->kind == KEYS_POINT;
 }
@@ -774,7 +774,7 @@ static NsPad keys_packed(const PortKeys *k) {
     p.kind = k->mode;
     p.buttons = (uint16_t) k->held;
     p.x = (int8_t) (uint8_t) (k->held >> 16);
-    p.y = (int8_t) k->text;
+    p.y = (int8_t) (uint8_t) ((k->text & 0x7F) | (k->held >> 24 & 1) << 7);
     p.sticks[0] = (uint8_t) k->x;
     p.sticks[1] = (uint8_t) ((uint16_t) k->x >> 8);
     p.sticks[2] = (uint8_t) k->y;
@@ -786,8 +786,8 @@ static PortKeys keys_unpacked(const NsPad *p) {
     PortKeys k;
 
     k.mode = p->kind;
-    k.held = p->buttons | (uint32_t) (uint8_t) p->x << 16;
-    k.text = (uint8_t) p->y;
+    k.held = p->buttons | (uint32_t) (uint8_t) p->x << 16 | (uint32_t) ((uint8_t) p->y >> 7) << 24;
+    k.text = (uint8_t) p->y & 0x7F;
     k.x = (int16_t) (uint16_t) (p->sticks[0] | p->sticks[1] << 8);
     k.y = (int16_t) (uint16_t) (p->sticks[2] | p->sticks[3] << 8);
     return k;

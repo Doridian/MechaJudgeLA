@@ -10,7 +10,7 @@ fonts' of the disc, and the actions' words the disc's texts (assets/disc/).
 eu's in English and in French.
 
   keys    both pages: every action, and what is on it
-  rebind  --key's changes: another key, none, a sign's word, and four keys with
+  rebind  --key's changes (each key taken from the action that had it): another key, none, a sign's word, and four keys with
           long names, which take turns
   pad     the pad's picture: "Option: 1", each of its buttons' actions; the
           same pictures whatever --key says the keyboard has
@@ -184,7 +184,7 @@ def main():
             moving = {t[4800]: f"W, {up}", t[4810]: f"S, {down}", t[4700]: "A", t[4710]: "D", t[4610]: f"{mouse}, {left}",
                       t[4630]: f"{mouse}, {right}", f"{t[4640]} / {t[4820]}": space, before(4755, "="): f"C, {ctrl}",
                       before(4740, "="): shift}
-            rest = {t[4670]: f"{m1}, 1", t[4660]: f"{m2}, 2", t[4650]: f"E, {m3}, 3", t[4690]: f"Q, Tab, {wheel}",
+            rest = {t[4670]: f"{m1}, 1", t[4660]: f"{m2}, 2", t[4650]: f"{m3}, 3", t[4680]: "E", t[4690]: f"Q, Tab, {wheel}",
                     before(4760, "="): "F", t[4720]: "V", before(4730, "/"): "M", t[4730].split("/")[1].strip(): "P, Esc"}
 
             first, shown, plain = run(tmp, way, "keys", ["k:DOWN"])
@@ -192,7 +192,7 @@ def main():
 
             first, shown, other = run(tmp, way, "rebind", ["k:DOWN"], *(x for k in CHANGED for x in ("--key", k)))
             moving[f"{t[4640]} / {t[4820]}"] = "E"
-            rest.update({t[4660]: "-", before(4730, "/"): semicolon})
+            rest.update({t[4660]: "-", t[4650]: "3", t[4680]: "-", before(4730, "/"): semicolon})
             gun = rest.pop(t[4670])
             page = table(shown[first + 80])
             page.pop(t[4670], None)

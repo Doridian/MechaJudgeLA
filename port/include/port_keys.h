@@ -27,15 +27,16 @@ enum {
     KEYS_CAMERA = 1 << 14,
     KEYS_MAP = 1 << 15,
     KEYS_PAUSE = 1 << 16,
+    KEYS_ACTION = 1 << 17,    /* uses what the player is at (a pad's button for it is KEYS_WALK's too) */
     /* the menus', whatever the keys above are set to */
-    KEYS_UP = 1 << 17,
-    KEYS_DOWN = 1 << 18,
-    KEYS_LEFT = 1 << 19,
-    KEYS_RIGHT = 1 << 20,
-    KEYS_ENTER = 1 << 21,
-    KEYS_BACK = 1 << 22,
-    KEYS_CLICK = 1 << 23,
-    KEYS_ALL = (1 << 24) - 1
+    KEYS_UP = 1 << 18,
+    KEYS_DOWN = 1 << 19,
+    KEYS_LEFT = 1 << 20,
+    KEYS_RIGHT = 1 << 21,
+    KEYS_ENTER = 1 << 22,
+    KEYS_BACK = 1 << 23,
+    KEYS_CLICK = 1 << 24,
+    KEYS_ALL = (1 << 25) - 1 /* (netplay.c's keys_packed() has room for these, and no more) */
 };
 
 /* who the player's controls are, and what x and y say */
@@ -71,7 +72,7 @@ int port_controls_typing(int player);
 /* What is on a player's actions, for the game's screen about them
    (port/standins/keys_screen.c).  This machine's alone: what the game does
    must not depend on it.  The n-th key (from 0) that does `action` (one bit,
-   KEYS_FORWARD to KEYS_PAUSE): us, its name on a US keyboard, as --key takes
+   KEYS_FORWARD to KEYS_ACTION): us, its name on a US keyboard, as --key takes
    it, and own, the one this keyboard has for it (UTF-8).  1; 0: there are no
    more; -1: it isn't known here (the other machine's player in a match
    online, a build without SDL). */

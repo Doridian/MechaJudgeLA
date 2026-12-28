@@ -2125,7 +2125,11 @@ void func_80055E10(UnkStruct_80047088 *obj, s32 dt) {
         return;
     }
     buttons = p->unk30;
+#ifdef TARGET_PC
+    func_8005780C(port_controls_use(p->unkC1, buttons), &p->unk3C);
+#else
     func_8005780C(buttons, &p->unk3C);
+#endif
     func_8005780C(p->unk30, &p->unk34);
     func_8005780C(p->unk30, &p->unk4C);
     if (p->unk34.unk4 == 0) {

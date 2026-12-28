@@ -22,6 +22,11 @@ s32 port_controls_on(s32 player);
 /* its action buttons (UnkStruct_800471C4's unk30); 0: it has a pad */
 s32 port_controls_buttons(u32 *buttons, s32 player);
 
+/* The action bits by which the player uses things (func_80055E10): a pad's
+   action button, which also slows them down, crouches and transforms; with
+   the keys KEYS_ACTION alone, which does nothing else. */
+u32 port_controls_use(s32 player, u32 buttons);
+
 /* A mission was loaded, in no time: what is held chose it, and counts once it
    has been let go (as the pads' port_load_held()). */
 void port_controls_loaded(void);
@@ -77,7 +82,7 @@ u8 *port_controls_text(s32 player, u8 *text, s32 what);
    mouse, in two pages: each action by the game's own word for it, and what is
    on it (keys_screen.c).  How many; 0: the keys aren't known on this machine
    (port_key_name()).  For the picture alone. */
-#define PORT_KEYS_LINES 17
+#define PORT_KEYS_LINES 18
 #define PORT_KEYS_EACH 5 /* four keys, and the mouse */
 typedef struct PortKeysLine {
     s32 page; /* 0: moving; 1: the rest */
